@@ -46,10 +46,10 @@ const recomputeCombinedTests = () => {
 
     // 2. Firestore overlay / custom docs
     firestoreDocsMap.forEach((docItem, id) => {
-        if (combinedMap.has(id)) {
-            combinedMap.set(id, normalizeTest({ ...combinedMap.get(id), ...docItem }));
-        } else {
+        if (docItem?._replaceBase || !combinedMap.has(id)) {
             combinedMap.set(id, normalizeTest(docItem));
+        } else {
+            combinedMap.set(id, normalizeTest({ ...combinedMap.get(id), ...docItem }));
         }
     });
 
@@ -200,12 +200,20 @@ export const loadJLPTLevelData = async (level) => {
     return promise;
 };
 
+const resolveCombinedSingleTest = (testId) => {
+    const baseDoc = baseTestsMap.get(testId) || null;
+    const fsDoc = firestoreDocsMap.get(testId) || null;
+    if (fsDoc?._replaceBase) return fsDoc;
+    if (baseDoc && fsDoc) return { ...baseDoc, ...fsDoc };
+    return fsDoc || baseDoc;
+};
+
 /**
  * Ensures a specific test has its complete sections and questions loaded into memory (<50ms via chunkFile)
  */
 export const ensureFullTestLoaded = async (testId, level) => {
     if (!testId) return null;
-    const existing = baseTestsMap.get(testId);
+    const existing = resolveCombinedSingleTest(testId);
     if (existing && Array.isArray(existing.sections) && existing.sections.length > 0) {
         return existing;
     }
@@ -217,7 +225,7 @@ export const ensureFullTestLoaded = async (testId, level) => {
         try { await getSharedJLPTTests(); } catch (_) {}
     }
 
-    const refreshed = baseTestsMap.get(testId) || existing;
+    const refreshed = resolveCombinedSingleTest(testId) || existing;
     if (refreshed && Array.isArray(refreshed.sections) && refreshed.sections.length > 0) {
         return refreshed;
     }
@@ -225,7 +233,7 @@ export const ensureFullTestLoaded = async (testId, level) => {
     if (refreshed?.chunkFile) {
         const loaded = await loadChunkFile(refreshed.chunkFile);
         if (loaded) {
-            const populated = baseTestsMap.get(testId);
+            const populated = resolveCombinedSingleTest(testId);
             if (populated && Array.isArray(populated.sections) && populated.sections.length > 0) {
                 return populated;
             }
@@ -239,7 +247,7 @@ export const ensureFullTestLoaded = async (testId, level) => {
     }
 
     await loadJLPTLevelData(targetLvl);
-    return baseTestsMap.get(testId) || refreshed;
+    return resolveCombinedSingleTest(testId) || refreshed;
 };
 
 export const invalidateJLPTCache = () => {
@@ -385,8 +393,18 @@ export const subscribeJLPTTests = (callback) => {
 /**
  * Helper to update a test in cache immediately (optimistic UI update)
  */
-export const updateSingleJLPTTestInCache = (testId, updatedFields) => {
+export const updateSingleJLPTTestInCache = (testId, updatedFields, options = {}) => {
     if (!testId) return;
+    const { replace = false } = options;
+    if (replace) {
+        const cleanDoc = { id: testId, ...updatedFields, _replaceBase: true };
+        firestoreDocsMap.set(testId, cleanDoc);
+        if (baseTestsMap.has(testId)) {
+            baseTestsMap.set(testId, { id: testId, ...updatedFields });
+        }
+        recomputeCombinedTests();
+        return;
+    }
     if (firestoreDocsMap.has(testId)) {
         firestoreDocsMap.set(testId, { ...firestoreDocsMap.get(testId), ...updatedFields });
     } else if (baseTestsMap.has(testId)) {

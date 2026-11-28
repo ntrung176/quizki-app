@@ -91,7 +91,15 @@ const JLPTMondaiListeningTab = ({
         const seenSourceByMondai = new Map();
         mondaiList.forEach((m) => seenSourceByMondai.set(m.mondai, new Set()));
 
-        const levelTests = tests.filter((t) => t?.level === activeLevel && testHasListening(t));
+        const levelTests = tests
+            .filter((t) => t?.level === activeLevel && testHasListening(t))
+            .sort((a, b) => {
+                // Prioritize newly updated standalone Mondai packs over older yearly sources when deduplicating questions
+                const aStandalone = (a.category === 'mondai_listening' || (a.isSkillTest && a.mondaiNumber)) ? 1 : 0;
+                const bStandalone = (b.category === 'mondai_listening' || (b.isSkillTest && b.mondaiNumber)) ? 1 : 0;
+                if (aStandalone !== bStandalone) return bStandalone - aStandalone;
+                return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
+            });
 
         levelTests.forEach((t) => {
             const yearMeta = parseYearlyExamMeta(t);
@@ -99,7 +107,10 @@ const JLPTMondaiListeningTab = ({
             const isMondaiOnlyTest = t.category === 'mondai_listening' || (t.isSkillTest && t.mondaiNumber);
 
             if (isMondaiOnlyTest && t.mondaiNumber && map.has(Number(t.mondaiNumber))) {
-                map.get(Number(t.mondaiNumber)).standaloneTests.push(t);
+                const list = map.get(Number(t.mondaiNumber)).standaloneTests;
+                if (!list.some((existingT) => existingT.id === t.id)) {
+                    list.push(t);
+                }
             }
 
             // Collect questions inside listening sections
@@ -113,8 +124,8 @@ const JLPTMondaiListeningTab = ({
                     const mNum = t.mondaiNumber ? Number(t.mondaiNumber) : resolveQuestionMondai(q, sec.title);
                     if (!map.has(mNum)) return;
 
-                    // Deduplicate if same period & questionNumber already pulled from a yearly test vs standalone split
-                    const dedupKey = `${periodLabel}__${mNum}__${q.questionNumber || qIdx + 1}__${q.audioStartSec ?? ''}`;
+                    // Normalize dedup key across timestamp-sliced yearly Qs and dedicated Mondai-sliced Qs
+                    const dedupKey = `${periodLabel}__${mNum}__${q.questionNumber || qIdx + 1}`;
                     const bucket = map.get(mNum);
                     if (!bucket.aggregatedQuestions.some((existing) => existing._dedupKey === dedupKey)) {
                         bucket.aggregatedQuestions.push({

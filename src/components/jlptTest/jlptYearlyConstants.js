@@ -426,3 +426,98 @@ export const resolveSharedMondaiAudioUrl = (mondaiGroup) => {
     });
     return allSameWholeTrack ? firstUrl : '';
 };
+
+/**
+ * Builds an ordered sequential playlist of unique audio tracks for Real-Exam continuous playback.
+ * Follows ascending Mondai order (問題1 -> 問題N) so a single full-exam MP3 plays once without timestamp slicing,
+ * while separate per-Mondai or per-question MP3s queue seamlessly from beginning to end.
+ */
+export const buildRealExamListeningPlaylist = (
+    questions = [],
+    level = 'N3',
+    sectionTitle = '',
+    sectionType = '',
+    sectionFullAudioUrl = ''
+) => {
+    const grouped = groupQuestionsByMondai(questions, level, sectionTitle, sectionType);
+    if (!grouped.isListening) return [];
+
+    const explicitFullUrl = String(sectionFullAudioUrl || '').trim();
+    if (explicitFullUrl && !explicitFullUrl.startsWith('blob:')) {
+        return [{
+            src: explicitFullUrl,
+            label: 'Toàn bộ phần Nghe hiểu JLPT · Audio Full chạy liên tục từ đầu đến cuối'
+        }];
+    }
+
+    const tracks = [];
+    const seenUrls = new Set();
+
+    grouped.groups.forEach((group) => {
+        (group.items || []).forEach(({ question }) => {
+            const url = String(question?.audioUrl || '').trim();
+            if (!url || url.startsWith('blob:') || seenUrls.has(url)) return;
+            seenUrls.add(url);
+            tracks.push({
+                src: url,
+                mondai: group.mondai,
+                label: `問題${group.mondai}${group.meta?.ja ? ` · ${group.meta.ja}` : ''}`
+            });
+        });
+    });
+
+    if (tracks.length === 1) {
+        return [{
+            ...tracks[0],
+            label: 'Toàn bộ phần Nghe hiểu JLPT · Phát liên tục từ đầu đến cuối'
+        }];
+    }
+    return tracks;
+};
+
+export const JLPT_LISTENING_END_GRACE_SECONDS = 30;
+
+/**
+ * Computes live total and remaining audio durations (seconds) across single or multi-track JLPT listening playlists.
+ */
+export const computeAudioPlaylistMetrics = ({
+    totalTracks = 1,
+    trackIdx = 0,
+    currentTime = 0,
+    rawDuration = 0,
+    trackDurations = {},
+    isFinished = false
+} = {}) => {
+    const safeTotalTracks = Math.max(1, Number(totalTracks) || 1);
+    const safeIdx = Math.max(0, Math.min(safeTotalTracks - 1, Number(trackIdx) || 0));
+    let totalAudioSec = 0;
+    let futureAudioSec = 0;
+    let loadedCount = 0;
+
+    for (let i = 0; i < safeTotalTracks; i++) {
+        const fallbackDur = i === safeIdx && rawDuration > 0 ? rawDuration : 0;
+        const dur = Number(trackDurations?.[i]) > 0 ? Number(trackDurations[i]) : fallbackDur;
+        if (dur > 0 && Number.isFinite(dur)) {
+            loadedCount += 1;
+            totalAudioSec += dur;
+            if (i > safeIdx) futureAudioSec += dur;
+        }
+    }
+
+    const currentTrackDur = Number(trackDurations?.[safeIdx]) > 0
+        ? Number(trackDurations[safeIdx])
+        : (rawDuration > 0 ? rawDuration : 0);
+    const currentRemainingSec = isFinished
+        ? 0
+        : (currentTrackDur > 0 ? Math.max(0, currentTrackDur - Math.max(0, currentTime || 0)) : 0);
+    const remainingAudioSec = isFinished ? 0 : (currentRemainingSec + futureAudioSec);
+    const allDurationsReady = loadedCount === safeTotalTracks && totalAudioSec > 0;
+
+    return {
+        totalAudioSec,
+        remainingAudioSec,
+        allDurationsReady,
+        loadedCount,
+        totalTracks: safeTotalTracks
+    };
+};

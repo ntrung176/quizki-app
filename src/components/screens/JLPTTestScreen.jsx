@@ -18,7 +18,7 @@ import JLPTTestDashboard from '../jlptTest/JLPTTestDashboard';
 import JLPTQuestionSearchModal from '../jlptTest/JLPTQuestionSearchModal';
 import JLPTExportImportModal, { sanitizeDataForFirestore } from '../jlptTest/JLPTExportImportModal';
 import JLPTQuickTestEditorModal from '../jlptTest/JLPTQuickTestEditorModal';
-import { testHasListening } from '../jlptTest/jlptYearlyConstants';
+import { testHasListening, buildRealExamListeningPlaylist, JLPT_LISTENING_END_GRACE_SECONDS } from '../jlptTest/jlptYearlyConstants';
 import { computeJlptScoreBreakdown, buildJlptExamPhases } from '../../utils/jlptScoringRules';
 import {
     buildRealExamSnapshot,
@@ -222,14 +222,87 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
     const [examPhases, setExamPhases] = useState([]);
     const [currentPhaseIdx, setCurrentPhaseIdx] = useState(0);
     const [phaseElapsedOffsetSec, setPhaseElapsedOffsetSec] = useState(0);
+    const [listeningGraceActive, setListeningGraceActive] = useState(false);
+    const [manualAudioTimerOverride, setManualAudioTimerOverride] = useState(false);
     const examPhasesRef = useRef([]);
     const currentPhaseIdxRef = useRef(0);
+    const listeningGraceShownRef = useRef(false);
     const submitTestRef = useRef(null);
     const timerRef = useRef(null);
     const audioRef = useRef(null);
     const containerRef = useRef(null);
     examPhasesRef.current = examPhases;
     currentPhaseIdxRef.current = currentPhaseIdx;
+
+    const currentPhaseHasAudio = useMemo(() => {
+        const curPhase = examPhases[currentPhaseIdx];
+        if (!isRealExam || !activeTest || !curPhase?.isListening) return false;
+        return (curPhase.sectionIndices || []).some((sIdx) => {
+            const sec = activeTest.sections?.[sIdx];
+            return buildRealExamListeningPlaylist(
+                sec?.questions || [],
+                activeTest?.level,
+                sec?.title,
+                sec?.type,
+                sec?.fullAudioUrl || activeTest?.fullListeningAudioUrl || ''
+            ).length > 0;
+        });
+    }, [isRealExam, activeTest, examPhases, currentPhaseIdx]);
+
+    const isAudioSyncedListening = Boolean(
+        isRealExam
+        && examPhases[currentPhaseIdx]?.isListening
+        && currentPhaseHasAudio
+        && !manualAudioTimerOverride
+    );
+
+    const handleListeningAudioProgress = useCallback((progress) => {
+        if (!progress || !isRealExam || manualAudioTimerOverride) return;
+        const phase = examPhasesRef.current?.[currentPhaseIdxRef.current];
+        if (!phase?.isListening) return;
+
+        const nextStatus = progress.status || 'idle';
+        const graceSec = Number(progress.graceSeconds) || JLPT_LISTENING_END_GRACE_SECONDS;
+
+        if (nextStatus === 'finished') {
+            if (!listeningGraceShownRef.current) {
+                listeningGraceShownRef.current = true;
+                setListeningGraceActive(true);
+                setTimeRemaining(graceSec);
+                showToast(`🎧 Audio phần Nghe hiểu đã kết thúc! Bạn còn ${graceSec} giây trước khi hệ thống tự động nộp bài.`, 'info');
+            }
+            return;
+        }
+
+        if (progress.totalAudioSec > 0) {
+            const roundedTotalPhaseSec = Math.max(graceSec, Math.ceil(progress.totalAudioSec) + graceSec);
+            const roundedTotalAudioSec = Math.ceil(progress.totalAudioSec);
+
+            if (progress.allDurationsReady) {
+                setExamPhases((prev) => {
+                    const curIdx = currentPhaseIdxRef.current;
+                    const target = prev[curIdx];
+                    if (!target || !target.isListening) return prev;
+                    if (target.isAudioSynced && target.seconds === roundedTotalPhaseSec) return prev;
+                    const next = [...prev];
+                    next[curIdx] = {
+                        ...target,
+                        seconds: roundedTotalPhaseSec,
+                        minutes: Math.max(1, Math.round(roundedTotalPhaseSec / 60)),
+                        audioDurationSec: roundedTotalAudioSec,
+                        isAudioSynced: true
+                    };
+                    return next;
+                });
+            }
+
+            const targetRemaining = (nextStatus === 'playing' || nextStatus === 'paused')
+                ? Math.max(graceSec, Math.ceil((progress.remainingAudioSec || 0) + graceSec))
+                : roundedTotalPhaseSec;
+
+            setTimeRemaining((prev) => (prev === targetRemaining ? prev : targetRemaining));
+        }
+    }, [isRealExam, manualAudioTimerOverride]);
 
     // Premium Lock State
     const [showPremiumModal, setShowPremiumModal] = useState(false);
@@ -310,9 +383,12 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
         }
     }, [isPrintTriggered, printingTest]);
 
-    // Phased Real-Exam Timer Countdown (auto-advances Lang/Reading -> Listening separate clock -> auto submit)
+    // Phased Real-Exam Timer Countdown (auto-advances Lang/Reading -> Listening audio+30s clock -> auto submit)
     useEffect(() => {
         if (!timerActive) return undefined;
+        if (isAudioSyncedListening && !listeningGraceActive) {
+            return undefined;
+        }
         if (timeRemaining <= 0) {
             const phases = examPhasesRef.current;
             const curIdx = currentPhaseIdxRef.current;
@@ -324,8 +400,11 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
                 setCurrentPhaseIdx(nextIdx);
                 setCurrentSectionIdx(nextPhase.sectionIndices?.[0] ?? 0);
                 setCurrentQuestionIdx(0);
+                setListeningGraceActive(false);
+                listeningGraceShownRef.current = false;
+                setManualAudioTimerOverride(false);
                 setTimeRemaining(nextPhase.seconds);
-                showToast(`⏰ Hết giờ phần trước! Bắt đầu tính giờ riêng: ${nextPhase.label} (${nextPhase.minutes} phút).`, 'info');
+                showToast(`⏰ Hết giờ phần trước! Bắt đầu ${nextPhase.label}.`, 'info');
             } else {
                 setTimerActive(false);
                 submitTestRef.current?.();
@@ -336,7 +415,7 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
             setTimeRemaining((prev) => Math.max(0, prev - 1));
         }, 1000);
         return () => clearInterval(timerRef.current);
-    }, [timerActive, timeRemaining, isRealExam]);
+    }, [timerActive, timeRemaining, isRealExam, isAudioSyncedListening, listeningGraceActive]);
 
     const toggleFullscreen = useCallback(async () => {
         try {
@@ -730,6 +809,7 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
         if (mode === 'real') {
             const phases = buildJlptExamPhases(fullTest);
             setExamPhases(phases);
+            setManualAudioTimerOverride(false);
             if (realExamRecovery) {
                 const maxPhaseIdx = Math.max(0, phases.length - 1);
                 const targetPhaseIdx = phases.length > 0
@@ -739,11 +819,19 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
                 const validSecIdx = allowedSecs.includes(realExamRecovery.currentSectionIdx)
                     ? realExamRecovery.currentSectionIdx
                     : (allowedSecs[0] ?? 0);
+                const recoveredFinishedAudio = Boolean(
+                    phases[targetPhaseIdx]?.isListening
+                    && Object.values(realExamRecovery.examAudioStates || {}).some((st) => st?.status === 'finished')
+                );
+                listeningGraceShownRef.current = recoveredFinishedAudio;
+                setListeningGraceActive(recoveredFinishedAudio);
                 setCurrentPhaseIdx(targetPhaseIdx);
                 setCurrentSectionIdx(validSecIdx);
                 setPhaseElapsedOffsetSec(Math.max(0, Number(realExamRecovery.phaseElapsedOffsetSec) || 0));
                 setTimeRemaining(Math.max(1, Number(realExamRecovery.timeRemaining) || 60));
             } else {
+                listeningGraceShownRef.current = false;
+                setListeningGraceActive(false);
                 setCurrentPhaseIdx(0);
                 setPhaseElapsedOffsetSec(0);
                 if (phases.length > 0) {
@@ -906,6 +994,10 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
 
         if (isRealExam) {
             const safeSec = Math.max(5, totalSec);
+            if (examPhases[currentPhaseIdx]?.isListening) {
+                setManualAudioTimerOverride(true);
+                setListeningGraceActive(true);
+            }
             setTimeRemaining(safeSec);
             setTimerActive(true);
             setShowSecretTimeModal(false);
@@ -1177,11 +1269,19 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
         const nextPhase = examPhases[nextIdx];
         const spentThisPhase = Math.max(0, (curPhase?.seconds || 0) - timeRemaining);
         setPhaseElapsedOffsetSec((p) => p + spentThisPhase);
+        setListeningGraceActive(false);
+        listeningGraceShownRef.current = false;
+        setManualAudioTimerOverride(false);
         setCurrentPhaseIdx(nextIdx);
         setCurrentSectionIdx(nextPhase.sectionIndices?.[0] ?? 0);
         setCurrentQuestionIdx(0);
         setTimeRemaining(nextPhase.seconds);
-        showToast(`⏱️ Đã chốt "${curPhase.label}". Bắt đầu tính giờ riêng: ${nextPhase.label} (${nextPhase.minutes} phút)!`, 'success');
+        showToast(
+            nextPhase.isListening
+                ? `🎧 Đã chốt "${curPhase.label}". Audio phần Nghe hiểu sẽ tự chạy và tính giờ theo độ dài audio + 30s cuối!`
+                : `⏱️ Đã chốt "${curPhase.label}". Bắt đầu tính giờ riêng: ${nextPhase.label} (${nextPhase.minutes} phút)!`,
+            'success'
+        );
     };
 
     const handleSaveQuestionImage = async (sectionIdx, questionIdx, imgUrl) => {
@@ -2018,6 +2118,8 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
                     onSaveQuestionImage={canEdit ? handleSaveQuestionImage : null}
                     examAudioStates={examAudioStates}
                     setExamAudioStates={setExamAudioStates}
+                    onListeningAudioProgress={handleListeningAudioProgress}
+                    listeningGraceActive={listeningGraceActive}
                 />
                 {renderModeSelectionModal()}
                 {renderQuickEditModal()}

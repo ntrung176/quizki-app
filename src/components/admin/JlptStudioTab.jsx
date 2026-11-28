@@ -7,7 +7,8 @@ import {
 } from '../../utils/jlptAudioProcessor';
 import {
     buildAuthoredTestObject, mergeListeningIntoExistingTest,
-    splitListeningIntoMondaiTests, saveAuthoredTestToFirestore
+    splitListeningIntoMondaiTests, saveAuthoredTestToFirestore,
+    splitAndOverwriteMondaiTests
 } from '../../services/ai/jlptAuthoringService';
 import { ensureFullTestLoaded } from '../../services/jlptDataService';
 import JlptStudioMetaCard from './JlptStudioMetaCard';
@@ -28,7 +29,8 @@ const JlptStudioTab = ({
     initialMondai = 1,
     initialTargetTestId = '',
     existingTests = [],
-    onTestSaved = () => {}
+    onTestSaved = () => {},
+    onTestRemoved = () => {}
 }) => {
     const normalizeMode = (m) => (m === 'mondai' || m === 'append' ? m : 'yearly');
     const [authorMode, setAuthorMode] = useState(normalizeMode(initialAuthorMode));
@@ -106,6 +108,7 @@ const JlptStudioTab = ({
                     const keptNonListen = (fullTest.sections || []).filter((s) => s.type !== 'listening');
                     setNonListeningSections(keptNonListen);
 
+                    const existingListenSec = (fullTest.sections || []).find((s) => s?.type === 'listening');
                     const existingListenQs = [];
                     (fullTest.sections || []).forEach((s) => {
                         if (s.type === 'listening' && Array.isArray(s.questions)) {
@@ -114,18 +117,28 @@ const JlptStudioTab = ({
                     });
                     if (existingListenQs.length > 0) {
                         setListeningQuestions(existingListenQs);
-                        const extractedMondaiUrls = {};
+                        const extractedMondaiUrls = { ...(fullTest.mondaiAudioUrls || {}) };
                         existingListenQs.forEach((q) => {
-                            if (q?.audioUrl) {
+                            if (q?.audioUrl && !String(q.audioUrl).startsWith('blob:')) {
                                 const mNum = resolveQuestionMondai(q);
                                 if (!extractedMondaiUrls[mNum]) extractedMondaiUrls[mNum] = q.audioUrl;
                             }
                         });
-                        if (Object.keys(extractedMondaiUrls).length > 0) {
+                        const distinctQuestionUrls = new Set(
+                            existingListenQs.map((q) => String(q?.audioUrl || '').trim()).filter((u) => u && !u.startsWith('blob:'))
+                        );
+                        const explicitFull = String(fullTest.fullListeningAudioUrl || existingListenSec?.fullAudioUrl || '').trim();
+                        const inferredSingleFull = !explicitFull && distinctQuestionUrls.size === 1
+                            ? Array.from(distinctQuestionUrls)[0]
+                            : '';
+
+                        // Only treat extractedMondaiUrls as sliced Mondai tracks when they are explicitly distinct or stored
+                        if (Object.keys(fullTest.mondaiAudioUrls || {}).length > 0 || distinctQuestionUrls.size > 1) {
                             setMondaiAudioUrls(extractedMondaiUrls);
+                        } else {
+                            setMondaiAudioUrls({});
                         }
-                        const existingAudio = existingListenQs.find((q) => q?.audioUrl)?.audioUrl || '';
-                        if (existingAudio) setAudioUrl(existingAudio);
+                        setAudioUrl(explicitFull || inferredSingleFull || '');
                         setEditorSubTab('listening');
                     } else if (keptNonListen.length > 0) {
                         setEditorSubTab('reading');
@@ -144,12 +157,10 @@ const JlptStudioTab = ({
     const handleSelectAudio = async (file) => {
         if (!file) return;
         setAudioFile(file);
-        const localUrl = URL.createObjectURL(file);
-        setAudioUrl(localUrl);
         try {
             const decoded = await decodeAudioFile(file);
             setAudioBuffer(decoded.audioBuffer);
-            showToast(`Audio hợp lệ: ${formatTimeShort(decoded.durationSec)}`, 'success');
+            showToast(`Đã nạp file "${file.name}" (${formatTimeShort(decoded.durationSec)}). Bấm "Cắt Audio theo Mondai" để tách từng phần hoặc "Upload file MP3 gốc" cho Thi thực tế!`, 'success');
         } catch (err) {
             showToast('Không đọc được file audio này: ' + err.message, 'error');
         }
@@ -166,8 +177,11 @@ const JlptStudioTab = ({
             const storagePath = `jlpt_audio/${level.toLowerCase()}/${slug}.${ext}`;
             const remoteUrl = await uploadFileToFirebaseStorage(audioFile, storagePath, (pct) => setAudioUploadPct(pct));
             setAudioUrl(remoteUrl);
-            setListeningQuestions((prev) => prev.map((q) => ({ ...q, audioUrl: remoteUrl })));
-            showToast('Đã upload audio lên Firebase Storage!', 'success');
+            // Preserve existing per-Mondai sliced q.audioUrl; only backfill questions with no audioUrl yet
+            setListeningQuestions((prev) => prev.map((q) => (
+                q?.audioUrl ? q : { ...q, audioUrl: remoteUrl }
+            )));
+            showToast('Đã upload Audio Full cho Thi thực tế (các đoạn cắt M1..M5 đã có vẫn được giữ nguyên)!', 'success');
             return remoteUrl;
         } catch (err) {
             showToast('Upload Storage thất bại: ' + err.message, 'error');
@@ -178,14 +192,22 @@ const JlptStudioTab = ({
     };
 
     const buildCurrentTestPayload = () => {
+        const cleanFullUrl = audioUrl && !String(audioUrl).startsWith('blob:') ? String(audioUrl).trim() : '';
         if (authorMode === 'append') {
             if (!targetOldTest) {
                 return {
                     id: targetTestId || 'pending-old-test',
                     title: customTitle.trim() || `Chưa chọn đề cũ (${level})`,
                     level,
+                    ...(cleanFullUrl ? { fullListeningAudioUrl: cleanFullUrl } : {}),
+                    ...(Object.keys(mondaiAudioUrls || {}).length > 0 ? { mondaiAudioUrls } : {}),
                     sections: listeningQuestions.length > 0
-                        ? [...nonListeningSections, { type: 'listening', title: 'Nghe hiểu (聴解)', questions: listeningQuestions }]
+                        ? [...nonListeningSections, {
+                            type: 'listening',
+                            title: 'Nghe hiểu (聴解)',
+                            ...(cleanFullUrl ? { fullAudioUrl: cleanFullUrl } : {}),
+                            questions: listeningQuestions
+                        }]
                         : [...nonListeningSections]
                 };
             }
@@ -197,7 +219,9 @@ const JlptStudioTab = ({
                 replaceExistingListening: replaceOldListening,
                 preservedSections: nonListeningSections,
                 customTitle,
-                isPremium
+                isPremium,
+                fullListeningAudioUrl: cleanFullUrl,
+                mondaiAudioUrls
             });
         }
 
@@ -209,6 +233,7 @@ const JlptStudioTab = ({
                 title: authorMode === 'mondai' && mMeta
                     ? `Mondai ${mMeta.mondai}: ${mMeta.ja} · ${mMeta.vi}`
                     : 'Nghe hiểu (聴解)',
+                ...(authorMode !== 'mondai' && cleanFullUrl ? { fullAudioUrl: cleanFullUrl } : {}),
                 questions: listeningQuestions
             });
         }
@@ -220,7 +245,9 @@ const JlptStudioTab = ({
             mondaiNumber,
             customTitle,
             sections: secs,
-            isPremium
+            isPremium,
+            fullListeningAudioUrl: cleanFullUrl,
+            mondaiAudioUrls
         });
     };
 
@@ -247,13 +274,39 @@ const JlptStudioTab = ({
         const testObj = buildCurrentTestPayload();
         const mondaiTests = splitListeningIntoMondaiTests(testObj);
         if (!mondaiTests.length) return showToast('Chưa có câu nghe hiểu nào để tách Mondai.', 'warning');
+
+        const urlSet = new Set(
+            listeningQuestions
+                .map((q) => String(q?.audioUrl || '').trim())
+                .filter((u) => u && !u.startsWith('blob:'))
+        );
+        const hasTimestampSlices = listeningQuestions.some(
+            (q) => typeof q?.audioStartSec === 'number' && typeof q?.audioEndSec === 'number' && q.audioEndSec > q.audioStartSec
+        );
+        if (mondaiTests.length > 1 && urlSet.size === 1 && !hasTimestampSlices) {
+            return showToast(
+                '⚠️ Các Mondai đang dùng chung 1 file Audio Full chưa cắt! Hãy bấm "Cắt Audio theo Mondai" (chọn "Cắt, Upload & Gắn tự động vào từng Mondai") trước khi Tách & Lưu Menu Mondai.',
+                'warning'
+            );
+        }
+
         setSavingDb(true);
         try {
-            for (const mt of mondaiTests) {
-                const saved = await saveAuthoredTestToFirestore(mt);
-                onTestSaved(saved);
+            const { savedParent, savedMondais, removedIds } = await splitAndOverwriteMondaiTests({
+                yearlyTest: testObj,
+                existingTests,
+                syncParentTest: authorMode === 'yearly' || (authorMode === 'append' && Boolean(targetOldTest))
+            });
+            if (savedParent) {
+                if (authorMode === 'append') setTargetOldTest(savedParent);
+                onTestSaved(savedParent);
             }
-            showToast(`Đã tách & lưu ${mondaiTests.length} bộ Nghe theo Mondai cho ${level}!`, 'success');
+            removedIds.forEach((oldId) => onTestRemoved(oldId));
+            savedMondais.forEach((mt) => onTestSaved(mt));
+            showToast(
+                `Đã tách & ghi đè ${savedMondais.length} bộ Nghe chuẩn từng Mondai cho ${level} (kèm đồng bộ audio cắt mới)!`,
+                'success'
+            );
         } catch (err) {
             showToast(err.message, 'error');
         } finally {
@@ -261,9 +314,23 @@ const JlptStudioTab = ({
         }
     };
 
-    const applyAudioUrlToAllListening = (nextUrl) => {
+    const applyFullAudioUrlOnly = (nextUrl) => {
         setAudioUrl(nextUrl);
-        setListeningQuestions((prev) => prev.map((q) => ({ ...q, audioUrl: nextUrl })));
+    };
+
+    const applyAudioUrlToAllListening = (nextUrl, { overwriteExisting = false } = {}) => {
+        const clean = String(nextUrl || '').trim();
+        if (!clean) return;
+        setAudioUrl(clean);
+        setListeningQuestions((prev) => prev.map((q) => (
+            overwriteExisting || !q?.audioUrl ? { ...q, audioUrl: clean } : q
+        )));
+        showToast(
+            overwriteExisting
+                ? 'Đã ghi đè URL audio cho toàn bộ câu nghe.'
+                : 'Đã điền link vào các câu nghe chưa có audio riêng.',
+            'success'
+        );
     };
 
     const handleApplyMondaiAudios = (urlMap = {}) => {
@@ -342,11 +409,13 @@ const JlptStudioTab = ({
                 audioUrl={audioUrl}
                 handleSelectAudio={handleSelectAudio}
                 handleUploadAudioNow={handleUploadAudioNow}
+                onChangeFullAudioUrl={applyFullAudioUrlOnly}
                 applyAudioUrlToAllListening={applyAudioUrlToAllListening}
                 listenFiles={listenFiles}
                 setListenFiles={setListenFiles}
                 onOpenMondaiSlicer={() => setShowMondaiSlicer(true)}
                 mondaiAudioUrls={mondaiAudioUrls}
+                listeningQuestions={listeningQuestions}
             />
 
             <JlptStudioEditorPanel

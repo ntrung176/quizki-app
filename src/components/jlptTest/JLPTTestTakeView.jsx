@@ -18,7 +18,7 @@ import PreloadedQuestionImage from './PreloadedQuestionImage';
 import AiImageRecreatorModal from '../admin/AiImageRecreatorModal';
 import { ListeningMondaiFilterBar, ListeningMondaiSectionBanner } from './ListeningMondaiHeader';
 import { SECTION_ICONS, SECTION_COLORS } from './jlptConstants';
-import { getListeningDisplayMeta, groupQuestionsByMondai, isBareNumberOptions, buildSectionDisplayClusters, resolveSharedMondaiAudioUrl, resolveQuestionMondai } from './jlptYearlyConstants';
+import { getListeningDisplayMeta, groupQuestionsByMondai, isBareNumberOptions, buildSectionDisplayClusters, resolveSharedMondaiAudioUrl, resolveQuestionMondai, buildRealExamListeningPlaylist } from './jlptYearlyConstants';
 import { aiAnalyzeReadingPassage, aiBatchAnalyzeReadingSections, hasRichReadingAnalysis } from '../../services/ai/jlptExplanationAiService';
 import { applyEditedPassageToClusterSections } from '../../utils/jlptExplanationParser';
 import { preloadTestImages } from '../../utils/jlptMediaPreloader';
@@ -163,7 +163,9 @@ const JLPTTestTakeView = ({
     onAdvancePhase = null,
     onSaveQuestionImage = null,
     examAudioStates: externalExamAudioStates = null,
-    setExamAudioStates: externalSetExamAudioStates = null
+    setExamAudioStates: externalSetExamAudioStates = null,
+    onListeningAudioProgress = null,
+    listeningGraceActive = false
 }) => {
     const [selectedTabIdx, setSelectedTabIdx] = useState(currentSectionIdx || 0);
     const [selectedMondaiFilter, setSelectedMondaiFilter] = useState('');
@@ -331,12 +333,29 @@ const JLPTTestTakeView = ({
         return map;
     }, [listeningMondaiData]);
 
-    const effectiveMondaiFilter = listeningMondaiData.groups.some((g) => String(g.mondai) === String(selectedMondaiFilter))
-        ? selectedMondaiFilter
-        : (listeningMondaiData.groups[0]?.mondai ?? 'all');
+    const realExamListeningPlaylist = useMemo(() => {
+        if (!isRealExam || !listeningMondaiData.isListening) return [];
+        return buildRealExamListeningPlaylist(
+            activeSection?.questions || [],
+            activeTest?.level,
+            activeSection?.title,
+            activeSection?.type,
+            activeSection?.fullAudioUrl || activeTest?.fullListeningAudioUrl || ''
+        );
+    }, [isRealExam, listeningMondaiData.isListening, activeSection, activeTest?.level, activeTest?.fullListeningAudioUrl]);
+
+    const isRealExamListeningContinuous = Boolean(
+        isRealExam && listeningMondaiData.isListening && realExamListeningPlaylist.length > 0
+    );
+
+    const effectiveMondaiFilter = isRealExamListeningContinuous
+        ? 'all'
+        : (listeningMondaiData.groups.some((g) => String(g.mondai) === String(selectedMondaiFilter))
+            ? selectedMondaiFilter
+            : (listeningMondaiData.groups[0]?.mondai ?? 'all'));
 
     const activeMondaiIdx = listeningMondaiData.groups.findIndex((g) => String(g.mondai) === String(effectiveMondaiFilter));
-    const nextMondaiGroup = activeMondaiIdx >= 0 && activeMondaiIdx < listeningMondaiData.groups.length - 1
+    const nextMondaiGroup = !isRealExamListeningContinuous && activeMondaiIdx >= 0 && activeMondaiIdx < listeningMondaiData.groups.length - 1
         ? listeningMondaiData.groups[activeMondaiIdx + 1]
         : null;
 
@@ -433,7 +452,13 @@ const JLPTTestTakeView = ({
         const targetQ = sec?.questions?.[qIdx];
         setSelectedTabIdx(sIdx);
         if (targetQ) {
-            setSelectedMondaiFilter(resolveQuestionMondai(targetQ, sec?.title || '', sec?.type === 'listening' ? 5 : 15));
+            const targetIsListening = sec?.type === 'listening'
+                || (!['vocabulary', 'grammar', 'reading'].includes(sec?.type) && /聴解|nghe hiểu|listening/i.test(sec?.title || ''));
+            if (isRealExam && targetIsListening) {
+                setSelectedMondaiFilter('all');
+            } else {
+                setSelectedMondaiFilter(resolveQuestionMondai(targetQ, sec?.title || '', sec?.type === 'listening' ? 5 : 15));
+            }
         }
         if (goToQuestion) goToQuestion(sIdx, qIdx);
         setShowMobileTOC(false);
@@ -541,6 +566,11 @@ const JLPTTestTakeView = ({
                                     </span>
                                 )}
                                 <span>{formatTime(timeRemaining)}</span>
+                                {listeningGraceActive && (
+                                    <span className="text-[10px] font-sans font-black px-1.5 py-0.5 rounded-md bg-rose-500 text-white">
+                                        +30s cuối
+                                    </span>
+                                )}
                             </div>
 
                             {activePhase && currentPhaseIdx < examPhases.length - 1 && (
@@ -912,7 +942,7 @@ const JLPTTestTakeView = ({
                                 })}
                             </div>
 
-                            {listeningMondaiData.hasMondaiStructure && (
+                            {listeningMondaiData.hasMondaiStructure && !isRealExamListeningContinuous && (
                                 <ListeningMondaiFilterBar
                                     groups={listeningMondaiData.groups}
                                     totalCount={activeSection?.questions?.length || 0}
@@ -1027,6 +1057,34 @@ const JLPTTestTakeView = ({
                                 </button>
                             </div>
                         )}
+
+                        {/* 2.5 REAL-EXAM CONTINUOUS LISTENING AUDIO BAR (PLAYS END-TO-END WITHOUT MONDAI/QUESTION SLICING) */}
+                        {isRealExamListeningContinuous && (() => {
+                            const continuousKey = `exam_continuous_${selectedTabIdx}_${realExamListeningPlaylist.map((t) => t.src).join('|')}`;
+                            return (
+                                <div className="sticky top-2 z-20 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-2 sm:p-2.5 shadow-md border border-amber-300/80 dark:border-amber-800/80">
+                                    <div className="px-2 pb-1.5 flex items-center justify-between gap-2 text-[11px] font-black text-amber-800 dark:text-amber-300 uppercase tracking-wider flex-wrap">
+                                        <span className="flex items-center gap-1.5">
+                                            <Volume2 className="w-3.5 h-3.5 text-amber-500" />
+                                            <span>Audio Thi Thực Tế JLPT · Tự chạy liên tục (Giờ = Audio + 30s cuối)</span>
+                                        </span>
+                                        {realExamListeningPlaylist.length > 1 && (
+                                            <span className="px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/70 border border-amber-300/70 dark:border-amber-700/70 text-[10px]">
+                                                {realExamListeningPlaylist.length} phần nối tiếp
+                                            </span>
+                                        )}
+                                    </div>
+                                    <ListeningAudioPlayer
+                                        playlist={realExamListeningPlaylist}
+                                        examMode={true}
+                                        autoPlay={true}
+                                        onExamProgress={onListeningAudioProgress}
+                                        persistedState={examAudioStates[continuousKey] || null}
+                                        onStateChange={(st) => setExamAudioStates((prev) => ({ ...prev, [continuousKey]: st }))}
+                                    />
+                                </div>
+                            );
+                        })()}
 
                         {/* 3. QUESTIONS STREAM (ROLL XUỐNG) */}
                         <div className="space-y-4 sm:space-y-5" id="jlpt-questions-stream-container">
@@ -1163,8 +1221,8 @@ const JLPTTestTakeView = ({
                                                 </div>
                                             </div>
 
-                                            {/* Per-question Audio Player ONLY when NOT sharing a Mondai track */}
-                                            {question?.audioUrl && (activeSection?.type === 'listening' || question?.audioUrl) && !mondaiSharedAudioUrls[qMeta.mondaiNum] && (
+                                            {/* Per-question Audio Player ONLY when NOT sharing a Mondai track and NOT in real-exam continuous playback */}
+                                            {question?.audioUrl && (activeSection?.type === 'listening' || question?.audioUrl) && !isRealExamListeningContinuous && !mondaiSharedAudioUrls[qMeta.mondaiNum] && (
                                                 <div className="mb-4">
                                                     <ListeningAudioPlayer
                                                         src={question.audioUrl}
@@ -1491,8 +1549,12 @@ const JLPTTestTakeView = ({
                                 };
 
                                 return displayClusters.map((cluster) => {
-                                    const sharedUrl = cluster.mondaiGroup ? (mondaiSharedAudioUrls[cluster.mondaiGroup.mondai] || '') : '';
-                                    const mondaiTrackKey = cluster.mondaiGroup ? `mondai_${selectedTabIdx}_${cluster.mondaiGroup.mondai}_${sharedUrl}` : '';
+                                    const sharedUrl = (!isRealExamListeningContinuous && cluster.mondaiGroup)
+                                        ? (mondaiSharedAudioUrls[cluster.mondaiGroup.mondai] || '')
+                                        : '';
+                                    const mondaiTrackKey = cluster.mondaiGroup && sharedUrl
+                                        ? `mondai_${selectedTabIdx}_${cluster.mondaiGroup.mondai}_${sharedUrl}`
+                                        : '';
                                     return (
                                     <React.Fragment key={cluster.id}>
                                         {cluster.mondaiGroup && (

@@ -1,9 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw, Volume2, Gauge, Lock } from 'lucide-react';
 import { formatTimeShort } from '../../utils/jlptAudioProcessor';
+import { JLPT_LISTENING_END_GRACE_SECONDS, computeAudioPlaylistMetrics } from './jlptYearlyConstants';
 
 const ListeningAudioPlayerInner = ({
     src,
+    playlist = null,
     startSec = null,
     endSec = null,
     externalRef = null,
@@ -11,16 +13,39 @@ const ListeningAudioPlayerInner = ({
     compact = false,
     onTimeReport = null,
     examMode = false,
+    autoPlay = false,
+    onExamProgress = null,
     persistedState = null,
     onStateChange = null
 }) => {
     const internalRef = useRef(null);
     const audioElRef = externalRef || internalRef;
 
-    const hasSegmentBounds = typeof startSec === 'number' && startSec >= 0 && typeof endSec === 'number' && endSec > startSec;
-    const effectiveStart = typeof startSec === 'number' && startSec >= 0 ? startSec : 0;
+    const playlistKey = Array.isArray(playlist) && playlist.length > 0
+        ? playlist.map((t) => (typeof t === 'string' ? t : t?.src || '')).filter(Boolean).join('|')
+        : '';
+
+    const normalizedTracks = useMemo(() => {
+        if (Array.isArray(playlist) && playlist.length > 0) {
+            return playlist
+                .map((t) => (typeof t === 'string' ? { src: t, label: '' } : t))
+                .filter((t) => Boolean(t?.src));
+        }
+        return src ? [{ src, label }] : [];
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [playlistKey, src, label]);
+    const isPlaylistMode = Array.isArray(playlist) && playlist.length > 0;
+    const totalTracks = normalizedTracks.length;
 
     const initialFinished = Boolean(examMode && persistedState?.status === 'finished');
+    const savedTrackIdx = typeof persistedState?.trackIdx === 'number' ? persistedState.trackIdx : 0;
+    const initialTrackIdx = (examMode && totalTracks > 0)
+        ? (initialFinished ? totalTracks - 1 : Math.max(0, Math.min(totalTracks - 1, savedTrackIdx)))
+        : 0;
+
+    const hasSegmentBounds = !isPlaylistMode && typeof startSec === 'number' && startSec >= 0 && typeof endSec === 'number' && endSec > startSec;
+    const effectiveStart = (!isPlaylistMode && typeof startSec === 'number' && startSec >= 0) ? startSec : 0;
+
     const initialStarted = Boolean(
         examMode && (persistedState?.status === 'playing' || persistedState?.status === 'paused' || initialFinished)
     );
@@ -30,22 +55,48 @@ const ListeningAudioPlayerInner = ({
         && persistedState.resumeSec >= effectiveStart
     ) ? persistedState.resumeSec : effectiveStart;
 
+    const [trackIdx, setTrackIdx] = useState(initialTrackIdx);
     const [isPlaying, setIsPlaying] = useState(false);
     const [hasStarted, setHasStarted] = useState(initialStarted);
     const [isFinished, setIsFinished] = useState(initialFinished);
     const [rawDuration, setRawDuration] = useState(0);
+    const [trackDurations, setTrackDurations] = useState({});
     const [currentTime, setCurrentTime] = useState(initialResume);
     const [playbackRate, setPlaybackRate] = useState(1);
     const [audioError, setAudioError] = useState('');
 
+    const activeTrack = normalizedTracks[Math.min(trackIdx, Math.max(0, totalTracks - 1))] || null;
+    const activeSrc = activeTrack?.src || src || '';
+
+    const trackIdxRef = useRef(initialTrackIdx);
     const lastValidTimeRef = useRef(initialResume);
     const hasStartedRef = useRef(initialStarted);
     const isFinishedRef = useRef(initialFinished);
+    const shouldAutoPlayNextRef = useRef(false);
+    const autoPlayAttemptedRef = useRef(false);
+    const isSwitchingTrackRef = useRef(false);
     const onStateChangeRef = useRef(onStateChange);
+    const onExamProgressRef = useRef(onExamProgress);
+
+    useEffect(() => {
+        trackIdxRef.current = trackIdx;
+    }, [trackIdx]);
 
     useEffect(() => {
         onStateChangeRef.current = onStateChange;
     }, [onStateChange]);
+
+    useEffect(() => {
+        onExamProgressRef.current = onExamProgress;
+    }, [onExamProgress]);
+
+    const recordTrackDuration = useCallback((idx, dur) => {
+        if (!(dur > 0) || !Number.isFinite(dur)) return;
+        setTrackDurations((prev) => {
+            if (prev[idx] && Math.abs(prev[idx] - dur) < 0.25) return prev;
+            return { ...prev, [idx]: dur };
+        });
+    }, []);
 
     const effectiveEnd = hasSegmentBounds
         ? Math.min(endSec, rawDuration > 0 ? rawDuration : endSec)
@@ -64,6 +115,7 @@ const ListeningAudioPlayerInner = ({
             if (examMode && hasStartedRef.current && !isFinishedRef.current) {
                 onStateChangeRef.current?.({
                     status: 'paused',
+                    trackIdx: trackIdxRef.current,
                     resumeSec: Math.max(effectiveStart, lastValidTimeRef.current)
                 });
             }
@@ -71,10 +123,121 @@ const ListeningAudioPlayerInner = ({
         };
     }, [audioElRef, playbackRate, examMode, effectiveStart]);
 
+    // Probe total duration across multi-track continuous exam playlists in the background
+    useEffect(() => {
+        if (!examMode || !isPlaylistMode || totalTracks <= 1 || typeof Audio === 'undefined') return undefined;
+        const probes = [];
+        normalizedTracks.forEach((track, idx) => {
+            if (!track?.src) return;
+            const probe = new Audio();
+            probe.preload = 'metadata';
+            const handleMeta = () => {
+                recordTrackDuration(idx, probe.duration || 0);
+            };
+            probe.addEventListener('loadedmetadata', handleMeta);
+            probe.src = track.src;
+            probes.push({ probe, handleMeta });
+        });
+        return () => {
+            probes.forEach(({ probe, handleMeta }) => {
+                probe.removeEventListener('loadedmetadata', handleMeta);
+                try {
+                    probe.removeAttribute('src');
+                    probe.load();
+                } catch {
+                    // Ignore probe cleanup errors
+                }
+            });
+        };
+    }, [examMode, isPlaylistMode, totalTracks, normalizedTracks, recordTrackDuration]);
+
+    // Auto-start playback upon entering real-exam listening phase (when requested via autoPlay)
+    useEffect(() => {
+        if (!autoPlay || !examMode || !activeSrc || autoPlayAttemptedRef.current) return;
+        if (hasStartedRef.current || isFinishedRef.current) return;
+        autoPlayAttemptedRef.current = true;
+        const el = audioElRef.current;
+        if (!el) return;
+        el.playbackRate = 1;
+        const playPromise = el.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+            playPromise
+                .then(() => {
+                    hasStartedRef.current = true;
+                    setHasStarted(true);
+                    setIsPlaying(true);
+                    setAudioError('');
+                    onStateChangeRef.current?.({
+                        status: 'playing',
+                        trackIdx: trackIdxRef.current,
+                        resumeSec: lastValidTimeRef.current
+                    });
+                })
+                .catch(() => {
+                    setIsPlaying(false);
+                    setAudioError('Trình duyệt tạm chặn tự phát audio — vui lòng bấm nút Phát để bắt đầu phần Nghe ngay.');
+                });
+        }
+    }, [autoPlay, examMode, activeSrc, audioElRef]);
+
+    const statusStr = isFinished ? 'finished' : isPlaying ? 'playing' : hasStarted ? 'paused' : 'idle';
+
+    // Report live track durations & remaining audio seconds up to parent exam timer
+    useEffect(() => {
+        if (!examMode || !onExamProgressRef.current) return;
+        const metrics = computeAudioPlaylistMetrics({
+            totalTracks,
+            trackIdx,
+            currentTime: displayTime,
+            rawDuration,
+            trackDurations,
+            isFinished
+        });
+        onExamProgressRef.current({
+            status: statusStr,
+            trackIdx,
+            graceSeconds: JLPT_LISTENING_END_GRACE_SECONDS,
+            ...metrics
+        });
+    }, [examMode, statusStr, trackIdx, totalTracks, displayTime, rawDuration, trackDurations, isFinished]);
+
+    // Auto-continue seamlessly when advancing to next track in a continuous exam playlist
+    useEffect(() => {
+        if (!shouldAutoPlayNextRef.current) return;
+        shouldAutoPlayNextRef.current = false;
+        const el = audioElRef.current;
+        if (!el || !activeSrc) {
+            isSwitchingTrackRef.current = false;
+            return;
+        }
+        if (el.readyState > 0) {
+            try {
+                el.currentTime = 0;
+            } catch {
+                // Ignore initial seek errors before media buffers
+            }
+        }
+        el.playbackRate = examMode ? 1 : playbackRate;
+        el.play()
+            .then(() => {
+                isSwitchingTrackRef.current = false;
+                hasStartedRef.current = true;
+                setHasStarted(true);
+                setIsPlaying(true);
+            })
+            .catch(() => {
+                isSwitchingTrackRef.current = false;
+                setIsPlaying(false);
+                setAudioError('Trình duyệt tạm chặn chuyển file audio tự động — bấm Phát để tiếp tục.');
+            });
+    }, [trackIdx, activeSrc, audioElRef, examMode, playbackRate]);
+
     const handleLoadedMetadata = () => {
         const el = audioElRef.current;
         if (!el) return;
-        setRawDuration(el.duration || 0);
+        const dur = el.duration || 0;
+        setRawDuration(dur);
+        recordTrackDuration(trackIdxRef.current, dur);
         const targetStart = examMode ? lastValidTimeRef.current : effectiveStart;
         if (targetStart > 0 && Math.abs(el.currentTime - targetStart) > 0.4) {
             try {
@@ -91,7 +254,11 @@ const ListeningAudioPlayerInner = ({
         setIsFinished(true);
         setIsPlaying(false);
         setCurrentTime(finalSec);
-        onStateChangeRef.current?.({ status: 'finished', resumeSec: finalSec });
+        onStateChangeRef.current?.({
+            status: 'finished',
+            trackIdx: trackIdxRef.current,
+            resumeSec: finalSec
+        });
     };
 
     const handleTimeUpdate = () => {
@@ -143,6 +310,19 @@ const ListeningAudioPlayerInner = ({
     };
 
     const handleEnded = () => {
+        if (examMode && isPlaylistMode && trackIdxRef.current < totalTracks - 1) {
+            const nextIdx = trackIdxRef.current + 1;
+            isSwitchingTrackRef.current = true;
+            shouldAutoPlayNextRef.current = true;
+            trackIdxRef.current = nextIdx;
+            lastValidTimeRef.current = 0;
+            setRawDuration(0);
+            setCurrentTime(0);
+            setTrackIdx(nextIdx);
+            onStateChangeRef.current?.({ status: 'playing', trackIdx: nextIdx, resumeSec: 0 });
+            return;
+        }
+        isSwitchingTrackRef.current = false;
         setIsPlaying(false);
         if (examMode) {
             const finalSec = effectiveEnd > effectiveStart ? effectiveEnd : lastValidTimeRef.current;
@@ -152,7 +332,7 @@ const ListeningAudioPlayerInner = ({
 
     const togglePlay = async () => {
         const el = audioElRef.current;
-        if (!el || !src) return;
+        if (!el || !activeSrc) return;
         if (examMode) {
             if (isFinishedRef.current || isPlaying) return;
             try {
@@ -166,7 +346,7 @@ const ListeningAudioPlayerInner = ({
                 hasStartedRef.current = true;
                 setHasStarted(true);
                 setIsPlaying(true);
-                onStateChangeRef.current?.({ status: 'playing', resumeSec: startFrom });
+                onStateChangeRef.current?.({ status: 'playing', trackIdx: trackIdxRef.current, resumeSec: startFrom });
             } catch {
                 setAudioError('Không phát được file audio (kiểm tra link MP3 hoặc định dạng).');
                 setIsPlaying(false);
@@ -218,13 +398,17 @@ const ListeningAudioPlayerInner = ({
         if (audioElRef.current) audioElRef.current.playbackRate = next;
     };
 
+    const trackPrefix = isPlaylistMode && totalTracks > 1
+        ? `Phần ${trackIdx + 1}/${totalTracks}${activeTrack?.label ? ` · ${activeTrack.label}` : ''} · `
+        : (activeTrack?.label && examMode ? `${activeTrack.label} · ` : '');
+
     const examStatusText = isFinished
-        ? 'Đã phát xong · Không thể phát lại'
+        ? (isPlaylistMode ? 'Đã phát xong toàn bộ phần nghe · Không thể phát lại' : 'Đã phát xong · Không thể phát lại')
         : isPlaying
-            ? 'Đang phát · Thi thực tế (không tua / không dừng)'
+            ? `${trackPrefix}Đang phát · Thi thực tế (không tua / không dừng)`
             : hasStarted
-                ? 'Bấm để phát tiếp phần còn lại'
-                : (label || 'Thi thực tế · Chỉ phát 1 lần từ đầu đến hết');
+                ? `${trackPrefix}Bấm để phát tiếp phần còn lại`
+                : (label || (isPlaylistMode ? `${trackPrefix}Thi thực tế · Chỉ phát 1 lần từ đầu đến cuối` : 'Thi thực tế · Chỉ phát 1 lần từ đầu đến hết'));
 
     return (
         <div
@@ -233,16 +417,20 @@ const ListeningAudioPlayerInner = ({
         >
             <audio
                 ref={audioElRef}
-                src={src}
+                src={activeSrc}
                 preload="metadata"
                 onLoadedMetadata={handleLoadedMetadata}
                 onTimeUpdate={handleTimeUpdate}
                 onSeeking={handleSeeking}
                 onRateChange={handleRateChange}
                 onEnded={handleEnded}
-                onPause={() => setIsPlaying(false)}
-                onPlay={() => setIsPlaying(true)}
-                onError={() => setAudioError('Lỗi tải nguồn audio. Kiểm tra URL hoặc quyền truy cập file.')}
+                onPause={() => { if (!isSwitchingTrackRef.current) setIsPlaying(false); }}
+                onPlay={() => { isSwitchingTrackRef.current = false; setAudioError(''); setIsPlaying(true); }}
+                onError={() => {
+                    isSwitchingTrackRef.current = false;
+                    setIsPlaying(false);
+                    setAudioError('Lỗi tải nguồn audio. Kiểm tra URL hoặc quyền truy cập file.');
+                }}
                 className="hidden"
             />
 
@@ -359,12 +547,17 @@ const ListeningAudioPlayerInner = ({
 };
 
 /**
- * Segment-aware JLPT Listening Audio Player.
- * Keys the inner player by segment identity so switching questions cleanly resets audio state.
+ * Segment-aware & multi-track JLPT Listening Audio Player.
+ * Keys the inner player by segment or playlist identity so switching sections cleanly resets audio state.
  */
 const ListeningAudioPlayer = (props) => {
-    if (!props.src) return null;
-    const segmentKey = `${props.src}_${props.startSec ?? 0}_${props.endSec ?? 'full'}_${props.examMode ? 'exam' : 'free'}`;
+    const playlistKey = Array.isArray(props.playlist) && props.playlist.length > 0
+        ? props.playlist.map((t) => (typeof t === 'string' ? t : t?.src || '')).filter(Boolean).join('|')
+        : '';
+    if (!props.src && !playlistKey) return null;
+    const segmentKey = playlistKey
+        ? `playlist_${playlistKey}_${props.examMode ? 'exam' : 'free'}`
+        : `${props.src}_${props.startSec ?? 0}_${props.endSec ?? 'full'}_${props.examMode ? 'exam' : 'free'}`;
     return <ListeningAudioPlayerInner key={segmentKey} {...props} />;
 };
 

@@ -3,7 +3,7 @@
  * Combines PDF/Image extraction, Whisper timestamp alignment, Gemini AI structuring,
  * Mondai splitting, Firestore publishing, and static JSON export.
  */
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db, appId } from '../../config/firebase';
 import { callAI, getEffectiveModel } from '../../utils/aiProvider';
 import { safeParseJsonWithRepair } from './aiPdfIngestorService';
@@ -16,13 +16,14 @@ import {
     getMondaiListForLevel,
     getMondaiMeta,
     getLevelExamBlueprint,
+    parseYearlyExamMeta,
     resolveQuestionMondai,
     testHasListening,
     isThreeOptionMondai,
     isBareNumberOptions
 } from '../../components/jlptTest/jlptYearlyConstants';
 import { generateReadingLangSectionsWithAI } from './jlptLangReadingAuthoringService';
-import { updateSingleJLPTTestInCache } from '../jlptDataService';
+import { updateSingleJLPTTestInCache, removeSingleJLPTTestFromCache } from '../jlptDataService';
 
 export { generateReadingLangSectionsWithAI };
 
@@ -544,7 +545,9 @@ export const buildAuthoredTestObject = ({
     customTitle = '',
     sections = [],
     isPremium = false,
-    description = ''
+    description = '',
+    fullListeningAudioUrl = '',
+    mondaiAudioUrls = null
 }) => {
     const normLevel = String(level || 'N3').toUpperCase().trim();
     const sess = String(examSession || '12').padStart(2, '0');
@@ -555,6 +558,12 @@ export const buildAuthoredTestObject = ({
     if (mode === 'mondai') {
         const mMeta = getMondaiMeta(normLevel, mondaiNumber);
         const id = `jlpt-mondai-${normLevel.toLowerCase()}-${yearNum}-${sess}-m${mMeta.mondai}`;
+        const cleanMondaiSections = (sections || []).map((sec) => {
+            if (sec?.type !== 'listening' || !sec.fullAudioUrl) return sec;
+            const rest = { ...sec };
+            delete rest.fullAudioUrl;
+            return rest;
+        });
         return {
             id,
             title: customTitle.trim() || `Nghe ${normLevel} · Mondai ${mMeta.mondai} (${mMeta.ja}) · Kỳ ${sess}/${yearNum}`,
@@ -573,7 +582,7 @@ export const buildAuthoredTestObject = ({
             isPremium: Boolean(isPremium),
             isFixed: true,
             description: description || `${mMeta.vi} — Tổng hợp câu nghe chuẩn kỳ ${sess}/${yearNum}.`,
-            sections,
+            sections: cleanMondaiSections,
             createdAt: Date.now(),
             updatedAt: Date.now()
         };
@@ -584,6 +593,10 @@ export const buildAuthoredTestObject = ({
     const defaultTime = onlyListening
         ? timing.listening
         : (hasListen ? timing.total : timing.writtenTotal);
+
+    const listeningFullFromSections = sections.find((s) => s?.type === 'listening' && s?.fullAudioUrl && !String(s.fullAudioUrl).startsWith('blob:'))?.fullAudioUrl || '';
+    const rawFullUrl = String(fullListeningAudioUrl || listeningFullFromSections || '').trim();
+    const validFullUrl = rawFullUrl && !rawFullUrl.startsWith('blob:') ? rawFullUrl : '';
 
     const id = `jlpt-yearly-${normLevel.toLowerCase()}-${yearNum}-${sess}`;
     return {
@@ -598,6 +611,8 @@ export const buildAuthoredTestObject = ({
         examSession: sess,
         hasListening: hasListen,
         mondaiCounts: listeningCounts,
+        ...(validFullUrl ? { fullListeningAudioUrl: validFullUrl } : {}),
+        ...(mondaiAudioUrls && Object.keys(mondaiAudioUrls).length > 0 ? { mondaiAudioUrls } : {}),
         bookSlug: `yearly_${normLevel.toLowerCase()}`,
         bookTitle: `Tuyển Tập Đề Thi JLPT ${normLevel} Các Năm (2010–2025)`,
         isPremium: Boolean(isPremium),
@@ -611,6 +626,7 @@ export const buildAuthoredTestObject = ({
 
 /**
  * Splits listening questions from a yearly test into dedicated per-Mondai skill tests for that level.
+ * Strictly assigns each Mondai's own sliced audio URL (never overriding with full exam audio when sliced tracks exist).
  */
 export const splitListeningIntoMondaiTests = (yearlyTest) => {
     if (!yearlyTest || !Array.isArray(yearlyTest.sections)) return [];
@@ -622,11 +638,27 @@ export const splitListeningIntoMondaiTests = (yearlyTest) => {
     });
     if (listeningQuestions.length === 0) return [];
 
+    const mondaiMap = yearlyTest.mondaiAudioUrls || {};
+    const listeningFullUrl = String(
+        yearlyTest.fullListeningAudioUrl
+        || yearlyTest.sections.find((s) => s?.type === 'listening' && s?.fullAudioUrl)?.fullAudioUrl
+        || ''
+    ).trim();
     const byMondai = new Map();
     listeningQuestions.forEach((q) => {
         const m = resolveQuestionMondai(q);
         if (!byMondai.has(m)) byMondai.set(m, []);
-        byMondai.get(m).push({ ...q, mondai: m });
+        const slicedUrl = String(mondaiMap[m] || q?.audioUrl || '').trim();
+        const nextQ = {
+            ...q,
+            mondai: m,
+            ...(slicedUrl && !slicedUrl.startsWith('blob:') ? { audioUrl: slicedUrl } : {})
+        };
+        if (mondaiMap[m] || (slicedUrl && listeningFullUrl && slicedUrl !== listeningFullUrl)) {
+            delete nextQ.audioStartSec;
+            delete nextQ.audioEndSec;
+        }
+        byMondai.get(m).push(nextQ);
     });
 
     const out = [];
@@ -663,7 +695,9 @@ export const mergeListeningIntoExistingTest = (existingTest, listeningQuestions 
         replaceExistingListening = true,
         preservedSections = null,
         customTitle = '',
-        isPremium = null
+        isPremium = null,
+        fullListeningAudioUrl = undefined,
+        mondaiAudioUrls = undefined
     } = options;
 
     const normLevel = String(level || existingTest.level || 'N3').toUpperCase().trim();
@@ -674,11 +708,17 @@ export const mergeListeningIntoExistingTest = (existingTest, listeningQuestions 
         ? preservedSections.filter((s) => s && s.type !== 'listening')
         : (existingTest.sections || []).filter((s) => s && s.type !== 'listening');
 
+    const prevListeningSec = (existingTest.sections || []).find((s) => s?.type === 'listening');
     const prevListeningQs = replaceExistingListening
         ? []
         : (existingTest.sections || [])
             .filter((s) => s?.type === 'listening' && Array.isArray(s.questions))
             .flatMap((s) => s.questions);
+
+    const rawNextFull = fullListeningAudioUrl !== undefined
+        ? String(fullListeningAudioUrl || '').trim()
+        : String(existingTest.fullListeningAudioUrl || prevListeningSec?.fullAudioUrl || '').trim();
+    const cleanFullUrl = rawNextFull && !rawNextFull.startsWith('blob:') ? rawNextFull : '';
 
     const combinedListening = [...prevListeningQs, ...(listeningQuestions || [])];
     const sections = [
@@ -686,6 +726,7 @@ export const mergeListeningIntoExistingTest = (existingTest, listeningQuestions 
         ...(combinedListening.length > 0 ? [{
             type: 'listening',
             title: 'Nghe hiểu (聴解)',
+            ...(cleanFullUrl ? { fullAudioUrl: cleanFullUrl } : {}),
             questions: combinedListening
         }] : [])
     ];
@@ -698,6 +739,10 @@ export const mergeListeningIntoExistingTest = (existingTest, listeningQuestions 
         ? (hasListen ? fullTargetMinutes : timing.writtenTotal)
         : (existingTest.timeLimit || timing.listening);
 
+    const mergedMondaiUrls = mondaiAudioUrls !== undefined
+        ? mondaiAudioUrls
+        : existingTest.mondaiAudioUrls;
+
     const updated = {
         ...existingTest,
         id: existingTest.id,
@@ -708,10 +753,16 @@ export const mergeListeningIntoExistingTest = (existingTest, listeningQuestions 
         skillType: baseNonListening.length > 0 ? 'full' : (existingTest.skillType || 'listening'),
         hasListening: hasListen,
         mondaiCounts: listeningCounts,
+        ...(cleanFullUrl ? { fullListeningAudioUrl: cleanFullUrl } : {}),
+        ...(mergedMondaiUrls && Object.keys(mergedMondaiUrls).length > 0 ? { mondaiAudioUrls: mergedMondaiUrls } : {}),
         isPremium: typeof isPremium === 'boolean' ? isPremium : Boolean(existingTest.isPremium),
         sections,
         updatedAt: Date.now()
     };
+
+    if (!cleanFullUrl) {
+        delete updated.fullListeningAudioUrl;
+    }
 
     if (attachToYearly) {
         updated.category = 'yearly';
@@ -725,11 +776,39 @@ export const mergeListeningIntoExistingTest = (existingTest, listeningQuestions 
 };
 
 /**
- * Saves an authored test to Firestore (updates deterministic doc ID and local RAM cache immediately).
+ * Returns existing standalone Mondai test IDs belonging to the same (level, period, mondaiNumber)
+ * that differ from the canonical ID so they can be cleanly replaced without leaving duplicate cards.
  */
-export const saveAuthoredTestToFirestore = async (testObj) => {
+export const findSupersededMondaiTestIds = (existingTests = [], mondaiTest) => {
+    if (!Array.isArray(existingTests) || !mondaiTest?.id || !mondaiTest?.mondaiNumber) return [];
+    const targetLevel = String(mondaiTest.level || '').toUpperCase().trim();
+    const targetMondai = Number(mondaiTest.mondaiNumber);
+    const targetYear = Number(mondaiTest.examYear) || null;
+    const targetSess = mondaiTest.examSession ? String(mondaiTest.examSession).padStart(2, '0') : '';
+    const targetPeriod = targetYear && targetSess ? `${targetYear}-${targetSess}` : '';
+
+    return existingTests
+        .filter((t) => {
+            if (!t?.id || t.id === mondaiTest.id) return false;
+            const isMondaiDoc = t.category === 'mondai_listening' || (t.isSkillTest && Number(t.mondaiNumber) > 0);
+            if (!isMondaiDoc) return false;
+            if (String(t.level || '').toUpperCase().trim() !== targetLevel) return false;
+            if (Number(t.mondaiNumber) !== targetMondai) return false;
+            if (!targetPeriod) return true;
+            const meta = parseYearlyExamMeta(t);
+            return meta.periodKey === targetPeriod || String(t.title || '').includes(`Kỳ ${targetSess}/${targetYear}`);
+        })
+        .map((t) => t.id);
+};
+
+/**
+ * Saves an authored test to Firestore (updates deterministic doc ID and local RAM cache immediately).
+ * Uses full replacement (`replaceDocument: true`) by default so stale fields/audio are cleanly overwritten.
+ */
+export const saveAuthoredTestToFirestore = async (testObj, options = {}) => {
     if (!testObj?.id) throw new Error('Thiếu ID đề thi.');
     if (!db) throw new Error('Firestore chưa sẵn sàng.');
+    const { replaceDocument = true } = options;
 
     const clean = sanitizeDataForFirestore({
         ...testObj,
@@ -743,13 +822,57 @@ export const saveAuthoredTestToFirestore = async (testObj) => {
     }
 
     const testRef = doc(db, `artifacts/${appId}/jlptTests`, clean.id);
-    await setDoc(testRef, {
+    const firestorePayload = {
         ...clean,
         updatedAtServer: serverTimestamp()
-    }, { merge: true });
+    };
+    if (replaceDocument) {
+        await setDoc(testRef, firestorePayload);
+    } else {
+        await setDoc(testRef, firestorePayload, { merge: true });
+    }
 
-    updateSingleJLPTTestInCache(clean.id, clean);
+    updateSingleJLPTTestInCache(clean.id, clean, { replace: replaceDocument });
     return clean;
+};
+
+/**
+ * Splits a yearly test into Mondai packs, saves the synced parent test (so its cut audios update too),
+ * overwrites existing Mondai docs cleanly, and deletes superseded duplicate legacy Mondai docs.
+ */
+export const splitAndOverwriteMondaiTests = async ({
+    yearlyTest,
+    existingTests = [],
+    syncParentTest = true
+} = {}) => {
+    if (!yearlyTest) return { savedParent: null, savedMondais: [], removedIds: [] };
+    const mondaiTests = splitListeningIntoMondaiTests(yearlyTest);
+    if (mondaiTests.length === 0) return { savedParent: null, savedMondais: [], removedIds: [] };
+
+    let savedParent = null;
+    if (syncParentTest && yearlyTest.id && yearlyTest.id !== 'pending-old-test' && yearlyTest.category !== 'mondai_listening') {
+        savedParent = await saveAuthoredTestToFirestore(yearlyTest, { replaceDocument: true });
+    }
+
+    const savedMondais = [];
+    const removedIds = [];
+    for (const mt of mondaiTests) {
+        const legacyIds = findSupersededMondaiTestIds(existingTests, mt);
+        const saved = await saveAuthoredTestToFirestore(mt, { replaceDocument: true });
+        savedMondais.push(saved);
+
+        for (const oldId of legacyIds) {
+            try {
+                await deleteDoc(doc(db, `artifacts/${appId}/jlptTests`, oldId));
+            } catch (err) {
+                console.warn('[jlptAuthoringService] Could not delete superseded Mondai doc:', oldId, err);
+            }
+            removeSingleJLPTTestFromCache(oldId);
+            removedIds.push(oldId);
+        }
+    }
+
+    return { savedParent, savedMondais, removedIds };
 };
 
 /**

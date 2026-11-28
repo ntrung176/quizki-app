@@ -169,6 +169,10 @@ const JLPTAdminScreen = () => {
                             return exists ? prev.map((t) => (t.id === saved.id ? saved : t)) : [saved, ...prev];
                         });
                     }}
+                    onTestRemoved={(removedId) => {
+                        if (!removedId) return;
+                        setTests((prev) => prev.filter((t) => t.id !== removedId));
+                    }}
                 />
             </div>
 

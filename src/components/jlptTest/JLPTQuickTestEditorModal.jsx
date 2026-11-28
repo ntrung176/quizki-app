@@ -607,6 +607,40 @@ const JLPTQuickTestEditorModal = ({ isOpen, onClose, initialTest, onSaveTest, on
                                 </div>
                             </div>
 
+                            {/* Listening Full Exam Audio URL (separate from per-Mondai practice cuts) */}
+                            {isListeningSec && (
+                                <div className="bg-amber-50/70 dark:bg-amber-950/25 rounded-2xl border border-amber-200 dark:border-amber-800/70 p-3 flex flex-col sm:flex-row sm:items-center gap-2">
+                                    <div className="shrink-0">
+                                        <div className="text-[11px] font-black text-amber-800 dark:text-amber-300">
+                                            Link Audio Full (Thi thực tế):
+                                        </div>
+                                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                                            Chạy 1 mạch từ đầu đến cuối khi thi · không ghi đè link đã cắt từng câu/Mondai.
+                                        </div>
+                                    </div>
+                                    <input
+                                        type="text"
+                                        value={currentSection?.fullAudioUrl || draft?.fullListeningAudioUrl || ''}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setDraft((prev) => {
+                                                if (!prev) return prev;
+                                                const nextSections = prev.sections.map((sec, idx) => (
+                                                    idx === safeSecIdx ? { ...sec, fullAudioUrl: val } : sec
+                                                ));
+                                                return {
+                                                    ...prev,
+                                                    fullListeningAudioUrl: val,
+                                                    sections: nextSections
+                                                };
+                                            });
+                                        }}
+                                        placeholder="https://firebasestorage... (file MP3 Full gốc)"
+                                        className="flex-1 px-3 py-1.5 rounded-xl border border-amber-300/80 dark:border-amber-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-800 dark:text-slate-100"
+                                    />
+                                </div>
+                            )}
+
                             {/* Questions List */}
                             <div className="space-y-3">
                                 {filteredQuestionEntries.map(({ q, qIdx }) => (

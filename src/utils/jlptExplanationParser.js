@@ -959,3 +959,218 @@ export function buildInteractivePassageData(passageHtmlOrText, explanationText =
         vocabList: vocabList
     };
 }
+
+const PASSAGE_SKIP_INLINE_SPLIT_TAGS = new Set(['style', 'script', 'svg', 'option', 'textarea', 'table']);
+const PASSAGE_ATOMIC_RUBY_TAGS = new Set(['ruby', 'rt', 'rp']);
+const PASSAGE_BLOCK_BOUNDARY_TAGS = new Set([
+    'p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'ul', 'ol',
+    'blockquote', 'section', 'article', 'header', 'footer', 'hr', 'br', 'tr', 'td', 'th'
+]);
+const PASSAGE_REOPENABLE_INLINE_TAGS = new Set(['u', 'ins', 'b', 'strong', 'em', 'i', 'mark', 'span', 'small']);
+
+const findMatchingSentenceIndex = (corePlainNorm, normalizedSentences, cursorIdx = 0) => {
+    if (!corePlainNorm || corePlainNorm.length < 2 || !Array.isArray(normalizedSentences) || normalizedSentences.length === 0) {
+        return -1;
+    }
+
+    const searchExact = (from, to) => {
+        for (let i = from; i < to; i++) {
+            if (normalizedSentences[i]?.norm === corePlainNorm) return i;
+        }
+        return -1;
+    };
+
+    let found = searchExact(cursorIdx, normalizedSentences.length);
+    if (found < 0 && cursorIdx > 0) found = searchExact(0, cursorIdx);
+    if (found >= 0) return found;
+
+    // Containment fallback only for meaningful prose phrases (>= 6 normalized chars), preventing false hits on "A", "B", "(1)", etc.
+    if (corePlainNorm.length < 6) return -1;
+
+    const matchesContainment = (entryNorm) => {
+        if (!entryNorm || entryNorm.length < 6) return false;
+        if (!entryNorm.includes(corePlainNorm) && !corePlainNorm.includes(entryNorm)) return false;
+        const minLen = Math.min(entryNorm.length, corePlainNorm.length);
+        const maxLen = Math.max(entryNorm.length, corePlainNorm.length);
+        return minLen >= 10 || (minLen / maxLen) >= 0.35;
+    };
+
+    for (let i = cursorIdx; i < normalizedSentences.length; i++) {
+        if (matchesContainment(normalizedSentences[i]?.norm)) return i;
+    }
+    for (let i = 0; i < cursorIdx; i++) {
+        if (matchesContainment(normalizedSentences[i]?.norm)) return i;
+    }
+    return -1;
+};
+
+/**
+ * Annotates an original reading passage HTML string in-place so every sentence becomes clickable
+ * (`<span data-sentence-idx="i" class="jlpt-sent">...</span>`) while keeping 100% of original
+ * newlines (`\n`, `\n\n`), headings (`A`, `B`), `<p>`, `<br/>`, `<ruby>`, and `<u>` layout identical to preview.
+ */
+export function buildAnnotatedInteractivePassageHtml(sourceHtml = '', sentences = [], activeSentenceIdx = null) {
+    const raw = String(sourceHtml || '');
+    if (!raw || !Array.isArray(sentences) || sentences.length === 0) return raw;
+
+    const normalizedSentences = sentences.map((s) => ({
+        norm: normalizeSentenceForCompare(s?.rawJp || s?.jp || '')
+    }));
+
+    const tokens = raw.split(/(<[^>]+>)/g);
+    const outParts = [];
+    let chunkHtmlParts = [];
+    const skipStack = [];
+    const openInlineStack = [];
+    let rubyDepth = 0;
+    let cursorIdx = 0;
+
+    const buildOpenTag = (entry) => `<${entry.name}${entry.attrs || ''}>`;
+
+    const flushCandidateChunk = (closeOpenInlineForSplit = false) => {
+        if (chunkHtmlParts.length === 0) return;
+        const rawChunk = chunkHtmlParts.join('');
+        chunkHtmlParts = [];
+
+        if (!rawChunk) return;
+        const leadMatch = rawChunk.match(/^([\s\u3000]*)/);
+        const trailMatch = rawChunk.match(/([\s\u3000]*)$/);
+        const leadingWs = leadMatch?.[1] || '';
+        const trailingWs = trailMatch?.[1] || '';
+        let coreHtml = rawChunk.slice(leadingWs.length, rawChunk.length - trailingWs.length);
+
+        if (!coreHtml) {
+            outParts.push(rawChunk);
+            return;
+        }
+
+        let reopenTagsHtml = '';
+        if (closeOpenInlineForSplit && openInlineStack.length > 0) {
+            for (let i = openInlineStack.length - 1; i >= 0; i--) {
+                coreHtml += `</${openInlineStack[i].name}>`;
+            }
+            reopenTagsHtml = openInlineStack.map(buildOpenTag).join('');
+        }
+
+        const corePlainNorm = normalizeSentenceForCompare(coreHtml);
+        const sentIdx = findMatchingSentenceIndex(corePlainNorm, normalizedSentences, cursorIdx);
+
+        if (sentIdx >= 0) {
+            cursorIdx = sentIdx;
+            const activeCls = activeSentenceIdx === sentIdx ? ' jlpt-sent-active' : '';
+            outParts.push(`${leadingWs}<span data-sentence-idx="${sentIdx}" class="jlpt-sent${activeCls}" title="Bấm vào câu này để xem phân tích chi tiết">${coreHtml}</span>${trailingWs}`);
+        } else {
+            outParts.push(`${leadingWs}${coreHtml}${trailingWs}`);
+        }
+
+        if (reopenTagsHtml) {
+            chunkHtmlParts.push(reopenTagsHtml);
+        }
+    };
+
+    for (let tIdx = 0; tIdx < tokens.length; tIdx++) {
+        const token = tokens[tIdx];
+        if (!token) continue;
+
+        if (token.startsWith('<') && token.endsWith('>')) {
+            const tagMatch = token.match(/^<\s*(\/?)\s*([a-z0-9-]+)([\s\S]*?)(\/?)\s*>$/i);
+            const isClosing = Boolean(tagMatch?.[1]);
+            const tagName = (tagMatch?.[2] || '').toLowerCase();
+            const tagAttrs = tagMatch?.[3] || '';
+            const isSelfClosing = Boolean(tagMatch?.[4]) || tagName === 'br' || tagName === 'hr' || tagName === 'img';
+
+            if (PASSAGE_SKIP_INLINE_SPLIT_TAGS.has(tagName)) {
+                if (!isClosing && !isSelfClosing) {
+                    if (skipStack.length === 0) flushCandidateChunk(true);
+                    skipStack.push(tagName);
+                } else if (isClosing && skipStack.length > 0) {
+                    const lastIdx = skipStack.lastIndexOf(tagName);
+                    if (lastIdx >= 0) skipStack.splice(lastIdx, 1);
+                }
+                outParts.push(token);
+                continue;
+            }
+
+            if (skipStack.length > 0) {
+                outParts.push(token);
+                continue;
+            }
+
+            if (PASSAGE_ATOMIC_RUBY_TAGS.has(tagName)) {
+                if (!isClosing && !isSelfClosing) rubyDepth += 1;
+                else if (isClosing && rubyDepth > 0) rubyDepth -= 1;
+                chunkHtmlParts.push(token);
+                continue;
+            }
+
+            if (PASSAGE_BLOCK_BOUNDARY_TAGS.has(tagName)) {
+                flushCandidateChunk(true);
+                outParts.push(token);
+                continue;
+            }
+
+            if (PASSAGE_REOPENABLE_INLINE_TAGS.has(tagName) && !isSelfClosing) {
+                if (!isClosing) {
+                    openInlineStack.push({ name: tagName, attrs: tagAttrs });
+                } else {
+                    const idx = openInlineStack.map((e) => e.name).lastIndexOf(tagName);
+                    if (idx >= 0) openInlineStack.splice(idx, 1);
+                }
+            }
+            chunkHtmlParts.push(token);
+            continue;
+        }
+
+        if (skipStack.length > 0) {
+            outParts.push(token);
+            continue;
+        }
+
+        const lineParts = token.split(/(\n)/g);
+        for (let pIdx = 0; pIdx < lineParts.length; pIdx++) {
+            const part = lineParts[pIdx];
+            if (!part) continue;
+            if (part === '\n') {
+                flushCandidateChunk(true);
+                outParts.push('\n');
+                continue;
+            }
+
+            if (rubyDepth > 0) {
+                chunkHtmlParts.push(part);
+                continue;
+            }
+
+            const pieces = part.split(/([^。！？]+[。！？]+[」』）)"']*)/g).filter(Boolean);
+            for (let sIdx = 0; sIdx < pieces.length; sIdx++) {
+                const piece = pieces[sIdx];
+                chunkHtmlParts.push(piece);
+                const endsSentence = /[。！？]+[」』）)"']*$/.test(piece);
+                if (!endsSentence) continue;
+
+                // If sentence punctuation sits immediately before closing its inline wrapper (e.g. `<u>そうだ。</u>`),
+                // pull consecutive closing inline tags into this same chunk so underlines wrap cleanly inside one span.
+                const isLastPieceInText = sIdx === pieces.length - 1 && pIdx === lineParts.length - 1;
+                if (isLastPieceInText && openInlineStack.length > 0) {
+                    while (tIdx + 1 < tokens.length) {
+                        const nextTok = tokens[tIdx + 1];
+                        const closeM = nextTok?.match(/^<\s*\/\s*([a-z0-9-]+)\s*>$/i);
+                        const closeName = closeM?.[1]?.toLowerCase() || '';
+                        if (closeName && PASSAGE_REOPENABLE_INLINE_TAGS.has(closeName) && openInlineStack.some((e) => e.name === closeName)) {
+                            tIdx += 1;
+                            const stackIdx = openInlineStack.map((e) => e.name).lastIndexOf(closeName);
+                            if (stackIdx >= 0) openInlineStack.splice(stackIdx, 1);
+                            chunkHtmlParts.push(nextTok);
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                flushCandidateChunk(true);
+            }
+        }
+    }
+
+    flushCandidateChunk(false);
+    return outParts.join('');
+}
