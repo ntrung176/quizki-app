@@ -18,7 +18,8 @@ import JLPTTestDashboard from '../jlptTest/JLPTTestDashboard';
 import JLPTQuestionSearchModal from '../jlptTest/JLPTQuestionSearchModal';
 import JLPTExportImportModal, { sanitizeDataForFirestore } from '../jlptTest/JLPTExportImportModal';
 import JLPTQuickTestEditorModal from '../jlptTest/JLPTQuickTestEditorModal';
-import { testHasListening, buildRealExamListeningPlaylist, JLPT_LISTENING_END_GRACE_SECONDS } from '../jlptTest/jlptYearlyConstants';
+import { testHasListening, buildRealExamListeningPlaylist, JLPT_LISTENING_END_GRACE_SECONDS, stripCompiledQuestionMeta } from '../jlptTest/jlptYearlyConstants';
+import { syncListeningChangesToLinkedTests } from '../../services/ai/jlptAuthoringService';
 import { computeJlptScoreBreakdown, buildJlptExamPhases } from '../../utils/jlptScoringRules';
 import {
     buildRealExamSnapshot,
@@ -325,24 +326,39 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [canEdit]);
 
+    const syncLinkedTestsAfterEdit = useCallback((savedTest) => {
+        if (!savedTest?.id || String(savedTest.id).startsWith('compiled-mondai-') || !testHasListening(savedTest)) return;
+        syncListeningChangesToLinkedTests({
+            updatedTest: savedTest,
+            allTests: tests,
+            onTestSynced: (syncedDoc) => {
+                if (!syncedDoc?.id) return;
+                setTests((prev) => prev.map((t) => (t.id === syncedDoc.id ? syncedDoc : t)));
+            }
+        }).catch((err) => console.warn('[JLPTTestScreen] Background Mondai sync error:', err));
+    }, [tests, setTests]);
+
     const handleSaveSearchedQuestion = async (testId, sectionIdx, questionIdx, updatedQuestion) => {
         try {
             const targetTest = tests.find(t => t.id === testId);
             if (!targetTest) return false;
             const updatedSections = JSON.parse(JSON.stringify(targetTest.sections));
             updatedSections[sectionIdx].questions[questionIdx] = updatedQuestion;
-            const testRef = doc(db, `artifacts/${appId}/jlptTests`, testId);
-            await setDoc(testRef, {
+            const nextUpdatedAt = Date.now();
+            const updatedTarget = {
                 ...targetTest,
                 sections: updatedSections,
-                updatedAt: Date.now()
-            }, { merge: true });
+                updatedAt: nextUpdatedAt
+            };
+            const testRef = doc(db, `artifacts/${appId}/jlptTests`, testId);
+            await setDoc(testRef, sanitizeDataForFirestore(updatedTarget), { merge: true });
 
-            updateSingleJLPTTestInCache(testId, { sections: updatedSections });
-            setTests(prevTests => prevTests.map(t => t.id === testId ? { ...t, sections: updatedSections } : t));
+            updateSingleJLPTTestInCache(testId, updatedTarget);
+            setTests(prevTests => prevTests.map(t => t.id === testId ? updatedTarget : t));
             if (activeTest?.id === testId) {
-                setActiveTest(prev => ({ ...prev, sections: updatedSections }));
+                setActiveTest(prev => ({ ...prev, sections: updatedSections, updatedAt: nextUpdatedAt }));
             }
+            syncLinkedTestsAfterEdit(updatedTarget);
             showToast('Đã lưu thay đổi câu hỏi thành công!', 'success');
             return true;
         } catch (err) {
@@ -1284,22 +1300,65 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
         );
     };
 
+    const persistUpdatedActiveQuestion = async (sectionIdx, questionIdx, updatedQuestion) => {
+        if (!activeTest) return false;
+        const currentQ = activeTest.sections?.[sectionIdx]?.questions?.[questionIdx];
+        if (!currentQ) return false;
+
+        const nextSections = JSON.parse(JSON.stringify(activeTest.sections || []));
+        nextSections[sectionIdx].questions[questionIdx] = updatedQuestion;
+        const nextUpdatedAt = Date.now();
+
+        if (String(activeTest.id).startsWith('compiled-mondai-')) {
+            const srcTestId = currentQ.sourceTestId || updatedQuestion.sourceTestId;
+            if (!srcTestId) return false;
+            let srcTest = tests.find((t) => t.id === srcTestId) || null;
+            if (!srcTest || !Array.isArray(srcTest.sections) || srcTest.sections.length === 0) {
+                srcTest = (await ensureFullTestLoaded(srcTestId, activeTest.level)) || srcTest;
+            }
+            if (!srcTest?.sections) return false;
+
+            const srcSections = JSON.parse(JSON.stringify(srcTest.sections));
+            const sIdx = typeof currentQ.sourceSectionIdx === 'number' ? currentQ.sourceSectionIdx : 0;
+            const qIdx = typeof currentQ.sourceQuestionIdx === 'number' ? currentQ.sourceQuestionIdx : 0;
+            if (!srcSections[sIdx]?.questions?.[qIdx]) return false;
+
+            srcSections[sIdx].questions[qIdx] = stripCompiledQuestionMeta(updatedQuestion);
+            const cleanSourcePayload = sanitizeDataForFirestore({
+                ...srcTest,
+                sections: srcSections,
+                updatedAt: nextUpdatedAt
+            });
+            await setDoc(doc(db, `artifacts/${appId}/jlptTests`, srcTestId), cleanSourcePayload, { merge: true });
+            updateSingleJLPTTestInCache(srcTestId, cleanSourcePayload);
+            setActiveTest((prev) => (prev ? { ...prev, sections: nextSections, updatedAt: nextUpdatedAt } : prev));
+            setTests((prev) => prev.map((t) => (t.id === srcTestId ? { ...t, ...cleanSourcePayload } : t)));
+            syncLinkedTestsAfterEdit(cleanSourcePayload);
+            return true;
+        }
+
+        const cleanPayload = sanitizeDataForFirestore({
+            ...activeTest,
+            sections: nextSections,
+            updatedAt: nextUpdatedAt
+        });
+        await setDoc(doc(db, `artifacts/${appId}/jlptTests`, activeTest.id), cleanPayload, { merge: true });
+        updateSingleJLPTTestInCache(activeTest.id, cleanPayload);
+        setActiveTest((prev) => (prev ? { ...prev, ...cleanPayload } : prev));
+        setTests((prev) => prev.map((t) => (t.id === activeTest.id ? { ...t, ...cleanPayload } : t)));
+        syncLinkedTestsAfterEdit(cleanPayload);
+        return true;
+    };
+
     const handleSaveQuestionImage = async (sectionIdx, questionIdx, imgUrl) => {
         if (!activeTest) return false;
-        const updatedSections = JSON.parse(JSON.stringify(activeTest.sections || []));
-        if (!updatedSections[sectionIdx]?.questions?.[questionIdx]) return false;
-        updatedSections[sectionIdx].questions[questionIdx] = {
-            ...updatedSections[sectionIdx].questions[questionIdx],
-            imageUrl: imgUrl
-        };
-        const updatedTest = { ...activeTest, sections: updatedSections, updatedAt: Date.now() };
+        const currentQ = activeTest.sections?.[sectionIdx]?.questions?.[questionIdx];
+        if (!currentQ) return false;
         try {
-            const cleanPayload = sanitizeDataForFirestore(updatedTest);
-            await setDoc(doc(db, `artifacts/${appId}/jlptTests`, activeTest.id), cleanPayload, { merge: true });
-            updateSingleJLPTTestInCache(activeTest.id, cleanPayload);
-            setActiveTest((prev) => ({ ...prev, sections: updatedSections }));
-            setTests((prev) => prev.map((t) => (t.id === activeTest.id ? { ...t, sections: updatedSections } : t)));
-            return true;
+            return await persistUpdatedActiveQuestion(sectionIdx, questionIdx, {
+                ...currentQ,
+                imageUrl: imgUrl
+            });
         } catch (err) {
             showToast('Lưu ảnh thất bại: ' + err.message, 'error');
             return false;
@@ -1396,21 +1455,11 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
         const { sectionIdx, questionIdx } = editingQuestionData;
         setSavingHtml(true);
         try {
-            const updatedSections = JSON.parse(JSON.stringify(activeTest.sections));
-            updatedSections[sectionIdx].questions[questionIdx] = updatedQuestion;
-            const testRef = doc(db, `artifacts/${appId}/jlptTests`, activeTest.id);
-            const cleanUpdatedTest = sanitizeDataForFirestore({
-                ...activeTest,
-                sections: updatedSections,
-                updatedAt: Date.now()
-            });
-            await setDoc(testRef, cleanUpdatedTest, { merge: true });
-
-            updateSingleJLPTTestInCache(activeTest.id, { sections: updatedSections });
-            setActiveTest(prev => ({ ...prev, sections: updatedSections }));
-            setTests(prevTests => prevTests.map(t => t.id === activeTest.id ? { ...t, sections: updatedSections } : t));
-            setEditingQuestionData(null);
-            showToast('Đã lưu thay đổi HTML câu hỏi thành công!', 'success');
+            const savedOk = await persistUpdatedActiveQuestion(sectionIdx, questionIdx, updatedQuestion);
+            if (savedOk) {
+                setEditingQuestionData(null);
+                showToast('Đã lưu thay đổi HTML câu hỏi thành công!', 'success');
+            }
         } catch (err) {
             console.error('Error updating question HTML:', err);
             showToast('Lỗi khi lưu HTML câu hỏi: ' + err.message, 'error');
@@ -1429,9 +1478,10 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
                 updatedAt: Date.now()
             });
             await setDoc(testRef, cleanPayload, { merge: true });
-            updateSingleJLPTTestInCache(activeTest.id, { sections: cleanPayload.sections });
-            setActiveTest((prev) => (prev ? { ...prev, sections: cleanPayload.sections } : prev));
-            setTests((prevTests) => prevTests.map((t) => (t.id === activeTest.id ? { ...t, sections: cleanPayload.sections } : t)));
+            updateSingleJLPTTestInCache(activeTest.id, cleanPayload);
+            setActiveTest((prev) => (prev ? { ...prev, ...cleanPayload } : prev));
+            setTests((prevTests) => prevTests.map((t) => (t.id === activeTest.id ? { ...t, ...cleanPayload } : t)));
+            syncLinkedTestsAfterEdit(cleanPayload);
             if (toastMsg) showToast(toastMsg, 'success');
             return true;
         } catch (err) {
@@ -1491,6 +1541,7 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
             updateSingleJLPTTestInCache(activeTest.id, cleanPayload);
             setActiveTest(prev => ({ ...prev, ...cleanPayload }));
             setTests(prevTests => prevTests.map(t => t.id === activeTest.id ? { ...t, ...cleanPayload } : t));
+            syncLinkedTestsAfterEdit(cleanPayload);
             showToast('Đã cập nhật dữ liệu đề thi thành công!', 'success');
             return true;
         } catch (err) {
@@ -1531,6 +1582,7 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
             setTests((prev) => prev.map((t) => (t.id === updatedTest.id ? { ...t, ...cleanPayload } : t)));
             setActiveTest((prev) => (prev?.id === updatedTest.id ? { ...prev, ...cleanPayload } : prev));
             setPendingStartTest((prev) => (prev?.id === updatedTest.id ? { ...prev, ...cleanPayload } : prev));
+            syncLinkedTestsAfterEdit(cleanPayload);
             showToast('Đã lưu thay đổi đề thi thành công!', 'success');
             return true;
         } catch (err) {

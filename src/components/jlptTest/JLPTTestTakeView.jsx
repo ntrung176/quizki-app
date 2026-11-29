@@ -18,7 +18,7 @@ import PreloadedQuestionImage from './PreloadedQuestionImage';
 import AiImageRecreatorModal from '../admin/AiImageRecreatorModal';
 import { ListeningMondaiFilterBar, ListeningMondaiSectionBanner } from './ListeningMondaiHeader';
 import { SECTION_ICONS, SECTION_COLORS } from './jlptConstants';
-import { getListeningDisplayMeta, groupQuestionsByMondai, isBareNumberOptions, buildSectionDisplayClusters, resolveSharedMondaiAudioUrl, resolveQuestionMondai, buildRealExamListeningPlaylist } from './jlptYearlyConstants';
+import { getListeningDisplayMeta, groupQuestionsByMondai, isBareNumberOptions, buildSectionDisplayClusters, resolveSharedMondaiAudio, resolveQuestionMondai, buildRealExamListeningPlaylist } from './jlptYearlyConstants';
 import { aiAnalyzeReadingPassage, aiBatchAnalyzeReadingSections, hasRichReadingAnalysis } from '../../services/ai/jlptExplanationAiService';
 import { applyEditedPassageToClusterSections } from '../../utils/jlptExplanationParser';
 import { preloadTestImages } from '../../utils/jlptMediaPreloader';
@@ -323,15 +323,19 @@ const JLPTTestTakeView = ({
         return groupQuestionsByMondai(activeSection?.questions || [], activeTest?.level, activeSection?.title, activeSection?.type);
     }, [activeSection, activeTest?.level]);
 
-    const mondaiSharedAudioUrls = useMemo(() => {
+    const mondaiSharedAudioMap = useMemo(() => {
         const map = {};
         if (!listeningMondaiData.isListening) return map;
+        const fullListeningAudioUrl = activeSection?.fullAudioUrl || activeTest?.fullListeningAudioUrl || '';
         listeningMondaiData.groups.forEach((g) => {
-            const shared = resolveSharedMondaiAudioUrl(g);
-            if (shared) map[g.mondai] = shared;
+            const shared = resolveSharedMondaiAudio(g, {
+                explicitMondaiAudioUrl: activeTest?.mondaiAudioUrls?.[g.mondai] || '',
+                fullListeningAudioUrl
+            });
+            if (shared?.src) map[g.mondai] = shared;
         });
         return map;
-    }, [listeningMondaiData]);
+    }, [listeningMondaiData, activeSection?.fullAudioUrl, activeTest?.fullListeningAudioUrl, activeTest?.mondaiAudioUrls]);
 
     const realExamListeningPlaylist = useMemo(() => {
         if (!isRealExam || !listeningMondaiData.isListening) return [];
@@ -1137,9 +1141,16 @@ const JLPTTestTakeView = ({
                                                     {/* Question Prompt Text */}
                                                     <div className="min-w-0 flex-1 pt-0.5 space-y-1">
                                                         {qMeta.isListening && (
-                                                            <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white font-japanese block leading-tight">
-                                                                {qMeta.banLabel}
-                                                            </span>
+                                                            <div className="flex items-center gap-2 flex-wrap">
+                                                                <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white font-japanese leading-tight">
+                                                                    {qMeta.banLabel}
+                                                                </span>
+                                                                {qMeta.sourceBadge && (
+                                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-black leading-normal">
+                                                                        🎧 Nguồn: {qMeta.sourceBadge}
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                         )}
                                                         {(!qMeta.isListening || qMeta.paperPrompt) && (
                                                             <div
@@ -1222,7 +1233,7 @@ const JLPTTestTakeView = ({
                                             </div>
 
                                             {/* Per-question Audio Player ONLY when NOT sharing a Mondai track and NOT in real-exam continuous playback */}
-                                            {question?.audioUrl && (activeSection?.type === 'listening' || question?.audioUrl) && !isRealExamListeningContinuous && !mondaiSharedAudioUrls[qMeta.mondaiNum] && (
+                                            {question?.audioUrl && (activeSection?.type === 'listening' || question?.audioUrl) && !isRealExamListeningContinuous && !mondaiSharedAudioMap[qMeta.mondaiNum]?.src && (
                                                 <div className="mb-4">
                                                     <ListeningAudioPlayer
                                                         src={question.audioUrl}
@@ -1549,11 +1560,11 @@ const JLPTTestTakeView = ({
                                 };
 
                                 return displayClusters.map((cluster) => {
-                                    const sharedUrl = (!isRealExamListeningContinuous && cluster.mondaiGroup)
-                                        ? (mondaiSharedAudioUrls[cluster.mondaiGroup.mondai] || '')
-                                        : '';
-                                    const mondaiTrackKey = cluster.mondaiGroup && sharedUrl
-                                        ? `mondai_${selectedTabIdx}_${cluster.mondaiGroup.mondai}_${sharedUrl}`
+                                    const sharedAudio = (!isRealExamListeningContinuous && cluster.mondaiGroup)
+                                        ? (mondaiSharedAudioMap[cluster.mondaiGroup.mondai] || null)
+                                        : null;
+                                    const mondaiTrackKey = cluster.mondaiGroup && sharedAudio?.src
+                                        ? `mondai_${selectedTabIdx}_${cluster.mondaiGroup.mondai}_${sharedAudio.src}_${sharedAudio.startSec ?? 0}_${sharedAudio.endSec ?? 'full'}`
                                         : '';
                                     return (
                                     <React.Fragment key={cluster.id}>
@@ -1561,11 +1572,27 @@ const JLPTTestTakeView = ({
                                             <ListeningMondaiSectionBanner
                                                 group={cluster.mondaiGroup}
                                                 isListening={listeningMondaiData.isListening}
-                                                sharedAudioUrl={sharedUrl}
+                                                sharedAudioUrl={sharedAudio?.src || ''}
+                                                sharedAudioStartSec={sharedAudio?.startSec}
+                                                sharedAudioEndSec={sharedAudio?.endSec}
+                                                hideEmbeddedAudio={Boolean(sharedAudio?.src)}
                                                 examMode={isRealExam}
                                                 examTrackState={mondaiTrackKey ? (examAudioStates[mondaiTrackKey] || null) : null}
                                                 onExamTrackStateChange={mondaiTrackKey ? (st) => setExamAudioStates((prev) => ({ ...prev, [mondaiTrackKey]: st })) : null}
                                             />
+                                        )}
+                                        {cluster.mondaiGroup && listeningMondaiData.isListening && sharedAudio?.src && (
+                                            <div className="sticky top-2 z-20 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-2 sm:p-2.5 shadow-md border border-amber-300/80 dark:border-amber-800/80">
+                                                <ListeningAudioPlayer
+                                                    src={sharedAudio.src}
+                                                    startSec={sharedAudio.startSec}
+                                                    endSec={sharedAudio.endSec}
+                                                    label=""
+                                                    examMode={isRealExam}
+                                                    persistedState={mondaiTrackKey ? (examAudioStates[mondaiTrackKey] || null) : null}
+                                                    onStateChange={mondaiTrackKey ? (st) => setExamAudioStates((prev) => ({ ...prev, [mondaiTrackKey]: st })) : null}
+                                                />
+                                            </div>
                                         )}
                                         {cluster.isPassageCluster ? (
                                             <div className="bg-white dark:bg-slate-900 border-2 border-emerald-200/70 dark:border-emerald-900/50 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs space-y-5">

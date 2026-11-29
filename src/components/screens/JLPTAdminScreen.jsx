@@ -15,6 +15,7 @@ import JlptStudioTab from '../admin/JlptStudioTab';
 import JLPTQuestionSearchModal from '../jlptTest/JLPTQuestionSearchModal';
 import { parseYearlyExamMeta } from '../jlptTest/jlptYearlyConstants';
 import { showToast } from '../../utils/toast';
+import { syncListeningChangesToLinkedTests } from '../../services/ai/jlptAuthoringService';
 
 /**
  * JLPT Studio Admin Screen: Gemini Pro (Neon) authoring + manual Mondai audio slicing.
@@ -80,14 +81,24 @@ const JLPTAdminScreen = () => {
             if (!updatedSections[sectionIdx]?.questions) return false;
             updatedSections[sectionIdx].questions[questionIdx] = updatedQuestion;
 
+            const nextUpdatedAt = Date.now();
             await setDoc(doc(db, testsPath, testId), {
                 ...targetTest,
                 sections: updatedSections,
-                updatedAt: Date.now()
+                updatedAt: nextUpdatedAt
             }, { merge: true });
 
-            updateSingleJLPTTestInCache(testId, { sections: updatedSections });
-            setTests((prev) => prev.map((t) => (t.id === testId ? { ...t, sections: updatedSections } : t)));
+            const updatedTarget = { ...targetTest, sections: updatedSections, updatedAt: nextUpdatedAt };
+            updateSingleJLPTTestInCache(testId, updatedTarget);
+            setTests((prev) => prev.map((t) => (t.id === testId ? updatedTarget : t)));
+            syncListeningChangesToLinkedTests({
+                updatedTest: updatedTarget,
+                allTests: tests,
+                onTestSynced: (syncedDoc) => {
+                    if (!syncedDoc?.id) return;
+                    setTests((prev) => prev.map((t) => (t.id === syncedDoc.id ? syncedDoc : t)));
+                }
+            }).catch((err) => console.warn('[JLPTAdmin] Background sync error:', err));
             showToast('Đã lưu thay đổi câu hỏi thành công!', 'success');
             return true;
         } catch (err) {

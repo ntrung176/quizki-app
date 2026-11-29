@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
-    JLPT_LEVELS, getMondaiListForLevel, getMondaiMeta, parseYearlyExamMeta, resolveQuestionMondai
+    JLPT_LEVELS, getMondaiListForLevel, getMondaiMeta, parseYearlyExamMeta,
+    resolveQuestionMondai, getDynamicJlptYears, loadStoredCustomJlptYears
 } from '../jlptTest/jlptYearlyConstants';
 import {
     decodeAudioFile, uploadFileToFirebaseStorage, formatTimeShort
@@ -8,7 +9,8 @@ import {
 import {
     buildAuthoredTestObject, mergeListeningIntoExistingTest,
     splitListeningIntoMondaiTests, saveAuthoredTestToFirestore,
-    splitAndOverwriteMondaiTests
+    splitAndOverwriteMondaiTests, syncListeningChangesToLinkedTests,
+    fetchCustomJlptYears, saveCustomJlptYear
 } from '../../services/ai/jlptAuthoringService';
 import { ensureFullTestLoaded } from '../../services/jlptDataService';
 import JlptStudioMetaCard from './JlptStudioMetaCard';
@@ -32,14 +34,33 @@ const JlptStudioTab = ({
     onTestSaved = () => {},
     onTestRemoved = () => {}
 }) => {
-    const normalizeMode = (m) => (m === 'mondai' || m === 'append' ? m : 'yearly');
+    const normalizeMode = (m) => (m === 'mondai' || m === 'append' || m === 'mock' ? m : 'yearly');
     const [authorMode, setAuthorMode] = useState(normalizeMode(initialAuthorMode));
     const [level, setLevel] = useState(JLPT_LEVELS.includes(initialLevel) ? initialLevel : 'N3');
     const [examYear, setExamYear] = useState(Number(initialYear) || 2024);
     const [examSession, setExamSession] = useState(initialSession === '07' ? '07' : '12');
     const [mondaiNumber, setMondaiNumber] = useState(Number(initialMondai) || 1);
     const [customTitle, setCustomTitle] = useState('');
+    const [sourceName, setSourceName] = useState('');
     const [isPremium, setIsPremium] = useState(false);
+    const [customYears, setCustomYears] = useState(() => loadStoredCustomJlptYears());
+
+    useEffect(() => {
+        let mounted = true;
+        fetchCustomJlptYears().then((yrs) => {
+            if (mounted && Array.isArray(yrs)) setCustomYears(yrs);
+        });
+        return () => { mounted = false; };
+    }, []);
+
+    const availableYears = getDynamicJlptYears(existingTests, customYears);
+
+    const handleAddCustomYear = async (yearToAdd) => {
+        const next = await saveCustomJlptYear(yearToAdd, customYears);
+        setCustomYears(next);
+        setExamYear(Number(yearToAdd));
+        showToast(`Đã thêm năm ${yearToAdd} vào danh sách!`, 'success');
+    };
 
     // Append/Edit existing exam state
     const [targetTestId, setTargetTestId] = useState(initialTargetTestId || '');
@@ -71,7 +92,7 @@ const JlptStudioTab = ({
     const listenImageFiles = listenFiles.filter((f) => f.type?.startsWith('image/'));
 
     useEffect(() => {
-        if (['mondai', 'yearly', 'append'].includes(initialAuthorMode)) setAuthorMode(initialAuthorMode);
+        if (['mondai', 'yearly', 'append', 'mock'].includes(initialAuthorMode)) setAuthorMode(initialAuthorMode);
         if (JLPT_LEVELS.includes(initialLevel)) setLevel(initialLevel);
         if (initialYear) setExamYear(Number(initialYear));
         if (initialSession === '07' || initialSession === '12') setExamSession(initialSession);
@@ -104,6 +125,8 @@ const JlptStudioTab = ({
                     if (fullTest.mondaiNumber) setMondaiNumber(Number(fullTest.mondaiNumber));
                     setIsPremium(Boolean(fullTest.isPremium));
                     if (fullTest.title) setCustomTitle(fullTest.title);
+                    if (fullTest.sourceName) setSourceName(fullTest.sourceName);
+                    setAttachToYearly(fullTest.category !== 'mock' && !fullTest.isMockExam);
 
                     const keptNonListen = (fullTest.sections || []).filter((s) => s.type !== 'listening');
                     setNonListeningSections(keptNonListen);
@@ -244,6 +267,7 @@ const JlptStudioTab = ({
             examSession,
             mondaiNumber,
             customTitle,
+            sourceName,
             sections: secs,
             isPremium,
             fullListeningAudioUrl: cleanFullUrl,
@@ -262,7 +286,17 @@ const JlptStudioTab = ({
             const saved = await saveAuthoredTestToFirestore(testObj);
             if (authorMode === 'append') setTargetOldTest(saved);
             onTestSaved(saved);
-            showToast(`Đã lưu "${saved.title}" lên hệ thống!`, 'success');
+            const synced = await syncListeningChangesToLinkedTests({
+                updatedTest: saved,
+                allTests: existingTests,
+                onTestSynced: onTestSaved
+            });
+            showToast(
+                synced.length > 0
+                    ? `Đã lưu "${saved.title}" và đồng bộ tự động ${synced.length} phần Nghe theo Mondai!`
+                    : `Đã lưu "${saved.title}" lên hệ thống!`,
+                'success'
+            );
         } catch (err) {
             showToast(err.message, 'error');
         } finally {
@@ -380,6 +414,8 @@ const JlptStudioTab = ({
                 setLevel={setLevel}
                 examYear={examYear}
                 setExamYear={setExamYear}
+                availableYears={availableYears}
+                onAddCustomYear={handleAddCustomYear}
                 examSession={examSession}
                 setExamSession={setExamSession}
                 mondaiNumber={mondaiNumber}
@@ -387,6 +423,8 @@ const JlptStudioTab = ({
                 mondaiChoices={mondaiChoices}
                 customTitle={customTitle}
                 setCustomTitle={setCustomTitle}
+                sourceName={sourceName}
+                setSourceName={setSourceName}
                 defaultTitle={currentTestPreview.title}
                 isPremium={isPremium}
                 setIsPremium={setIsPremium}

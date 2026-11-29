@@ -20,7 +20,7 @@ import JlptScoreBreakdownCard from './JlptScoreBreakdownCard';
 import AiImageRecreatorModal from '../admin/AiImageRecreatorModal';
 import { ListeningMondaiFilterBar, ListeningMondaiSectionBanner } from './ListeningMondaiHeader';
 import { SECTION_ICONS, SECTION_COLORS } from './jlptConstants';
-import { getListeningDisplayMeta, groupQuestionsByMondai, isBareNumberOptions, buildSectionDisplayClusters, resolveSharedMondaiAudioUrl, resolveQuestionMondai } from './jlptYearlyConstants';
+import { getListeningDisplayMeta, groupQuestionsByMondai, isBareNumberOptions, buildSectionDisplayClusters, resolveSharedMondaiAudio, resolveQuestionMondai } from './jlptYearlyConstants';
 import { buildJlptExamPhases } from '../../utils/jlptScoringRules';
 import { applyEditedPassageToClusterSections } from '../../utils/jlptExplanationParser';
 import { preloadTestImages } from '../../utils/jlptMediaPreloader';
@@ -169,15 +169,19 @@ const JLPTTestResultView = ({
         }
     }, [activeTest]);
 
-    const mondaiSharedAudioUrls = useMemo(() => {
+    const mondaiSharedAudioMap = useMemo(() => {
         const map = {};
         if (!listeningMondaiData.isListening) return map;
+        const fullListeningAudioUrl = activeSection?.fullAudioUrl || activeTest?.fullListeningAudioUrl || '';
         listeningMondaiData.groups.forEach((g) => {
-            const shared = resolveSharedMondaiAudioUrl(g);
-            if (shared) map[g.mondai] = shared;
+            const shared = resolveSharedMondaiAudio(g, {
+                explicitMondaiAudioUrl: activeTest?.mondaiAudioUrls?.[g.mondai] || '',
+                fullListeningAudioUrl
+            });
+            if (shared?.src) map[g.mondai] = shared;
         });
         return map;
-    }, [listeningMondaiData]);
+    }, [listeningMondaiData, activeSection?.fullAudioUrl, activeTest?.fullListeningAudioUrl, activeTest?.mondaiAudioUrls]);
 
     const effectiveMondaiFilter = listeningMondaiData.groups.some((g) => String(g.mondai) === String(selectedMondaiFilter))
         ? selectedMondaiFilter
@@ -866,6 +870,11 @@ const JLPTTestResultView = ({
                                                                         {qMeta.banLabel}
                                                                     </span>
                                                                 )}
+                                                                {qMeta.isListening && qMeta.sourceBadge && (
+                                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-black">
+                                                                        🎧 Nguồn: {qMeta.sourceBadge}
+                                                                    </span>
+                                                                )}
                                                                 <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
                                                                     isCorrect
                                                                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-400'
@@ -914,7 +923,7 @@ const JLPTTestResultView = ({
                                                 </div>
 
                                                 {/* Per-question Audio Player ONLY when NOT sharing a Mondai track */}
-                                                {question?.audioUrl && !mondaiSharedAudioUrls[qMeta.mondaiNum] && (
+                                                {question?.audioUrl && !mondaiSharedAudioMap[qMeta.mondaiNum]?.src && (
                                                     <div className="mb-4">
                                                         <ListeningAudioPlayer
                                                             src={question.audioUrl}
@@ -1084,14 +1093,19 @@ const JLPTTestResultView = ({
 
                                         return (
                                             <React.Fragment key={cluster.id}>
-                                                {cluster.mondaiGroup && (
-                                                    <ListeningMondaiSectionBanner
-                                                        group={cluster.mondaiGroup}
-                                                        isListening={listeningMondaiData.isListening}
-                                                        sharedAudioUrl={mondaiSharedAudioUrls[cluster.mondaiGroup.mondai] || ''}
-                                                        compactAudio
-                                                    />
-                                                )}
+                                                {cluster.mondaiGroup && (() => {
+                                                    const sharedAudio = mondaiSharedAudioMap[cluster.mondaiGroup.mondai] || null;
+                                                    return (
+                                                        <ListeningMondaiSectionBanner
+                                                            group={cluster.mondaiGroup}
+                                                            isListening={listeningMondaiData.isListening}
+                                                            sharedAudioUrl={sharedAudio?.src || ''}
+                                                            sharedAudioStartSec={sharedAudio?.startSec}
+                                                            sharedAudioEndSec={sharedAudio?.endSec}
+                                                            compactAudio
+                                                        />
+                                                    );
+                                                })()}
                                                 {cluster.isPassageCluster ? (
                                                     <div className={`bg-white dark:bg-slate-900 border-2 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs space-y-5 ${clusterBorder}`}>
                                                         <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">

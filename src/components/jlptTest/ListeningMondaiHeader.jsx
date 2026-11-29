@@ -33,7 +33,7 @@ export const ListeningMondaiFilterBar = ({
     onSelectMondai = () => {},
     isListening = true
 }) => {
-    if (!groups || groups.length === 0) return null;
+    if (!groups || groups.length <= 1) return null;
     const tone = isListening ? MONDAI_TONES.listening : MONDAI_TONES.reading;
 
     return (
@@ -71,6 +71,9 @@ export const ListeningMondaiSectionBanner = ({
     group,
     isListening = true,
     sharedAudioUrl = '',
+    sharedAudioStartSec = null,
+    sharedAudioEndSec = null,
+    hideEmbeddedAudio = false,
     externalAudioRef = null,
     compactAudio = false,
     examMode = false,
@@ -104,9 +107,11 @@ export const ListeningMondaiSectionBanner = ({
                 </span>
             </div>
 
-            {isListening && sharedAudioUrl && (
+            {isListening && sharedAudioUrl && !hideEmbeddedAudio && (
                 <ListeningAudioPlayer
                     src={sharedAudioUrl}
+                    startSec={sharedAudioStartSec}
+                    endSec={sharedAudioEndSec}
                     externalRef={externalAudioRef}
                     label=""
                     compact={compactAudio}

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Sparkles, Search, CheckCircle2, Headphones, Layers } from 'lucide-react';
+import { Sparkles, Search, CheckCircle2, Headphones, Layers, Plus } from 'lucide-react';
 import {
     JLPT_LEVELS, JLPT_YEARS, JLPT_SESSIONS, testHasListening, getLevelExamBlueprint
 } from '../jlptTest/jlptYearlyConstants';
@@ -14,6 +14,8 @@ const JlptStudioMetaCard = ({
     setLevel,
     examYear,
     setExamYear,
+    availableYears = JLPT_YEARS,
+    onAddCustomYear = null,
     examSession,
     setExamSession,
     mondaiNumber,
@@ -21,6 +23,8 @@ const JlptStudioMetaCard = ({
     mondaiChoices,
     customTitle,
     setCustomTitle,
+    sourceName = '',
+    setSourceName = () => {},
     defaultTitle,
     isPremium,
     setIsPremium,
@@ -78,7 +82,7 @@ const JlptStudioMetaCard = ({
                 <div>
                     <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
                         <Sparkles className="w-5 h-5 text-emerald-500" />
-                        Studio Soạn Đề Các Năm (2010–2025) &amp; Nghe Theo Mondai
+                        Studio Soạn Đề JLPT &amp; Nghe Theo Mondai
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         Copy Prompt → Gửi PDF lên Gemini Pro (Neon) để lấy JSON → Dán JSON vào đề &amp; Cắt Audio thủ công theo Mondai.
@@ -87,7 +91,8 @@ const JlptStudioMetaCard = ({
 
                 <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl">
                     {[
-                        { id: 'yearly', label: 'Đề Các Năm (2010–2025)' },
+                        { id: 'yearly', label: 'Đề các năm' },
+                        { id: 'mock', label: 'Đề thi thử' },
                         { id: 'mondai', label: 'Nghe Theo Mondai' },
                         { id: 'append', label: 'Sửa / Ghép Đề Cũ' }
                     ].map((m) => (
@@ -208,27 +213,60 @@ const JlptStudioMetaCard = ({
                     </select>
                 </div>
 
-                <div>
-                    <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">Năm đề thi</label>
-                    <select
-                        value={examYear}
-                        onChange={(e) => setExamYear(Number(e.target.value))}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-black text-slate-800 dark:text-white"
-                    >
-                        {JLPT_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
-                    </select>
-                </div>
+                {authorMode === 'mock' ? (
+                    <div className="col-span-2 sm:col-span-2">
+                        <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">
+                            Nguồn sách / Tài liệu ngoài (tùy chọn)
+                        </label>
+                        <input
+                            type="text"
+                            value={sourceName}
+                            onChange={(e) => setSourceName(e.target.value)}
+                            placeholder="VD: Sách Shin Kanzen · Bộ đề thi thử 2026"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold text-slate-800 dark:text-white"
+                        />
+                    </div>
+                ) : (
+                    <>
+                        <div>
+                            <div className="flex items-center justify-between mb-1">
+                                <label className="block text-[10px] font-black uppercase text-slate-400">Năm đề thi</label>
+                                {onAddCustomYear && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const maxY = Math.max(2025, ...(availableYears || JLPT_YEARS));
+                                            onAddCustomYear(maxY + 1);
+                                        }}
+                                        className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                                        title="Thêm năm thi tiếp theo"
+                                    >
+                                        <Plus className="w-3 h-3" />
+                                        <span>Năm {Math.max(2025, ...(availableYears || JLPT_YEARS)) + 1}</span>
+                                    </button>
+                                )}
+                            </div>
+                            <select
+                                value={examYear}
+                                onChange={(e) => setExamYear(Number(e.target.value))}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-black text-slate-800 dark:text-white"
+                            >
+                                {(availableYears || JLPT_YEARS).map((y) => <option key={y} value={y}>{y}</option>)}
+                            </select>
+                        </div>
 
-                <div>
-                    <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">Kỳ thi</label>
-                    <select
-                        value={examSession}
-                        onChange={(e) => setExamSession(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-black text-slate-800 dark:text-white"
-                    >
-                        {JLPT_SESSIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                    </select>
-                </div>
+                        <div>
+                            <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">Kỳ thi</label>
+                            <select
+                                value={examSession}
+                                onChange={(e) => setExamSession(e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-black text-slate-800 dark:text-white"
+                            >
+                                {JLPT_SESSIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                            </select>
+                        </div>
+                    </>
+                )}
 
                 {authorMode === 'mondai' && (
                     <div>

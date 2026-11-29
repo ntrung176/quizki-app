@@ -3,7 +3,7 @@
  * Combines PDF/Image extraction, Whisper timestamp alignment, Gemini AI structuring,
  * Mondai splitting, Firestore publishing, and static JSON export.
  */
-import { doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db, appId } from '../../config/firebase';
 import { callAI, getEffectiveModel } from '../../utils/aiProvider';
 import { safeParseJsonWithRepair } from './aiPdfIngestorService';
@@ -20,10 +20,13 @@ import {
     resolveQuestionMondai,
     testHasListening,
     isThreeOptionMondai,
-    isBareNumberOptions
+    isBareNumberOptions,
+    stripCompiledQuestionMeta,
+    loadStoredCustomJlptYears,
+    persistStoredCustomJlptYears
 } from '../../components/jlptTest/jlptYearlyConstants';
 import { generateReadingLangSectionsWithAI } from './jlptLangReadingAuthoringService';
-import { updateSingleJLPTTestInCache, removeSingleJLPTTestFromCache } from '../jlptDataService';
+import { updateSingleJLPTTestInCache, removeSingleJLPTTestFromCache, ensureFullTestLoaded } from '../jlptDataService';
 
 export { generateReadingLangSectionsWithAI };
 
@@ -537,12 +540,13 @@ export const countListeningMondais = (sections = []) => {
  * Builds the canonical Test Object for a Yearly Exam (2010–2025) or a Mondai Pack.
  */
 export const buildAuthoredTestObject = ({
-    mode = 'yearly', // 'yearly' | 'mondai'
+    mode = 'yearly', // 'yearly' | 'mock' | 'mondai'
     level = 'N3',
     examYear = 2024,
     examSession = '12',
     mondaiNumber = 1,
     customTitle = '',
+    sourceName = '',
     sections = [],
     isPremium = false,
     description = '',
@@ -578,10 +582,10 @@ export const buildAuthoredTestObject = ({
             hasListening: true,
             mondaiCounts: listeningCounts,
             bookSlug: `mondai_${normLevel.toLowerCase()}_m${mMeta.mondai}`,
-            bookTitle: `Nghe Tổng Hợp ${normLevel} · Mondai ${mMeta.mondai}: ${mMeta.ja} (${mMeta.vi})`,
+            bookTitle: `Nghe Theo Mondai ${normLevel} · Mondai ${mMeta.mondai}: ${mMeta.ja} (${mMeta.vi})`,
             isPremium: Boolean(isPremium),
             isFixed: true,
-            description: description || `${mMeta.vi} — Tổng hợp câu nghe chuẩn kỳ ${sess}/${yearNum}.`,
+            description: description || `${mMeta.vi} · Kỳ ${sess}/${yearNum}.`,
             sections: cleanMondaiSections,
             createdAt: Date.now(),
             updatedAt: Date.now()
@@ -597,6 +601,41 @@ export const buildAuthoredTestObject = ({
     const listeningFullFromSections = sections.find((s) => s?.type === 'listening' && s?.fullAudioUrl && !String(s.fullAudioUrl).startsWith('blob:'))?.fullAudioUrl || '';
     const rawFullUrl = String(fullListeningAudioUrl || listeningFullFromSections || '').trim();
     const validFullUrl = rawFullUrl && !rawFullUrl.startsWith('blob:') ? rawFullUrl : '';
+
+    if (mode === 'mock') {
+        const cleanSource = String(sourceName || '').trim();
+        const slugBase = (customTitle || cleanSource || `${normLevel}_${yearNum}`)
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 36) || 'mock';
+        const id = `jlpt-mock-${normLevel.toLowerCase()}-${slugBase}-${Date.now().toString(36)}`;
+        return {
+            id,
+            title: customTitle.trim() || `Đề Thi Thử JLPT ${normLevel}${cleanSource ? ` · ${cleanSource}` : ''}`,
+            level: normLevel,
+            timeLimit: defaultTime,
+            isSkillTest: false,
+            isMockExam: true,
+            skillType: onlyListening ? 'listening' : 'full',
+            category: 'mock',
+            ...(cleanSource ? { sourceName: cleanSource } : {}),
+            hasListening: hasListen,
+            mondaiCounts: listeningCounts,
+            ...(validFullUrl ? { fullListeningAudioUrl: validFullUrl } : {}),
+            ...(mondaiAudioUrls && Object.keys(mondaiAudioUrls).length > 0 ? { mondaiAudioUrls } : {}),
+            bookSlug: `mock_${normLevel.toLowerCase()}`,
+            bookTitle: cleanSource || `Đề Thi Thử JLPT ${normLevel}`,
+            isPremium: Boolean(isPremium),
+            isFixed: true,
+            description: description || `Đề thi thử JLPT ${normLevel}${cleanSource ? ` (${cleanSource})` : ''}.`,
+            sections,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+        };
+    }
 
     const id = `jlpt-yearly-${normLevel.toLowerCase()}-${yearNum}-${sess}`;
     return {
@@ -614,7 +653,7 @@ export const buildAuthoredTestObject = ({
         ...(validFullUrl ? { fullListeningAudioUrl: validFullUrl } : {}),
         ...(mondaiAudioUrls && Object.keys(mondaiAudioUrls).length > 0 ? { mondaiAudioUrls } : {}),
         bookSlug: `yearly_${normLevel.toLowerCase()}`,
-        bookTitle: `Tuyển Tập Đề Thi JLPT ${normLevel} Các Năm (2010–2025)`,
+        bookTitle: `Tuyển Tập Đề Thi JLPT ${normLevel} Các Năm`,
         isPremium: Boolean(isPremium),
         isFixed: true,
         description: description || `Đề thi chính thức JLPT ${normLevel} kỳ tháng ${Number(sess)} năm ${yearNum}${hasListen ? ' (Đầy đủ Nghe hiểu & Script)' : ''}.`,
@@ -769,10 +808,51 @@ export const mergeListeningIntoExistingTest = (existingTest, listeningQuestions 
         updated.examYear = yearNum;
         updated.examSession = sess;
         if (!updated.bookSlug) updated.bookSlug = `yearly_${normLevel.toLowerCase()}`;
-        if (!updated.bookTitle) updated.bookTitle = `Tuyển Tập Đề Thi JLPT ${normLevel} Các Năm (2010–2025)`;
+        if (!updated.bookTitle) updated.bookTitle = `Tuyển Tập Đề Thi JLPT ${normLevel} Các Năm`;
     }
 
     return updated;
+};
+
+/**
+ * Loads admin-added custom future JLPT exam years (e.g. 2026, 2027) from Firestore + localStorage.
+ */
+export const fetchCustomJlptYears = async () => {
+    const localYears = loadStoredCustomJlptYears();
+    if (!db) return localYears;
+    try {
+        const snap = await getDoc(doc(db, `artifacts/${appId}/config`, 'jlptYearlyConfig'));
+        if (snap.exists()) {
+            const remote = Array.isArray(snap.data()?.customExamYears) ? snap.data().customExamYears : [];
+            const merged = Array.from(new Set([...localYears, ...remote].map(Number).filter((y) => Number.isInteger(y) && y >= 2000 && y <= 2099))).sort((a, b) => b - a);
+            persistStoredCustomJlptYears(merged);
+            return merged;
+        }
+    } catch {
+        // Fallback smoothly to local years if offline or config doc doesn't exist yet
+    }
+    return localYears;
+};
+
+/**
+ * Persists a newly added JLPT exam year (e.g. 2026) to localStorage and Firestore so it displays across sessions.
+ */
+export const saveCustomJlptYear = async (yearNum, existingCustomYears = []) => {
+    const y = Number(yearNum);
+    if (!Number.isInteger(y) || y < 2000 || y > 2099) return existingCustomYears;
+    const next = Array.from(new Set([...(existingCustomYears || []), y].map(Number))).sort((a, b) => b - a);
+    persistStoredCustomJlptYears(next);
+    if (db) {
+        try {
+            await setDoc(doc(db, `artifacts/${appId}/config`, 'jlptYearlyConfig'), {
+                customExamYears: next,
+                updatedAt: Date.now()
+            }, { merge: true });
+        } catch (err) {
+            console.warn('[jlptAuthoringService] Failed saving custom years to Firestore:', err);
+        }
+    }
+    return next;
 };
 
 /**
@@ -873,6 +953,196 @@ export const splitAndOverwriteMondaiTests = async ({
     }
 
     return { savedParent, savedMondais, removedIds };
+};
+
+/**
+ * Copies editable listening question fields (images, scripts, prompts, choices, explanations, and sliced audio)
+ * cleanly from an updated question into a linked target question without clobbering a dedicated sliced Mondai URL
+ * if the source still points to a whole-exam `fullListeningAudioUrl`.
+ */
+export const mergeSyncedListeningQuestionFields = (
+    targetQ = {},
+    sourceQ = {},
+    { preserveTargetAudioIfFull = false, sourceFullAudioUrl = '' } = {}
+) => {
+    const srcClean = stripCompiledQuestionMeta(sourceQ);
+    const next = {
+        ...targetQ,
+        mondai: srcClean.mondai ?? targetQ.mondai,
+        questionNumber: srcClean.questionNumber ?? targetQ.questionNumber,
+        paperPrompt: srcClean.paperPrompt ?? targetQ.paperPrompt,
+        stem: srcClean.stem ?? targetQ.stem,
+        spokenQuestion: srcClean.spokenQuestion ?? targetQ.spokenQuestion,
+        question: srcClean.question ?? targetQ.question,
+        options: Array.isArray(srcClean.options) ? srcClean.options : targetQ.options,
+        spokenOptions: Array.isArray(srcClean.spokenOptions) ? srcClean.spokenOptions : targetQ.spokenOptions,
+        subQuestions: Array.isArray(srcClean.subQuestions) ? srcClean.subQuestions : targetQ.subQuestions,
+        correctAnswer: srcClean.correctAnswer ?? targetQ.correctAnswer,
+        answer: srcClean.answer ?? targetQ.answer,
+        imageUrl: srcClean.imageUrl ?? targetQ.imageUrl,
+        hasIllustrationNote: srcClean.hasIllustrationNote ?? targetQ.hasIllustrationNote,
+        script: Array.isArray(srcClean.script) ? srcClean.script : targetQ.script,
+        explanation: srcClean.explanation ?? targetQ.explanation
+    };
+
+    const srcUrl = String(srcClean.audioUrl || '').trim();
+    const prevUrl = String(targetQ.audioUrl || '').trim();
+    const srcIsUnslicedFull = Boolean(sourceFullAudioUrl && srcUrl === sourceFullAudioUrl && prevUrl && prevUrl !== sourceFullAudioUrl);
+
+    if (srcUrl && !srcUrl.startsWith('blob:') && (!preserveTargetAudioIfFull || !srcIsUnslicedFull)) {
+        next.audioUrl = srcUrl;
+        if (typeof srcClean.audioStartSec === 'number') next.audioStartSec = srcClean.audioStartSec;
+        else delete next.audioStartSec;
+        if (typeof srcClean.audioEndSec === 'number') next.audioEndSec = srcClean.audioEndSec;
+        else delete next.audioEndSec;
+    }
+    return next;
+};
+
+const matchListeningQuestionInList = (srcList = [], targetQ = {}, seqIdx = 0) => {
+    const targetNum = Number(targetQ?.questionNumber);
+    if (targetNum > 0) {
+        const byNum = srcList.find((sq) => Number(sq?.questionNumber) === targetNum);
+        if (byNum) return byNum;
+    }
+    return srcList[seqIdx] || null;
+};
+
+/**
+ * Bidirectionally keeps linked Yearly Exams and standalone Mondai packs in sync whenever
+ * any listening image, audio track, script, option, or explanation is updated.
+ */
+export const syncListeningChangesToLinkedTests = async ({
+    updatedTest,
+    allTests = [],
+    onTestSynced = null
+} = {}) => {
+    if (!updatedTest?.id || String(updatedTest.id).startsWith('compiled-mondai-') || !testHasListening(updatedTest)) {
+        return [];
+    }
+    if (!Array.isArray(allTests) || allTests.length === 0) return [];
+
+    const normLevel = String(updatedTest.level || '').toUpperCase().trim();
+    const sourceMeta = parseYearlyExamMeta(updatedTest);
+    const periodKey = sourceMeta.periodKey || '';
+    const isSourceMondaiPack = updatedTest.category === 'mondai_listening'
+        || (Boolean(updatedTest.isSkillTest) && Number(updatedTest.mondaiNumber) > 0);
+
+    const syncedResults = [];
+
+    if (isSourceMondaiPack) {
+        const mNum = Number(updatedTest.mondaiNumber) || resolveQuestionMondai(updatedTest.sections?.[0]?.questions?.[0] || {});
+        const srcQuestions = (updatedTest.sections || [])
+            .filter((s) => s?.type === 'listening' && Array.isArray(s.questions))
+            .flatMap((s) => s.questions)
+            .map((q) => stripCompiledQuestionMeta(q));
+        if (srcQuestions.length === 0) return [];
+
+        const matchingParents = allTests.filter((t) => {
+            if (!t?.id || t.id === updatedTest.id) return false;
+            if (t.category === 'mondai_listening' || (t.isSkillTest && Number(t.mondaiNumber) > 0)) return false;
+            if (String(t.level || '').toUpperCase().trim() !== normLevel) return false;
+            if (!testHasListening(t)) return false;
+            return !periodKey || parseYearlyExamMeta(t).periodKey === periodKey;
+        });
+
+        for (const cand of matchingParents) {
+            const parentDoc = (!Array.isArray(cand.sections) || cand.sections.length === 0)
+                ? ((await ensureFullTestLoaded(cand.id, cand.level)) || cand)
+                : cand;
+            if (!Array.isArray(parentDoc?.sections)) continue;
+
+            let seqCursor = 0;
+            let didChange = false;
+            const nextSections = parentDoc.sections.map((sec) => {
+                if (sec?.type !== 'listening' || !Array.isArray(sec.questions)) return sec;
+                const nextQs = sec.questions.map((pq) => {
+                    if (resolveQuestionMondai(pq, sec.title) !== mNum) return pq;
+                    const srcQ = matchListeningQuestionInList(srcQuestions, pq, seqCursor);
+                    seqCursor += 1;
+                    if (!srcQ) return pq;
+                    didChange = true;
+                    return mergeSyncedListeningQuestionFields(pq, srcQ, { preserveTargetAudioIfFull: false });
+                });
+                return { ...sec, questions: nextQs };
+            });
+            if (!didChange) continue;
+
+            const slicedTrack = srcQuestions.find((q) => q?.audioUrl && !String(q.audioUrl).startsWith('blob:'))?.audioUrl || '';
+            const nextMondaiUrls = parentDoc.mondaiAudioUrls || slicedTrack
+                ? { ...(parentDoc.mondaiAudioUrls || {}), ...(slicedTrack ? { [mNum]: slicedTrack } : {}) }
+                : undefined;
+
+            const saved = await saveAuthoredTestToFirestore({
+                ...parentDoc,
+                ...(nextMondaiUrls ? { mondaiAudioUrls: nextMondaiUrls } : {}),
+                sections: nextSections
+            }, { replaceDocument: true });
+            syncedResults.push(saved);
+            onTestSynced?.(saved);
+        }
+        return syncedResults;
+    }
+
+    // Source is a Yearly / Full Exam -> propagate changes to any already-split standalone Mondai docs for this period
+    const sourceFullUrl = String(
+        updatedTest.fullListeningAudioUrl
+        || (updatedTest.sections || []).find((s) => s?.type === 'listening' && s?.fullAudioUrl)?.fullAudioUrl
+        || ''
+    ).trim();
+    const freshByMondai = new Map();
+    splitListeningIntoMondaiTests(updatedTest).forEach((mt) => {
+        freshByMondai.set(Number(mt.mondaiNumber), mt);
+    });
+
+    const matchingMondaiPacks = allTests.filter((t) => {
+        if (!t?.id || t.id === updatedTest.id) return false;
+        const isMondaiPack = t.category === 'mondai_listening' || (Boolean(t.isSkillTest) && Number(t.mondaiNumber) > 0);
+        if (!isMondaiPack) return false;
+        if (String(t.level || '').toUpperCase().trim() !== normLevel) return false;
+        if (!freshByMondai.has(Number(t.mondaiNumber))) return false;
+        return !periodKey || parseYearlyExamMeta(t).periodKey === periodKey;
+    });
+
+    for (const cand of matchingMondaiPacks) {
+        const mNum = Number(cand.mondaiNumber);
+        const freshMt = freshByMondai.get(mNum);
+        const freshQs = freshMt?.sections?.[0]?.questions || [];
+        if (freshQs.length === 0) continue;
+
+        const targetDoc = (!Array.isArray(cand.sections) || cand.sections.length === 0)
+            ? ((await ensureFullTestLoaded(cand.id, cand.level)) || cand)
+            : cand;
+        if (!Array.isArray(targetDoc?.sections)) continue;
+
+        const prevListenSec = targetDoc.sections.find((s) => s?.type === 'listening') || targetDoc.sections[0];
+        const prevQs = prevListenSec?.questions || [];
+        const syncedQs = freshQs.map((srcQ, idx) => {
+            const oldMatch = matchListeningQuestionInList(prevQs, srcQ, idx) || prevQs[idx] || {};
+            return mergeSyncedListeningQuestionFields(oldMatch, srcQ, {
+                preserveTargetAudioIfFull: true,
+                sourceFullAudioUrl: sourceFullUrl
+            });
+        });
+
+        const nextSections = targetDoc.sections.map((sec, idx) => (
+            sec === prevListenSec || (idx === 0 && !targetDoc.sections.some((s) => s?.type === 'listening'))
+                ? { ...sec, type: 'listening', questions: syncedQs }
+                : sec
+        ));
+
+        const cleanDoc = {
+            ...targetDoc,
+            sections: nextSections
+        };
+        delete cleanDoc.fullListeningAudioUrl;
+
+        const saved = await saveAuthoredTestToFirestore(cleanDoc, { replaceDocument: true });
+        syncedResults.push(saved);
+        onTestSynced?.(saved);
+    }
+
+    return syncedResults;
 };
 
 /**

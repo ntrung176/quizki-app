@@ -10,7 +10,51 @@ export { getLevelExamBlueprint, resolveSectionMondaiMeta };
 
 export const JLPT_LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 
-export const JLPT_YEARS = Array.from({ length: 16 }, (_, idx) => 2025 - idx); // 2025 -> 2010
+export const JLPT_YEARS = Array.from({ length: 16 }, (_, idx) => 2025 - idx); // Default historical base
+
+const JLPT_CUSTOM_YEARS_STORAGE_KEY = 'quizki_jlpt_custom_years';
+
+export const loadStoredCustomJlptYears = () => {
+    try {
+        const raw = localStorage.getItem(JLPT_CUSTOM_YEARS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed)
+            ? parsed.map(Number).filter((y) => Number.isInteger(y) && y >= 2000 && y <= 2099)
+            : [];
+    } catch {
+        return [];
+    }
+};
+
+export const persistStoredCustomJlptYears = (years = []) => {
+    try {
+        const clean = Array.from(new Set((years || []).map(Number).filter((y) => Number.isInteger(y) && y >= 2000 && y <= 2099)));
+        localStorage.setItem(JLPT_CUSTOM_YEARS_STORAGE_KEY, JSON.stringify(clean));
+    } catch {
+        // Ignore storage errors
+    }
+};
+
+/**
+ * Returns sorted descending list of available JLPT exam years, automatically spanning
+ * from 2010 up through any existing tests, current calendar year, and admin-added future years.
+ */
+export const getDynamicJlptYears = (tests = [], extraYears = []) => {
+    const yearSet = new Set(JLPT_YEARS);
+    const currentYear = new Date().getFullYear();
+    if (currentYear >= 2025 && currentYear <= 2099) {
+        for (let y = 2026; y <= currentYear; y++) yearSet.add(y);
+    }
+    (extraYears || []).forEach((y) => {
+        const num = Number(y);
+        if (Number.isInteger(num) && num >= 2000 && num <= 2099) yearSet.add(num);
+    });
+    (tests || []).forEach((t) => {
+        const y = Number(t?.examYear);
+        if (Number.isInteger(y) && y >= 2000 && y <= 2099) yearSet.add(y);
+    });
+    return Array.from(yearSet).sort((a, b) => b - a);
+};
 
 export const JLPT_SESSIONS = [
     { id: '12', label: 'Tháng 12', shortLabel: 'T12' },
@@ -152,15 +196,15 @@ export const parseYearlyExamMeta = (test) => {
 
     const hay = `${test.id || ''} ${test.title || ''} ${test.bookSlug || ''}`;
 
-    // Match patterns like 2023-12, 2023_07, 12/2023, 07/2023, 2023年12月, Tháng 7 năm 2023
-    const yFirst = hay.match(/(201[0-9]|202[0-6])\s*[-_/年.\s]+\s*(0?[7]|12)/);
+    // Match patterns like 2023-12, 2026_07, 12/2026, 07/2023, 2026年12月, Tháng 7 năm 2026
+    const yFirst = hay.match(/(20\d{2})\s*[-_/年.\s]+\s*(0?[7]|12)/);
     if (yFirst) {
         const y = Number(yFirst[1]);
         const s = String(Number(yFirst[2])).padStart(2, '0');
         return { isYearly: true, year: y, session: s, periodKey: `${y}-${s}` };
     }
 
-    const sFirst = hay.match(/(?:tháng|kỳ|ky|month|t)?\s*(0?[7]|12)\s*[-_/年.\s]+(201[0-9]|202[0-6])/i);
+    const sFirst = hay.match(/(?:tháng|kỳ|ky|month|t)?\s*(0?[7]|12)\s*[-_/年.\s]+(20\d{2})/i);
     if (sFirst) {
         const y = Number(sFirst[2]);
         const s = String(Number(sFirst[1])).padStart(2, '0');
@@ -226,8 +270,31 @@ export const isBareNumberOptions = (options = []) => {
     });
 };
 
+const LEGACY_SOURCE_BADGE_REGEX = /<div\b[^>]*>\s*🎧\s*Nguồn:\s*([^<]+)<\/div>/i;
+
 /**
- * Returns normalized display metadata for a JLPT question (listening Mondai code, label, etc.).
+ * Strips transient UI-only metadata added during compiled Mondai practice aggregation.
+ */
+export const stripCompiledQuestionMeta = (q = {}) => {
+    if (!q || typeof q !== 'object') return q;
+    const cleaned = { ...q };
+    delete cleaned.sourceBadgeLabel;
+    delete cleaned.sourcePeriod;
+    delete cleaned.sourceTitle;
+    delete cleaned.sourceTestId;
+    delete cleaned.sourceSectionIdx;
+    delete cleaned.sourceQuestionIdx;
+    delete cleaned._dedupKey;
+    if (typeof cleaned.question === 'string' && LEGACY_SOURCE_BADGE_REGEX.test(cleaned.question)) {
+        const stripped = cleaned.question.replace(LEGACY_SOURCE_BADGE_REGEX, '').trim();
+        const innerMatch = stripped.match(/^<div>([\s\S]*)<\/div>$/i);
+        cleaned.question = innerMatch ? innerMatch[1].trim() : stripped;
+    }
+    return cleaned;
+};
+
+/**
+ * Returns normalized display metadata for a JLPT question (listening Mondai code, label, inline source badge, etc.).
  */
 export const getListeningDisplayMeta = (question = {}, fallbackIndex = 0, sectionTitle = '', sectionType = '') => {
     const isExplicitNonListening = ['vocabulary', 'grammar', 'reading'].includes(sectionType) && !question.audioUrl;
@@ -243,24 +310,44 @@ export const getListeningDisplayMeta = (question = {}, fallbackIndex = 0, sectio
     const pairCode = `${mondaiNum}-${qNumInMondai}`;
     const banLabel = `${qNumInMondai}番`;
 
-    // Prevent spoken Whisper/Script text from leaking before listening on properly structured listening items
-    const rawQText = String(question.question || '').replace(/<[^>]+>/g, '').trim();
+    // Extract & clean any legacy HTML source badge wrapper injected into older compiled questions
+    const rawQuestionStr = String(question.question || '');
+    const legacyMatch = rawQuestionStr.match(LEGACY_SOURCE_BADGE_REGEX);
+    const legacySourceBadge = legacyMatch ? String(legacyMatch[1] || '').trim() : '';
+    const cleanedQuestionHtml = legacyMatch
+        ? rawQuestionStr.replace(LEGACY_SOURCE_BADGE_REGEX, '').trim()
+        : rawQuestionStr;
+
+    // Prevent spoken Whisper/Script text or duplicate bare `1番` labels from repeating below the header badge
+    const rawQText = cleanedQuestionHtml.replace(/<[^>]+>/g, '').trim();
     const stemClean = String(question.stem || '').trim();
     const spokenQClean = String(question.spokenQuestion || '').trim();
     const looksLikeSpokenAudio = isListening && (
         /(?:話しています|話して|聞いて|質問|何をしますか|どうしますか|何と言いますか)/.test(rawQText)
-        || /<p>/i.test(String(question.question || ''))
+        || /<p>/i.test(cleanedQuestionHtml)
         || (stemClean && rawQText.includes(stemClean))
         || (spokenQClean && rawQText.includes(spokenQClean))
     );
-    const isPlaceholderOrSpoiler = !rawQText
+    const isBareNumberPrompt = !rawQText
         || rawQText === banLabel
-        || rawQText === `${mondaiNum}-${qNumInMondai}`
-        || looksLikeSpokenAudio;
+        || rawQText === `${qNumInMondai} 番`
+        || rawQText === pairCode
+        || rawQText === String(qNumInMondai);
+    const isPlaceholderOrSpoiler = isBareNumberPrompt || looksLikeSpokenAudio;
 
-    const paperPrompt = question.paperPrompt
-        ? String(question.paperPrompt).trim()
-        : (isListening && !isPlaceholderOrSpoiler ? question.question : (!isListening ? question.question : ''));
+    const rawPaperPrompt = String(question.paperPrompt || '').trim();
+    const rawPaperPlain = rawPaperPrompt.replace(/<[^>]+>/g, '').trim();
+    const paperIsRedundant = !rawPaperPlain || rawPaperPlain === banLabel || rawPaperPlain === pairCode || rawPaperPlain === String(qNumInMondai);
+
+    const paperPrompt = !paperIsRedundant
+        ? rawPaperPrompt
+        : (isListening && !isPlaceholderOrSpoiler ? cleanedQuestionHtml : (!isListening ? cleanedQuestionHtml : ''));
+
+    const sourceBadge = String(
+        question.sourceBadgeLabel
+        || legacySourceBadge
+        || (question.sourcePeriod ? `Kỳ ${question.sourcePeriod} · Câu ${qNumInMondai}` : '')
+    ).trim();
 
     return {
         isListening,
@@ -269,6 +356,7 @@ export const getListeningDisplayMeta = (question = {}, fallbackIndex = 0, sectio
         pairCode,
         banLabel,
         paperPrompt,
+        sourceBadge,
         hasExplicitMondai: Number(question.mondai ?? question.mondaiNumber ?? 0) >= 1
     };
 };
@@ -308,7 +396,7 @@ export const groupQuestionsByMondai = (questions = [], level = 'N3', sectionTitl
     const hasExplicitMondais = questions.some((q) => Number(q?.mondai ?? q?.mondaiNumber) >= 1);
     return {
         groups,
-        hasMondaiStructure: groups.length > 1 || hasExplicitMondais,
+        hasMondaiStructure: groups.length > 1 || hasExplicitMondais || (isListening && groups.length >= 1),
         isListening
     };
 };
@@ -408,23 +496,70 @@ export const buildSectionDisplayClusters = ({
 };
 
 /**
- * Returns a single shared audioUrl when a Mondai group (>= 2 questions) shares one whole-Mondai audio
- * file with no per-question start/end timestamps (e.g. sliced per Mondai). Returns '' otherwise.
+ * Resolves a single shared Mondai audio track ({ src, startSec?, endSec? }) so a Mondai
+ * plays continuously with 1 audio player instead of repeating a player on every question.
+ * - Prefers an explicit per-Mondai cut audio URL when available.
+ * - If all questions with audio share 1 unique URL:
+ *   - For cut-per-Mondai audio (no timestamps, standalone Mondai pack, or URL distinct from full exam audio):
+ *     plays the full cut Mondai file from start to finish.
+ *   - For a shared full-exam audio with per-question timestamps:
+ *     slices 1 continuous Mondai span [minStart .. maxEnd].
+ * - Returns null only when questions genuinely have multiple distinct per-question MP3 files or no audio.
  */
-export const resolveSharedMondaiAudioUrl = (mondaiGroup) => {
+export const resolveSharedMondaiAudio = (mondaiGroup, options = {}) => {
     const items = mondaiGroup?.items;
-    if (!Array.isArray(items) || items.length < 2) return '';
-    const firstUrl = String(items[0]?.question?.audioUrl || '').trim();
-    if (!firstUrl) return '';
-    const allSameWholeTrack = items.every(({ question }) => {
-        if (!question) return false;
+    if (!Array.isArray(items) || items.length === 0) return null;
+
+    const explicitUrl = String(options?.explicitMondaiAudioUrl || '').trim();
+    if (explicitUrl && !explicitUrl.startsWith('blob:')) {
+        return { src: explicitUrl };
+    }
+
+    const validUrls = new Set();
+    const starts = [];
+    const ends = [];
+
+    items.forEach(({ question }) => {
+        if (!question) return;
         const url = String(question.audioUrl || '').trim();
-        const hasTimestampSlice = typeof question.audioStartSec === 'number'
+        if (url && !url.startsWith('blob:')) {
+            validUrls.add(url);
+        }
+        if (
+            typeof question.audioStartSec === 'number'
             && typeof question.audioEndSec === 'number'
-            && question.audioEndSec > question.audioStartSec;
-        return url === firstUrl && !hasTimestampSlice;
+            && Number.isFinite(question.audioStartSec)
+            && Number.isFinite(question.audioEndSec)
+            && question.audioEndSec > question.audioStartSec
+        ) {
+            starts.push(question.audioStartSec);
+            ends.push(question.audioEndSec);
+        }
     });
-    return allSameWholeTrack ? firstUrl : '';
+
+    if (validUrls.size !== 1) return null;
+    const [sharedUrl] = Array.from(validUrls);
+
+    const fullExamUrl = String(options?.fullListeningAudioUrl || '').trim();
+    const isDistinctCutFile = Boolean(fullExamUrl) && sharedUrl !== fullExamUrl;
+
+    if (isDistinctCutFile || starts.length === 0) {
+        return { src: sharedUrl };
+    }
+
+    const minStart = Math.min(...starts);
+    const maxEnd = Math.max(...ends);
+    if (maxEnd > minStart) {
+        return { src: sharedUrl, startSec: minStart, endSec: maxEnd };
+    }
+    return { src: sharedUrl };
+};
+
+/**
+ * Backward-compatible helper returning only the shared Mondai audio URL string.
+ */
+export const resolveSharedMondaiAudioUrl = (mondaiGroup, options = {}) => {
+    return resolveSharedMondaiAudio(mondaiGroup, options)?.src || '';
 };
 
 /**

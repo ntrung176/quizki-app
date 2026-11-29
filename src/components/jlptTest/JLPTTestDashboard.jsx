@@ -14,8 +14,8 @@ import JLPTMondaiListeningTab from './JLPTMondaiListeningTab';
 
 const MAIN_TABS = [
     { id: 'books', label: 'Kho Sách Luyện Thi', icon: BookOpen, desc: 'Tuyển tập giáo trình & luyện theo kỹ năng' },
-    { id: 'yearly', label: 'Đề Các Năm (2010–2025)', icon: Calendar, desc: 'Đề thi chính thức theo từng kỳ 2010–2025' },
-    { id: 'listening_mondai', label: 'Nghe Theo Mondai', icon: Headphones, desc: 'Luyện nghe tổng hợp theo từng Mondai riêng của mỗi Level' },
+    { id: 'yearly', label: 'Đề JLPT', icon: Calendar, desc: 'Đề thi chính thức các năm & Đề thi thử' },
+    { id: 'listening_mondai', label: 'Nghe Theo Mondai', icon: Headphones, desc: 'Luyện nghe theo từng Mondai của mỗi đề' },
     { id: 'drills', label: 'Ôn Tập Phản Xạ', icon: Repeat, desc: 'Drills phản xạ ngữ pháp' },
     { id: 'wrong', label: 'Sổ Tay Câu Sai', icon: AlertCircle, desc: 'Ôn luyện lại các câu làm sai' },
 ];

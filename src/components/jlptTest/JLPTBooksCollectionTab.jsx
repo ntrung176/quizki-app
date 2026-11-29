@@ -98,6 +98,8 @@ const JLPTBooksCollectionTab = ({
 
         tests.forEach(t => {
             if (!t || !t.id) return;
+            // Dedicated mock exams live cleanly under the "Đề JLPT -> Đề thi thử" tab
+            if (t.category === 'mock' || t.isMockExam) return;
             const info = resolveBookInfo(t);
 
             if (!map.has(info.key)) {
