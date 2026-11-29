@@ -39,7 +39,8 @@ const MondaiTimelineEditor = ({
     activeMondai = null,
     onSelectMondai = () => {},
     onUpdateRegion = () => {},
-    onAutoEvenSplit = () => {},
+    onAutoEvenSplit = null,
+    showTrimMask = false,
     aiMarkers = [],
     silencePoints = [],
     showSilences = false
@@ -146,12 +147,14 @@ const MondaiTimelineEditor = ({
             const trackW = Math.max(1, trackRect?.width || 1);
             const deltaSec = ((ev.clientX - startMouseX) / trackW) * durationSec;
 
+            const regionName = payload.badgeLabel || `M${payload.mondai}`;
+
             if (mode === 'start') {
                 const snapped = Math.round(snapTimeIfClose(secAtPointer));
                 const nextStart = Math.max(0, Math.min(initEnd - 2, snapped));
                 onUpdateRegion(payload.idx, { startSec: nextStart, endSec: initEnd }, linkedEdges ? 'start' : null);
                 setDragTooltip({
-                    label: `M${payload.mondai} Start: ${formatTimeShort(nextStart)}`,
+                    label: `${regionName} Start: ${formatTimeShort(nextStart)}`,
                     leftPct: (nextStart / durationSec) * 100
                 });
             } else if (mode === 'end') {
@@ -159,7 +162,7 @@ const MondaiTimelineEditor = ({
                 const nextEnd = Math.min(Math.ceil(durationSec), Math.max(initStart + 2, snapped));
                 onUpdateRegion(payload.idx, { startSec: initStart, endSec: nextEnd }, linkedEdges ? 'end' : null);
                 setDragTooltip({
-                    label: `M${payload.mondai} End: ${formatTimeShort(nextEnd)}`,
+                    label: `${regionName} End: ${formatTimeShort(nextEnd)}`,
                     leftPct: (nextEnd / durationSec) * 100
                 });
             } else if (mode === 'move') {
@@ -169,7 +172,7 @@ const MondaiTimelineEditor = ({
                 const nextEnd = Math.min(Math.ceil(durationSec), nextStart + widthSec);
                 onUpdateRegion(payload.idx, { startSec: nextStart, endSec: nextEnd }, null);
                 setDragTooltip({
-                    label: `M${payload.mondai}: ${formatTimeShort(nextStart)} – ${formatTimeShort(nextEnd)}`,
+                    label: `${regionName}: ${formatTimeShort(nextStart)} – ${formatTimeShort(nextEnd)}`,
                     leftPct: (((nextStart + nextEnd) / 2) / durationSec) * 100
                 });
             }
@@ -201,29 +204,33 @@ const MondaiTimelineEditor = ({
             {/* Top Timeline Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                        type="button"
-                        onClick={onAutoEvenSplit}
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-black flex items-center gap-1 cursor-pointer"
-                        title="Chia đều thành các khối để kéo đầu–cuối trực tiếp trên thanh timeline"
-                    >
-                        <Columns className="w-3.5 h-3.5" />
-                        <span>Tạo khối kéo nhanh</span>
-                    </button>
+                    {typeof onAutoEvenSplit === 'function' && (
+                        <button
+                            type="button"
+                            onClick={onAutoEvenSplit}
+                            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-black flex items-center gap-1 cursor-pointer"
+                            title="Chia đều thành các khối để kéo đầu–cuối trực tiếp trên thanh timeline"
+                        >
+                            <Columns className="w-3.5 h-3.5" />
+                            <span>Tạo khối kéo nhanh</span>
+                        </button>
+                    )}
 
-                    <button
-                        type="button"
-                        onClick={() => setLinkedEdges((v) => !v)}
-                        className={`px-2.5 py-1 rounded-lg border font-bold flex items-center gap-1 cursor-pointer ${
-                            linkedEdges
-                                ? 'bg-emerald-950/60 border-emerald-600 text-emerald-300'
-                                : 'bg-slate-800 border-slate-700 text-slate-400'
-                        }`}
-                        title="Khi kéo ranh giới giữa 2 Mondai liền kề sẽ tự kéo cả điểm tiếp giáp"
-                    >
-                        <Link2 className="w-3 h-3" />
-                        <span>Dính liền Mondai</span>
-                    </button>
+                    {rows.length > 1 && (
+                        <button
+                            type="button"
+                            onClick={() => setLinkedEdges((v) => !v)}
+                            className={`px-2.5 py-1 rounded-lg border font-bold flex items-center gap-1 cursor-pointer ${
+                                linkedEdges
+                                    ? 'bg-emerald-950/60 border-emerald-600 text-emerald-300'
+                                    : 'bg-slate-800 border-slate-700 text-slate-400'
+                            }`}
+                            title="Khi kéo ranh giới giữa 2 Mondai liền kề sẽ tự kéo cả điểm tiếp giáp"
+                        >
+                            <Link2 className="w-3 h-3" />
+                            <span>Dính liền Mondai</span>
+                        </button>
+                    )}
 
                     <button
                         type="button"
@@ -358,6 +365,28 @@ const MondaiTimelineEditor = ({
                     >
                         <canvas ref={canvasRef} className="w-full h-full block" />
 
+                        {/* Visual Trim Mask for cut-off Intro / Outro in Full Audio Trim mode */}
+                        {showTrimMask && durationSec > 0 && rows.length === 1 && typeof rows[0]?.startSec === 'number' && typeof rows[0]?.endSec === 'number' && (
+                            <>
+                                {rows[0].startSec > 0 && (
+                                    <div
+                                        style={{ left: 0, width: `${Math.min(100, (rows[0].startSec / durationSec) * 100)}%` }}
+                                        className="absolute top-0 bottom-0 bg-slate-950/75 border-r border-rose-500/70 pointer-events-none z-10 flex items-end p-1"
+                                    >
+                                        <span className="text-[9px] font-black text-rose-300 truncate">Bỏ đầu</span>
+                                    </div>
+                                )}
+                                {rows[0].endSec < durationSec && (
+                                    <div
+                                        style={{ left: `${Math.min(100, (rows[0].endSec / durationSec) * 100)}%`, right: 0 }}
+                                        className="absolute top-0 bottom-0 bg-slate-950/75 border-l border-rose-500/70 pointer-events-none z-10 flex items-end justify-end p-1"
+                                    >
+                                        <span className="text-[9px] font-black text-rose-300 truncate">Bỏ cuối</span>
+                                    </div>
+                                )}
+                            </>
+                        )}
+
                         {/* Draggable Colored Region Overlays */}
                         {durationSec > 0 && rows.map((row, idx) => {
                             if (typeof row.startSec !== 'number' || typeof row.endSec !== 'number' || row.endSec <= row.startSec) {
@@ -365,8 +394,11 @@ const MondaiTimelineEditor = ({
                             }
                             const leftPct = (row.startSec / durationSec) * 100;
                             const widthPct = ((row.endSec - row.startSec) / durationSec) * 100;
-                            const theme = REGION_THEMES[idx % REGION_THEMES.length];
+                            const theme = showTrimMask
+                                ? { fill: 'rgba(16, 185, 129, 0.22)', border: '#10b981', pill: 'bg-emerald-500 text-white' }
+                                : REGION_THEMES[idx % REGION_THEMES.length];
                             const isActive = activeMondai === row.mondai;
+                            const regionLabel = row.badgeLabel || `M${row.mondai}`;
 
                             return (
                                 <div
@@ -382,6 +414,7 @@ const MondaiTimelineEditor = ({
                                         startTrackPointerDrag(e, 'move', {
                                             idx,
                                             mondai: row.mondai,
+                                            badgeLabel: regionLabel,
                                             startSec: row.startSec,
                                             endSec: row.endSec
                                         });
@@ -389,7 +422,7 @@ const MondaiTimelineEditor = ({
                                     className={`absolute top-1 bottom-1 border-2 rounded-lg z-10 group cursor-grab active:cursor-grabbing ${
                                         isActive ? 'ring-2 ring-white/80' : ''
                                     }`}
-                                    title={`Kéo giữa để di chuyển khối M${row.mondai}, kéo 2 mép trái/phải để chỉnh Start/End`}
+                                    title={`Kéo giữa để di chuyển khối ${regionLabel}, kéo 2 mép trái/phải để chỉnh Start/End`}
                                 >
                                     {/* Left Resize Handle */}
                                     <div
@@ -398,12 +431,13 @@ const MondaiTimelineEditor = ({
                                             startTrackPointerDrag(e, 'start', {
                                                 idx,
                                                 mondai: row.mondai,
+                                                badgeLabel: regionLabel,
                                                 startSec: row.startSec,
                                                 endSec: row.endSec
                                             });
                                         }}
                                         className="absolute left-0 top-0 bottom-0 w-2.5 cursor-ew-resize flex items-center justify-center bg-black/25 hover:bg-white/30 rounded-l"
-                                        title={`Kéo chỉnh Start M${row.mondai}`}
+                                        title={`Kéo chỉnh Start ${regionLabel}`}
                                     >
                                         <span className="w-0.5 h-5 bg-white/90 rounded-full" />
                                     </div>
@@ -411,7 +445,7 @@ const MondaiTimelineEditor = ({
                                     {/* Label Badge inside Region */}
                                     <div className="px-3 pt-1 flex items-center justify-between gap-1 pointer-events-none overflow-hidden">
                                         <span className={`px-1.5 py-0.5 rounded text-[9px] font-black shadow-2xs shrink-0 ${theme.pill}`}>
-                                            M{row.mondai}
+                                            {regionLabel}
                                         </span>
                                         <span className="text-[9px] font-mono font-bold text-white/95 bg-slate-950/60 px-1 rounded truncate">
                                             {formatTimeShort(row.endSec - row.startSec)}
@@ -425,12 +459,13 @@ const MondaiTimelineEditor = ({
                                             startTrackPointerDrag(e, 'end', {
                                                 idx,
                                                 mondai: row.mondai,
+                                                badgeLabel: regionLabel,
                                                 startSec: row.startSec,
                                                 endSec: row.endSec
                                             });
                                         }}
                                         className="absolute right-0 top-0 bottom-0 w-2.5 cursor-ew-resize flex items-center justify-center bg-black/25 hover:bg-white/30 rounded-r"
-                                        title={`Kéo chỉnh End M${row.mondai}`}
+                                        title={`Kéo chỉnh End ${regionLabel}`}
                                     >
                                         <span className="w-0.5 h-5 bg-white/90 rounded-full" />
                                     </div>

@@ -17,6 +17,7 @@ const JlptStudioInputGrid = ({
     applyAudioUrlToAllListening,
     listenFiles = [],
     setListenFiles = () => {},
+    onOpenFullAudioTrimmer = () => {},
     onOpenMondaiSlicer = () => {},
     mondaiAudioUrls = {},
     listeningQuestions = []
@@ -80,6 +81,17 @@ const JlptStudioInputGrid = ({
                         <span>{audioFile ? audioFile.name : 'Chọn file MP3 từ máy'}</span>
                         <input type="file" accept="audio/*" className="hidden" onChange={(e) => handleSelectAudio(e.target.files?.[0])} />
                     </label>
+
+                    <button
+                        type="button"
+                        disabled={uploadingAudio}
+                        onClick={onOpenFullAudioTrimmer}
+                        className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 border-b-2 border-cyan-700 text-white text-xs font-black cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                        title="Cắt bỏ đoạn intro / outro YouTube để tạo file Audio Full sạch cho Thi thực tế"
+                    >
+                        <Scissors className="w-3.5 h-3.5" />
+                        <span>Cắt Audio Full (Bỏ Intro)</span>
+                    </button>
 
                     <button
                         type="button"

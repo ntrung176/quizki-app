@@ -551,7 +551,8 @@ export const buildAuthoredTestObject = ({
     isPremium = false,
     description = '',
     fullListeningAudioUrl = '',
-    mondaiAudioUrls = null
+    mondaiAudioUrls = null,
+    audioSliceConfig = null
 }) => {
     const normLevel = String(level || 'N3').toUpperCase().trim();
     const sess = String(examSession || '12').padStart(2, '0');
@@ -626,6 +627,7 @@ export const buildAuthoredTestObject = ({
             mondaiCounts: listeningCounts,
             ...(validFullUrl ? { fullListeningAudioUrl: validFullUrl } : {}),
             ...(mondaiAudioUrls && Object.keys(mondaiAudioUrls).length > 0 ? { mondaiAudioUrls } : {}),
+            ...(audioSliceConfig ? { audioSliceConfig } : {}),
             bookSlug: `mock_${normLevel.toLowerCase()}`,
             bookTitle: cleanSource || `Đề Thi Thử JLPT ${normLevel}`,
             isPremium: Boolean(isPremium),
@@ -652,6 +654,7 @@ export const buildAuthoredTestObject = ({
         mondaiCounts: listeningCounts,
         ...(validFullUrl ? { fullListeningAudioUrl: validFullUrl } : {}),
         ...(mondaiAudioUrls && Object.keys(mondaiAudioUrls).length > 0 ? { mondaiAudioUrls } : {}),
+        ...(audioSliceConfig ? { audioSliceConfig } : {}),
         bookSlug: `yearly_${normLevel.toLowerCase()}`,
         bookTitle: `Tuyển Tập Đề Thi JLPT ${normLevel} Các Năm`,
         isPremium: Boolean(isPremium),
@@ -736,7 +739,8 @@ export const mergeListeningIntoExistingTest = (existingTest, listeningQuestions 
         customTitle = '',
         isPremium = null,
         fullListeningAudioUrl = undefined,
-        mondaiAudioUrls = undefined
+        mondaiAudioUrls = undefined,
+        audioSliceConfig = undefined
     } = options;
 
     const normLevel = String(level || existingTest.level || 'N3').toUpperCase().trim();
@@ -781,6 +785,9 @@ export const mergeListeningIntoExistingTest = (existingTest, listeningQuestions 
     const mergedMondaiUrls = mondaiAudioUrls !== undefined
         ? mondaiAudioUrls
         : existingTest.mondaiAudioUrls;
+    const mergedSliceConfig = audioSliceConfig !== undefined
+        ? audioSliceConfig
+        : existingTest.audioSliceConfig;
 
     const updated = {
         ...existingTest,
@@ -794,6 +801,7 @@ export const mergeListeningIntoExistingTest = (existingTest, listeningQuestions 
         mondaiCounts: listeningCounts,
         ...(cleanFullUrl ? { fullListeningAudioUrl: cleanFullUrl } : {}),
         ...(mergedMondaiUrls && Object.keys(mergedMondaiUrls).length > 0 ? { mondaiAudioUrls: mergedMondaiUrls } : {}),
+        ...(mergedSliceConfig ? { audioSliceConfig: mergedSliceConfig } : {}),
         isPremium: typeof isPremium === 'boolean' ? isPremium : Boolean(existingTest.isPremium),
         sections,
         updatedAt: Date.now()

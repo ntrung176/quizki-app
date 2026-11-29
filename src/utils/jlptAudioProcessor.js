@@ -42,6 +42,43 @@ export const decodeAudioFile = async (file) => {
 };
 
 /**
+ * Fetches and decodes a remote audio URL (e.g. Firebase Storage MP3/WAV) into a File + AudioBuffer
+ * so Admin can reopen and re-edit previous cut boundaries without re-importing from disk.
+ */
+export const decodeAudioFromUrl = async (url, { fileName = '', signal = null } = {}) => {
+    const cleanUrl = String(url || '').trim();
+    if (!cleanUrl) throw new Error('URL audio trống.');
+
+    const res = await fetch(cleanUrl, { mode: 'cors', signal });
+    if (!res.ok) {
+        throw new Error(`Không tải được audio từ server (HTTP ${res.status}).`);
+    }
+    const blob = await res.blob();
+    const arrayBuffer = await blob.arrayBuffer();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) throw new Error('Trình duyệt không hỗ trợ Web Audio API.');
+
+    const ctx = new AudioCtx();
+    try {
+        const audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
+        const inferredName = fileName
+            || decodeURIComponent(cleanUrl.split('?')[0].split('/').pop() || 'saved_audio.wav');
+        const reconstructedFile = new File([blob], inferredName, {
+            type: blob.type || (inferredName.endsWith('.mp3') ? 'audio/mpeg' : 'audio/wav')
+        });
+        return {
+            file: reconstructedFile,
+            audioBuffer,
+            durationSec: audioBuffer.duration,
+            sampleRate: audioBuffer.sampleRate,
+            channels: audioBuffer.numberOfChannels
+        };
+    } finally {
+        await ctx.close().catch(() => {});
+    }
+};
+
+/**
  * Downmixes an AudioBuffer into a mono Float32Array.
  */
 export const getMonoChannelData = (audioBuffer) => {

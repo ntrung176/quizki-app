@@ -51,6 +51,7 @@ const JlptStudioEditorPanel = ({
     setNonListeningSections,
     mondaiAudioUrls = {},
     audioUrl = '',
+    onOpenFullAudioTrimmer = () => {},
     onOpenMondaiSlicer = () => {}
 }) => {
     const [copiedPromptType, setCopiedPromptType] = useState('');
@@ -359,6 +360,14 @@ const JlptStudioEditorPanel = ({
                             )}
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={onOpenFullAudioTrimmer}
+                                className="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 border-b-2 border-cyan-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <Scissors className="w-3.5 h-3.5" />
+                                <span>Cắt Audio Full</span>
+                            </button>
                             <button
                                 type="button"
                                 onClick={onOpenMondaiSlicer}

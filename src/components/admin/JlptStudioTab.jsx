@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     JLPT_LEVELS, getMondaiListForLevel, getMondaiMeta, parseYearlyExamMeta,
     resolveQuestionMondai, getDynamicJlptYears, loadStoredCustomJlptYears
@@ -6,6 +6,13 @@ import {
 import {
     decodeAudioFile, uploadFileToFirebaseStorage, formatTimeShort
 } from '../../utils/jlptAudioProcessor';
+import {
+    buildAudioDraftKeys,
+    saveCachedAudioSourceFile,
+    saveLocalAudioSliceConfig,
+    loadLocalAudioSliceConfig,
+    sanitizeAudioSliceConfig
+} from '../../utils/jlptAudioDraftCache';
 import {
     buildAuthoredTestObject, mergeListeningIntoExistingTest,
     splitListeningIntoMondaiTests, saveAuthoredTestToFirestore,
@@ -65,6 +72,7 @@ const JlptStudioTab = ({
     // Append/Edit existing exam state
     const [targetTestId, setTargetTestId] = useState(initialTargetTestId || '');
     const [targetOldTest, setTargetOldTest] = useState(null);
+    const lastLoadedTestIdRef = useRef('');
     const [loadingOldTest, setLoadingOldTest] = useState(false);
     const [attachToYearly, setAttachToYearly] = useState(true);
     const [replaceOldListening, setReplaceOldListening] = useState(true);
@@ -83,10 +91,16 @@ const JlptStudioTab = ({
     const [editorSubTab, setEditorSubTab] = useState('listening'); // 'listening' | 'reading' | 'json'
     const [savingDb, setSavingDb] = useState(false);
 
-    // Mondai Audio Slicer & PDF Cropper Modals
-    const [showMondaiSlicer, setShowMondaiSlicer] = useState(false);
+    // Mondai / Full Audio Slicer & PDF Cropper Modals
+    const [audioSlicerMode, setAudioSlicerMode] = useState(null); // null | 'full' | 'mondai'
     const [mondaiAudioUrls, setMondaiAudioUrls] = useState({});
+    const [audioSliceConfig, setAudioSliceConfig] = useState(null);
     const [cropTargetIdx, setCropTargetIdx] = useState(null);
+
+    const audioDraftKeys = useMemo(
+        () => buildAudioDraftKeys({ targetTestId, level, examYear, examSession, authorMode, mondaiNumber }),
+        [targetTestId, level, examYear, examSession, authorMode, mondaiNumber]
+    );
 
     const firstListenPdf = listenFiles.find((f) => (f.name || '').toLowerCase().endsWith('.pdf')) || null;
     const listenImageFiles = listenFiles.filter((f) => f.type?.startsWith('image/'));
@@ -117,6 +131,11 @@ const JlptStudioTab = ({
                 }
                 if (cancelled) return;
                 if (fullTest) {
+                    if (lastLoadedTestIdRef.current && lastLoadedTestIdRef.current !== fullTest.id) {
+                        setAudioFile(null);
+                        setAudioBuffer(null);
+                    }
+                    lastLoadedTestIdRef.current = fullTest.id;
                     setTargetOldTest(fullTest);
                     if (JLPT_LEVELS.includes(fullTest.level)) setLevel(fullTest.level);
                     const meta = parseYearlyExamMeta(fullTest);
@@ -127,6 +146,23 @@ const JlptStudioTab = ({
                     if (fullTest.title) setCustomTitle(fullTest.title);
                     if (fullTest.sourceName) setSourceName(fullTest.sourceName);
                     setAttachToYearly(fullTest.category !== 'mock' && !fullTest.isMockExam);
+
+                    const loadedKeys = buildAudioDraftKeys({
+                        targetTestId: fullTest.id,
+                        level: fullTest.level || 'N3',
+                        examYear: meta.year || 2024,
+                        examSession: meta.session || '12',
+                        authorMode,
+                        mondaiNumber: fullTest.mondaiNumber || 1
+                    });
+                    const localSliceCfg = loadLocalAudioSliceConfig(loadedKeys);
+                    const remoteSliceCfg = fullTest.audioSliceConfig || null;
+                    const restoredSliceCfg = remoteSliceCfg && localSliceCfg
+                        ? ((Number(localSliceCfg.updatedAt) || 0) > (Number(remoteSliceCfg.updatedAt) || 0)
+                            ? { ...remoteSliceCfg, ...localSliceCfg }
+                            : { ...localSliceCfg, ...remoteSliceCfg })
+                        : (remoteSliceCfg || localSliceCfg || null);
+                    setAudioSliceConfig(restoredSliceCfg);
 
                     const keptNonListen = (fullTest.sections || []).filter((s) => s.type !== 'listening');
                     setNonListeningSections(keptNonListen);
@@ -177,15 +213,28 @@ const JlptStudioTab = ({
         return () => { cancelled = true; };
     }, [authorMode, targetTestId, existingTests]);
 
-    const handleSelectAudio = async (file) => {
+    const handleSelectAudio = async (file, { silent = false } = {}) => {
         if (!file) return;
         setAudioFile(file);
+        saveCachedAudioSourceFile(audioDraftKeys, file).catch(() => {});
         try {
             const decoded = await decodeAudioFile(file);
             setAudioBuffer(decoded.audioBuffer);
-            showToast(`Đã nạp file "${file.name}" (${formatTimeShort(decoded.durationSec)}). Bấm "Cắt Audio theo Mondai" để tách từng phần hoặc "Upload file MP3 gốc" cho Thi thực tế!`, 'success');
+            setAudioSliceConfig((prev) => {
+                const next = sanitizeAudioSliceConfig({
+                    ...(prev || {}),
+                    sourceFileName: file.name,
+                    sourceDurationSec: decoded.durationSec,
+                    updatedAt: Date.now()
+                });
+                if (next) saveLocalAudioSliceConfig(audioDraftKeys, next);
+                return next;
+            });
+            if (!silent) {
+                showToast(`Đã nạp file "${file.name}" (${formatTimeShort(decoded.durationSec)}). Bấm "Cắt Audio Full" hoặc "Cắt Audio theo Mondai"!`, 'success');
+            }
         } catch (err) {
-            showToast('Không đọc được file audio này: ' + err.message, 'error');
+            if (!silent) showToast('Không đọc được file audio này: ' + err.message, 'error');
         }
     };
 
@@ -200,6 +249,17 @@ const JlptStudioTab = ({
             const storagePath = `jlpt_audio/${level.toLowerCase()}/${slug}.${ext}`;
             const remoteUrl = await uploadFileToFirebaseStorage(audioFile, storagePath, (pct) => setAudioUploadPct(pct));
             setAudioUrl(remoteUrl);
+            setAudioSliceConfig((prev) => {
+                const next = sanitizeAudioSliceConfig({
+                    ...(prev || {}),
+                    sourceAudioUrl: remoteUrl,
+                    sourceFileName: audioFile.name,
+                    sourceDurationSec: audioBuffer?.duration || prev?.sourceDurationSec || null,
+                    updatedAt: Date.now()
+                });
+                if (next) saveLocalAudioSliceConfig(audioDraftKeys, next);
+                return next;
+            });
             // Preserve existing per-Mondai sliced q.audioUrl; only backfill questions with no audioUrl yet
             setListeningQuestions((prev) => prev.map((q) => (
                 q?.audioUrl ? q : { ...q, audioUrl: remoteUrl }
@@ -244,7 +304,8 @@ const JlptStudioTab = ({
                 customTitle,
                 isPremium,
                 fullListeningAudioUrl: cleanFullUrl,
-                mondaiAudioUrls
+                mondaiAudioUrls,
+                audioSliceConfig: sanitizeAudioSliceConfig(audioSliceConfig)
             });
         }
 
@@ -271,7 +332,8 @@ const JlptStudioTab = ({
             sections: secs,
             isPremium,
             fullListeningAudioUrl: cleanFullUrl,
-            mondaiAudioUrls
+            mondaiAudioUrls,
+            audioSliceConfig: sanitizeAudioSliceConfig(audioSliceConfig)
         });
     };
 
@@ -367,6 +429,16 @@ const JlptStudioTab = ({
         );
     };
 
+    const handleApplyFullAudio = (remoteUrl) => {
+        const clean = String(remoteUrl || '').trim();
+        if (!clean) return;
+        setAudioUrl(clean);
+        // Keep existing per-Mondai sliced q.audioUrl intact; only backfill questions with no audioUrl yet
+        setListeningQuestions((prev) => prev.map((q) => (
+            q?.audioUrl ? q : { ...q, audioUrl: clean }
+        )));
+    };
+
     const handleApplyMondaiAudios = (urlMap = {}) => {
         setMondaiAudioUrls((prev) => ({ ...prev, ...urlMap }));
         setListeningQuestions((prev) => prev.map((q) => {
@@ -451,7 +523,8 @@ const JlptStudioTab = ({
                 applyAudioUrlToAllListening={applyAudioUrlToAllListening}
                 listenFiles={listenFiles}
                 setListenFiles={setListenFiles}
-                onOpenMondaiSlicer={() => setShowMondaiSlicer(true)}
+                onOpenFullAudioTrimmer={() => setAudioSlicerMode('full')}
+                onOpenMondaiSlicer={() => setAudioSlicerMode('mondai')}
                 mondaiAudioUrls={mondaiAudioUrls}
                 listeningQuestions={listeningQuestions}
             />
@@ -478,24 +551,36 @@ const JlptStudioTab = ({
                 setNonListeningSections={setNonListeningSections}
                 mondaiAudioUrls={mondaiAudioUrls}
                 audioUrl={audioUrl}
-                onOpenMondaiSlicer={() => setShowMondaiSlicer(true)}
+                onOpenFullAudioTrimmer={() => setAudioSlicerMode('full')}
+                onOpenMondaiSlicer={() => setAudioSlicerMode('mondai')}
             />
 
             <MondaiAudioSlicerModal
-                isOpen={showMondaiSlicer}
-                onClose={() => setShowMondaiSlicer(false)}
+                isOpen={Boolean(audioSlicerMode)}
+                onClose={() => setAudioSlicerMode(null)}
+                mode={audioSlicerMode || 'mondai'}
+                onChangeMode={setAudioSlicerMode}
                 level={level}
                 examYear={examYear}
                 examSession={examSession}
+                draftKeys={audioDraftKeys}
                 audioFile={audioFile}
                 audioBuffer={audioBuffer}
                 onSelectAudioFile={handleSelectAudio}
+                initialFullAudioUrl={audioUrl}
                 initialMondaiUrls={mondaiAudioUrls}
+                initialAudioSliceConfig={audioSliceConfig}
+                onAudioSliceConfigChange={(nextCfg) => {
+                    const clean = sanitizeAudioSliceConfig(nextCfg);
+                    setAudioSliceConfig(clean);
+                    if (clean) saveLocalAudioSliceConfig(audioDraftKeys, clean);
+                }}
                 listeningCountByMondai={listeningQuestions.reduce((acc, q) => {
                     const m = resolveQuestionMondai(q);
                     acc[m] = (acc[m] || 0) + 1;
                     return acc;
                 }, {})}
+                onApplyFullAudio={handleApplyFullAudio}
                 onApplyMondaiAudios={handleApplyMondaiAudios}
             />
 
