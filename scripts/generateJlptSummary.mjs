@@ -80,6 +80,8 @@ levels.forEach((lvl) => {
             description: t.description,
             bookSlug: t.bookSlug,
             bookTitle: t.bookTitle,
+            bookSubtitle: t.bookSubtitle,
+            lessonTopic: t.lessonTopic,
             createdAt: t.createdAt,
             updatedAt: t.updatedAt,
             questionCount,

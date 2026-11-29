@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import { 
-    BookOpen, Layers, Award, CheckCircle2, Clock, 
-    ChevronRight, ArrowLeft, Search, Filter, Lock, Unlock, Printer,
-    Languages, FileText, Check, Edit3, Trash2
+import {
+    BookOpen, Layers, Award, CheckCircle2,
+    ChevronRight, ArrowLeft, Search, Lock, Unlock, Printer,
+    Languages, FileText, PenTool, Edit3, Trash2
 } from 'lucide-react';
 import {
     LEVEL_GRADIENTS,
@@ -10,62 +10,60 @@ import {
     getTestStatus as resolveTestStatus,
     getTestScore as resolveTestScore
 } from './jlptConstants';
+import { parseYearlyExamMeta } from './jlptYearlyConstants';
+import {
+    JLPT_SKILL_CATEGORIES,
+    resolveCatalogBookInfo,
+    isTextbookCollectionItem,
+    extractLessonNumber,
+    formatLessonDisplayTitle
+} from '../../utils/jlptBookCatalog';
 import JLPTCardActionButtons from './JLPTCardActionButtons';
 
-const SKILL_LABELS = {
-    vocabulary: { label: 'Từ vựng & Chữ Hán', icon: Languages, color: 'blue' },
-    grammar: { label: 'Ngữ pháp', icon: BookOpen, color: 'sky' },
-    reading: { label: 'Đọc hiểu Yomimono', icon: FileText, color: 'emerald' },
-    full: { label: 'Đề thi Tổng hợp', icon: Award, color: 'emerald' },
-    skill: { label: 'Luyện kỹ năng', icon: Layers, color: 'teal' }
-};
-
-const resolveBookInfo = (t) => {
-    const rawKey = t.bookSlug || t.id.replace(/-b\d+$/, '').replace(/-t\d+$/, '').replace(/-\d+$/, '');
-    const lvl = t.level || 'N3';
-
-    let title = t.bookTitle || '';
-    let skillType = t.skillType || (t.isSkillTest ? 'vocabulary' : 'full');
-
-    if (!title) {
-        if (rawKey.includes('reading') || rawKey.includes('yomimono') || rawKey.includes('dokkai')) {
-            skillType = 'reading';
-            if (rawKey.includes('2nd_dokkai')) title = `Luyện Đọc Hiểu 2nd Dokkai ${lvl}`;
-            else if (rawKey.includes('4nd_dokkai')) title = `Luyện Đọc Hiểu 4nd Dokkai ${lvl}`;
-            else if (rawKey.includes('6nd_dokkai')) title = `Luyện Đọc Hiểu 6nd Dokkai ${lvl}`;
-            else if (rawKey.includes('drilldrill')) title = `Drill & Drill Đọc Hiểu ${lvl}`;
-            else if (rawKey.includes('speed_dokkai')) title = `Speed Master Đọc Hiểu ${lvl}`;
-            else if (rawKey.includes('55new') || rawKey.includes('55old')) title = `55 Bài Đọc Hiểu ${lvl}`;
-            else title = `Bài Đọc Giáo Trình ${lvl}`;
-        } else if (rawKey.includes('vocab') || rawKey.includes('moji') || rawKey.includes('goi') || rawKey.includes('kanji')) {
-            skillType = 'vocabulary';
-            if (rawKey.includes('1740_moji')) title = `1740 Từ Vựng & Chữ Hán ${lvl}`;
-            else if (rawKey.includes('1200_moji')) title = `1200 Từ Vựng & Chữ Hán ${lvl}`;
-            else if (rawKey.includes('speed_goi')) title = `Speed Goi ${lvl}`;
-            else if (rawKey.includes('speed_kanji')) title = `Speed Kanji ${lvl}`;
-            else title = `Từ Vựng & Chữ Hán Giáo Trình ${lvl}`;
-        } else if (rawKey.includes('grammar') || rawKey.includes('bunpou') || rawKey.includes('np') || rawKey.includes('vp')) {
-            skillType = 'grammar';
-            if (rawKey.includes('1000_bunpou')) title = `1000 Câu Ngữ Pháp ${lvl}`;
-            else if (rawKey.includes('181_np')) title = `181 Điểm Ngữ Pháp ${lvl}`;
-            else if (rawKey.includes('speed_bunpou')) title = `Speed Bunpou ${lvl}`;
-            else title = `Ngữ Pháp Giáo Trình ${lvl}`;
-        } else {
-            skillType = 'full';
-            if (rawKey.includes('15day')) title = `Lộ Trình 15 Ngày Chinh Phục ${lvl}`;
-            else if (rawKey.includes('20day')) title = `20 Ngày Về Đích ${lvl}`;
-            else if (rawKey.includes('chokuzen')) title = `Ôn Thi Cấp Tốc Sát Đề ${lvl}`;
-            else title = `Đề Thi Thử Tổng Hợp ${lvl}`;
-        }
+const SKILL_META = {
+    reading: {
+        label: 'Đọc hiểu',
+        fullLabel: 'Đọc hiểu (Dokkai)',
+        icon: FileText,
+        chipActive: 'bg-emerald-500 hover:bg-emerald-400 border-emerald-600 border-b-emerald-700 text-white',
+        badge: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+        iconColor: 'text-emerald-500'
+    },
+    grammar: {
+        label: 'Ngữ pháp',
+        fullLabel: 'Ngữ pháp (Bunpou)',
+        icon: BookOpen,
+        chipActive: 'bg-sky-500 hover:bg-sky-400 border-sky-600 border-b-sky-700 text-white',
+        badge: 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+        iconColor: 'text-sky-500'
+    },
+    vocabulary: {
+        label: 'Từ vựng',
+        fullLabel: 'Từ vựng & Moji-Goi',
+        icon: Languages,
+        chipActive: 'bg-cyan-500 hover:bg-cyan-400 border-cyan-600 border-b-cyan-700 text-white',
+        badge: 'bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800',
+        iconColor: 'text-cyan-500'
+    },
+    kanji: {
+        label: 'Chữ Hán',
+        fullLabel: 'Chữ Hán (Kanji)',
+        icon: PenTool,
+        chipActive: 'bg-amber-500 hover:bg-amber-400 border-amber-600 border-b-amber-700 text-white',
+        badge: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+        iconColor: 'text-amber-500'
+    },
+    full: {
+        label: 'Tổng hợp',
+        fullLabel: 'Tổng hợp nhiều kỹ năng',
+        icon: Award,
+        chipActive: 'bg-teal-500 hover:bg-teal-400 border-teal-600 border-b-teal-700 text-white',
+        badge: 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800',
+        iconColor: 'text-teal-500'
     }
-
-    return {
-        key: `${lvl}-${rawKey}`,
-        title,
-        level: lvl,
-        skillType
-    };
 };
+
+const SKILL_ORDER = JLPT_SKILL_CATEGORIES.map((c) => c.id);
 
 const JLPTBooksCollectionTab = ({
     tests = [],
@@ -85,27 +83,27 @@ const JLPTBooksCollectionTab = ({
     setShowPremiumModal,
     setLockedPkgName
 }) => {
-    const [selectedBook, setSelectedBook] = useState(null);
+    const [selectedBookKey, setSelectedBookKey] = useState(null);
     const [selectedSkillFilter, setSelectedSkillFilter] = useState('all');
     const [bookInnerSearch, setBookInnerSearch] = useState('');
 
     const getTestStatus = (test) => resolveTestStatus(test, completedTests, savedProgresses);
     const getTestScore = (test) => resolveTestScore(test, completedTests);
 
-    // Group tests into distinct Books / Curricula
+    // Group ONLY textbook/curriculum lessons into distinct Books (strictly excluding yearly, mock & Mondai listening packs)
     const books = useMemo(() => {
         const map = new Map();
 
-        tests.forEach(t => {
-            if (!t || !t.id) return;
-            // Dedicated mock exams live cleanly under the "Đề JLPT -> Đề thi thử" tab
-            if (t.category === 'mock' || t.isMockExam) return;
-            const info = resolveBookInfo(t);
+        tests.forEach((t) => {
+            if (!isTextbookCollectionItem(t, parseYearlyExamMeta)) return;
+            const info = resolveCatalogBookInfo(t);
 
             if (!map.has(info.key)) {
                 map.set(info.key, {
                     key: info.key,
+                    slug: info.slug,
                     title: info.title,
+                    subtitle: info.subtitle,
                     level: info.level,
                     skillType: info.skillType,
                     tests: [],
@@ -115,86 +113,113 @@ const JLPTBooksCollectionTab = ({
 
             const bookObj = map.get(info.key);
             bookObj.tests.push(t);
-            const qCount = getTestQuestionCount(t);
-            bookObj.totalQuestions += qCount;
+            bookObj.totalQuestions += getTestQuestionCount(t);
         });
 
-        // Sort tests within each book by lesson number
-        map.forEach(book => {
-            book.tests.sort((a, b) => {
-                const numA = parseInt((a.id.match(/(?:-b|-t|#|Bài\s*)(\d+)/i) || (a.title.match(/(?:#|Bài\s*)(\d+)/i)) || [0, 0])[1], 10) || 0;
-                const numB = parseInt((b.id.match(/(?:-b|-t|#|Bài\s*)(\d+)/i) || (b.title.match(/(?:#|Bài\s*)(\d+)/i)) || [0, 0])[1], 10) || 0;
-                return numA - numB;
-            });
+        // Sort lessons inside each book strictly numerically
+        map.forEach((book) => {
+            book.tests.sort((a, b) => extractLessonNumber(a, 0) - extractLessonNumber(b, 0));
         });
 
         return Array.from(map.values()).sort((a, b) => {
-            const lvlOrder = { N5: 1, N4: 2, N3: 3, N2: 4, N1: 5 };
-            if (a.level !== b.level) {
-                return (lvlOrder[b.level] || 0) - (lvlOrder[a.level] || 0);
-            }
+            const skA = SKILL_ORDER.indexOf(a.skillType);
+            const skB = SKILL_ORDER.indexOf(b.skillType);
+            if (skA !== skB) return (skA === -1 ? 99 : skA) - (skB === -1 ? 99 : skB);
             return b.tests.length - a.tests.length;
         });
     }, [tests]);
 
-    // Filter books by level, search query, and skill
-    const filteredBooks = useMemo(() => {
-        return books.filter(b => {
+    // Filter books by level and search query (before skill chip filter) to compute accurate counts per skill
+    const levelSearchBooks = useMemo(() => {
+        const q = searchQuery.toLowerCase().trim();
+        return books.filter((b) => {
             if (selectedLevel && selectedLevel !== 'all' && b.level !== selectedLevel) return false;
-            if (selectedSkillFilter !== 'all' && b.skillType !== selectedSkillFilter) return false;
-
-            if (searchQuery.trim()) {
-                const q = searchQuery.toLowerCase().trim();
-                const matchTitle = b.title.toLowerCase().includes(q);
-                const matchLvl = b.level.toLowerCase().includes(q);
-                const matchTests = b.tests.some(t => (t.title || '').toLowerCase().includes(q));
-                if (!matchTitle && !matchLvl && !matchTests) return false;
-            }
-
-            return true;
+            if (!q) return true;
+            return b.title.toLowerCase().includes(q)
+                || (b.subtitle || '').toLowerCase().includes(q)
+                || b.level.toLowerCase().includes(q)
+                || b.tests.some((t) => (t.title || '').toLowerCase().includes(q) || (t.lessonTopic || '').toLowerCase().includes(q));
         });
-    }, [books, selectedLevel, selectedSkillFilter, searchQuery]);
+    }, [books, selectedLevel, searchQuery]);
 
-    const levelTestCount = useMemo(() => {
-        return filteredBooks.reduce((sum, b) => sum + b.tests.length, 0);
+    const skillCounts = useMemo(() => {
+        const counts = {};
+        SKILL_ORDER.forEach((id) => { counts[id] = 0; });
+        levelSearchBooks.forEach((b) => {
+            counts[b.skillType] = (counts[b.skillType] || 0) + 1;
+        });
+        return counts;
+    }, [levelSearchBooks]);
+
+    const effectiveSkillFilter = selectedSkillFilter === 'all' || (skillCounts[selectedSkillFilter] || 0) > 0
+        ? selectedSkillFilter
+        : 'all';
+
+    const filteredBooks = useMemo(() => {
+        if (effectiveSkillFilter === 'all') return levelSearchBooks;
+        return levelSearchBooks.filter((b) => b.skillType === effectiveSkillFilter);
+    }, [levelSearchBooks, effectiveSkillFilter]);
+
+    const levelTestCount = useMemo(
+        () => filteredBooks.reduce((sum, b) => sum + b.tests.length, 0),
+        [filteredBooks]
+    );
+
+    // Resolve live selectedBook from current books list so edits/progress stay synced
+    const selectedBook = useMemo(
+        () => (selectedBookKey ? (books.find((b) => b.key === selectedBookKey) || null) : null),
+        [books, selectedBookKey]
+    );
+
+    // Group books by skill category when viewing "Tất cả"
+    const booksBySkillSection = useMemo(() => {
+        return JLPT_SKILL_CATEGORIES
+            .map((cat) => ({
+                ...cat,
+                books: filteredBooks.filter((b) => b.skillType === cat.id)
+            }))
+            .filter((sec) => sec.books.length > 0);
     }, [filteredBooks]);
 
-    // If a book is selected, render the inside chapter list
+    // Book Detail View — Inside chapter/lesson list
     if (selectedBook) {
-        const bookTests = selectedBook.tests.filter(t => {
+        const bookTests = selectedBook.tests.filter((t, idx) => {
             if (!bookInnerSearch.trim()) return true;
             const q = bookInnerSearch.toLowerCase().trim();
-            return (t.title || '').toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q);
+            const num = extractLessonNumber(t, idx);
+            const topic = formatLessonDisplayTitle(t, num);
+            return topic.toLowerCase().includes(q)
+                || (t.title || '').toLowerCase().includes(q)
+                || `bài ${num}`.includes(q);
         });
 
-        const completedCount = selectedBook.tests.filter(t => getTestStatus(t) === 'completed').length;
+        const completedCount = selectedBook.tests.filter((t) => getTestStatus(t) === 'completed').length;
         const progressPct = selectedBook.tests.length > 0 ? Math.round((completedCount / selectedBook.tests.length) * 100) : 0;
-        const skillInfo = SKILL_LABELS[selectedBook.skillType] || SKILL_LABELS.vocabulary;
+        const skillInfo = SKILL_META[selectedBook.skillType] || SKILL_META.full;
         const SkillIcon = skillInfo.icon;
         const lvlGradient = LEVEL_GRADIENTS[selectedBook.level] || 'from-emerald-600 to-sky-600';
 
         return (
             <div className="space-y-5 animate-fade-in">
-                {/* Back Button & Book Info Banner */}
                 <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
                     <button
                         type="button"
-                        onClick={() => setSelectedBook(null)}
+                        onClick={() => setSelectedBookKey(null)}
                         className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-2 border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-950 text-xs font-black text-slate-700 dark:text-slate-200 transition-all cursor-pointer active:translate-y-0.5 active:border-b-2 select-none"
                     >
                         <ArrowLeft className="w-4 h-4" />
-                        <span>Quay lại danh sách Sách &amp; Giáo trình</span>
+                        <span>Quay lại Kho sách {selectedBook.level}</span>
                     </button>
 
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-3 border-t-2 border-slate-100 dark:border-slate-800">
-                        <div className="space-y-2">
+                        <div className="space-y-1.5">
                             <div className="flex items-center gap-2 flex-wrap">
                                 <span className={`px-3 py-1 rounded-xl bg-gradient-to-r ${lvlGradient} text-white font-black text-xs shadow-2xs`}>
                                     {selectedBook.level}
                                 </span>
-                                <span className="text-xs font-black text-slate-600 dark:text-slate-300 flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-xl">
-                                    <SkillIcon className="w-3.5 h-3.5 text-emerald-500" />
-                                    <span>{skillInfo.label}</span>
+                                <span className={`text-xs font-black flex items-center gap-1.5 border px-2.5 py-1 rounded-xl ${skillInfo.badge}`}>
+                                    <SkillIcon className="w-3.5 h-3.5" />
+                                    <span>{skillInfo.fullLabel}</span>
                                 </span>
                             </div>
 
@@ -202,8 +227,14 @@ const JLPTBooksCollectionTab = ({
                                 {selectedBook.title}
                             </h2>
 
-                            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                                Bao gồm <strong>{selectedBook.tests.length} bài học/đề thi</strong> · Tổng cộng <strong>{selectedBook.totalQuestions.toLocaleString('vi-VN')} câu hỏi</strong> có giải thích chi tiết &amp; phân tích câu.
+                            {selectedBook.subtitle && (
+                                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                                    {selectedBook.subtitle}
+                                </p>
+                            )}
+
+                            <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">
+                                {selectedBook.tests.length} bài học · {selectedBook.totalQuestions.toLocaleString('vi-VN')} câu hỏi
                             </p>
                         </div>
 
@@ -212,7 +243,7 @@ const JLPTBooksCollectionTab = ({
                                 Tiến độ: {completedCount}/{selectedBook.tests.length} bài ({progressPct}%)
                             </span>
                             <div className="w-48 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 h-3 rounded-full overflow-hidden">
-                                <div 
+                                <div
                                     className="bg-emerald-500 h-full rounded-full transition-all duration-500 relative"
                                     style={{ width: `${progressPct}%` }}
                                 >
@@ -222,7 +253,6 @@ const JLPTBooksCollectionTab = ({
                         </div>
                     </div>
 
-                    {/* Search inside book */}
                     <div className="pt-1">
                         <div className="relative max-w-md">
                             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -230,7 +260,7 @@ const JLPTBooksCollectionTab = ({
                                 type="text"
                                 value={bookInnerSearch}
                                 onChange={(e) => setBookInnerSearch(e.target.value)}
-                                placeholder="Tìm bài học trong giáo trình này..."
+                                placeholder="Tìm bài học hoặc dạng bài trong giáo trình này..."
                                 className="w-full bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-2xl pl-10 pr-4 py-2 text-xs font-bold text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
                             />
                         </div>
@@ -244,8 +274,8 @@ const JLPTBooksCollectionTab = ({
                         const score = getTestScore(test);
                         const qCount = getTestQuestionCount(test);
                         const isLocked = (selectedBook.level !== 'N5' || test.level !== 'N5' || test.isPremium) && !hasPremiumAccess;
-                        const matchNum = test.id.match(/(?:-b|-t|#|Bài\s*)(\d+)/i) || test.title.match(/(?:#|Bài\s*)(\d+)/i);
-                        const lessonNumber = matchNum ? matchNum[1] : (tIdx + 1);
+                        const lessonNumber = extractLessonNumber(test, tIdx);
+                        const lessonHeading = formatLessonDisplayTitle(test, lessonNumber);
 
                         return (
                             <div
@@ -259,85 +289,76 @@ const JLPTBooksCollectionTab = ({
                                         </span>
 
                                         <div className="flex items-center gap-1.5 flex-wrap">
-                                            {/* Admin Checkbox "Đã chuẩn data" */}
                                             {canEdit ? (
-                                                <label 
-                                                    onClick={(e) => e.stopPropagation()} 
-                                                    className={`flex items-center gap-1.5 cursor-pointer select-none text-[10px] font-black px-2 py-0.5 rounded-lg border transition-all ${
+                                                <label
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className={`flex items-center gap-1 cursor-pointer select-none text-[10px] font-black px-2 py-0.5 rounded-lg border transition-all ${
                                                         test.isFixed || test.isDataStandardized
                                                             ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
                                                             : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                                                     }`}
                                                     title="Admin: Đánh dấu đề đã chuẩn hóa data"
                                                 >
-                                                    <input 
+                                                    <input
                                                         type="checkbox"
                                                         checked={!!(test.isFixed || test.isDataStandardized)}
                                                         onChange={(e) => {
                                                             e.stopPropagation();
                                                             handleToggleTestFixed && handleToggleTestFixed(e, test);
                                                         }}
-                                                        className="w-3.5 h-3.5 rounded border-emerald-400 text-emerald-500 cursor-pointer accent-emerald-500"
+                                                        className="w-3 h-3 rounded border-emerald-400 text-emerald-500 cursor-pointer accent-emerald-500"
                                                     />
-                                                    <span>{test.isFixed || test.isDataStandardized ? 'Đã chuẩn' : 'Chưa chuẩn'}</span>
+                                                    <span>{test.isFixed || test.isDataStandardized ? 'Chuẩn' : 'Mới'}</span>
                                                 </label>
                                             ) : (test.isFixed || test.isDataStandardized) ? (
                                                 <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-800 flex items-center gap-1">
                                                     <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                                                    <span>Đã chuẩn</span>
+                                                    <span>Chuẩn</span>
                                                 </span>
                                             ) : null}
 
                                             {canEdit && (
                                                 <button
+                                                    type="button"
                                                     onClick={(e) => { e.stopPropagation(); handleToggleTestPremium && handleToggleTestPremium(e, test); }}
-                                                    className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                                                    className={`p-1 rounded-lg border transition-all cursor-pointer ${
                                                         test.isPremium
                                                             ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 text-amber-600'
                                                             : 'bg-white dark:bg-slate-800 border-slate-200 text-slate-400'
                                                     }`}
                                                 >
-                                                    {test.isPremium ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                                                    {test.isPremium ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
                                                 </button>
                                             )}
 
                                             {status === 'completed' ? (
-                                                <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                                                    ✓ {score !== null ? `${score}%` : 'Đã xong'}
+                                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                                                    ✓ {score !== null ? `${score}%` : 'Xong'}
                                                 </span>
                                             ) : status === 'in_progress' ? (
-                                                <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800">
-                                                    ⏳ Đang làm
+                                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800">
+                                                    Đang làm
                                                 </span>
-                                            ) : (
-                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200/50">
-                                                    Chưa làm
-                                                </span>
-                                            )}
+                                            ) : null}
                                         </div>
                                     </div>
 
-                                    <h4 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-white leading-snug">
-                                        {test.title.replace(/^[^·]+·\s*/, '')}
+                                    <h4 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-white leading-snug line-clamp-2">
+                                        {lessonHeading}
                                     </h4>
 
-                                    {test.description && (
-                                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1 line-clamp-2">
-                                            {test.description}
-                                        </p>
-                                    )}
-
-                                    <div className="flex items-center gap-2 text-[11px] font-bold text-slate-400 dark:text-slate-500 mt-2.5">
-                                        <span>{qCount} câu hỏi</span>
-                                        <span>•</span>
-                                        <span>{test.timeLimit} phút</span>
+                                    <div className="flex items-center gap-2 text-[11px] font-bold text-slate-400 dark:text-slate-500 mt-2">
+                                        <span>{qCount} câu</span>
+                                        <span>·</span>
+                                        <span>{test.timeLimit || 15} phút</span>
                                     </div>
                                 </div>
 
                                 <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                                     <div className="flex items-center gap-1.5">
-                                        <button 
-                                            onClick={(e) => { e.stopPropagation(); handleStartPrint(test); }} 
+                                        <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); handleStartPrint(test); }}
                                             className="p-2 text-slate-400 hover:text-emerald-600 transition cursor-pointer"
                                             title="In đề thi"
                                         >
@@ -385,142 +406,191 @@ const JLPTBooksCollectionTab = ({
         );
     }
 
+    const renderBookCard = (book) => {
+        const lvlGradient = LEVEL_GRADIENTS[book.level] || 'from-emerald-600 to-sky-600';
+        const skillInfo = SKILL_META[book.skillType] || SKILL_META.full;
+        const SkillIcon = skillInfo.icon;
+        const completedCount = book.tests.filter((t) => getTestStatus(t) === 'completed').length;
+        const progressPct = book.tests.length > 0 ? Math.round((completedCount / book.tests.length) * 100) : 0;
+        const isBookLocked = book.level !== 'N5' && !hasPremiumAccess;
+
+        return (
+            <div
+                key={book.key}
+                onClick={() => {
+                    if (isBookLocked) {
+                        setLockedPkgName('Luyện đề thi thử JLPT');
+                        setShowPremiumModal(true);
+                        return;
+                    }
+                    setSelectedBookKey(book.key);
+                    setBookInnerSearch('');
+                }}
+                className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 p-5 hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-150 cursor-pointer flex flex-col justify-between group relative overflow-hidden"
+            >
+                <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`px-2.5 py-0.5 rounded-xl bg-gradient-to-r ${lvlGradient} text-white font-black text-[11px] shadow-2xs flex items-center gap-1`}>
+                                <span>{book.level}</span>
+                                {isBookLocked && <Lock className="w-3 h-3 text-amber-200" />}
+                            </span>
+                            <span className={`text-[11px] font-black flex items-center gap-1 px-2 py-0.5 rounded-lg border ${skillInfo.badge}`}>
+                                <SkillIcon className="w-3 h-3" />
+                                <span>{skillInfo.label}</span>
+                            </span>
+                        </div>
+
+                        {progressPct === 100 ? (
+                            <span className="px-2 py-0.5 rounded-xl text-[10px] font-black bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                                ✓ Xong
+                            </span>
+                        ) : completedCount > 0 ? (
+                            <span className="text-[11px] font-black font-mono text-emerald-600 dark:text-emerald-400">
+                                {completedCount}/{book.tests.length}
+                            </span>
+                        ) : null}
+                    </div>
+
+                    <h3 className="text-base font-black text-slate-900 dark:text-white leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-2">
+                        {book.title}
+                    </h3>
+
+                    {book.subtitle && (
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1.5 line-clamp-2 leading-relaxed">
+                            {book.subtitle}
+                        </p>
+                    )}
+
+                    <div className="flex items-center gap-3 text-xs font-bold text-slate-500 dark:text-slate-400 mt-3">
+                        <span className="flex items-center gap-1 text-slate-700 dark:text-slate-300">
+                            <Layers className="w-3.5 h-3.5 text-emerald-500" />
+                            {book.tests.length} bài
+                        </span>
+                        <span>·</span>
+                        <span className="flex items-center gap-1 text-slate-700 dark:text-slate-300">
+                            <Award className="w-3.5 h-3.5 text-sky-500" />
+                            {book.totalQuestions.toLocaleString('vi-VN')} câu
+                        </span>
+                    </div>
+                </div>
+
+                <div className="mt-4 pt-3 border-t-2 border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                    <div className="w-24 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 h-2.5 rounded-full overflow-hidden">
+                        <div
+                            className="bg-emerald-500 h-full rounded-full transition-all duration-500 relative"
+                            style={{ width: `${progressPct}%` }}
+                        >
+                            <div className="absolute inset-x-1 top-0.5 h-0.5 rounded-full bg-white/30" />
+                        </div>
+                    </div>
+
+                    {isBookLocked ? (
+                        <span className="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 border-2 border-amber-600 border-b-4 border-b-amber-700 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all select-none">
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>Mở khóa</span>
+                        </span>
+                    ) : (
+                        <span className="px-3.5 py-2 rounded-2xl bg-emerald-500 group-hover:bg-emerald-400 border-2 border-emerald-600 border-b-4 border-b-emerald-700 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1 transition-all select-none">
+                            <span>Xem các bài</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                        </span>
+                    )}
+                </div>
+            </div>
+        );
+    };
+
     return (
-        <div className="space-y-5">
-            {/* Duolingo Filter Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 shadow-xs">
-                <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="space-y-5 animate-fade-in">
+            {/* Compact Skill Filter Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 px-4 py-3 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 shadow-xs">
+                <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs sm:text-sm font-black text-slate-800 dark:text-white">
-                        Danh sách giáo trình {selectedLevel}
+                        Giáo trình {selectedLevel}
                     </span>
                     <span className="text-[11px] font-black px-2.5 py-0.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                        {filteredBooks.length} bộ sách · {levelTestCount.toLocaleString('vi-VN')} đề
+                        {filteredBooks.length} bộ · {levelTestCount.toLocaleString('vi-VN')} bài
                     </span>
                 </div>
 
-                {/* Duolingo Skill Filter Chips */}
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
-                    {[
-                        { key: 'all', label: 'Tất cả kỹ năng' },
-                        { key: 'reading', label: 'Đọc hiểu' },
-                        { key: 'grammar', label: 'Ngữ pháp' },
-                        { key: 'vocabulary', label: 'Từ vựng & Kanji' },
-                        { key: 'full', label: 'Đề tổng hợp' }
-                    ].map(sk => {
-                        const isActive = selectedSkillFilter === sk.key;
+                    <button
+                        type="button"
+                        onClick={() => setSelectedSkillFilter('all')}
+                        className={`px-3 py-1.5 rounded-2xl border-2 border-b-4 text-xs font-black transition-all whitespace-nowrap cursor-pointer active:translate-y-0.5 active:border-b-2 select-none ${
+                            effectiveSkillFilter === 'all'
+                                ? 'bg-sky-500 hover:bg-sky-400 border-sky-600 border-b-sky-700 text-white shadow-xs'
+                                : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300'
+                        }`}
+                    >
+                        Tất cả
+                    </button>
+
+                    {JLPT_SKILL_CATEGORIES.filter((cat) => (skillCounts[cat.id] || 0) > 0).map((cat) => {
+                        const isActive = effectiveSkillFilter === cat.id;
+                        const meta = SKILL_META[cat.id] || SKILL_META.full;
                         return (
                             <button
-                                key={sk.key}
+                                key={cat.id}
                                 type="button"
-                                onClick={() => setSelectedSkillFilter(sk.key)}
-                                className={`px-3 py-1.5 rounded-2xl border-2 border-b-4 text-xs font-black transition-all whitespace-nowrap cursor-pointer active:translate-y-0.5 active:border-b-2 select-none ${
+                                onClick={() => setSelectedSkillFilter(cat.id)}
+                                className={`px-3 py-1.5 rounded-2xl border-2 border-b-4 text-xs font-black transition-all whitespace-nowrap cursor-pointer active:translate-y-0.5 active:border-b-2 select-none flex items-center gap-1.5 ${
                                     isActive
-                                        ? 'bg-sky-500 hover:bg-sky-400 border-sky-600 border-b-sky-700 text-white shadow-xs'
+                                        ? `${meta.chipActive} shadow-xs`
                                         : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300'
                                 }`}
                             >
-                                {sk.label}
+                                <span>{cat.label}</span>
+                                <span className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-black ${
+                                    isActive ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200'
+                                }`}>
+                                    {skillCounts[cat.id]}
+                                </span>
                             </button>
                         );
                     })}
                 </div>
             </div>
 
-            {/* Duolingo Books Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                {filteredBooks.map(book => {
-                    const lvlGradient = LEVEL_GRADIENTS[book.level] || 'from-emerald-600 to-sky-600';
-                    const skillInfo = SKILL_LABELS[book.skillType] || SKILL_LABELS.vocabulary;
-                    const SkillIcon = skillInfo.icon;
-                    const completedCount = book.tests.filter(t => getTestStatus(t) === 'completed').length;
-                    const progressPct = book.tests.length > 0 ? Math.round((completedCount / book.tests.length) * 100) : 0;
-                    const isBookLocked = book.level !== 'N5' && !hasPremiumAccess;
-
-                    return (
-                        <div
-                            key={book.key}
-                            onClick={() => {
-                                if (isBookLocked) {
-                                    setLockedPkgName('Luyện đề thi thử JLPT');
-                                    setShowPremiumModal(true);
-                                    return;
-                                }
-                                setSelectedBook(book);
-                                setBookInnerSearch('');
-                            }}
-                            className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 p-5 hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-150 cursor-pointer flex flex-col justify-between group relative overflow-hidden"
-                        >
-                            <div>
-                                {/* Top Badges */}
-                                <div className="flex items-center justify-between gap-2 mb-3.5">
-                                    <div className="flex items-center gap-2">
-                                        <span className={`px-3 py-1 rounded-xl bg-gradient-to-r ${lvlGradient} text-white font-black text-xs shadow-2xs flex items-center gap-1`}>
-                                            <span>{book.level}</span>
-                                            {isBookLocked && <Lock className="w-3 h-3 text-amber-300" />}
+            {/* Skill-Grouped Shelves (when "Tất cả" is active) OR Direct Grid (when filtered to 1 skill) */}
+            {filteredBooks.length === 0 ? (
+                <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 p-10 text-center">
+                    <p className="text-sm font-black text-slate-700 dark:text-slate-200">
+                        Không tìm thấy giáo trình phù hợp
+                    </p>
+                </div>
+            ) : effectiveSkillFilter === 'all' ? (
+                <div className="space-y-6">
+                    {booksBySkillSection.map((sec) => {
+                        const meta = SKILL_META[sec.id] || SKILL_META.full;
+                        const SecIcon = meta.icon;
+                        return (
+                            <section key={sec.id} className="space-y-3">
+                                <div className="flex items-center justify-between gap-2 px-1">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-2xl border text-xs font-black ${meta.badge}`}>
+                                            <SecIcon className="w-3.5 h-3.5" />
+                                            <span>{sec.fullLabel}</span>
                                         </span>
-                                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                                            <SkillIcon className="w-3.5 h-3.5 text-emerald-500" />
-                                            <span>{skillInfo.label}</span>
+                                        <span className="text-xs font-bold text-slate-400 dark:text-slate-500">
+                                            {sec.books.length} bộ sách
                                         </span>
                                     </div>
-
-                                    {progressPct === 100 ? (
-                                        <span className="px-2.5 py-0.5 rounded-xl text-[10px] font-black bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                                            ✓ Hoàn thành
-                                        </span>
-                                    ) : completedCount > 0 ? (
-                                        <span className="text-[11px] font-black font-mono text-emerald-600 dark:text-emerald-400">
-                                            {completedCount}/{book.tests.length} bài ({progressPct}%)
-                                        </span>
-                                    ) : null}
                                 </div>
 
-                                {/* Book Title */}
-                                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-2">
-                                    {book.title}
-                                </h3>
-
-                                {/* Quick Stats */}
-                                <div className="flex items-center gap-3 text-xs font-bold text-slate-400 dark:text-slate-500 mt-3.5">
-                                    <span className="flex items-center gap-1 text-slate-700 dark:text-slate-300">
-                                        <Layers className="w-3.5 h-3.5 text-emerald-500" />
-                                        {book.tests.length} bài học
-                                    </span>
-                                    <span>•</span>
-                                    <span className="flex items-center gap-1 text-slate-700 dark:text-slate-300">
-                                        <Award className="w-3.5 h-3.5 text-sky-500" />
-                                        {book.totalQuestions.toLocaleString('vi-VN')} câu hỏi
-                                    </span>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                                    {sec.books.map((book) => renderBookCard(book))}
                                 </div>
-                            </div>
-
-                            {/* Bottom Duolingo Progress Bar & CTA */}
-                            <div className="mt-5 pt-3.5 border-t-2 border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                                <div className="w-24 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 h-2.5 rounded-full overflow-hidden">
-                                    <div 
-                                        className="bg-emerald-500 h-full rounded-full transition-all duration-500 relative"
-                                        style={{ width: `${progressPct}%` }}
-                                    >
-                                        <div className="absolute inset-x-1 top-0.5 h-0.5 rounded-full bg-white/30" />
-                                    </div>
-                                </div>
-
-                                {isBookLocked ? (
-                                    <span className="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 border-2 border-amber-600 border-b-4 border-b-amber-700 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all select-none">
-                                        <Lock className="w-3.5 h-3.5" />
-                                        <span>Mở khóa</span>
-                                    </span>
-                                ) : (
-                                    <span className="px-3.5 py-2 rounded-2xl bg-emerald-500 group-hover:bg-emerald-400 border-2 border-emerald-600 border-b-4 border-b-emerald-700 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1 transition-all select-none">
-                                        <span>Xem các bài</span>
-                                        <ChevronRight className="w-3.5 h-3.5" />
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
+                            </section>
+                        );
+                    })}
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                    {filteredBooks.map((book) => renderBookCard(book))}
+                </div>
+            )}
         </div>
     );
 };

@@ -1,6 +1,8 @@
 import { collection, query, onSnapshot } from 'firebase/firestore';
 import { db, appId } from '../config/firebase';
 import { getCacheConfig } from '../utils/cacheConfigService';
+import { normalizeTextbookMetadata } from '../utils/jlptBookCatalog';
+import { parseYearlyExamMeta } from '../components/jlptTest/jlptYearlyConstants';
 
 // Module-level Singleton State
 let cachedTests = null;
@@ -21,7 +23,9 @@ const notifySubscribers = () => {
     });
 };
 
-const normalizeTest = (t) => {
+const normalizeTest = (rawTest) => {
+    if (!rawTest) return rawTest;
+    const t = normalizeTextbookMetadata(rawTest, parseYearlyExamMeta);
     if (!t || !t.sections) return t;
     t.sections.forEach((sec) => {
         if (sec.passages && Array.isArray(sec.passages)) {
@@ -102,7 +106,9 @@ const getChunksManifest = async () => {
                 chunksManifest = json;
                 return json;
             }
-        } catch (_) {}
+        } catch {
+            // ignore manifest fetch errors
+        }
         return null;
     })().finally(() => {
         chunksManifestPromise = null;
@@ -220,9 +226,9 @@ export const ensureFullTestLoaded = async (testId, level) => {
 
     // Ensure summary metadata (which carries chunkFile) has finished loading if still in flight
     if (sharedPromise && !existing?.chunkFile) {
-        try { await sharedPromise; } catch (_) {}
+        try { await sharedPromise; } catch { /* ignore */ }
     } else if (baseTestsMap.size === 0) {
-        try { await getSharedJLPTTests(); } catch (_) {}
+        try { await getSharedJLPTTests(); } catch { /* ignore */ }
     }
 
     const refreshed = resolveCombinedSingleTest(testId) || existing;

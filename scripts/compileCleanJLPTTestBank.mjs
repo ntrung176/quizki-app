@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { JLPT_BOOK_CATALOG, SKILL_SECTION_TITLE_MAP } from '../src/utils/jlptBookCatalog.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -439,7 +440,8 @@ if (fs.existsSync(scrapedDir)) {
 
             const rawSlug = bookData.bookSlug || f.replace(/^scraped_n[1-5]_books__/, '').replace(/\.json$/, '');
             const cleanSlug = rawSlug.replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
-            const bookTitle = bookFriendlyTitles[cleanSlug] || `Quizki Luyện Thi ${level} (${cleanSlug.replace(/_/g, ' ').toUpperCase()})`;
+            const catalogEntry = JLPT_BOOK_CATALOG[cleanSlug];
+            const bookTitle = catalogEntry?.title || (bookFriendlyTitles[cleanSlug] || '').replace(/^Quizki\s+/i, '') || `Giáo Trình Luyện Thi ${level} (${cleanSlug.replace(/_/g, ' ').toUpperCase()})`;
 
             // Load analysis file if exists
             let analysisQMap = null;
@@ -451,19 +453,15 @@ if (fs.existsSync(scrapedDir)) {
                 } catch (e) {}
             }
 
-            let skillType = 'vocabulary';
-            if (cleanSlug.includes('bunpou') || cleanSlug.includes('np') || cleanSlug.includes('vp')) skillType = 'grammar';
-            else if (cleanSlug.includes('dokkai') || cleanSlug.includes('doc')) skillType = 'reading';
-            else if (cleanSlug.includes('kanji') || cleanSlug.includes('moji')) skillType = 'kanji';
-            else if (cleanSlug.includes('moshi') || cleanSlug.includes('chokuzen') || cleanSlug.includes('goukaku')) skillType = 'full';
+            let skillType = catalogEntry?.skillType || 'vocabulary';
+            if (!catalogEntry) {
+                if (cleanSlug.includes('bunpou') || cleanSlug.includes('np') || cleanSlug.includes('vp') || cleanSlug.includes('bp')) skillType = 'grammar';
+                else if (cleanSlug.includes('dokkai') || cleanSlug.includes('doc') || cleanSlug.includes('55cong') || cleanSlug.includes('55new')) skillType = 'reading';
+                else if (cleanSlug.includes('kanji')) skillType = 'kanji';
+                else if (cleanSlug.includes('moshi') || cleanSlug.includes('chokuzen') || cleanSlug.includes('goukaku') || cleanSlug.includes('15day') || cleanSlug.includes('20day') || cleanSlug.includes('tanki')) skillType = 'full';
+            }
 
-            const skillNames = {
-                vocabulary: 'Từ vựng (文字・語彙)',
-                grammar: 'Ngữ pháp (文法)',
-                reading: 'Đọc hiểu (読解)',
-                kanji: 'Chữ Hán (漢字)',
-                full: 'Tổng hợp (綜合)'
-            };
+            const skillNames = SKILL_SECTION_TITLE_MAP;
 
             // Load clean AI-verified book cache if available
             const cleanAiDir = path.join(process.cwd(), 'data/clean_ai_books');

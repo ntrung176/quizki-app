@@ -183,10 +183,16 @@ export const getMondaiMeta = (level = 'N3', mondaiNumber = 1) => {
 };
 
 /**
- * Extracts yearly exam metadata (year 2010–2025, session '07'|'12') from a test object.
+ * Extracts yearly exam metadata (year 2010+, session '07'|'12') from a test object.
+ * Strictly guards against textbook lessons (e.g. `2026_bunpou_n4` · `Bài 12`) leaking into yearly exams.
  */
 export const parseYearlyExamMeta = (test) => {
     if (!test) return { isYearly: false, year: null, session: null, periodKey: '' };
+
+    // Mock exams are never official yearly exams
+    if (test.category === 'mock' || test.isMockExam || String(test.bookSlug || '').startsWith('mock_')) {
+        return { isYearly: false, year: null, session: null, periodKey: '' };
+    }
 
     if (test.examYear && (test.examSession === '07' || test.examSession === '12' || test.examSession === 7 || test.examSession === 12)) {
         const y = Number(test.examYear);
@@ -194,21 +200,35 @@ export const parseYearlyExamMeta = (test) => {
         return { isYearly: true, year: y, session: s, periodKey: `${y}-${s}` };
     }
 
-    const hay = `${test.id || ''} ${test.title || ''} ${test.bookSlug || ''}`;
-
-    // Match patterns like 2023-12, 2026_07, 12/2026, 07/2023, 2026年12月, Tháng 7 năm 2026
-    const yFirst = hay.match(/(20\d{2})\s*[-_/年.\s]+\s*(0?[7]|12)/);
-    if (yFirst) {
-        const y = Number(yFirst[1]);
-        const s = String(Number(yFirst[2])).padStart(2, '0');
-        return { isYearly: true, year: y, session: s, periodKey: `${y}-${s}` };
+    // Textbook / workbook skill lessons (not official yearly or mondai_listening) must never be parsed as official JLPT yearly exams
+    const idStr = String(test.id || '');
+    const slugStr = String(test.bookSlug || '');
+    const isExplicitYearlyOrMondai = test.category === 'yearly' || test.category === 'mondai_listening' || Number(test.mondaiNumber) > 0;
+    if (!isExplicitYearlyOrMondai) {
+        if (idStr.startsWith('quizki-jlpt-') || /-b\d+$/i.test(idStr)) {
+            return { isYearly: false, year: null, session: null, periodKey: '' };
+        }
+        if (slugStr && !slugStr.startsWith('yearly_') && !slugStr.startsWith('mondai_')) {
+            return { isYearly: false, year: null, session: null, periodKey: '' };
+        }
     }
 
-    const sFirst = hay.match(/(?:tháng|kỳ|ky|month|t)?\s*(0?[7]|12)\s*[-_/年.\s]+(20\d{2})/i);
-    if (sFirst) {
-        const y = Number(sFirst[2]);
-        const s = String(Number(sFirst[1])).padStart(2, '0');
-        return { isYearly: true, year: y, session: s, periodKey: `${y}-${s}` };
+    // Check each field independently (never concatenate across fields so "Bài 12" + "2026_bunpou" cannot falsely form "12 2026")
+    const candidates = [String(test.title || ''), idStr, slugStr].filter(Boolean);
+    for (const field of candidates) {
+        const yFirst = field.match(/(?<!\d)(20\d{2})\s*[-_/年.\s]+\s*(0?[7]|12)(?!\d)/);
+        if (yFirst) {
+            const y = Number(yFirst[1]);
+            const s = String(Number(yFirst[2])).padStart(2, '0');
+            return { isYearly: true, year: y, session: s, periodKey: `${y}-${s}` };
+        }
+
+        const sFirst = field.match(/(?:tháng|kỳ|ky|month|t)?(?<!\d)(0?[7]|12)\s*[-_/年.\s]+(20\d{2})(?!\d)/i);
+        if (sFirst) {
+            const y = Number(sFirst[2]);
+            const s = String(Number(sFirst[1])).padStart(2, '0');
+            return { isYearly: true, year: y, session: s, periodKey: `${y}-${s}` };
+        }
     }
 
     return { isYearly: false, year: null, session: null, periodKey: '' };
