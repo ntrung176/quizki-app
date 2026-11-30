@@ -298,6 +298,61 @@ video {
   animation: fadeIn 0.5s ease-out forwards;
 }
 
+/* Seasonal Study Background Animations (Christmas & Tết) - GPU Accelerated */
+@keyframes quizkiSnowfall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--snow-drift-x, 20px), 106vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes quizkiLanternSway {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes quizkiPetalDrift {
+  0% {
+    transform: translate3d(0, -14px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(var(--petal-drift-x, 36px), 106vh, 0) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+@keyframes quizkiFireworkPulse {
+  0%, 100% {
+    transform: scale(0.84);
+    opacity: 0.16;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.52;
+  }
+}
+
 /* ========================================================================= */
 /* UNIVERSAL PREMIUM APP-WIDE SCROLLBAR SYSTEM                                */
 /* ========================================================================= */

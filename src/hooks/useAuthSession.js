@@ -111,8 +111,10 @@ export const useAuthSession = ({ setNotification, setAllCards, setReviewCards, s
             return;
         }
         const effectiveCredits = profile?.aiCreditsRemaining ?? WELCOME_AI_CREDITS;
-        syncCurrentUserCreditsCache(userId, effectiveCredits, Boolean(userHasAdminPrivileges));
-    }, [userId, profile?.aiCreditsRemaining, userHasAdminPrivileges, adminConfig?.moderators, adminConfig?.aiFeatureCosts]);
+        syncCurrentUserCreditsCache(userId, effectiveCredits, Boolean(userHasAdminPrivileges), {
+            isSimulatingTier: Boolean(profile?.trialPricingTier)
+        });
+    }, [userId, profile?.aiCreditsRemaining, profile?.trialPricingTier, userHasAdminPrivileges, adminConfig?.moderators, adminConfig?.aiFeatureCosts]);
 
     useEffect(() => {
         if (!db || !auth) return;

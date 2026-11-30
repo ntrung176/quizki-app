@@ -380,6 +380,15 @@ const ListeningAudioPlayerInner = ({
         setCurrentTime(effectiveStart);
     };
 
+    const handleSkipBack = (deltaSec = 5) => {
+        if (examMode) return;
+        const el = audioElRef.current;
+        if (!el) return;
+        const target = Math.max(effectiveStart, el.currentTime - deltaSec);
+        el.currentTime = target;
+        setCurrentTime(target);
+    };
+
     const handleSeek = (e) => {
         if (examMode) return;
         const el = audioElRef.current;
@@ -470,9 +479,18 @@ const ListeningAudioPlayerInner = ({
 
                         <button
                             type="button"
+                            onClick={() => handleSkipBack(5)}
+                            className="px-2 h-9 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-amber-700 dark:text-amber-300 hover:bg-amber-100/70 dark:hover:bg-slate-700 text-[11px] font-black transition cursor-pointer shrink-0"
+                            title="Tua lùi 5 giây để nghe kỹ lại"
+                        >
+                            -5s
+                        </button>
+
+                        <button
+                            type="button"
                             onClick={handleRestart}
                             className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-amber-700 dark:text-amber-300 hover:bg-amber-100/70 transition cursor-pointer shrink-0"
-                            title="Nghe lại từ đầu câu"
+                            title="Nghe lại từ đầu"
                         >
                             <RotateCcw className="w-3.5 h-3.5" />
                         </button>

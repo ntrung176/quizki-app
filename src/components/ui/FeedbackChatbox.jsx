@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { db, auth, appId } from '../../config/firebase';
 import { collection, addDoc, onSnapshot, serverTimestamp, setDoc, doc, updateDoc } from 'firebase/firestore'
 import { MessageSquare, X, Send, Image as ImageIcon, Loader2, CornerUpLeft, Smile } from 'lucide-react'
+import { isUserOnline } from '../../utils/userActivityHelper'
 
 // Hàm nén ảnh về định dạng jpeg chất lượng 0.7 và giới hạn kích thước tối đa 1200px
 const compressImage = (file, maxWidth = 1200, maxHeight = 1200, quality = 0.7) => {
@@ -64,12 +65,18 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
     const [hasNewMessage, setHasNewMessage] = useState(false);
     const [hasUnreadAdmin, setHasUnreadAdmin] = useState(false);
     const [adminLastActive, setAdminLastActive] = useState(null);
+    const [, setRelativeTimeTick] = useState(0);
 
-    const isAdminOnline = (() => {
-        if (!adminLastActive) return false;
-        const date = adminLastActive.toDate ? adminLastActive.toDate() : new Date(adminLastActive);
-        return (Date.now() - date.getTime()) < 3 * 60 * 1000;
-    })();
+    // Refresh relative admin activity status every 30s while chatbox is open
+    useEffect(() => {
+        if (!isOpen) return;
+        const timer = setInterval(() => {
+            setRelativeTimeTick((prev) => prev + 1);
+        }, 30000);
+        return () => clearInterval(timer);
+    }, [isOpen]);
+
+    const isAdminOnline = isUserOnline(adminLastActive);
 
     const getUnreadCount = () => {
         if (!hasNewMessage) return 0;
@@ -104,32 +111,19 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
     const [activeReactionPicker, setActiveReactionPicker] = useState(null);
     const [activePreviewImage, setActivePreviewImage] = useState(null);
 
-    const formatLastActive = (lastActive) => {
-        if (!lastActive) return 'Ngoại tuyến';
-        const date = lastActive.toDate ? lastActive.toDate() : new Date(lastActive);
-        const diffMs = Date.now() - date.getTime();
-        const diffMinutes = Math.floor(diffMs / 60000);
-        if (diffMinutes < 1) return 'Vừa hoạt động';
-        if (diffMinutes < 60) return `Hoạt động ${diffMinutes} phút trước`;
-        const diffHours = Math.floor(diffMinutes / 60);
-        if (diffHours < 24) return `Hoạt động ${diffHours} giờ trước`;
-        const diffDays = Math.floor(diffHours / 24);
-        return `Hoạt động ${diffDays} ngày trước`;
-    };
-
     const handleReact = async (msgId, emoji) => {
         try {
             const msgRef = doc(db, chatPath, msgId);
             const msg = messages.find(m => m.id === msgId);
             const currentReactions = msg?.reactions || {};
             const newReactions = { ...currentReactions };
-            
+
             if (newReactions[userId] === emoji) {
                 delete newReactions[userId];
             } else {
                 newReactions[userId] = emoji;
             }
-            
+
             await updateDoc(msgRef, { reactions: newReactions });
         } catch (e) {
             console.error("Error setting reaction:", e);
@@ -378,6 +372,7 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                     isAdminReply: false,
                     hasUnreadAdmin: true,
                     hasUnreadUser: false,
+                    userLastActive: serverTimestamp(),
                     updatedAt: serverTimestamp()
                 }, { merge: true });
             })();
@@ -401,44 +396,45 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
         <>
             {/* Chatbox Container - Anchored beside Sidebar menu */}
             {isOpen && (
-                <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 right-3 sm:right-auto sm:left-4 lg:bottom-4 lg:left-68 z-55 w-auto sm:w-[380px] max-w-[calc(100vw-24px)] h-[480px] sm:h-[530px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-cyan-500/30 flex flex-col overflow-hidden animate-fade-in font-sans">
-                    {/* Header */}
-                    <div className="bg-[#2E5B70] p-4 flex items-center justify-between text-white">
-                        <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-                                <MessageSquare className="w-4 h-4 text-white" />
+                <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 right-3 sm:right-auto sm:left-4 lg:bottom-4 lg:left-68 z-55 w-auto sm:w-[390px] max-w-[calc(100vw-24px)] h-[490px] sm:h-[540px] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border-2 border-b-4 border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden animate-fade-in font-sans">
+                    {/* Duolingo Header */}
+                    <div className="bg-emerald-500 dark:bg-emerald-600 border-b-4 border-emerald-700/80 px-4 py-3.5 flex items-center justify-between text-white shrink-0">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-2xl bg-white/20 border-2 border-white/25 border-b-3 border-b-black/15 flex items-center justify-center shrink-0">
+                                <MessageSquare className="w-5 h-5 text-white stroke-[2.3]" />
                             </div>
                             <div>
-                                <h3 className="text-sm font-bold leading-none">Hỗ trợ & Báo lỗi</h3>
+                                <h3 className="text-sm font-black tracking-tight leading-none">Hỗ trợ &amp; Báo lỗi</h3>
                                 <div className="flex items-center gap-1.5 mt-1.5">
-                                    <span className={`w-1.5 h-1.5 rounded-full ${isAdminOnline ? 'bg-emerald-450 animate-pulse' : 'bg-slate-400'}`} />
-                                    <span className="text-[10px] text-white/80 font-medium">
-                                        {isAdminOnline ? 'Quản trị viên đang online' : formatLastActive(adminLastActive)}
+                                    <span className={`w-2 h-2 rounded-full ${isAdminOnline ? 'bg-lime-200 ring-2 ring-white/40 animate-pulse' : 'bg-emerald-200/90'}`} />
+                                    <span className="text-[11px] text-emerald-50 font-bold">
+                                        {isAdminOnline ? 'Quản trị viên đang online' : 'Thường trả lời trong ngày'}
                                     </span>
                                 </div>
                             </div>
                         </div>
-                        <button 
+                        <button
                             onClick={() => setIsOpen(false)}
-                            className="p-1 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+                            className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 border-b-2 border-black/15 active:translate-y-0.5 text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
+                            title="Đóng hộp chat"
                         >
-                            <X className="w-4 h-4" />
+                            <X className="w-4 h-4 stroke-[2.5]" />
                         </button>
                     </div>
 
                     {/* Message Area */}
-                    <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 bg-slate-50 dark:bg-slate-950 space-y-3">
+                    <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 bg-slate-50 dark:bg-slate-950 space-y-3">
                         {loading ? (
                             <div className="h-full flex items-center justify-center">
-                                <Loader2 className="w-6 h-6 text-[#2E5B70] animate-spin" />
+                                <Loader2 className="w-6 h-6 text-emerald-500 animate-spin" />
                             </div>
                         ) : messages.length === 0 ? (
-                            <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-2">
-                                <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-                                    <MessageSquare className="w-6 h-6" />
+                            <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-2.5">
+                                <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border-2 border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-500">
+                                    <MessageSquare className="w-7 h-7" />
                                 </div>
-                                <p className="text-xs font-semibold text-slate-500">Xin chào!</p>
-                                <p className="text-[11px] text-slate-400 leading-relaxed">
+                                <p className="text-sm font-black text-slate-700 dark:text-slate-200">Xin chào!</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-[240px]">
                                     Bạn có thể gửi phản hồi lỗi, đính kèm ảnh chụp màn hình hoặc yêu cầu hỗ trợ ở đây. Ban quản trị sẽ phản hồi sớm nhất có thể.
                                 </p>
                             </div>
@@ -459,17 +455,17 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                 return (
                                     <div
                                         key={msg.id || index}
-                                        className={`flex flex-col ${isSelf ? 'items-end' : 'items-start'} mb-2`}
+                                        className={`flex flex-col ${isSelf ? 'items-end' : 'items-start'} mb-2.5`}
                                     >
-                                        <span className="text-[9px] text-slate-400 font-bold mb-0.5 px-1">
+                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-extrabold mb-1 px-1">
                                             {isSelf ? 'Bạn' : 'Hỗ trợ QuizKi'}
-                                            {formattedTime && <span className="font-normal text-slate-400/85 dark:text-slate-500/85 ml-1.5">{formattedTime}</span>}
+                                            {formattedTime && <span className="font-semibold text-slate-400 dark:text-slate-500 ml-1.5">{formattedTime}</span>}
                                         </span>
-                                        <div className="flex items-center gap-2 max-w-[85%] group relative">
+                                        <div className="flex items-center gap-2 max-w-[86%] group relative">
                                             {isSelf && (
                                                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150 relative">
                                                     {activeReactionPicker === msg.id && (
-                                                        <div className="absolute bottom-full mb-1 left-0 flex items-center gap-1 bg-white dark:bg-slate-800 border border-gray-150 dark:border-slate-700 shadow-xl rounded-full px-2 py-1 z-30 flex-row">
+                                                        <div className="absolute bottom-full mb-1.5 left-0 flex items-center gap-1 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 shadow-xl rounded-full px-2.5 py-1 z-30 flex-row">
                                                             {['👍', '❤️', '😂', '😮', '😢', '😠'].map(emoji => (
                                                                 <button
                                                                     key={emoji}
@@ -478,7 +474,7 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                                                         handleReact(msg.id, emoji);
                                                                         setActiveReactionPicker(null);
                                                                     }}
-                                                                    className="text-base hover:scale-130 transition-transform duration-100 p-0.5 cursor-pointer"
+                                                                    className="text-base hover:scale-125 transition-transform duration-100 p-0.5 cursor-pointer"
                                                                 >
                                                                     {emoji}
                                                                 </button>
@@ -488,7 +484,7 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                                     <button
                                                         type="button"
                                                         onClick={() => setActiveReactionPicker(activeReactionPicker === msg.id ? null : msg.id)}
-                                                        className="p-1 hover:bg-slate-100 dark:hover:bg-slate-850 rounded-full text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                                                        className="p-1.5 hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-amber-500 transition-colors cursor-pointer"
                                                         title="Bày tỏ cảm xúc"
                                                     >
                                                         <Smile className="w-3.5 h-3.5" />
@@ -496,7 +492,7 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                                     <button
                                                         type="button"
                                                         onClick={() => setReplyingTo({ id: msg.id, senderName: msg.isAdmin ? 'Ban quản trị' : 'Bạn', text: msg.text, imageUrl: msg.imageUrl })}
-                                                        className="p-1 hover:bg-slate-100 dark:hover:bg-slate-850 rounded-full text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                                                        className="p-1.5 hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-sky-500 transition-colors cursor-pointer"
                                                         title="Trả lời"
                                                     >
                                                         <CornerUpLeft className="w-3.5 h-3.5" />
@@ -505,15 +501,17 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                             )}
 
                                             <div
-                                                className={`rounded-2xl px-3.5 py-2.5 text-xs shadow-sm relative ${
-                                                    isSelf
-                                                        ? 'bg-[#2E5B70] text-white rounded-tr-none'
-                                                        : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-tl-none border border-gray-150/40 dark:border-slate-700/50'
-                                                }`}
+                                                className={`rounded-2xl px-3.5 py-2.5 text-xs font-medium relative ${isSelf
+                                                    ? 'bg-sky-500 text-white rounded-tr-sm border-2 border-sky-500 border-b-4 border-b-sky-700 shadow-xs'
+                                                    : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-tl-sm border-2 border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-950 shadow-xs'
+                                                    }`}
                                             >
                                                 {msg.replyTo && (
-                                                    <div className="mb-2 text-[10px] text-slate-400 dark:text-slate-450 bg-black/5 dark:bg-white/5 rounded-lg px-2 py-1.5 max-w-[220px] truncate border-l-2 border-[#2E5B70]/60">
-                                                        <span className="font-bold text-[#2E5B70] dark:text-[#3B728C] mr-1">
+                                                    <div className={`mb-2 text-[10px] rounded-xl px-2.5 py-1.5 max-w-[220px] truncate border-l-3 ${isSelf
+                                                        ? 'bg-black/15 text-sky-50 border-white/75'
+                                                        : 'bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 border-emerald-500'
+                                                        }`}>
+                                                        <span className={`font-black mr-1 ${isSelf ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'}`}>
                                                             {msg.replyTo.senderName}:
                                                         </span>
                                                         {msg.replyTo.text || '[Hình ảnh]'}
@@ -523,10 +521,10 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                                 {msg.text && <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>}
 
                                                 {msg.imageUrl && (
-                                                    <div className={`mt-2 rounded-lg overflow-hidden max-w-[200px] border border-black/5 dark:border-white/5`}>
-                                                        <img 
-                                                            src={msg.imageUrl} 
-                                                            alt="Đính kèm" 
+                                                    <div className="mt-2 rounded-xl overflow-hidden max-w-[205px] border-2 border-black/10 dark:border-white/10">
+                                                        <img
+                                                            src={msg.imageUrl}
+                                                            alt="Đính kèm"
                                                             className="w-full h-auto object-cover max-h-40 cursor-zoom-in hover:opacity-95 transition-opacity"
                                                             onClick={() => setActivePreviewImage(msg.imageUrl)}
                                                         />
@@ -535,12 +533,12 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
 
                                                 {/* Reactions Display */}
                                                 {msg.reactions && Object.keys(msg.reactions).length > 0 && (
-                                                    <div className={`absolute -bottom-2.5 ${isSelf ? 'right-2' : 'left-2'} bg-white dark:bg-slate-800 border border-gray-150 dark:border-slate-700 shadow-sm rounded-full px-1.5 py-0.5 flex items-center gap-0.5 text-[9px] z-10 select-none`}>
+                                                    <div className={`absolute -bottom-3 ${isSelf ? 'right-2' : 'left-2'} bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 shadow-xs rounded-full px-2 py-0.5 flex items-center gap-0.5 text-[10px] z-10 select-none`}>
                                                         {Array.from(new Set(Object.values(msg.reactions))).map((emoji, idx) => (
                                                             <span key={idx}>{emoji}</span>
                                                         ))}
                                                         {Object.keys(msg.reactions).length > 1 && (
-                                                            <span className="text-slate-450 dark:text-slate-400 font-bold ml-0.5">{Object.keys(msg.reactions).length}</span>
+                                                            <span className="text-slate-500 dark:text-slate-300 font-black ml-0.5">{Object.keys(msg.reactions).length}</span>
                                                         )}
                                                     </div>
                                                 )}
@@ -551,7 +549,7 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                                     <button
                                                         type="button"
                                                         onClick={() => setReplyingTo({ id: msg.id, senderName: msg.isAdmin ? 'Ban quản trị' : 'Bạn', text: msg.text, imageUrl: msg.imageUrl })}
-                                                        className="p-1 hover:bg-slate-100 dark:hover:bg-slate-850 rounded-full text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                                                        className="p-1.5 hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-sky-500 transition-colors cursor-pointer"
                                                         title="Trả lời"
                                                     >
                                                         <CornerUpLeft className="w-3.5 h-3.5" />
@@ -559,13 +557,13 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                                     <button
                                                         type="button"
                                                         onClick={() => setActiveReactionPicker(activeReactionPicker === msg.id ? null : msg.id)}
-                                                        className="p-1 hover:bg-slate-100 dark:hover:bg-slate-850 rounded-full text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                                                        className="p-1.5 hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-amber-500 transition-colors cursor-pointer"
                                                         title="Bày tỏ cảm xúc"
                                                     >
                                                         <Smile className="w-3.5 h-3.5" />
                                                     </button>
                                                     {activeReactionPicker === msg.id && (
-                                                        <div className="absolute bottom-full mb-1 right-0 flex items-center gap-1 bg-white dark:bg-slate-800 border border-gray-150 dark:border-slate-700 shadow-xl rounded-full px-2 py-1 z-30 flex-row">
+                                                        <div className="absolute bottom-full mb-1.5 right-0 flex items-center gap-1 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 shadow-xl rounded-full px-2.5 py-1 z-30 flex-row">
                                                             {['👍', '❤️', '😂', '😮', '😢', '😠'].map(emoji => (
                                                                 <button
                                                                     key={emoji}
@@ -574,7 +572,7 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                                                         handleReact(msg.id, emoji);
                                                                         setActiveReactionPicker(null);
                                                                     }}
-                                                                    className="text-base hover:scale-130 transition-transform duration-100 p-0.5 cursor-pointer"
+                                                                    className="text-base hover:scale-125 transition-transform duration-100 p-0.5 cursor-pointer"
                                                                 >
                                                                     {emoji}
                                                                 </button>
@@ -585,8 +583,8 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                             )}
                                         </div>
                                         {isSelf && isLastUserMsg && (
-                                            <span className="text-[9px] text-slate-400 dark:text-slate-500 mt-1 mr-1">
-                                                {hasUnreadAdmin ? 'Đã gửi' : 'Đã đọc'}
+                                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 mr-1">
+                                                {hasUnreadAdmin ? '✓ Đã gửi' : '✓✓ Đã đọc'}
                                             </span>
                                         )}
                                     </div>
@@ -598,14 +596,14 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
 
                     {/* Image Attachment Preview */}
                     {selectedImage && (
-                        <div className="p-2.5 bg-slate-100 dark:bg-slate-800 border-t border-gray-200/60 dark:border-slate-700/60 flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <img src={selectedImage} className="w-12 h-12 object-cover rounded-md border border-gray-200" alt="Preview" />
-                                <span className="text-[10px] text-slate-400 font-semibold">Đã chọn 1 ảnh</span>
+                        <div className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-800/90 border-t-2 border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                            <div className="flex items-center gap-2.5">
+                                <img src={selectedImage} className="w-12 h-12 object-cover rounded-xl border-2 border-slate-200 dark:border-slate-700" alt="Preview" />
+                                <span className="text-xs text-slate-600 dark:text-slate-300 font-bold">Đã chọn 1 ảnh đính kèm</span>
                             </div>
-                            <button 
+                            <button
                                 onClick={() => setSelectedImage(null)}
-                                className="p-1 hover:bg-slate-200 dark:hover:bg-slate-750 text-slate-400 dark:text-slate-500 rounded-full cursor-pointer"
+                                className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 rounded-xl cursor-pointer transition"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -614,35 +612,35 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
 
                     {/* Reply Quoted Preview */}
                     {replyingTo && (
-                        <div className="px-3 py-2 bg-slate-100 dark:bg-slate-800 border-t border-gray-150 dark:border-slate-700 flex items-center justify-between text-xs animate-slide-up">
-                            <div className="flex-1 min-w-0 border-l-2 border-[#2E5B70] pl-2">
-                                <p className="font-bold text-[#2E5B70] dark:text-[#3B728C] leading-none mb-1 text-[10px]">
+                        <div className="px-3.5 py-2.5 bg-sky-50/80 dark:bg-slate-800 border-t-2 border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs animate-slide-up">
+                            <div className="flex-1 min-w-0 border-l-4 border-emerald-500 pl-2.5">
+                                <p className="font-black text-emerald-600 dark:text-emerald-400 leading-none mb-1 text-[10px] uppercase tracking-wider">
                                     Đang trả lời {replyingTo.senderName}
                                 </p>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
                                     {replyingTo.text || '[Hình ảnh]'}
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setReplyingTo(null)}
-                                className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-200 dark:hover:bg-slate-750 rounded-full transition-colors cursor-pointer ml-2"
+                                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer ml-2"
                             >
                                 <X className="w-3.5 h-3.5" />
                             </button>
                         </div>
                     )}
 
-                    {/* Input Panel */}
-                    <form onSubmit={handleSendMessage} className="p-3 bg-white dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800 flex items-center gap-2">
+                    {/* Duolingo Input Panel */}
+                    <form onSubmit={handleSendMessage} className="p-3 bg-white dark:bg-slate-900 border-t-2 border-slate-200 dark:border-slate-800 flex items-center gap-2">
                         {/* Clip Button for Image */}
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="p-2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
+                            className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 border-2 border-b-4 border-slate-200 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 text-slate-500 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 flex items-center justify-center transition-all cursor-pointer shrink-0"
                             title="Đính kèm hình ảnh"
                         >
-                            <ImageIcon className="w-5 h-5" />
+                            <ImageIcon className="w-4.5 h-4.5" />
                         </button>
                         <input
                             type="file"
@@ -664,7 +662,7 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                                 }
                             }}
                             onPaste={handlePaste}
-                            className="flex-1 py-2 px-3 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:border-[#2E5B70] text-slate-800 dark:text-slate-200 placeholder-slate-400 resize-none max-h-[120px] min-h-[36px] leading-relaxed scrollbar-hide"
+                            className="flex-1 py-2.5 px-3.5 text-xs font-medium bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-700 rounded-2xl focus:outline-none focus:border-sky-500 text-slate-800 dark:text-slate-100 placeholder-slate-400 resize-none max-h-[120px] min-h-[40px] leading-relaxed scrollbar-hide transition-colors"
                             placeholder="Nhập nội dung tin nhắn..."
                         />
 
@@ -672,7 +670,7 @@ const FeedbackChatbox = ({ userId, profile, isAdmin }) => {
                         <button
                             type="submit"
                             disabled={(!inputText.trim() && !selectedImage) || sending}
-                            className="p-2.5 rounded-xl bg-[#2E5B70] hover:bg-[#254A5C] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                            className="w-10 h-10 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-600 border-b-4 border-b-emerald-700 active:translate-y-0.5 active:border-b-2 text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shrink-0"
                         >
                             {sending ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />

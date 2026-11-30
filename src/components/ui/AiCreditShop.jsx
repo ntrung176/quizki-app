@@ -8,6 +8,7 @@ import { doc, updateDoc, onSnapshot } from 'firebase/firestore';
 import { db, appId } from '../../config/firebase';
 import AiCreditPacksSection from './AiCreditPacksSection';
 import { getPremiumBonusCredits } from '../../utils/aiCreditManager';
+import { useAiCredits } from '../../hooks/useAiCredits';
 
 const ICONS = {
     premium_1m: Crown,
@@ -75,6 +76,9 @@ const formatVND = (amount) => new Intl.NumberFormat('vi-VN').format(amount) + '�
  */
 const UpgradeScreen = ({ creditsRemaining = 0, adminConfig, userId, userName, userEmail, profile, isAdmin }) => {
     const { t, language } = useLanguage();
+    const { remaining: liveCredits, isUnlimited: storeUnlimited, initialized: creditsInitialized } = useAiCredits();
+    const effectiveUnlimited = isAdmin && !profile?.trialPricingTier && storeUnlimited;
+    const effectiveCreditsRemaining = creditsInitialized ? liveCredits : Number(creditsRemaining || 0);
     // Step: 'packages' | 'info' | 'payment'
     const [step, setStep] = useState('packages');
     const [selectedPackage, setSelectedPackage] = useState(null);
@@ -969,7 +973,7 @@ const UpgradeScreen = ({ creditsRemaining = 0, adminConfig, userId, userName, us
                             <Zap className="w-4 h-4 text-amber-500 fill-amber-400 shrink-0" />
                             <span>Số dư Credit AI hiện tại:</span>
                             <span className="text-sky-600 dark:text-sky-400 tabular-nums">
-                                {isAdmin ? '∞ (Admin)' : `${Number(creditsRemaining || 0).toLocaleString()} Credit`}
+                                {effectiveUnlimited ? '∞ (Admin)' : `${effectiveCreditsRemaining.toLocaleString()} Credit`}
                             </span>
                         </div>
                         <a

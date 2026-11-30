@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, RotateCcw, Volume2, Edit, CheckCircle, Heart, Layers, Eye, Edit3, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw, Volume2, Edit, CheckCircle, Eye, Edit3, Plus } from 'lucide-react';
 import { getAuth } from 'firebase/auth';
 import { TopTabBar } from '../ui';
 import { GRAMMAR_TABS } from '../../config/tabs';
-import { getGrammarNotebookById, getCachedGrammarNotebooks, findNotebookInAnyLocalStorage, saveGrammarNotebook, toggleNotebookItemSrs, saveAllNotebookItemsToSrs } from '../../utils/grammarNotebookService';
-import { subscribeGrammarSrs, getCachedUserGrammarSrsData } from '../../utils/grammarService';
+import { getGrammarNotebookById, getCachedGrammarNotebooks, findNotebookInAnyLocalStorage, saveGrammarNotebook } from '../../utils/grammarNotebookService';
 import { speakExampleSentence } from '../../utils/audio';
 import { showToast } from '../../utils/toast';
 import FuriganaText from '../ui/FuriganaText';
@@ -35,8 +34,6 @@ export const GrammarNotebookStudyScreen = () => {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isFlipped, setIsFlipped] = useState(false);
     const [isFinished, setIsFinished] = useState(false);
-    const [srsMap, setSrsMap] = useState(() => (userId ? getCachedUserGrammarSrsData() || {} : {}));
-    const [savingSrs, setSavingSrs] = useState(false);
     const [showRenameModal, setShowRenameModal] = useState(false);
     const [renameTitle, setRenameTitle] = useState('');
 
@@ -73,19 +70,8 @@ export const GrammarNotebookStudyScreen = () => {
         return () => { isMounted = false; };
     }, [notebookId, userId, navigate]);
 
-    // Real-time SRS subscription for instant Heart button updates
-    useEffect(() => {
-        if (!userId) return;
-        const unsub = subscribeGrammarSrs(userId, (freshSrs) => {
-            if (freshSrs) setSrsMap(freshSrs);
-        });
-        return () => unsub?.();
-    }, [userId]);
-
     const items = notebook?.items || [];
     const currentItem = items[currentIndex];
-    const isCurrentItemBookmarked = Boolean(currentItem && srsMap[currentItem.id]);
-    const isAllBookmarked = items.length > 0 && items.every(it => Boolean(srsMap[it.id]));
 
     // Keyboard navigation: Space (Flip), Left (Prev), Right (Next)
     useEffect(() => {
@@ -128,57 +114,6 @@ export const GrammarNotebookStudyScreen = () => {
         setCurrentIndex(0);
         setIsFlipped(false);
         setIsFinished(false);
-    };
-
-    // Toggle single card SRS
-    const handleToggleSrs = async () => {
-        if (!userId) {
-            showToast('Vui lòng đăng nhập để lưu ngữ pháp vào SRS.', 'warning');
-            return;
-        }
-        if (!currentItem) return;
-
-        setSavingSrs(true);
-        try {
-            const nextState = await toggleNotebookItemSrs(userId, currentItem, notebook?.title, isCurrentItemBookmarked, srsMap[currentItem.id]);
-            showToast(
-                nextState
-                    ? `Đã thêm "${currentItem.pattern}" vào ôn tập SRS`
-                    : `Đã xóa "${currentItem.pattern}" khỏi ôn tập SRS`,
-                nextState ? 'success' : 'info'
-            );
-        } catch (e) {
-            console.error('Error toggling SRS for item:', e);
-            showToast('Lỗi khi cập nhật SRS', 'error');
-        } finally {
-            setSavingSrs(false);
-        }
-    };
-
-    // Save all cards in notebook to SRS
-    const handleSaveAllToSrs = async () => {
-        if (!userId) {
-            showToast('Vui lòng đăng nhập để lưu vào SRS.', 'warning');
-            return;
-        }
-        if (items.length === 0) return;
-
-        setSavingSrs(true);
-        try {
-            const result = await saveAllNotebookItemsToSrs(userId, items, notebook?.title, srsMap);
-            const total = typeof result === 'object' ? result.total : result;
-            const newlyAdded = typeof result === 'object' ? result.newlyAdded : 0;
-            if (newlyAdded > 0) {
-                showToast(`Đã thêm ${newlyAdded} mẫu mới vào ôn tập SRS (giữ nguyên chu kỳ các mẫu đã học)!`, 'success');
-            } else {
-                showToast(`Đã cập nhật toàn bộ ${total} mẫu vào ôn tập SRS (chu kỳ ôn tập được bảo toàn)!`, 'success');
-            }
-        } catch (e) {
-            console.error('Error saving all items to SRS:', e);
-            showToast('Lỗi khi lưu vào SRS', 'error');
-        } finally {
-            setSavingSrs(false);
-        }
     };
 
     // Rename notebook directly from study screen
@@ -248,40 +183,6 @@ export const GrammarNotebookStudyScreen = () => {
                     </div>
 
                     <div className="flex items-center gap-2">
-                        {/* Kanji & Grammar-style SRS Bookmark Button */}
-                        <button
-                            type="button"
-                            onClick={handleToggleSrs}
-                            disabled={savingSrs}
-                            className={`py-2 px-3.5 sm:px-4 rounded-full font-black text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs select-none active:translate-y-0.5 active:border-b-2 ${
-                                isCurrentItemBookmarked
-                                    ? 'bg-rose-500 border-b-4 border-rose-700 text-white shadow-sm uppercase tracking-wider'
-                                    : 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                            }`}
-                            title={isCurrentItemBookmarked ? "Bỏ lưu mẫu này khỏi ôn tập SRS" : "Lưu mẫu này vào ôn tập SRS"}
-                        >
-                            <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isCurrentItemBookmarked ? 'fill-white text-white' : 'text-slate-600 dark:text-slate-300 stroke-[2.2]'}`} />
-                            <span>{isCurrentItemBookmarked ? 'ĐÃ LƯU' : 'Lưu ôn tập'}</span>
-                        </button>
-
-                        {/* Save all items in notebook to SRS */}
-                        {items.length > 1 && (
-                            <button
-                                type="button"
-                                onClick={handleSaveAllToSrs}
-                                disabled={savingSrs}
-                                className={`py-2 px-3 rounded-full font-black text-xs transition-all flex items-center justify-center gap-1 cursor-pointer select-none active:translate-y-0.5 active:border-b-2 ${
-                                    isAllBookmarked
-                                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
-                                        : 'bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                                }`}
-                                title="Lưu toàn bộ mẫu trong sổ vào danh sách ôn tập SRS"
-                            >
-                                <Layers className="w-3.5 h-3.5" />
-                                <span className="hidden md:inline">{isAllBookmarked ? 'Đã lưu cả sổ' : `Lưu cả sổ (${items.length})`}</span>
-                            </button>
-                        )}
-
                         {/* Quick Add Pattern button */}
                         <button
                             type="button"

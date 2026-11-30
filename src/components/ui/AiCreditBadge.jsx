@@ -23,9 +23,9 @@ export const AiCreditPill = ({
     const { remaining: storeRemaining, isUnlimited: storeUnlimited, initialized } = useAiCredits();
 
     const effectiveUnlimited = propUnlimited !== null ? Boolean(propUnlimited) : storeUnlimited;
-    const effectiveRemaining = propRemaining !== null && propRemaining !== undefined
-        ? Number(propRemaining)
-        : (initialized ? storeRemaining : 0);
+    const effectiveRemaining = initialized
+        ? storeRemaining
+        : (propRemaining !== null && propRemaining !== undefined ? Number(propRemaining) : 0);
 
     const actionCost = explicitCost !== null
         ? explicitCost

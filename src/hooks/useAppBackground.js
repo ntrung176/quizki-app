@@ -1,13 +1,35 @@
 import { useState, useEffect, useCallback } from 'react';
 
 export const BG_THEMES = {
+    CHRISTMAS: 'christmas',
+    TET: 'tet',
     TORII_STARS: 'torii-stars',
     TORII_SUNSET: 'torii-sunset',
     CYBER_TECH: 'cyber-tech',
     MINIMAL: 'minimal',
 };
 
+export const DEFAULT_BG_THEME = BG_THEMES.CHRISTMAS;
+
 export const BG_THEME_LIST = [
+    {
+        id: BG_THEMES.CHRISTMAS,
+        nameKey: 'settings.general.bgThemeChristmas',
+        descKey: 'settings.general.bgThemeChristmasDesc',
+        icon: '🎄',
+        hasAnimationOption: true,
+        gradient: 'from-[#04141d] via-[#092a2e] to-[#061820]',
+        badge: 'Mặc định',
+    },
+    {
+        id: BG_THEMES.TET,
+        nameKey: 'settings.general.bgThemeTet',
+        descKey: 'settings.general.bgThemeTetDesc',
+        icon: '🏮',
+        hasAnimationOption: true,
+        gradient: 'from-[#24070a] via-[#451013] to-[#210b06]',
+        badge: 'Tết',
+    },
     {
         id: BG_THEMES.TORII_STARS,
         nameKey: 'settings.general.bgThemeToriiStars',
@@ -15,7 +37,7 @@ export const BG_THEME_LIST = [
         icon: '⛩️',
         hasAnimationOption: true,
         gradient: 'from-slate-950 via-slate-900 to-slate-950',
-        badge: 'Recommended',
+        badge: 'Classic',
     },
     {
         id: BG_THEMES.TORII_SUNSET,
@@ -60,9 +82,9 @@ export function useAppBackground() {
             if (saved && Object.values(BG_THEMES).includes(saved)) {
                 return saved;
             }
-            return BG_THEMES.TORII_STARS;
+            return DEFAULT_BG_THEME;
         } catch {
-            return BG_THEMES.TORII_STARS;
+            return DEFAULT_BG_THEME;
         }
     });
 
@@ -86,7 +108,7 @@ export function useAppBackground() {
                     setBgThemeState(
                         savedTheme && Object.values(BG_THEMES).includes(savedTheme)
                             ? savedTheme
-                            : BG_THEMES.TORII_STARS
+                            : DEFAULT_BG_THEME
                     );
                     const savedAnim = localStorage.getItem(STORAGE_KEY_ANIMATED);
                     setIsAnimatedState(savedAnim === null ? true : savedAnim === 'true');

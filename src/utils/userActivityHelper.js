@@ -19,10 +19,10 @@ export const extractUserLastActive = (userOrObj) => {
     
     // Nếu truyền vào trực tiếp là Firestore Timestamp object
     if (typeof userOrObj?.toMillis === 'function') {
-        try { return userOrObj.toMillis(); } catch (_) { return 0; }
+        try { return userOrObj.toMillis(); } catch { return 0; }
     }
     if (typeof userOrObj?.toDate === 'function') {
-        try { return userOrObj.toDate().getTime(); } catch (_) { return 0; }
+        try { return userOrObj.toDate().getTime(); } catch { return 0; }
     }
     if (typeof userOrObj?.seconds === 'number') {
         return userOrObj.seconds * 1000;
@@ -99,7 +99,7 @@ export const isUserOnline = (userOrTimestamp, thresholdMs = 3 * 60 * 1000) => {
     const lastActiveTime = extractUserLastActive(userOrTimestamp);
     if (!lastActiveTime) return false;
     const diff = Date.now() - lastActiveTime;
-    return diff >= 0 && diff < thresholdMs;
+    return diff >= -60000 && diff < thresholdMs;
 };
 
 /**
@@ -123,4 +123,53 @@ export const formatLastActive = (userOrTimestamp, fallbackText = 'Không rõ') =
     const diffDays = Math.floor(diffHours / 24);
     if (diffDays === 1) return 'Hôm qua';
     return `${diffDays} ngày trước`;
+};
+
+/**
+ * Trích xuất timestamp (ms) hoạt động mới nhất của học viên trong hộp chat hỗ trợ,
+ * kết hợp đồng bộ giữa hồ sơ công khai (userStats - cùng nguồn với Danh sách người dùng)
+ * và bản ghi hội thoại (chỉ tính thời gian tin nhắn khi do chính học viên gửi, không tính tin nhắn do Admin trả lời).
+ */
+export const resolveSupportThreadUserActivity = (thread, userStatsDoc = null) => {
+    const userStatsTime = userStatsDoc ? extractUserLastActive(userStatsDoc) : 0;
+
+    let threadUserTime = 0;
+    if (thread) {
+        const directUserActive = extractUserLastActive(thread.userLastActive);
+        threadUserTime = Math.max(threadUserTime, directUserActive);
+
+        const isLastMsgFromAdmin = Boolean(thread.isAdminReply || thread.lastMessage?.isAdmin);
+        if (!isLastMsgFromAdmin) {
+            const msgTime = Math.max(
+                extractUserLastActive(thread.updatedAt),
+                extractUserLastActive(thread.lastMessage?.createdAt),
+                extractUserLastActive(thread.createdAt)
+            );
+            threadUserTime = Math.max(threadUserTime, msgTime);
+        }
+    }
+
+    return Math.max(userStatsTime, threadUserTime);
+};
+
+/**
+ * Định dạng nhãn trạng thái hoạt động dùng trong tiêu đề hộp chat hỗ trợ
+ * Ví dụ: "Vừa hoạt động", "Hoạt động 12 giờ trước", "Hoạt động hôm qua", "Hoạt động 3 ngày trước"
+ */
+export const formatChatLastActive = (userOrTimestamp, fallbackText = 'Ngoại tuyến') => {
+    const lastActiveTime = extractUserLastActive(userOrTimestamp);
+    if (!lastActiveTime) return fallbackText;
+
+    const diffMs = Date.now() - lastActiveTime;
+    if (diffMs < 60000) return 'Vừa hoạt động';
+
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 60) return `Hoạt động ${diffMins} phút trước`;
+
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `Hoạt động ${diffHours} giờ trước`;
+
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays === 1) return 'Hoạt động hôm qua';
+    return `Hoạt động ${diffDays} ngày trước`;
 };

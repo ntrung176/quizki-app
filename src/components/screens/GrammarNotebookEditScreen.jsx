@@ -276,7 +276,7 @@ export const GrammarNotebookEditScreen = () => {
                 items: validItems
             });
 
-            showToast('Đã lưu sổ tay thành công!', 'success');
+            showToast('Đã lưu sổ tay & tự động đồng bộ vào ôn tập SRS!', 'success');
             navigate(`/grammar/notebook/${saved.id}`);
         } catch (err) {
             console.error('Save error:', err);

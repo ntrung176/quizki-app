@@ -1,5 +1,5 @@
 // --- Centralized AI Credit Economy, Anti-Cheat & Dynamic Cost Config ---
-import { doc, runTransaction } from 'firebase/firestore';
+import { doc, getDoc, runTransaction, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db, appId } from '../config/firebase';
 import { showToast } from './toast';
 
@@ -210,6 +210,8 @@ export const getPremiumBonusCredits = (packageId) => {
 const DEVELOPER_ADMIN_EMAILS = ['ntrungforwork@gmail.com', 'lynguyennhattrung1706@gmail.com'];
 let _moderatorUids = new Set();
 let _customFeatureCosts = {};
+let _isSimulatingTier = false;
+let _lastLocalDeduction = { userId: null, remaining: null, at: 0 };
 
 let _creditsCache = {
     userId: null,
@@ -265,20 +267,42 @@ const verifyCurrentUserIsPrivileged = () => {
 
 /**
  * Sync current authenticated user's AI credit balance into closed module cache.
+ * - Guards against stale pre-snapshot values clobbering a freshly completed deduction.
+ * - Supports Admin trial-tier simulation so Admin can test real credit deduction.
  */
-export const syncCurrentUserCreditsCache = (userId, remaining = 0, _hintUnlimited = false) => {
+export const syncCurrentUserCreditsCache = (userId, remaining = 0, ...rest) => {
+    const options = (rest[1] && typeof rest[1] === 'object')
+        ? rest[1]
+        : (rest[0] && typeof rest[0] === 'object' ? rest[0] : {});
     const normalizedRemaining = Number.isFinite(Number(remaining)) ? Math.max(0, Math.floor(Number(remaining))) : 0;
-    const verifiedUnlimited = Boolean(userId) && verifyCurrentUserIsPrivileged();
+    const isSimulatingTier = Boolean(options?.isSimulatingTier);
+    _isSimulatingTier = isSimulatingTier;
+    const verifiedUnlimited = Boolean(userId) && verifyCurrentUserIsPrivileged() && !isSimulatingTier;
+
+    // Prevent stale re-renders (e.g. fallback WELCOME_AI_CREDITS before Firestore snapshot catches up)
+    // from reverting a fresh local deduction made within the last 5 seconds.
+    const now = Date.now();
+    let effectiveRemaining = normalizedRemaining;
+    if (
+        !options?.forceServer
+        && userId
+        && _lastLocalDeduction.userId === userId
+        && _lastLocalDeduction.remaining !== null
+        && (now - _lastLocalDeduction.at) < 5000
+        && normalizedRemaining > _lastLocalDeduction.remaining
+    ) {
+        effectiveRemaining = _lastLocalDeduction.remaining;
+    }
 
     const changed =
         _creditsCache.userId !== (userId || null) ||
-        _creditsCache.remaining !== normalizedRemaining ||
+        _creditsCache.remaining !== effectiveRemaining ||
         _creditsCache.isUnlimited !== verifiedUnlimited ||
         !_creditsCache.initialized;
 
     _creditsCache = {
         userId: userId || null,
-        remaining: normalizedRemaining,
+        remaining: effectiveRemaining,
         isUnlimited: verifiedUnlimited,
         initialized: true
     };
@@ -289,6 +313,8 @@ export const syncCurrentUserCreditsCache = (userId, remaining = 0, _hintUnlimite
 };
 
 export const clearCurrentUserCreditsCache = () => {
+    _isSimulatingTier = false;
+    _lastLocalDeduction = { userId: null, remaining: null, at: 0 };
     _creditsCache = {
         userId: null,
         remaining: 0,
@@ -334,7 +360,7 @@ export const getEditableAiCreditFeatures = () => {
 export const AI_FEATURE_CREDIT_TABLE = CREDIT_TABLE_IDS.map((id) => AI_FEATURE_CREDITS[id]);
 
 const isAdminBypassActive = () => {
-    return verifyCurrentUserIsPrivileged();
+    return verifyCurrentUserIsPrivileged() && !_isSimulatingTier;
 };
 
 /**
@@ -426,6 +452,8 @@ export const assertCanAffordAi = (featureId) => {
 
 /**
  * Atomically deduct credits AFTER a successful AI response.
+ * Ensures the user's `settings/profile` document & integer `aiCreditsRemaining` exist first
+ * so Firestore security rules always permit the deduction even for brand-new or legacy users.
  */
 export const consumeAiCredits = async (featureId) => {
     const activeUid = auth?.currentUser?.uid || _creditsCache.userId || null;
@@ -438,13 +466,15 @@ export const consumeAiCredits = async (featureId) => {
         return _creditsCache.remaining;
     }
 
-    const prevRemaining = _creditsCache.remaining;
+    const prevRemaining = _creditsCache.initialized ? _creditsCache.remaining : WELCOME_AI_CREDITS;
     const optimisticNext = Math.max(0, prevRemaining - cost);
 
+    _lastLocalDeduction = { userId: activeUid, remaining: optimisticNext, at: Date.now() };
     _creditsCache = {
         ..._creditsCache,
         userId: activeUid,
         remaining: optimisticNext,
+        isUnlimited: false,
         initialized: true
     };
     emitCreditsEvent();
@@ -453,15 +483,38 @@ export const consumeAiCredits = async (featureId) => {
         return optimisticNext;
     }
 
+    const profileRef = doc(db, `artifacts/${appId}/users/${activeUid}/settings/profile`);
+
+    // Step 1: Ensure profile doc & numeric aiCreditsRemaining field exist first
+    // (required by Firestore security rules before rule 2b's atomic decrement update)
     try {
-        const profileRef = doc(db, `artifacts/${appId}/users/${activeUid}/settings/profile`);
+        const preSnap = await getDoc(profileRef);
+        if (!preSnap.exists()) {
+            await setDoc(profileRef, { aiCreditsRemaining: WELCOME_AI_CREDITS });
+        } else {
+            const preData = preSnap.data() || {};
+            if (preData.aiCreditsRemaining === undefined || preData.aiCreditsRemaining === null) {
+                await updateDoc(profileRef, { aiCreditsRemaining: WELCOME_AI_CREDITS });
+            }
+        }
+    } catch (initErr) {
+        console.warn('[AI Credits] Profile init step warning:', initErr?.message || initErr);
+    }
+
+    // Step 2: Atomic Firestore transaction to deduct exact integer cost
+    try {
         const committedCredits = await runTransaction(db, async (tx) => {
             const snap = await tx.get(profileRef);
-            if (!snap.exists()) return optimisticNext;
+            if (!snap.exists()) {
+                const startVal = Math.max(0, WELCOME_AI_CREDITS - Math.min(cost, MAX_SINGLE_DEDUCT));
+                tx.set(profileRef, { aiCreditsRemaining: startVal });
+                return startVal;
+            }
 
             const data = snap.data() || {};
-            const serverCurrent = typeof data.aiCreditsRemaining === 'number'
-                ? Math.floor(data.aiCreditsRemaining)
+            const rawCurrent = data.aiCreditsRemaining;
+            const serverCurrent = typeof rawCurrent === 'number' && Number.isFinite(rawCurrent)
+                ? Math.floor(rawCurrent)
                 : WELCOME_AI_CREDITS;
 
             if (serverCurrent <= 0) {
@@ -476,16 +529,68 @@ export const consumeAiCredits = async (featureId) => {
             return nextValue;
         });
 
+        _lastLocalDeduction = { userId: activeUid, remaining: committedCredits, at: Date.now() };
         _creditsCache = {
             ..._creditsCache,
             userId: activeUid,
             remaining: committedCredits,
+            isUnlimited: false,
             initialized: true
         };
         emitCreditsEvent();
         return committedCredits;
-    } catch (error) {
-        console.warn('[AI Credits] Transaction sync warning:', error?.message || error);
+    } catch (txError) {
+        console.warn('[AI Credits] Transaction retry fallback:', txError?.message || txError);
+        // Step 3: Direct read + updateDoc fallback if transaction aborted due to concurrent profile write
+        let serverBalanceOnError = null;
+        try {
+            const freshSnap = await getDoc(profileRef);
+            if (freshSnap.exists()) {
+                const rawCur = freshSnap.data()?.aiCreditsRemaining;
+                const cur = typeof rawCur === 'number' && Number.isFinite(rawCur)
+                    ? Math.floor(rawCur)
+                    : WELCOME_AI_CREDITS;
+                serverBalanceOnError = cur;
+                const actualDeduct = Math.min(cur, Math.min(cost, MAX_SINGLE_DEDUCT));
+                const nextVal = Math.max(0, Math.floor(cur - actualDeduct));
+                if (actualDeduct > 0 && nextVal < cur) {
+                    await updateDoc(profileRef, { aiCreditsRemaining: nextVal });
+                    _lastLocalDeduction = { userId: activeUid, remaining: nextVal, at: Date.now() };
+                    _creditsCache = {
+                        ..._creditsCache,
+                        userId: activeUid,
+                        remaining: nextVal,
+                        isUnlimited: false,
+                        initialized: true
+                    };
+                    emitCreditsEvent();
+                    return nextVal;
+                }
+            }
+        } catch (fallbackErr) {
+            const isPermDenied = fallbackErr?.code === 'permission-denied' || txError?.code === 'permission-denied';
+            if (isPermDenied) {
+                console.error(
+                    '[AI Credits] Firestore từ chối trừ Credit (permission-denied). Vui lòng Publish file firestore.rules mới lên Firebase Console (Firestore Database → Rules).',
+                    fallbackErr?.message || fallbackErr
+                );
+                // Re-sync local cache back to server balance so UI does not show a fake temporary drop
+                if (typeof serverBalanceOnError === 'number') {
+                    _lastLocalDeduction = { userId: null, remaining: null, at: 0 };
+                    _creditsCache = {
+                        ..._creditsCache,
+                        userId: activeUid,
+                        remaining: serverBalanceOnError,
+                        isUnlimited: false,
+                        initialized: true
+                    };
+                    emitCreditsEvent();
+                    return serverBalanceOnError;
+                }
+            } else {
+                console.error('[AI Credits] Fallback deduction failed:', fallbackErr?.message || fallbackErr);
+            }
+        }
         return optimisticNext;
     }
 };

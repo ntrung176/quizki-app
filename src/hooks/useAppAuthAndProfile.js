@@ -112,7 +112,11 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                     } catch (_) {}
                 }
             } else {
-                setProfile(null);
+                if (!initCreditsAttempted) {
+                    initCreditsAttempted = true;
+                    setDoc(docRef, { aiCreditsRemaining: WELCOME_AI_CREDITS }).catch(() => {});
+                }
+                setProfile({ aiCreditsRemaining: WELCOME_AI_CREDITS });
             }
             setIsProfileLoading(false);
         }, (error) => {
@@ -253,8 +257,29 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
             return;
         }
         const effectiveCredits = profile?.aiCreditsRemaining ?? WELCOME_AI_CREDITS;
-        syncCurrentUserCreditsCache(userId, effectiveCredits, Boolean(userHasAdminPrivileges));
-    }, [userId, profile?.aiCreditsRemaining, userHasAdminPrivileges, adminConfig?.moderators, adminConfig?.aiFeatureCosts]);
+        syncCurrentUserCreditsCache(userId, effectiveCredits, Boolean(userHasAdminPrivileges), {
+            isSimulatingTier: Boolean(profile?.trialPricingTier)
+        });
+    }, [userId, profile?.aiCreditsRemaining, profile?.trialPricingTier, userHasAdminPrivileges, adminConfig?.moderators, adminConfig?.aiFeatureCosts]);
+
+    // Keep React profile state & cached profile immediately in sync when AI credits are deducted
+    useEffect(() => {
+        if (!userId || typeof window === 'undefined') return undefined;
+        const handleCreditsUpdated = (e) => {
+            const detail = e?.detail;
+            if (!detail || detail.userId !== userId || typeof detail.remaining !== 'number') return;
+            setProfile((prev) => {
+                if (prev && prev.aiCreditsRemaining === detail.remaining) return prev;
+                const next = { ...(prev || {}), aiCreditsRemaining: detail.remaining };
+                try {
+                    localStorage.setItem('quizki_cached_user_profile', JSON.stringify(next));
+                } catch (_) {}
+                return next;
+            });
+        };
+        window.addEventListener('quizki-ai-credits-updated', handleCreditsUpdated);
+        return () => window.removeEventListener('quizki-ai-credits-updated', handleCreditsUpdated);
+    }, [userId]);
 
     useEffect(() => {
         if (!userId || !db) return;

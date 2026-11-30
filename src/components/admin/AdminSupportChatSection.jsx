@@ -2,7 +2,7 @@ import React from 'react';
 import { query, collection, where, getDocs, doc, setDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, appId } from '../../config/firebase';
 import { MessageSquare, Loader2, ChevronLeft, Smile, CornerUpLeft, Image as ImageIcon, Send, X as XIcon } from 'lucide-react';
-import { extractUserLastActive, isUserOnline, formatLastActive } from '../../utils/userActivityHelper';
+import { resolveSupportThreadUserActivity, isUserOnline, formatChatLastActive } from '../../utils/userActivityHelper';
 
 const AdminSupportChatSection = ({ users, currentUserId }) => {
     const [threads, setThreads] = React.useState([]);
@@ -19,10 +19,8 @@ const AdminSupportChatSection = ({ users, currentUserId }) => {
 
     const getUserActivityTime = React.useCallback((userId, threadObj = null) => {
         const thread = threadObj || threads.find(t => t.userId === userId || t.id === `support_chat_${userId}`);
-        const threadTime = thread ? extractUserLastActive(thread) : 0;
         const u = users.find(user => user.id === userId || user.userId === userId);
-        const userTime = u ? extractUserLastActive(u) : 0;
-        return Math.max(threadTime, userTime);
+        return resolveSupportThreadUserActivity(thread, u);
     }, [threads, users]);
 
     const checkUserOnline = React.useCallback((userId, threadObj = null) => {
@@ -32,7 +30,7 @@ const AdminSupportChatSection = ({ users, currentUserId }) => {
 
     const formatUserLastActive = React.useCallback((userId, threadObj = null) => {
         const time = getUserActivityTime(userId, threadObj);
-        return formatLastActive(time, 'Ngoại tuyến');
+        return formatChatLastActive(time, 'Ngoại tuyến');
     }, [getUserActivityTime]);
 
     const handleReact = async (msgId, emoji) => {
@@ -89,12 +87,14 @@ const AdminSupportChatSection = ({ users, currentUserId }) => {
                     email: data.email || '',
                     hasUnreadAdmin: data.hasUnreadAdmin || false,
                     hasUnreadUser: data.hasUnreadUser || false,
-                    userLastActive: data.userLastActive || data.updatedAt || data.createdAt || null,
+                    userLastActive: data.userLastActive || null,
+                    isAdminReply: Boolean(data.isAdminReply),
                     updatedAt: data.updatedAt || null,
+                    createdAt: data.createdAt || null,
                     lastMessage: {
                         text: data.text || '',
                         createdAt: data.updatedAt || data.createdAt || null,
-                        isAdmin: data.isAdminReply
+                        isAdmin: Boolean(data.isAdminReply)
                     }
                 };
             });
@@ -298,6 +298,7 @@ const AdminSupportChatSection = ({ users, currentUserId }) => {
                 isAdminReply: true,
                 hasUnreadUser: true,
                 hasUnreadAdmin: false,
+                adminLastActive: serverTimestamp(),
                 updatedAt: serverTimestamp()
             }, { merge: true });
 

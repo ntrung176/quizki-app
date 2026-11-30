@@ -1058,7 +1058,7 @@ export function buildAnnotatedInteractivePassageHtml(sourceHtml = '', sentences 
         if (sentIdx >= 0) {
             cursorIdx = sentIdx;
             const activeCls = activeSentenceIdx === sentIdx ? ' jlpt-sent-active' : '';
-            outParts.push(`${leadingWs}<span data-sentence-idx="${sentIdx}" class="jlpt-sent${activeCls}" title="Bấm vào câu này để xem phân tích chi tiết">${coreHtml}</span>${trailingWs}`);
+            outParts.push(`${leadingWs}<span data-sentence-idx="${sentIdx}" class="jlpt-sent${activeCls}">${coreHtml}</span>${trailingWs}`);
         } else {
             outParts.push(`${leadingWs}${coreHtml}${trailingWs}`);
         }
@@ -1173,4 +1173,32 @@ export function buildAnnotatedInteractivePassageHtml(sourceHtml = '', sentences 
 
     flushCandidateChunk(false);
     return outParts.join('');
+}
+
+/**
+ * Resolves the Vietnamese translation for a hovered/selected sentence index:
+ * 1) Uses `sentences[idx].vi` directly when present.
+ * 2) Falls back to 1-to-1 split mapping of `fullVietnamese` when sentence counts match cleanly.
+ */
+export function resolveSentenceVietnamese(sentences = [], idx = 0, fullVietnamese = '') {
+    if (!Array.isArray(sentences) || idx < 0 || idx >= sentences.length) return '';
+    const direct = String(sentences[idx]?.vi || '').normalize('NFC').trim();
+    if (direct) return direct;
+
+    const fullVi = String(fullVietnamese || '').normalize('NFC').trim();
+    if (!fullVi) return '';
+    if (sentences.length === 1) return fullVi;
+
+    const viLines = fullVi.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    const viParts = [];
+    viLines.forEach((line) => {
+        const chunks = line.split(/(?<=[.!?…])\s+/).map((c) => c.trim()).filter(Boolean);
+        if (chunks.length > 0) viParts.push(...chunks);
+        else viParts.push(line);
+    });
+
+    if (viParts.length === sentences.length) {
+        return viParts[idx] || '';
+    }
+    return '';
 }

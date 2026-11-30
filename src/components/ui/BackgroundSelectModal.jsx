@@ -92,6 +92,46 @@ export default function BackgroundSelectModal({ isOpen, onClose, isDarkMode }) {
                                             </div>
                                         )}
 
+                                        {item.id === BG_THEMES.CHRISTMAS && (
+                                            <div className="relative w-full h-full flex items-center justify-center">
+                                                {/* Northern lights glow */}
+                                                <div className="absolute -top-4 left-6 w-24 h-10 rounded-full bg-emerald-400/30 blur-md -rotate-6" />
+                                                <div className="absolute -top-3 right-6 w-20 h-9 rounded-full bg-sky-400/25 blur-md rotate-6" />
+                                                {/* Falling snow dots */}
+                                                <div className="absolute top-3 left-8 w-1.5 h-1.5 rounded-full bg-white/90" />
+                                                <div className="absolute top-7 left-1/4 w-1 h-1 rounded-full bg-white/80" />
+                                                <div className="absolute top-4 right-1/4 w-1.5 h-1.5 rounded-full bg-white/85" />
+                                                <div className="absolute bottom-5 left-12 w-1 h-1 rounded-full bg-sky-200/80" />
+                                                <div className="absolute bottom-4 right-10 w-1.5 h-1.5 rounded-full bg-white/80" />
+                                                {/* Snow hill */}
+                                                <div className="absolute -bottom-3 inset-x-0 h-6 rounded-t-[100%] bg-sky-100/20 border-t border-sky-200/30" />
+                                                {/* Glowing Star + Tree */}
+                                                <div className="relative z-10 flex flex-col items-center translate-y-1">
+                                                    <div className="w-4 h-4 rounded-full bg-amber-300/45 blur-xs -mb-2.5" />
+                                                    <span className="text-3xl filter drop-shadow">🎄</span>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {item.id === BG_THEMES.TET && (
+                                            <div className="relative w-full h-full flex items-center justify-center">
+                                                {/* Warm festive gold & crimson glow */}
+                                                <div className="absolute top-2 right-6 w-6 h-6 rounded-full bg-amber-200/85 shadow-[0_0_12px_rgba(251,191,36,0.65)]" />
+                                                <div className="absolute bottom-0 left-1/3 w-24 h-12 rounded-full bg-amber-500/25 blur-lg" />
+                                                {/* Floating Hoa Mai & Hoa Đào petals */}
+                                                <div className="absolute top-4 left-10 w-2 h-1.5 rounded-full bg-amber-300 rotate-45 opacity-90" />
+                                                <div className="absolute bottom-5 left-1/4 w-2 h-1.5 rounded-full bg-rose-300 -rotate-12 opacity-85" />
+                                                <div className="absolute top-6 right-1/3 w-1.5 h-1.5 rounded-full bg-amber-400 opacity-90" />
+                                                <div className="absolute bottom-4 right-10 w-2 h-1.5 rounded-full bg-amber-300 rotate-12 opacity-90" />
+                                                {/* Red Lanterns & Blossom */}
+                                                <div className="relative z-10 flex items-center gap-2 translate-y-0.5">
+                                                    <span className="text-2xl filter drop-shadow">🏮</span>
+                                                    <span className="text-2xl filter drop-shadow">🌼</span>
+                                                    <span className="text-xl filter drop-shadow">🌸</span>
+                                                </div>
+                                            </div>
+                                        )}
+
                                         {item.id === BG_THEMES.CYBER_TECH && (
                                             <div className="relative w-full h-full flex items-center justify-center">
                                                 <div className="absolute inset-0 bg-[radial-gradient(#06b6d4_1.5px,transparent_1.5px)] [background-size:12px_12px] opacity-40" />

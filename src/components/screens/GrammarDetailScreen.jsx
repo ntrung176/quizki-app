@@ -5,6 +5,7 @@ import {
     Volume2, HelpCircle, AlertCircle, Bookmark, ChevronLeft, ChevronRight, Wand2, MessageSquare, Clock, CheckCircle, BookOpen, Heart
 } from 'lucide-react';
 import { fetchGrammarPointById, updateGrammarPoint, subscribeGrammarPoints, deleteGrammarPoint, updateCachedUserGrammarSrs, subscribeGrammarSrs } from '../../utils/grammarService';
+import { mergeSavedGrammarOverride } from '../../utils/grammarNotebookService';
 import { speakExampleSentence } from '../../utils/audio';
 import { showToast } from '../../utils/toast';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -54,7 +55,13 @@ const GrammarDetailScreen = ({ isAdmin, profile = null }) => {
     const { grammarId } = useParams();
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
-    const [gp, setGp] = useState(null);
+    const [rawGp, setGp] = useState(null);
+    const [userSrsOverride, setUserSrsOverride] = useState(null);
+    const gp = useMemo(() => {
+        if (rawGp) return mergeSavedGrammarOverride(rawGp, userSrsOverride);
+        if (userSrsOverride?.pattern) return mergeSavedGrammarOverride(null, { ...userSrsOverride, id: grammarId });
+        return null;
+    }, [rawGp, userSrsOverride, grammarId]);
     const [points, setPoints] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showCompletionModal, setShowCompletionModal] = useState(false);
@@ -95,10 +102,13 @@ const GrammarDetailScreen = ({ isAdmin, profile = null }) => {
     useEffect(() => {
         if (!userId || !grammarId) {
             setIsBookmarked(false);
+            setUserSrsOverride(null);
             return;
         }
         const unsub = subscribeGrammarSrs(userId, (freshSrs) => {
-            setIsBookmarked(!!freshSrs?.[grammarId]);
+            const srsEntry = freshSrs?.[grammarId] || null;
+            setIsBookmarked(Boolean(srsEntry));
+            setUserSrsOverride(srsEntry);
         });
         return () => unsub?.();
     }, [userId, grammarId]);

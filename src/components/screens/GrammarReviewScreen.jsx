@@ -7,6 +7,7 @@ import { db, appId } from '../../config/firebase';
 import { collection, getDocs, doc, setDoc, increment, deleteDoc } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { getSharedGrammarPointsList, getSharedGrammarSrs, getCachedUserGrammarSrsData, updateCachedUserGrammarSrs, revertCachedUserGrammarSrs, subscribeGrammarSrs, removePendingGrammarSync, syncPendingGrammarSrs } from '../../utils/grammarService';
+import { mergeSavedGrammarOverride } from '../../utils/grammarNotebookService';
 import { cleanFirestoreData } from '../../utils/firestoreHelpers';
 import { logGrammarActivity } from '../../utils/grammarHistory';
 import { formatCountdown, getCardState, calculateAnkiSRS, getCardPreviewIntervals, parseNextReviewMs, isSrsCardDue, isLeechCard, getLearnAheadLimitMs, DEFAULT_LEARN_AHEAD_MINS } from '../../utils/srs';
@@ -78,27 +79,17 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
     const allGrammarList = useMemo(() => {
         const map = new Map();
         (grammarList || []).forEach(g => {
-            if (g?.id) map.set(String(g.id), g);
+            if (!g?.id) return;
+            const sId = String(g.id);
+            const srsItem = srsData?.[sId];
+            map.set(sId, srsItem ? mergeSavedGrammarOverride(g, srsItem) : g);
         });
         Object.entries(srsData || {}).forEach(([id, srsItem]) => {
             if (!srsItem || !srsItem.pattern) return;
             const sId = String(id);
             if (!map.has(sId)) {
-                map.set(sId, {
-                    id: sId,
-                    pattern: srsItem.pattern,
-                    meaning: srsItem.meaning || '',
-                    meaningShort: srsItem.meaningShort || srsItem.meaning || '',
-                    connection: srsItem.connection || srsItem.structure || '',
-                    structure: srsItem.connection || srsItem.structure || '',
-                    usageScope: srsItem.usageScope || '',
-                    notes: srsItem.notes || '',
-                    examples: Array.isArray(srsItem.examples) ? srsItem.examples : [],
-                    textbookTitle: srsItem.textbookTitle || 'Sổ tay ngữ pháp',
-                    lessonTitle: srsItem.lessonTitle || 'Sổ tay',
-                    level: srsItem.level || 'Custom',
-                    isNotebookPoint: true
-                });
+                const customItem = mergeSavedGrammarOverride(null, { ...srsItem, id: sId });
+                if (customItem) map.set(sId, customItem);
             }
         });
         return Array.from(map.values());

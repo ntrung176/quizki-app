@@ -65,7 +65,11 @@ service cloud.firestore {
                       (
                         !('aiCreditsRemaining' in request.resource.data) ||
                         request.resource.data.aiCreditsRemaining == null ||
-                        request.resource.data.aiCreditsRemaining == 50
+                        (
+                          request.resource.data.aiCreditsRemaining is int &&
+                          request.resource.data.aiCreditsRemaining >= 0 &&
+                          request.resource.data.aiCreditsRemaining <= 50
+                        )
                       )
                     ) ||
                     (
@@ -89,12 +93,14 @@ service cloud.firestore {
                           'trialPricingTier', 'simulatedCredits', 'role', 'isAdmin'
                         ]) ||
                         
-                        // Trường hợp 2: Khởi tạo aiCreditsRemaining từ null/undefined thành 50 (chỉ profile, 1 lần duy nhất)
+                        // Trường hợp 2: Khởi tạo aiCreditsRemaining từ null/undefined (0..50, không bao giờ vượt 50)
                         (
                           docId == 'profile' &&
                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aiCreditsRemaining']) &&
                           (!('aiCreditsRemaining' in resource.data) || resource.data.aiCreditsRemaining == null) &&
-                          request.resource.data.aiCreditsRemaining == 50
+                          request.resource.data.aiCreditsRemaining is int &&
+                          request.resource.data.aiCreditsRemaining >= 0 &&
+                          request.resource.data.aiCreditsRemaining <= 50
                         ) ||
 
                         // Trường hợp 2b: Chỉ cho phép khấu trừ aiCreditsRemaining (1..50 credit, kết quả int >= 0, không bao giờ tăng)
@@ -102,11 +108,10 @@ service cloud.firestore {
                           docId == 'profile' &&
                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aiCreditsRemaining']) &&
                           ('aiCreditsRemaining' in resource.data) &&
-                          resource.data.aiCreditsRemaining is int &&
+                          resource.data.aiCreditsRemaining is number &&
                           request.resource.data.aiCreditsRemaining is int &&
                           request.resource.data.aiCreditsRemaining >= 0 &&
                           request.resource.data.aiCreditsRemaining < resource.data.aiCreditsRemaining &&
-                          (resource.data.aiCreditsRemaining - request.resource.data.aiCreditsRemaining) >= 1 &&
                           (resource.data.aiCreditsRemaining - request.resource.data.aiCreditsRemaining) <= 50
                         ) ||
                         

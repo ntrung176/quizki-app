@@ -192,9 +192,153 @@ export const getGrammarNotebookById = async (userId, notebookId) => {
 };
 
 /**
- * Create or update a grammar notebook
+ * Pure helper: merges user-customized grammar fields stored in `grammarSRS[id]`
+ * on top of a base standard/curriculum grammar point so edits made in "Đã lưu"
+ * or "Sổ tay ngữ pháp" show consistently across Saved, Detail, and SRS Review.
  */
-export const saveGrammarNotebook = async (userId, notebookData) => {
+export const mergeSavedGrammarOverride = (basePoint, srsItem) => {
+    if (!srsItem || typeof srsItem !== 'object') return basePoint;
+    const hasCustomFields = Boolean(srsItem.isUserCustomized || srsItem.isNotebookPoint || srsItem.pattern);
+    if (!basePoint) {
+        if (!srsItem.pattern) return null;
+        return {
+            id: String(srsItem.id || ''),
+            pattern: srsItem.pattern,
+            meaning: srsItem.meaning || '',
+            meaningShort: srsItem.meaningShort || srsItem.meaning || '',
+            meaningFull: srsItem.meaning || '',
+            connection: srsItem.connection || srsItem.structure || srsItem.structureRaw || '',
+            structure: srsItem.connection || srsItem.structure || srsItem.structureRaw || '',
+            structureRaw: srsItem.structureRaw || srsItem.connection || srsItem.structure || '',
+            usageScope: srsItem.usageScope || '',
+            notes: srsItem.notes || '',
+            examples: Array.isArray(srsItem.examples) ? srsItem.examples : [],
+            textbookTitle: srsItem.textbookTitle || 'Sổ tay ngữ pháp',
+            lessonTitle: srsItem.lessonTitle || 'Sổ tay',
+            level: srsItem.level || 'Custom',
+            notebookId: srsItem.notebookId || null,
+            isNotebookPoint: Boolean(srsItem.isNotebookPoint || srsItem.notebookId),
+            isUserCustomized: Boolean(srsItem.isUserCustomized)
+        };
+    }
+    if (!hasCustomFields) return basePoint;
+
+    const mergedConn = srsItem.connection ?? srsItem.structure ?? srsItem.structureRaw;
+    const mergedMeaning = srsItem.meaning !== undefined ? srsItem.meaning : basePoint.meaning;
+    return {
+        ...basePoint,
+        pattern: srsItem.pattern || basePoint.pattern,
+        meaning: mergedMeaning,
+        meaningShort: srsItem.meaningShort || mergedMeaning || basePoint.meaningShort,
+        meaningFull: srsItem.meaning !== undefined ? srsItem.meaning : (basePoint.meaningFull || mergedMeaning),
+        ...(mergedConn !== undefined ? {
+            connection: mergedConn,
+            structure: mergedConn,
+            structureRaw: mergedConn
+        } : {}),
+        ...(srsItem.usageScope !== undefined ? { usageScope: srsItem.usageScope } : {}),
+        ...(srsItem.notes !== undefined ? { notes: srsItem.notes } : {}),
+        ...(Array.isArray(srsItem.examples) ? { examples: srsItem.examples } : {}),
+        ...(srsItem.level ? { level: srsItem.level } : {}),
+        ...(srsItem.notebookId ? { notebookId: srsItem.notebookId } : {}),
+        isNotebookPoint: Boolean(basePoint.isNotebookPoint || srsItem.isNotebookPoint),
+        isUserCustomized: Boolean(srsItem.isUserCustomized)
+    };
+};
+
+/**
+ * Syncs all items of a grammar notebook into user's `grammarSRS` collection:
+ * - Upserts every valid item while STRICTLY preserving existing SRS intervals/reps/review schedules.
+ * - Deletes any previously-synced items that were removed from the notebook.
+ */
+export const syncNotebookItemsToSrs = async (userId, notebook, previousItems = []) => {
+    const effectiveUserId = await resolveCurrentUserId(userId);
+    if (!effectiveUserId || !notebook) return { total: 0, newlyAdded: 0, removed: 0 };
+
+    const items = Array.isArray(notebook.items) ? notebook.items : [];
+    const currentSrsMap = getCachedUserGrammarSrsData(effectiveUserId) || {};
+    const now = Date.now();
+    const nextItemIds = new Set(items.filter((it) => it?.id && it?.pattern && it?.meaning).map((it) => it.id));
+
+    const removedIds = (previousItems || [])
+        .map((it) => it?.id)
+        .filter((id) => id && !nextItemIds.has(id));
+
+    const ops = [];
+    let newlyAddedCount = 0;
+
+    items.forEach((item) => {
+        if (!item?.id || !item?.pattern || !item?.meaning) return;
+        const existing = currentSrsMap[item.id];
+        const payload = {
+            id: item.id,
+            notebookId: notebook.id,
+            pattern: item.pattern,
+            meaning: item.meaning,
+            meaningShort: item.meaning,
+            connection: item.connection || '',
+            structure: item.connection || '',
+            structureRaw: item.connection || '',
+            usageScope: item.usageScope || '',
+            notes: item.notes || '',
+            examples: item.examples || [],
+            textbookTitle: notebook.title || existing?.textbookTitle || 'Sổ tay ngữ pháp',
+            lessonTitle: 'Sổ tay',
+            level: existing?.level && existing.level !== 'Custom' ? existing.level : 'Custom',
+            isNotebookPoint: true,
+            // Preserve existing SRS review cycle & progress
+            interval: existing?.interval !== undefined ? existing.interval : 0,
+            ease: existing?.ease !== undefined ? existing.ease : 2.5,
+            nextReview: existing?.nextReview !== undefined ? existing.nextReview : now,
+            lastReview: existing?.lastReview !== undefined ? existing.lastReview : now,
+            reps: existing?.reps !== undefined ? existing.reps : 0,
+            learningStep: existing?.learningStep !== undefined ? existing.learningStep : null,
+            isLapsed: existing?.isLapsed !== undefined ? existing.isLapsed : false,
+            lapseCount: existing?.lapseCount !== undefined ? existing.lapseCount : 0,
+            prelapseInterval: existing?.prelapseInterval !== undefined ? existing.prelapseInterval : null,
+            state: existing?.state || 'NEW'
+        };
+        ops.push({ type: 'set', id: item.id, payload });
+        updateCachedUserGrammarSrs(effectiveUserId, item.id, payload);
+        if (!existing) newlyAddedCount++;
+    });
+
+    removedIds.forEach((remId) => {
+        ops.push({ type: 'delete', id: remId });
+        updateCachedUserGrammarSrs(effectiveUserId, remId, null);
+    });
+
+    // Commit in Firestore writeBatch chunks (<= 450 ops per batch)
+    const BATCH_LIMIT = 450;
+    for (let i = 0; i < ops.length; i += BATCH_LIMIT) {
+        const chunk = ops.slice(i, i + BATCH_LIMIT);
+        const batch = writeBatch(db);
+        chunk.forEach((op) => {
+            const ref = doc(db, `artifacts/${appId}/users/${effectiveUserId}/grammarSRS`, op.id);
+            if (op.type === 'set') batch.set(ref, op.payload, { merge: true });
+            else batch.delete(ref);
+        });
+        try {
+            await batch.commit();
+        } catch (err) {
+            console.warn('[syncNotebookItemsToSrs] Batch commit fallback:', err?.message || err);
+        }
+    }
+
+    if (newlyAddedCount > 0) {
+        const today = getSafeLocalDateString();
+        setDoc(doc(db, `artifacts/${appId}/users/${effectiveUserId}/dailyActivity`, today), {
+            newGrammarAdded: increment(newlyAddedCount)
+        }, { merge: true }).catch(() => {});
+    }
+
+    return { total: nextItemIds.size, newlyAdded: newlyAddedCount, removed: removedIds.length };
+};
+
+/**
+ * Create or update a grammar notebook and automatically sync its items into SRS.
+ */
+export const saveGrammarNotebook = async (userId, notebookData, { syncToSrs = true } = {}) => {
     const id = notebookData.id || `nb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const now = Date.now();
 
@@ -211,6 +355,11 @@ export const saveGrammarNotebook = async (userId, notebookData) => {
         })).filter(ex => ex.ja || ex.vi)
     }));
 
+    // Capture previous items so removed items can be cleaned up from SRS too
+    const cached = getCachedGrammarNotebooks(userId);
+    const existingIdx = cached.findIndex(nb => nb.id === id);
+    const previousItems = existingIdx >= 0 ? (cached[existingIdx]?.items || []) : [];
+
     const finalNotebook = {
         ...notebookData,
         id,
@@ -222,8 +371,6 @@ export const saveGrammarNotebook = async (userId, notebookData) => {
     };
 
     // Update LocalStorage cache immediately for snappy UI
-    const cached = getCachedGrammarNotebooks(userId);
-    const existingIdx = cached.findIndex(nb => nb.id === id);
     let nextList = [];
     if (existingIdx >= 0) {
         nextList = [...cached];
@@ -234,9 +381,10 @@ export const saveGrammarNotebook = async (userId, notebookData) => {
     setCachedGrammarNotebooks(userId, nextList);
 
     // Sync to Firestore
-    if (userId) {
+    const effectiveUserId = await resolveCurrentUserId(userId);
+    if (effectiveUserId) {
         try {
-            const docRef = doc(db, `artifacts/${appId}/users/${userId}/grammarNotebooks`, id);
+            const docRef = doc(db, `artifacts/${appId}/users/${effectiveUserId}/grammarNotebooks`, id);
             await setDoc(docRef, {
                 ...finalNotebook,
                 updatedAt: serverTimestamp(),
@@ -247,31 +395,156 @@ export const saveGrammarNotebook = async (userId, notebookData) => {
                 console.warn('Error saving notebook to Firestore:', e);
             }
         }
+
+        if (syncToSrs) {
+            await syncNotebookItemsToSrs(effectiveUserId, finalNotebook, previousItems);
+        }
     }
 
     return finalNotebook;
 };
 
 /**
- * Delete a grammar notebook
+ * Delete a grammar notebook and remove its items from user's SRS list.
  */
 export const deleteGrammarNotebook = async (userId, notebookId) => {
-    // Update local cache
+    // Capture items before removing from local cache
     const cached = getCachedGrammarNotebooks(userId);
+    const targetNb = cached.find(nb => nb.id === notebookId) || findNotebookInAnyLocalStorage(notebookId);
     const nextList = cached.filter(nb => nb.id !== notebookId);
     setCachedGrammarNotebooks(userId, nextList);
 
-    if (userId) {
+    const effectiveUserId = await resolveCurrentUserId(userId);
+    if (effectiveUserId) {
         try {
-            const docRef = doc(db, `artifacts/${appId}/users/${userId}/grammarNotebooks`, notebookId);
+            const docRef = doc(db, `artifacts/${appId}/users/${effectiveUserId}/grammarNotebooks`, notebookId);
             await deleteDoc(docRef);
         } catch (e) {
             if (e?.code !== 'permission-denied') {
                 console.warn('Error deleting notebook from Firestore:', e);
             }
         }
+
+        // Remove deleted notebook's items from grammarSRS
+        const itemIds = (targetNb?.items || []).map((it) => it?.id).filter(Boolean);
+        if (itemIds.length > 0) {
+            const BATCH_LIMIT = 450;
+            for (let i = 0; i < itemIds.length; i += BATCH_LIMIT) {
+                const chunk = itemIds.slice(i, i + BATCH_LIMIT);
+                const batch = writeBatch(db);
+                chunk.forEach((itemId) => {
+                    batch.delete(doc(db, `artifacts/${appId}/users/${effectiveUserId}/grammarSRS`, itemId));
+                    updateCachedUserGrammarSrs(effectiveUserId, itemId, null);
+                });
+                await batch.commit().catch(() => {});
+            }
+        }
     }
     return true;
+};
+
+/**
+ * Update ANY saved grammar item directly from "Ngữ pháp đã lưu" (works for both
+ * standard curriculum/lookup grammar AND custom Grammar Notebook items).
+ * - Preserves SRS scheduling/review history.
+ * - Syncs changes back to the source Grammar Notebook when applicable.
+ */
+export const updateSavedGrammarItem = async (userId, baseItem, updatedFields, existingSrs = null) => {
+    const effectiveUserId = await resolveCurrentUserId(userId);
+    if (!effectiveUserId || !baseItem?.id) {
+        throw new Error('Không xác định được mẫu ngữ pháp cần cập nhật.');
+    }
+
+    const itemId = String(baseItem.id);
+    const currentSrsMap = getCachedUserGrammarSrsData(effectiveUserId) || {};
+    const existing = existingSrs || currentSrsMap[itemId] || {};
+    const now = Date.now();
+
+    const cleanedExamples = (updatedFields.examples || [])
+        .map((ex) => ({
+            ja: String(ex?.ja || ex?.japanese || ex?.sentence || '').trim(),
+            vi: String(ex?.vi || ex?.meaning || ex?.vietnamese || '').trim()
+        }))
+        .filter((ex) => ex.ja || ex.vi);
+
+    const pattern = String(updatedFields.pattern || baseItem.pattern || '').trim();
+    const meaning = String(updatedFields.meaning || baseItem.meaning || '').trim();
+    const connection = String(updatedFields.connection ?? '').trim();
+    const usageScope = String(updatedFields.usageScope ?? '').trim();
+    const notes = String(updatedFields.notes ?? '').trim();
+    const level = String(updatedFields.level || existing.level || baseItem.level || 'Custom').trim();
+
+    const payload = {
+        ...existing,
+        id: itemId,
+        pattern,
+        meaning,
+        meaningShort: meaning,
+        connection,
+        structure: connection,
+        structureRaw: connection,
+        usageScope,
+        notes,
+        examples: cleanedExamples,
+        level,
+        isUserCustomized: true,
+        isNotebookPoint: Boolean(baseItem.isNotebookPoint || existing.isNotebookPoint),
+        ...(existing.notebookId || baseItem.notebookId ? { notebookId: existing.notebookId || baseItem.notebookId } : {}),
+        ...(existing.textbookTitle || baseItem.textbookTitle ? { textbookTitle: existing.textbookTitle || baseItem.textbookTitle } : {}),
+        ...(existing.lessonTitle || baseItem.lessonTitle ? { lessonTitle: existing.lessonTitle || baseItem.lessonTitle } : {}),
+        // Preserve SRS scheduling fields strictly
+        interval: existing.interval !== undefined ? existing.interval : 0,
+        ease: existing.ease !== undefined ? existing.ease : 2.5,
+        nextReview: existing.nextReview !== undefined ? existing.nextReview : now,
+        lastReview: existing.lastReview !== undefined ? existing.lastReview : now,
+        reps: existing.reps !== undefined ? existing.reps : 0,
+        learningStep: existing.learningStep !== undefined ? existing.learningStep : null,
+        isLapsed: existing.isLapsed !== undefined ? existing.isLapsed : false,
+        lapseCount: existing.lapseCount !== undefined ? existing.lapseCount : 0,
+        prelapseInterval: existing.prelapseInterval !== undefined ? existing.prelapseInterval : null,
+        state: existing.state || 'NEW',
+        updatedAt: now
+    };
+
+    // 1. Optimistic local cache + Firestore update on grammarSRS
+    updateCachedUserGrammarSrs(effectiveUserId, itemId, payload);
+    const srsDocRef = doc(db, `artifacts/${appId}/users/${effectiveUserId}/grammarSRS`, itemId);
+    await setDoc(srsDocRef, payload, { merge: true });
+
+    // 2. If this item came from a user's Grammar Notebook, keep the notebook in sync too
+    const targetNbId = existing.notebookId || baseItem.notebookId || null;
+    if (baseItem.isNotebookPoint || existing.isNotebookPoint || targetNbId) {
+        try {
+            const notebooks = await getGrammarNotebooks(effectiveUserId);
+            const matchedNb = targetNbId
+                ? notebooks.find((nb) => nb.id === targetNbId)
+                : notebooks.find((nb) => Array.isArray(nb.items) && nb.items.some((it) => String(it.id) === itemId));
+            if (matchedNb && Array.isArray(matchedNb.items)) {
+                const updatedItems = matchedNb.items.map((it) => (
+                    String(it.id) === itemId
+                        ? {
+                            ...it,
+                            pattern,
+                            meaning,
+                            connection,
+                            usageScope,
+                            notes,
+                            examples: cleanedExamples
+                        }
+                        : it
+                ));
+                await saveGrammarNotebook(
+                    effectiveUserId,
+                    { ...matchedNb, items: updatedItems },
+                    { syncToSrs: false }
+                );
+            }
+        } catch (err) {
+            console.warn('[updateSavedGrammarItem] Notebook back-sync warning:', err?.message || err);
+        }
+    }
+
+    return payload;
 };
 
 /**

@@ -6,6 +6,8 @@ import { db, appId } from '../../config/firebase';
 import { collection, getDocs, doc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { getSharedGrammarPointsList, getSharedGrammarSrs, getCachedUserGrammarSrsData, updateCachedUserGrammarSrs, subscribeGrammarSrs } from '../../utils/grammarService';
+import { mergeSavedGrammarOverride, updateSavedGrammarItem } from '../../utils/grammarNotebookService';
+import SavedGrammarEditModal from '../grammar/SavedGrammarEditModal';
 import { ROUTES } from '../../router';
 import { showToast, showConfirm } from '../../utils/toast';
 import { TopTabBar } from '../ui';
@@ -77,6 +79,7 @@ const GrammarSavedScreen = () => {
     const [newFolderName, setNewFolderName] = useState('');
     const [editingFolderId, setEditingFolderId] = useState(null);
     const [editingFolderName, setEditingFolderName] = useState('');
+    const [editingGrammarItem, setEditingGrammarItem] = useState(null);
 
     const [recentlyViewed, setRecentlyViewed] = useState([]);
     const [studyHistory, setStudyHistory] = useState([]);
@@ -178,27 +181,17 @@ const GrammarSavedScreen = () => {
     const allGrammarList = useMemo(() => {
         const map = new Map();
         (grammarList || []).forEach(g => {
-            if (g?.id) map.set(String(g.id), g);
+            if (!g?.id) return;
+            const sId = String(g.id);
+            const srsItem = srsData?.[sId];
+            map.set(sId, srsItem ? mergeSavedGrammarOverride(g, srsItem) : g);
         });
         Object.entries(srsData || {}).forEach(([id, srsItem]) => {
             if (!srsItem || !srsItem.pattern) return;
             const sId = String(id);
             if (!map.has(sId)) {
-                map.set(sId, {
-                    id: sId,
-                    pattern: srsItem.pattern,
-                    meaning: srsItem.meaning || '',
-                    meaningShort: srsItem.meaningShort || srsItem.meaning || '',
-                    connection: srsItem.connection || srsItem.structure || '',
-                    structure: srsItem.connection || srsItem.structure || '',
-                    usageScope: srsItem.usageScope || '',
-                    notes: srsItem.notes || '',
-                    examples: Array.isArray(srsItem.examples) ? srsItem.examples : [],
-                    textbookTitle: srsItem.textbookTitle || 'Sổ tay ngữ pháp',
-                    lessonTitle: srsItem.lessonTitle || 'Sổ tay',
-                    level: srsItem.level || 'Custom',
-                    isNotebookPoint: true
-                });
+                const customItem = mergeSavedGrammarOverride(null, { ...srsItem, id: sId });
+                if (customItem) map.set(sId, customItem);
             }
         });
         return Array.from(map.values());
@@ -558,13 +551,25 @@ const GrammarSavedScreen = () => {
                                                         </select>
 
                                                         <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setEditingGrammarItem(item);
+                                                            }}
+                                                            className="p-1 rounded-lg text-slate-400 hover:text-sky-500 hover:bg-sky-50 dark:hover:bg-sky-950/30 transition-colors cursor-pointer"
+                                                            title="Chỉnh sửa mẫu ngữ pháp này"
+                                                        >
+                                                            <Edit className="w-3.5 h-3.5" />
+                                                        </button>
+
+                                                        <button
                                                             onClick={async (e) => {
                                                                 e.stopPropagation();
                                                                 if (await showConfirm(`Bạn có chắc muốn xoá "${item.pattern}" khỏi danh sách ôn tập?`, { type: 'danger', confirmText: 'Xoá' })) {
                                                                     deleteGrammarSRS([item.id]);
                                                                 }
                                                             }}
-                                                            className="p-1 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"
+                                                            className="p-1 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors cursor-pointer"
                                                             title="Xoá khỏi danh sách ôn tập"
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />
@@ -694,6 +699,31 @@ const GrammarSavedScreen = () => {
                     </div>
                 </div>
             )}
+
+            {/* Edit Saved Grammar Item Modal (supports both lookup & notebook grammar) */}
+            <SavedGrammarEditModal
+                item={editingGrammarItem}
+                onClose={() => setEditingGrammarItem(null)}
+                onSave={async (updatedFields) => {
+                    if (!editingGrammarItem || !userId) return;
+                    const updatedSrs = await updateSavedGrammarItem(
+                        userId,
+                        editingGrammarItem,
+                        updatedFields,
+                        srsData[editingGrammarItem.id]
+                    );
+                    setSrsData((prev) => ({
+                        ...prev,
+                        [editingGrammarItem.id]: updatedSrs
+                    }));
+                    showToast(
+                        editingGrammarItem.isNotebookPoint
+                            ? 'Đã cập nhật mẫu ngữ pháp & đồng bộ lại Sổ tay + SRS!'
+                            : 'Đã lưu chỉnh sửa riêng vào danh sách ôn tập SRS!',
+                        'success'
+                    );
+                }}
+            />
         </div>
     );
 };

@@ -1,7 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Volume2, BookOpen, Languages, Eye, EyeOff, Wand2, Loader2, Edit3, ChevronDown, ChevronUp } from 'lucide-react';
 import SentenceBreakdownModal from './SentenceBreakdownModal';
-import { buildInteractivePassageData, buildAnnotatedInteractivePassageHtml } from '../../utils/jlptExplanationParser';
+import SentenceHoverTooltip from './SentenceHoverTooltip';
+import {
+    buildInteractivePassageData,
+    buildAnnotatedInteractivePassageHtml,
+    resolveSentenceVietnamese
+} from '../../utils/jlptExplanationParser';
 
 const InteractiveReadingPassage = ({
     passageHtml,
@@ -17,6 +22,7 @@ const InteractiveReadingPassage = ({
 }) => {
     const [selectedSentenceIdx, setSelectedSentenceIdx] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [hoverTooltip, setHoverTooltip] = useState(null);
     const [showVietnamese, setShowVietnamese] = useState(false);
     const [showStudyNotes, setShowStudyNotes] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
@@ -51,6 +57,7 @@ const InteractiveReadingPassage = ({
 
     const handleSentenceClick = (idx) => {
         if (isRealExam) return;
+        setHoverTooltip(null);
         setSelectedSentenceIdx(idx);
         setIsModalOpen(true);
     };
@@ -64,6 +71,89 @@ const InteractiveReadingPassage = ({
             isModalOpen ? selectedSentenceIdx : null
         );
     }, [hasInteractiveSentences, rawHtmlStr, activePassageData?.japanese, sentences, isModalOpen, selectedSentenceIdx]);
+
+    // Hide floating hover translation on scroll/resize so it never floats detached
+    useEffect(() => {
+        if (!hoverTooltip) return undefined;
+        const clear = () => setHoverTooltip(null);
+        window.addEventListener('scroll', clear, true);
+        window.addEventListener('resize', clear);
+        return () => {
+            window.removeEventListener('scroll', clear, true);
+            window.removeEventListener('resize', clear);
+        };
+    }, [hoverTooltip]);
+
+    const handleInteractivePassageMouseMove = (e) => {
+        if (isRealExam || isModalOpen) return;
+        const selectionText = window.getSelection?.()?.toString?.().trim();
+        if (selectionText) {
+            setHoverTooltip((prev) => (prev ? null : prev));
+            return;
+        }
+        const target = e.target?.closest?.('[data-sentence-idx]');
+        if (!target) {
+            setHoverTooltip((prev) => (prev ? null : prev));
+            return;
+        }
+        const idx = Number(target.getAttribute('data-sentence-idx'));
+        if (Number.isNaN(idx) || idx < 0 || idx >= sentences.length) {
+            setHoverTooltip((prev) => (prev ? null : prev));
+            return;
+        }
+
+        // Compute tight bounding box for the visual line currently under the pointer (handles wrapped sentences & ruby/u tags cleanly)
+        const rects = Array.from(target.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
+        let anchorRect = target.getBoundingClientRect();
+        if (rects.length > 0) {
+            let hitRect = rects.find((r) => e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4);
+            if (!hitRect) {
+                hitRect = rects.reduce((best, r) => {
+                    const bestDist = Math.abs((best.top + best.bottom) / 2 - e.clientY);
+                    const curDist = Math.abs((r.top + r.bottom) / 2 - e.clientY);
+                    return curDist < bestDist ? r : best;
+                }, rects[0]);
+            }
+            const sameLine = rects.filter((r) => r.top < hitRect.bottom + 4 && r.bottom > hitRect.top - 4);
+            anchorRect = {
+                top: Math.min(...sameLine.map((r) => r.top)),
+                bottom: Math.max(...sameLine.map((r) => r.bottom)),
+                left: Math.min(...sameLine.map((r) => r.left)),
+                right: Math.max(...sameLine.map((r) => r.right))
+            };
+        }
+
+        const nextAnchorX = Math.round((anchorRect.left + anchorRect.right) / 2);
+        const nextAnchorTop = Math.round(anchorRect.top);
+        const nextAnchorBottom = Math.round(anchorRect.bottom);
+
+        setHoverTooltip((prev) => {
+            if (
+                prev
+                && prev.idx === idx
+                && prev.anchorX === nextAnchorX
+                && prev.anchorTop === nextAnchorTop
+                && prev.anchorBottom === nextAnchorBottom
+            ) {
+                return prev;
+            }
+            return {
+                idx,
+                anchorX: nextAnchorX,
+                anchorTop: nextAnchorTop,
+                anchorBottom: nextAnchorBottom
+            };
+        });
+    };
+
+    const handleInteractivePassageMouseLeave = () => {
+        setHoverTooltip(null);
+    };
+
+    const hoveredSentenceVi = useMemo(() => {
+        if (!hoverTooltip) return '';
+        return resolveSentenceVietnamese(sentences, hoverTooltip.idx, activePassageData?.vietnamese);
+    }, [hoverTooltip, sentences, activePassageData?.vietnamese]);
 
     const handleInteractivePassageClick = (e) => {
         const target = e.target?.closest?.('[data-sentence-idx]');
@@ -221,6 +311,8 @@ const InteractiveReadingPassage = ({
                 ) : hasInteractiveSentences && interactivePassageHtml ? (
                     <div
                         onClick={handleInteractivePassageClick}
+                        onMouseMove={handleInteractivePassageMouseMove}
+                        onMouseLeave={handleInteractivePassageMouseLeave}
                         className="overflow-x-auto whitespace-pre-line leading-loose tracking-wide font-japanese text-[15px] sm:text-[17px] text-slate-900 dark:text-slate-100 select-text [&_u]:underline [&_u]:decoration-2 [&_u]:underline-offset-4 [&_.jlpt-sent]:cursor-pointer [&_.jlpt-sent]:rounded [&_.jlpt-sent]:transition-colors [&_.jlpt-sent:hover]:bg-emerald-100/70 dark:[&_.jlpt-sent:hover]:bg-emerald-950/50 [&_.jlpt-sent-active]:bg-amber-200/90 dark:[&_.jlpt-sent-active]:bg-amber-950/80 [&_.jlpt-sent-active]:ring-1 [&_.jlpt-sent-active]:ring-amber-400"
                         dangerouslySetInnerHTML={{ __html: interactivePassageHtml }}
                     />
@@ -236,7 +328,7 @@ const InteractiveReadingPassage = ({
                             <span>
                                 {hasStructuredHtml
                                     ? '💡 Mẹo: Bấm "Phân tích toàn bài" để xem từng câu, từ vựng & ngữ pháp trong bảng thông tin.'
-                                    : '💡 Mẹo: Bấm trực tiếp vào từng câu trên bài đọc để xem phân tích chi tiết (nghĩa câu · từ vựng · ngữ pháp).'}
+                                    : '💡 Mẹo: Di chuột vào từng câu để xem nhanh dịch tiếng Việt, bấm vào câu để xem phân tích chi tiết.'}
                             </span>
                         </div>
                         <button
@@ -335,6 +427,13 @@ const InteractiveReadingPassage = ({
                     </div>
                 )}
             </div>
+
+            {/* Floating Vietnamese translation tooltip on sentence hover */}
+            <SentenceHoverTooltip
+                hoverState={!isModalOpen ? hoverTooltip : null}
+                translation={hoveredSentenceVi}
+                totalSentences={sentences.length}
+            />
 
             {/* Sentence Breakdown Modal */}
             <SentenceBreakdownModal

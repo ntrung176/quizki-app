@@ -1,13 +1,15 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useId } from 'react';
 import { 
     CheckCircle2, XCircle, Lightbulb, BookOpen, 
-    Volume2, Plus, ChevronDown, ChevronUp,
-    Languages, ListChecks, HelpCircle, Edit3
+    Volume2, ChevronDown, ChevronUp,
+    Languages, ListChecks, Edit3
 } from 'lucide-react';
 import { parseJlptExplanation } from '../../utils/jlptExplanationParser';
 import SentenceBreakdownModal from './SentenceBreakdownModal';
 import ListeningScriptBox from './ListeningScriptBox';
 import { speakJapanese } from '../../utils/audio';
+
+const ACCORDION_EVENT_NAME = 'quizki-explanation-accordion-open';
 
 const QuestionExplanationCard = ({ 
     question = {}, 
@@ -15,11 +17,36 @@ const QuestionExplanationCard = ({
     correctAnswer = -1, 
     onAddFlashcard = null,
     onEditQuestion = null,
+    defaultExpanded = false,
     className = '' 
 }) => {
+    const instanceId = useId();
+    const [isExpanded, setIsExpanded] = useState(Boolean(defaultExpanded));
     const [isBreakdownModalOpen, setIsBreakdownModalOpen] = useState(false);
     const [breakdownSentenceIdx, setBreakdownSentenceIdx] = useState(0);
     const [playingVocab, setPlayingVocab] = useState(null);
+
+    // Single-open accordion: whenever another question's explanation opens, collapse this one automatically
+    useEffect(() => {
+        if (typeof window === 'undefined') return undefined;
+        const handleOtherOpen = (e) => {
+            if (e?.detail?.id && e.detail.id !== instanceId) {
+                setIsExpanded(false);
+            }
+        };
+        window.addEventListener(ACCORDION_EVENT_NAME, handleOtherOpen);
+        return () => window.removeEventListener(ACCORDION_EVENT_NAME, handleOtherOpen);
+    }, [instanceId]);
+
+    const handleToggleExpand = () => {
+        setIsExpanded((prev) => {
+            const next = !prev;
+            if (next && typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent(ACCORDION_EVENT_NAME, { detail: { id: instanceId } }));
+            }
+            return next;
+        });
+    };
 
     const rawExplanation = question.explanation || question.detail || question.grammarNote || '';
     
@@ -58,20 +85,32 @@ const QuestionExplanationCard = ({
     };
 
     return (
-        <div className={`mt-4 rounded-3xl bg-gradient-to-br from-emerald-50/90 via-slate-50 to-teal-50/50 dark:from-slate-900 dark:via-slate-900/90 dark:to-emerald-950/40 border-2 border-emerald-200/80 dark:border-emerald-800/60 p-4 sm:p-6 shadow-sm space-y-4 animate-fade-in ${className}`}>
+        <div className={`mt-4 rounded-3xl bg-gradient-to-br from-emerald-50/90 via-slate-50 to-teal-50/50 dark:from-slate-900 dark:via-slate-900/90 dark:to-emerald-950/40 border-2 border-emerald-200/80 dark:border-emerald-800/60 shadow-sm transition-all animate-fade-in ${isExpanded ? 'p-4 sm:p-6 space-y-4' : 'p-3.5 sm:px-5 sm:py-3.5 hover:border-emerald-400 dark:hover:border-emerald-600'} ${className}`}>
             
-            {/* 1. Header Banner */}
-            <div className="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-2 sm:gap-3 border-b border-emerald-100 dark:border-emerald-900/60 pb-3">
+            {/* 1. Clickable Collapsible Header Banner */}
+            <div
+                role="button"
+                tabIndex={0}
+                aria-expanded={isExpanded}
+                onClick={handleToggleExpand}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleToggleExpand();
+                    }
+                }}
+                className={`flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-2 sm:gap-3 cursor-pointer select-none ${isExpanded ? 'border-b border-emerald-100 dark:border-emerald-900/60 pb-3' : ''}`}
+            >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className="w-8 h-8 rounded-xl bg-slate-900 dark:bg-slate-800 text-emerald-400 flex items-center justify-center shrink-0 shadow-xs border border-slate-700/50">
                         <BookOpen className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
                         <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2 truncate">
-                            <span>Phân Tích & Giải Thích Chi Tiết</span>
+                            <span>Phân Tích &amp; Giải Thích Chi Tiết</span>
                         </h4>
                         <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium leading-tight truncate">
-                            Lời giải chính xác và phân tích chuyên sâu cho câu hỏi này
+                            {isExpanded ? 'Bấm vào thanh này để thu gọn phần phân tích' : 'Bấm để xem lời giải & phân tích chuyên sâu cho câu này'}
                         </p>
                     </div>
                 </div>
@@ -80,7 +119,10 @@ const QuestionExplanationCard = ({
                     {onEditQuestion && (
                         <button
                             type="button"
-                            onClick={onEditQuestion}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onEditQuestion();
+                            }}
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer select-none active:scale-95"
                             title="Sửa nội dung câu hỏi này"
                         >
@@ -89,10 +131,11 @@ const QuestionExplanationCard = ({
                         </button>
                     )}
 
-                    {parsed.sentences && parsed.sentences.length > 0 && (
+                    {isExpanded && parsed.sentences && parsed.sentences.length > 0 && (
                         <button
                             type="button"
-                            onClick={() => {
+                            onClick={(e) => {
+                                e.stopPropagation();
                                 setBreakdownSentenceIdx(0);
                                 setIsBreakdownModalOpen(true);
                             }}
@@ -110,9 +153,22 @@ const QuestionExplanationCard = ({
                             <span>Đáp án: {correctLetter}</span>
                         </div>
                     )}
+
+                    <span
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-colors shrink-0 ${
+                            isExpanded
+                                ? 'bg-emerald-500 border-emerald-600 text-white'
+                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300'
+                        }`}
+                        aria-hidden="true"
+                    >
+                        {isExpanded ? <ChevronUp className="w-4 h-4 stroke-[2.5]" /> : <ChevronDown className="w-4 h-4 stroke-[2.5]" />}
+                    </span>
                 </div>
             </div>
 
+            {isExpanded && (
+                <div className="space-y-4 animate-fade-in">
             {/* 1b. Script Hội Thoại Nghe Hiểu Song Ngữ (nếu có) */}
             {isListeningItem && (
                 <ListeningScriptBox
@@ -358,6 +414,8 @@ const QuestionExplanationCard = ({
             {!parsed.isStructured && rawExplanation && (
                 <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
                     <p className="whitespace-pre-line" dangerouslySetInnerHTML={{ __html: parsed.rawCleanText || rawExplanation }} />
+                </div>
+            )}
                 </div>
             )}
 

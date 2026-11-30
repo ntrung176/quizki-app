@@ -21,7 +21,8 @@ Format output:
     "pos": "noun / verb / adj-i / adj-na / adverb / phrase / other",
     "level": "N5 / N4 / N3 / N2 / N1",
     "example": "Câu ví dụ tiếng Nhật ngắn thông dụng (5 - 10 từ)",
-    "exampleMeaning": "Nghĩa câu ví dụ tiếng Việt"
+    "exampleMeaning": "Nghĩa câu ví dụ tiếng Việt",
+    "nuance": "Sắc thái, ngữ cảnh dùng (trang trọng/thân mật/văn viết/văn nói) hoặc phân biệt nhanh với từ dễ nhầm (1 - 2 câu tiếng Việt, BẮT BUỘC có)"
   }
 ]
 
@@ -56,11 +57,15 @@ QUY TẮC BẮT BUỘC ĐỂ THẺ ĐƠN GIẢN, DỄ HỌC NHẤT:
    - Giữ nguyên từ vựng trong câu (có thể chia thể tự nhiên như 食べた, 行きます), KHÔNG chèn ngoặc furigana hay dấu gạch dưới trong câu.
    - exampleMeaning: Dịch thoát ý, tự nhiên sang tiếng Việt.
 
-6. pos & level:
+6. nuance (Sắc thái / Ghi chú cách dùng — BẮT BUỘC ĐIỀN CHO MỌI TỪ):
+   - Viết 1 - 2 câu tiếng Việt ngắn gọn, thực chiến nêu rõ sắc thái (văn nói / văn viết / trang trọng / thân mật / tích cực / tiêu cực), trợ từ hoặc cụm đi kèm hay gặp, hoặc phân biệt nhanh với từ gần nghĩa dễ nhầm (vd: "Thân mật hơn 申しわけありません; dùng khi xin lỗi nhẹ hoặc nhờ vả hằng ngày.").
+   - TUYỆT ĐỐI KHÔNG bỏ trống trường "nuance" hoặc bỏ qua trường này trong JSON.
+
+7. pos & level:
    - pos: Chọn 1 trong các giá trị: "noun", "verb", "adj-i", "adj-na", "adverb", "phrase", "other".
    - level: Điền cấp độ JLPT từ "N5", "N4", "N3", "N2", "N1". Nếu không rõ ghi "".
 
-7. Bảo toàn dữ liệu:
+8. Bảo toàn dữ liệu:
    - Mỗi từ = 1 item trong mảng, giữ nguyên thứ tự xuất hiện gốc trong tài liệu/input.
    - Nếu người dùng đã cung cấp sẵn trường nào thì ưu tiên giữ nguyên, chỉ bổ sung các trường còn thiếu.`;
 
@@ -77,14 +82,16 @@ Format output:
     "pos": "noun / verb / adjective / adverb / other",
     "level": "TOPIK 1 / TOPIK 2 / ...",
     "example": "Câu ví dụ tiếng Hàn ngắn thông dụng (5 - 10 từ)",
-    "exampleMeaning": "Nghĩa tiếng Việt của câu ví dụ"
+    "exampleMeaning": "Nghĩa tiếng Việt của câu ví dụ",
+    "nuance": "Sắc thái sử dụng, mức độ kính ngữ/thân mật hoặc lưu ý phân biệt ngắn gọn (1 - 2 câu tiếng Việt, BẮT BUỘC có)"
   }
 ]
 
 Quy tắc:
 1. word: Giữ nguyên từ Hangul chuẩn.
 2. meaning: Ngắn gọn (1-5 từ), dễ học, viết hoa chữ cái đầu.
-3. example: 1 câu ví dụ ngắn gọn, tự nhiên, không che từ hay dùng gạch dưới.`;
+3. example: 1 câu ví dụ ngắn gọn, tự nhiên, không che từ hay dùng gạch dưới.
+4. nuance (BẮT BUỘC): Ghi 1-2 câu tiếng Việt ngắn gọn về sắc thái (kính ngữ/thân mật/văn viết/văn nói), tình huống dùng hoặc phân biệt từ gần nghĩa. Không bỏ trống.`;
 
 const SAMPLE_PROMPT_EN = `You are an English vocabulary flashcard assistant for QuizKi.
 Output ONLY a valid JSON Array, NO markdown, NO code block.
@@ -98,14 +105,16 @@ Format output:
     "pos": "noun / verb / adjective / adverb / phrase / other",
     "level": "A1 / A2 / B1 / B2 / C1 / C2",
     "example": "1 short natural English example sentence (5 - 12 words)",
-    "exampleMeaning": "Vietnamese translation of the example sentence"
+    "exampleMeaning": "Vietnamese translation of the example sentence",
+    "nuance": "1-2 concise Vietnamese sentences on register (formal/informal), common collocations, or nuance vs near-synonyms (REQUIRED)"
   }
 ]
 
 Rules:
 1. word: Keep the original English word/phrase.
 2. meaning: Short, practical Vietnamese meaning.
-3. example: 1 natural collocation/sentence without blanks or underscores.`;
+3. example: 1 natural collocation/sentence without blanks or underscores.
+4. nuance (REQUIRED): Always fill 1-2 concise Vietnamese sentences explaining tone/register, practical usage context, or quick distinction from similar words.`;
 
 const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
     const { t } = useLanguage();
@@ -228,7 +237,18 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
                 const exampleMeaning = rawExampleMeaning.trim();
                 const synonym = String(item.synonym || item.synonyms || item.antonym || item.antonyms || '').trim();
                 const synonymSinoVietnamese = String(item.synonymSinoVietnamese || item.synonymHanViet || item.synonym_sino_vietnamese || '').trim();
-                const nuance = String(item.nuance || item.note || item.notes || '').trim();
+                const nuance = String(
+                    item.nuance
+                    || item.nuances
+                    || item.note
+                    || item.notes
+                    || item.usageNote
+                    || item.usage_note
+                    || item.usage
+                    || item.ghiChu
+                    || item.sacThai
+                    || ''
+                ).trim();
 
                 formattedCards.push({
                     id: Date.now() + Math.random().toString(36).substr(2, 9) + idx,

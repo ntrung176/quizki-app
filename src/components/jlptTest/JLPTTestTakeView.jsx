@@ -1582,12 +1582,13 @@ const JLPTTestTakeView = ({
                                             />
                                         )}
                                         {cluster.mondaiGroup && listeningMondaiData.isListening && sharedAudio?.src && (
-                                            <div className="sticky top-2 z-20 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-2 sm:p-2.5 shadow-md border border-amber-300/80 dark:border-amber-800/80">
+                                            <div className="sticky top-2 z-30 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-1.5 sm:p-2 shadow-lg shadow-slate-900/10 dark:shadow-black/40 border border-amber-300/80 dark:border-amber-700/80">
                                                 <ListeningAudioPlayer
                                                     src={sharedAudio.src}
                                                     startSec={sharedAudio.startSec}
                                                     endSec={sharedAudio.endSec}
-                                                    label=""
+                                                    label={`問題 ${cluster.mondaiGroup.mondai}${cluster.mondaiGroup.meta?.vi ? ` · ${cluster.mondaiGroup.meta.vi}` : ''}`}
+                                                    compact={!isRealExam}
                                                     examMode={isRealExam}
                                                     persistedState={mondaiTrackKey ? (examAudioStates[mondaiTrackKey] || null) : null}
                                                     onStateChange={mondaiTrackKey ? (st) => setExamAudioStates((prev) => ({ ...prev, [mondaiTrackKey]: st })) : null}

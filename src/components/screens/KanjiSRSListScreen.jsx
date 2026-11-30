@@ -6,6 +6,7 @@ import { db, appId } from '../../config/firebase';
 import { collection, getDocs, getDoc, doc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { getSharedKanjiList, getSharedKanjiSrs, getCachedKanjiList, getCachedUserSrsData, updateCachedUserSrs, subscribeKanjiSrs } from '../../utils/kanjiService';
+import { buildCanonicalKanjiSrsItems } from '../../utils/kanjiSrsCanonical';
 import { ROUTES } from '../../router';
 import { showToast, showConfirm } from '../../utils/toast';
 import { getJotobaKanjiData } from '../../data/jotobaKanjiData';
@@ -372,29 +373,16 @@ const KanjiSRSListScreen = () => {
         return path;
     }, [folders]);
 
-    // Merge kanji data with SRS info
+    // Merge kanji data with SRS info (strictly deduplicated by canonical Kanji character across legacy alias keys)
     const kanjiWithSRS = useMemo(() => {
-        const srsKanjiIds = Object.keys(srsData);
-        return srsKanjiIds.map(id => {
-            const kanjiDoc = kanjiList.find(k => k.id === id || k.character === id);
-            const char = kanjiDoc?.character || (id.length === 1 ? id : '?');
-            const jData = char !== '?' ? getJotobaKanjiData(char) : null;
-            const srs = srsData[id];
-            return {
-                id,
-                character: char,
-                sinoViet: kanjiDoc?.sinoViet || jData?.sinoViet || '',
-                meaning: kanjiDoc?.meaning || jData?.meaningVi || jData?.meanings?.join(', ') || '',
-                level: kanjiDoc?.level || jData?.level || 'N5',
-                strokeCount: jData?.stroke_count || kanjiDoc?.strokeCount || 0,
-                srs,
-                srsStatus: getSrsStatus(srs, t),
-                nextReview: srs?.nextReview || 0,
-                reps: srs?.reps || 0,
-                interval: srs?.interval || 0,
-            };
-        }).filter(k => k.character !== '?');
-    }, [kanjiList, srsData]);
+        return buildCanonicalKanjiSrsItems({
+            srsData,
+            kanjiList,
+            getJotobaData: getJotobaKanjiData,
+            getSrsStatus,
+            t
+        });
+    }, [kanjiList, srsData, t]);
 
     // JLPT default folder counts
     const jlptFolderCounts = useMemo(() => {
@@ -605,7 +593,20 @@ const KanjiSRSListScreen = () => {
         if (!userId || selectedIds.size === 0) return;
         setDeleting(true);
         try {
-            const idsArray = Array.from(selectedIds);
+            // Collect all Firestore alias keys (doc.id, character, kanji_char) for each selected canonical Kanji
+            const allKeysToDelete = new Set();
+            selectedIds.forEach((selId) => {
+                allKeysToDelete.add(selId);
+                const item = kanjiWithSRS.find((k) => k.id === selId || (k.aliasIds && k.aliasIds.includes(selId)));
+                if (item) {
+                    (item.aliasIds || []).forEach((aid) => allKeysToDelete.add(aid));
+                    if (item.character) {
+                        if (srsData[item.character]) allKeysToDelete.add(item.character);
+                        if (srsData[`kanji_${item.character}`]) allKeysToDelete.add(`kanji_${item.character}`);
+                    }
+                }
+            });
+            const idsArray = Array.from(allKeysToDelete);
             const batchSize = 500;
             for (let i = 0; i < idsArray.length; i += batchSize) {
                 const batch = writeBatch(db);
@@ -617,7 +618,7 @@ const KanjiSRSListScreen = () => {
             }
             setSrsData(prev => {
                 const next = { ...prev };
-                selectedIds.forEach(id => {
+                idsArray.forEach(id => {
                     delete next[id];
                     updateCachedUserSrs(userId, id, null);
                 });
@@ -636,10 +637,14 @@ const KanjiSRSListScreen = () => {
 
     const handleDeleteSingleKanji = async (character) => {
         if (!userId || !character) return;
+        const canonicalItem = kanjiWithSRS.find((k) => k.character === character);
         const kanjiDoc = kanjiList.find(k => k.character === character);
-        const targetId = kanjiDoc?.id || character;
-        const actualId = srsData[targetId] ? targetId : Object.keys(srsData).find(k => k === character || (kanjiDoc && k === kanjiDoc.id));
-        if (!actualId) {
+        const keysToDelete = new Set(canonicalItem?.aliasIds || []);
+        if (kanjiDoc?.id && srsData[kanjiDoc.id]) keysToDelete.add(kanjiDoc.id);
+        if (srsData[character]) keysToDelete.add(character);
+        if (srsData[`kanji_${character}`]) keysToDelete.add(`kanji_${character}`);
+        const deleteList = Array.from(keysToDelete);
+        if (deleteList.length === 0) {
             showToast('Không tìm thấy dữ liệu SRS cho chữ này', 'error');
             return;
         }
@@ -652,16 +657,23 @@ const KanjiSRSListScreen = () => {
 
         setDeleting(true);
         try {
-            await deleteDoc(doc(db, `artifacts/${appId}/users/${userId}/kanjiSRS`, actualId));
+            const batch = writeBatch(db);
+            deleteList.forEach((docKey) => {
+                batch.delete(doc(db, `artifacts/${appId}/users/${userId}/kanjiSRS`, docKey));
+            });
+            await batch.commit();
             setSrsData(prev => {
                 const next = { ...prev };
-                delete next[actualId];
-                updateCachedUserSrs(userId, actualId, null);
+                deleteList.forEach((docKey) => {
+                    delete next[docKey];
+                    updateCachedUserSrs(userId, docKey, null, character);
+                });
                 return next;
             });
             setSelectedIds(prev => {
                 const next = new Set(prev);
-                next.delete(actualId);
+                deleteList.forEach((docKey) => next.delete(docKey));
+                if (canonicalItem?.id) next.delete(canonicalItem.id);
                 return next;
             });
             setShowDetailModal(false);
@@ -745,7 +757,7 @@ const KanjiSRSListScreen = () => {
         const dueCount = kanjiWithSRS.filter(k => isSrsCardDue(k.srs, threshold)).length;
         if (dueCount > 0) {
             return {
-                tag: t('kanji.dueOption', 'Cần ôn'),
+                tag: t('kanji.dueOption', '🔥 Cần ôn ({count})').replace(/\{\{?count\}\}?/gi, String(dueCount)),
                 content: t('kanji.dueNotifDesc', 'You have {count} kanji characters due for review.').replace('{count}', dueCount),
                 actionText: t('kanji.reviewNow', 'Bắt đầu ôn tập'),
                 onClick: () => navigate(ROUTES.KANJI_REVIEW)
@@ -992,9 +1004,9 @@ const KanjiSRSListScreen = () => {
                                 </button>
                             </div>
 
-                            {/* Right Column: 2x2 Grid of Level Cards */}
+                            {/* Right Column: JLPT N5–N1 Grid of Level Cards + Add New Folder */}
                             <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                {JLPT_LEVELS.filter(lvl => lvl === 'N5' || lvl === 'N3' || lvl === 'N1' || lvl === 'N4' || lvl === 'N2').slice(0, 4).map(level => {
+                                {JLPT_LEVELS.map(level => {
                                     const cfg = LEVEL_COLORS[level];
                                     const count = jlptFolderCounts[level] || 0;
                                     // Calculate progress %

@@ -503,7 +503,7 @@ const EditSetScreen = ({
     };
 
     return (
-        <div className="w-full pb-32 bg-slate-50 dark:bg-gray-900 min-h-screen">
+        <div className="w-full pb-32 bg-transparent min-h-screen">
             <TopTabBar tabs={VOCAB_TABS} />
 
             <div className="max-w-4xl mx-auto px-4 lg:px-8 mt-4 sm:mt-5 space-y-4 sm:space-y-4.5 animate-fade-in">
@@ -693,7 +693,7 @@ const EditSetScreen = ({
                     <button
                         type="button"
                         onClick={handleAddCardRow}
-                        className="flex flex-col items-center justify-center gap-1.5 py-3.5 px-4 rounded-2xl bg-white dark:bg-gray-800 border-2 border-dashed border-slate-200 dark:border-gray-700 text-slate-500 hover:text-blue-600 hover:border-blue-400 dark:hover:text-blue-400 dark:hover:border-blue-500 hover:bg-blue-50/30 dark:hover:bg-slate-800 font-bold text-xs sm:text-sm w-full transition-all cursor-pointer"
+                        className="flex flex-col items-center justify-center gap-1.5 py-3.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-500 hover:border-sky-400 dark:hover:text-sky-400 dark:hover:border-sky-500 hover:bg-sky-50/20 font-bold text-xs sm:text-sm w-full transition-all cursor-pointer"
                     >
                         <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
                         {t('editSet.addNewCard', 'ADD NEW CARD')}
