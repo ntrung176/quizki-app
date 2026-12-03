@@ -255,36 +255,41 @@ const BookView = ({
                                                 navigateTo({ group: groupId, book: bookId, chapter: chapter.id, lesson: lesson.id });
                                             }
                                         }}
-                                        className="flex items-center justify-between px-5 py-3.5 hover:bg-sky-50/70 dark:hover:bg-sky-950/30 cursor-pointer transition-colors"
+                                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-5 py-3.5 hover:bg-sky-50/70 dark:hover:bg-sky-950/30 cursor-pointer transition-colors"
                                     >
-                                        <div className="flex items-center gap-3 min-w-0">
+                                        <div className="flex items-center gap-3 min-w-0 flex-1">
                                             <span className="w-7 h-7 shrink-0 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-black font-mono">
                                                 {li + 1}
                                             </span>
-                                            <span className="text-sm text-slate-850 dark:text-slate-100 flex items-center gap-2 font-bold truncate">
+                                            <span className="text-sm text-slate-850 dark:text-slate-100 font-bold truncate flex-1 min-w-0">
                                                 {lesson.name}
+                                            </span>
+                                            <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0 sm:hidden" />
+                                        </div>
+                                        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2 pl-10 sm:pl-0 shrink-0">
+                                            <div className="flex flex-wrap items-center gap-1.5">
                                                 {lesson.isPremium && (
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 rounded-xl border border-amber-200 dark:border-amber-800 shrink-0">
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 rounded-xl border border-amber-200 dark:border-amber-800 whitespace-nowrap shrink-0">
                                                         👑 Premium
                                                     </span>
                                                 )}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-2.5">
-                                            {progressInfo.percent > 0 && (
-                                                progressInfo.percent === 100 ? (
-                                                    <span className="px-2.5 py-1 text-[10px] font-black bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 rounded-xl border border-emerald-200 dark:border-emerald-800">
-                                                        ✓ Hoàn thành
-                                                    </span>
-                                                ) : (
-                                                    <span className="px-2.5 py-1 text-[10px] font-black bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400 rounded-xl border border-sky-200 dark:border-sky-800">
-                                                        {progressInfo.count}/{progressInfo.total} ({progressInfo.percent}%)
-                                                    </span>
-                                                )
-                                            )}
-                                            <span className="text-xs font-bold text-slate-400">{lesson.vocab?.length || 0} từ</span>
+                                                {progressInfo.percent > 0 && (
+                                                    progressInfo.percent === 100 ? (
+                                                        <span className="px-2 py-0.5 text-[10px] font-black bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 rounded-xl border border-emerald-200 dark:border-emerald-800 whitespace-nowrap shrink-0">
+                                                            ✓ Hoàn thành
+                                                        </span>
+                                                    ) : (
+                                                        <span className="px-2 py-0.5 text-[10px] font-black bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400 rounded-xl border border-sky-200 dark:border-sky-800 whitespace-nowrap shrink-0">
+                                                            {progressInfo.count}/{progressInfo.total} ({progressInfo.percent}%)
+                                                        </span>
+                                                    )
+                                                )}
+                                                <span className="text-xs font-bold text-slate-400 whitespace-nowrap shrink-0">
+                                                    {lesson.vocab?.length || 0} từ
+                                                </span>
+                                            </div>
                                             {isAdmin && (
-                                                <>
+                                                <div className="flex items-center gap-1 shrink-0">
                                                     <button 
                                                         onClick={(e) => handleToggleLessonPremium(e, lesson, chapter.id)}
                                                         className={`p-1.5 rounded-xl transition-colors cursor-pointer ${lesson.isPremium ? 'text-amber-500 hover:text-amber-600 bg-amber-50 dark:bg-amber-950/40' : 'text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'}`}
@@ -304,9 +309,9 @@ const BookView = ({
                                                         className="p-1.5 text-slate-400 hover:text-red-500 transition-colors cursor-pointer rounded-xl">
                                                         <Trash2 className="w-3.5 h-3.5" />
                                                     </button>
-                                                </>
+                                                </div>
                                             )}
-                                            <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600" />
+                                            <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 hidden sm:block shrink-0" />
                                         </div>
                                     </div>
                                 );

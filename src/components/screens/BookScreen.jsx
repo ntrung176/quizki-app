@@ -67,10 +67,11 @@ const BookScreen = ({
         getLessonProgressInfo, showTOC, editingNameItem, setEditingNameItem, editingNameValue, setEditingNameValue,
         handleSaveEditName,
         linkedStudySet, syncStatus, handleSyncVocabWithStudySet, creationLoading, navigate,
-        exampleUpdateStatus, handleUpdateLessonExamples, isUpdatingExamples,
         handleUnlinkStudySet, handleDeleteStudySet, setStudySetName, setStudySetDesc, setSelectedParentFolderId,
         setIsCreatingNewParentFolder, setNewParentFolderName, setSelectedVocabIndices, setShowCreateStudySetModal,
-        showCreateStudySetModal, handleCreateStudySetFromLesson, studySetName, studySetDesc, selectedParentFolderId,
+        showCreateStudySetModal, handleCreateStudySetFromLesson, executeCreateStudySetFromLesson,
+        lessonDuplicateCheck, setLessonDuplicateCheck,
+        studySetName, studySetDesc, selectedParentFolderId,
         isCreatingNewParentFolder, newParentFolderName, selectedVocabIndices, availableFolders,
         setSelectedExistingStudySetId, setShowLinkStudySetModal, showLinkStudySetModal, selectedExistingStudySetId,
         handleLinkToExistingStudySet, persistedRevealed, revealedCards, revealCard, blurMode, setBlurMode,
@@ -142,9 +143,6 @@ const BookScreen = ({
                     parentFolders={parentFolders}
                     syncStatus={syncStatus}
                     handleSyncVocabWithStudySet={handleSyncVocabWithStudySet}
-                    exampleUpdateStatus={exampleUpdateStatus}
-                    handleUpdateLessonExamples={handleUpdateLessonExamples}
-                    isUpdatingExamples={isUpdatingExamples}
                     creationLoading={creationLoading}
                     navigate={navigate}
                     handleUnlinkStudySet={handleUnlinkStudySet}
@@ -156,8 +154,6 @@ const BookScreen = ({
                     setNewParentFolderName={setNewParentFolderName}
                     setSelectedVocabIndices={setSelectedVocabIndices}
                     setShowCreateStudySetModal={setShowCreateStudySetModal}
-                    setSelectedExistingStudySetId={setSelectedExistingStudySetId}
-                    setShowLinkStudySetModal={setShowLinkStudySetModal}
                     persistedRevealed={persistedRevealed}
                     revealedCards={revealedCards}
                     revealCard={revealCard}
@@ -328,6 +324,10 @@ const BookScreen = ({
                     showCreateStudySetModal={showCreateStudySetModal}
                     setShowCreateStudySetModal={setShowCreateStudySetModal}
                     handleCreateStudySetFromLesson={handleCreateStudySetFromLesson}
+                    executeCreateStudySetFromLesson={executeCreateStudySetFromLesson}
+                    lessonDuplicateCheck={lessonDuplicateCheck}
+                    setLessonDuplicateCheck={setLessonDuplicateCheck}
+                    allUserCards={allUserCards}
                     studySetName={studySetName}
                     setStudySetName={setStudySetName}
                     studySetDesc={studySetDesc}

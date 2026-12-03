@@ -19,6 +19,11 @@ import {
     findLessonByParam
 } from '../utils/bookSlugHelper';
 import { safeSetLocalStorage } from '../utils/storageCleanup';
+import {
+    normalizeBookVocabWord,
+    findExplicitLinkedStudySet,
+    detectBookLessonDuplicates
+} from '../utils/bookStudySetHelper';
 
 export const useBookData = ({
     isAdmin = false,
@@ -122,6 +127,7 @@ export const useBookData = ({
     const [selectedVocabIndices, setSelectedVocabIndices] = useState(new Set());
     const [selectedExistingStudySetId, setSelectedExistingStudySetId] = useState('');
     const [creationLoading, setCreationLoading] = useState(false);
+    const [lessonDuplicateCheck, setLessonDuplicateCheck] = useState(null);
 
     // Table of contents & filters
     const [showTOC, setShowTOC] = useState(true);
@@ -224,134 +230,30 @@ export const useBookData = ({
     }, [currentLesson, lessonAudioMap]);
 
     const linkedStudySet = useMemo(() => {
-        if (!groupId || !bookId || !chapterId || !lessonId || !folders) return null;
-        // 1. Khớp chính xác theo sourceLesson
-        const bySource = folders.find(f => {
-            if (f.type === 'folder') return false;
-            const sl = f.sourceLesson;
-            return sl && sl.groupId === groupId && sl.bookId === bookId && sl.chapterId === chapterId && sl.lessonId === lessonId;
+        return findExplicitLinkedStudySet({
+            groupId,
+            bookId,
+            chapterId,
+            lessonId,
+            folders,
+            currentBook,
+            currentLesson,
         });
-        if (bySource) return bySource;
-
-        // 2. Khớp theo định dạng tên mặc định "Tên sách - Tên bài"
-        const expectedName = `${currentBook?.name || ''} - ${currentLesson?.name || ''}`.toLowerCase().trim();
-        const byName = folders.find(f => {
-            if (f.type === 'folder') return false;
-            return f.name && f.name.toLowerCase().trim() === expectedName;
-        });
-        if (byName) return byName;
-
-        // 3. Khớp theo học phần chứa nhiều từ vựng của bài học này nhất
-        if (vocabWithAudio && vocabWithAudio.length > 0 && allUserCards && allUserCards.length > 0) {
-            const lessonWords = new Set(vocabWithAudio.map(v => (v.word || v.front || '').split('（')[0].split('(')[0].trim()).filter(Boolean));
-            const folderCounts = {};
-            allUserCards.forEach(c => {
-                if (!c.folderId) return;
-                const cw = (c.front || '').split('（')[0].split('(')[0].trim();
-                if (lessonWords.has(cw)) {
-                    folderCounts[c.folderId] = (folderCounts[c.folderId] || 0) + 1;
-                }
-            });
-            let bestFId = null;
-            let maxCount = 0;
-            Object.entries(folderCounts).forEach(([fId, count]) => {
-                if (count > maxCount && count >= Math.min(3, lessonWords.size)) {
-                    maxCount = count;
-                    bestFId = fId;
-                }
-            });
-            if (bestFId) {
-                return folders.find(f => f.id === bestFId) || null;
-            }
-        }
-        return null;
-    }, [groupId, bookId, chapterId, lessonId, folders, currentBook, currentLesson, vocabWithAudio, allUserCards]);
+    }, [groupId, bookId, chapterId, lessonId, folders, currentBook, currentLesson]);
 
     const syncStatus = useMemo(() => {
         if (!linkedStudySet) return { isSynced: true, missingCount: 0 };
-        const setCards = allUserCards.filter(c => c.folderId === linkedStudySet.id);
-        const setCardWords = new Set(setCards.map(c => (c.front || '').split('（')[0].split('(')[0].trim()));
+        // Check against all user SRS cards so skipping duplicates when adding never triggers a fake sync badge
+        const userOwnedWords = new Set(
+            (allUserCards || []).map(c => normalizeBookVocabWord(c?.front)).filter(Boolean)
+        );
         let missing = 0;
-        vocabWithAudio.forEach(v => {
-            const w = (v.word || v.front || '').split('（')[0].split('(')[0].trim();
-            if (!setCardWords.has(w)) missing++;
+        (vocabWithAudio || []).forEach(v => {
+            const w = normalizeBookVocabWord(v?.word || v?.front);
+            if (w && !userOwnedWords.has(w)) missing++;
         });
         return { isSynced: missing === 0, missingCount: missing };
     }, [linkedStudySet, allUserCards, vocabWithAudio]);
-
-    // Trạng thái cần cập nhật câu ví dụ (dành cho người dùng lưu phiên bản cũ lúc chưa điền đủ ví dụ)
-    const exampleUpdateStatus = useMemo(() => {
-        if (!lessonId || !vocabWithAudio || vocabWithAudio.length === 0 || !allUserCards || allUserCards.length === 0) {
-            return { needsUpdate: false, count: 0, cardsToUpdate: [] };
-        }
-
-        // 1. Xác định danh sách thẻ của học viên thuộc bài học này:
-        let targetCards = [];
-        if (linkedStudySet) {
-            targetCards = allUserCards.filter(c => c.folderId === linkedStudySet.id);
-        }
-        // Nếu không có linkedStudySet hoặc chưa tìm thấy thẻ trong folder đó, tìm tất cả thẻ của user khớp với từ trong bài học
-        if (!targetCards.length) {
-            const lessonWordsSet = new Set(
-                vocabWithAudio.map(v => (v.word || v.front || '').split('（')[0].split('(')[0].trim()).filter(Boolean)
-            );
-            targetCards = allUserCards.filter(c => {
-                const cw = (c.front || '').split('（')[0].split('(')[0].trim();
-                return lessonWordsSet.has(cw);
-            });
-        }
-
-        if (!targetCards.length) {
-            return { needsUpdate: false, count: 0, cardsToUpdate: [] };
-        }
-
-        const cardsToUpdate = [];
-
-        vocabWithAudio.forEach(v => {
-            const vWord = (v.word || v.front || '').split('（')[0].split('(')[0].trim();
-            const vEx = (v.example || '').trim();
-            const vExMeaning = (v.exampleMeaning || '').trim();
-            const vExAudio = v.exampleAudioBase64 || null;
-
-            // Nếu bài học chưa có câu ví dụ thì không có gì để cập nhật cho từ này
-            if (!vEx) return;
-
-            // Tìm thẻ tương ứng của học viên
-            const userCard = targetCards.find(c => (c.front || '').split('（')[0].split('(')[0].trim() === vWord);
-            if (!userCard) return;
-
-            const cEx = (userCard.example || '').trim();
-            const cExMeaning = (userCard.exampleMeaning || '').trim();
-            const cExAudio = userCard.exampleAudioBase64 || null;
-
-            // Thẻ cần cập nhật nếu:
-            // 1. Thẻ hoàn toàn chưa có ví dụ (lưu bản cũ lúc ví dụ chưa điền)
-            const isMissingExample = !cEx;
-            // 2. Thẻ có ví dụ nhưng khác với câu ví dụ chuẩn hiện tại của bài học (đã sửa đủ/thêm ví dụ)
-            const isExampleDifferent = cEx !== vEx;
-            // 3. Bài học có nghĩa tiếng Việt của ví dụ mà thẻ chưa có
-            const isMissingMeaning = Boolean(vExMeaning && !cExMeaning);
-            // 4. Bài học có audio ví dụ mà thẻ chưa có
-            const isMissingAudio = Boolean(vExAudio && !cExAudio);
-
-            if (isMissingExample || isExampleDifferent || isMissingMeaning || isMissingAudio) {
-                cardsToUpdate.push({
-                    cardId: userCard.id,
-                    userCard,
-                    word: vWord,
-                    newExample: vEx,
-                    newExampleMeaning: vExMeaning,
-                    newExampleAudio: vExAudio
-                });
-            }
-        });
-
-        return {
-            needsUpdate: cardsToUpdate.length > 0,
-            count: cardsToUpdate.length,
-            cardsToUpdate
-        };
-    }, [linkedStudySet, allUserCards, vocabWithAudio, lessonId]);
 
     const loadAllData = async (silent = false, forceRefresh = false) => {
         if (!silent) setLoading(true);
@@ -1198,7 +1100,7 @@ export const useBookData = ({
         }
     };
 
-    const handleCreateStudySetFromLesson = async () => {
+    const executeCreateStudySetFromLesson = async ({ excludeDuplicates = false } = {}) => {
         if (!userId) {
             showToast('Vui lòng đăng nhập để tạo học phần', 'warning');
             return;
@@ -1207,6 +1109,32 @@ export const useBookData = ({
             showToast('Vui lòng nhập tên học phần', 'warning');
             return;
         }
+
+        const selectedVocabs = vocabWithAudio.filter((_, i) => selectedVocabIndices.has(i));
+        if (selectedVocabs.length === 0) {
+            showToast('Vui lòng chọn ít nhất 1 từ vựng để thêm', 'warning');
+            return;
+        }
+
+        let vocabsToAdd = selectedVocabs;
+        let skippedDuplicatesCount = 0;
+
+        if (excludeDuplicates) {
+            const dupCheck = detectBookLessonDuplicates({
+                selectedVocabs,
+                allUserCards,
+                folders,
+            });
+            const excludeSet = new Set(dupCheck.allExcludeIndices);
+            vocabsToAdd = selectedVocabs.filter((_, idx) => !excludeSet.has(idx));
+            skippedDuplicatesCount = excludeSet.size;
+
+            if (vocabsToAdd.length === 0) {
+                showToast('Không còn từ vựng mới nào để lưu sau khi loại bỏ các từ trùng.', 'warning');
+                return;
+            }
+        }
+
         setCreationLoading(true);
         try {
             const currentTargetLang = localStorage.getItem('quizki_target_language') || 'ja';
@@ -1229,27 +1157,19 @@ export const useBookData = ({
                 createdAt: serverTimestamp()
             });
             const newSetId = setRef.id;
-            const batch = writeBatch(db);
             let addedCount = 0;
-            let updatedCount = 0;
-            const selectedVocabs = vocabWithAudio.filter((_, i) => selectedVocabIndices.has(i));
-            for (const v of selectedVocabs) {
-                const word = v.word || v.front || '';
-                const displayWord = word.split('（')[0].split('(')[0].trim();
-                const existingCard = allUserCards.find(c => c.front.split('（')[0].split('(')[0].trim() === displayWord);
-                if (existingCard) {
-                    if (existingCard.folderId !== newSetId) {
-                        const cardDocRef = doc(db, `artifacts/${appId}/users/${userId}/vocabulary`, existingCard.id);
-                        batch.update(cardDocRef, { folderId: newSetId });
-                        updatedCount++;
-                        if (onAddVocabToSRS) {
-                            onAddVocabToSRS({ ...existingCard, folderId: newSetId });
-                        }
-                    }
-                } else {
+            const chunkSize = 400;
+
+            for (let start = 0; start < vocabsToAdd.length; start += chunkSize) {
+                const chunk = vocabsToAdd.slice(start, start + chunkSize);
+                const batch = writeBatch(db);
+
+                for (const v of chunk) {
+                    const word = (v.word || v.front || '').trim();
+                    if (!word) continue;
                     const cardDocRef = doc(collection(db, `artifacts/${appId}/users/${userId}/vocabulary`));
                     const newCardData = {
-                        front: word.trim(),
+                        front: word,
                         back: (v.meaning || v.back || '').trim(),
                         ipa: (v.ipa || '').trim(),
                         targetLanguage: currentTargetLang,
@@ -1284,7 +1204,7 @@ export const useBookData = ({
                         try {
                             const res = await generateAudioSilentWithVoice(word, 'ryota', v.reading || '');
                             if (res && res.base64) newCardData.audioBase64 = res.base64;
-                        } catch(e) {}
+                        } catch { /* ignore audio fallback */ }
                     }
                     batch.set(cardDocRef, newCardData);
                     addedCount++;
@@ -1292,9 +1212,14 @@ export const useBookData = ({
                         onAddVocabToSRS({ ...newCardData, id: cardDocRef.id });
                     }
                 }
+                await batch.commit();
             }
-            await batch.commit();
-            showToast(`Đã tạo học phần và thêm ${addedCount + updatedCount} từ vựng!`, "success");
+
+            const toastMsg = skippedDuplicatesCount > 0
+                ? `Đã tạo học phần với ${addedCount} từ mới (đã trừ ${skippedDuplicatesCount} từ trùng)!`
+                : `Đã tạo học phần và thêm ${addedCount} từ vựng!`;
+            showToast(toastMsg, "success");
+            setLessonDuplicateCheck(null);
             setShowCreateStudySetModal(false);
             window.dispatchEvent(new Event('study_sets_updated'));
         } catch (err) {
@@ -1303,6 +1228,35 @@ export const useBookData = ({
         } finally {
             setCreationLoading(false);
         }
+    };
+
+    const handleCreateStudySetFromLesson = async () => {
+        if (!userId) {
+            showToast('Vui lòng đăng nhập để tạo học phần', 'warning');
+            return;
+        }
+        if (!studySetName.trim()) {
+            showToast('Vui lòng nhập tên học phần', 'warning');
+            return;
+        }
+        const selectedVocabs = vocabWithAudio.filter((_, i) => selectedVocabIndices.has(i));
+        if (selectedVocabs.length === 0) {
+            showToast('Vui lòng chọn ít nhất 1 từ vựng để thêm', 'warning');
+            return;
+        }
+
+        const dupResult = detectBookLessonDuplicates({
+            selectedVocabs,
+            allUserCards,
+            folders,
+        });
+
+        if (dupResult.hasDuplicates) {
+            setLessonDuplicateCheck(dupResult);
+            return;
+        }
+
+        await executeCreateStudySetFromLesson({ excludeDuplicates: false });
     };
 
     const handleLinkToExistingStudySet = async () => {
@@ -1316,66 +1270,7 @@ export const useBookData = ({
             await updateDoc(doc(db, `artifacts/${appId}/users/${userId}/studySets`, selectedExistingStudySetId), {
                 sourceLesson: { groupId, bookId, chapterId, lessonId }
             });
-            const batch = writeBatch(db);
-            let addedCount = 0;
-            let updatedCount = 0;
-            const selectedVocabs = vocabWithAudio.filter((_, i) => selectedVocabIndices.has(i));
-            for (const v of selectedVocabs) {
-                const word = v.word || v.front || '';
-                const displayWord = word.split('（')[0].split('(')[0].trim();
-                const existingCard = allUserCards.find(c => c.front.split('（')[0].split('(')[0].trim() === displayWord);
-                if (existingCard) {
-                    if (existingCard.folderId !== selectedExistingStudySetId) {
-                        const cardDocRef = doc(db, `artifacts/${appId}/users/${userId}/vocabulary`, existingCard.id);
-                        batch.update(cardDocRef, { folderId: selectedExistingStudySetId });
-                        updatedCount++;
-                    }
-                } else {
-                    const cardDocRef = doc(collection(db, `artifacts/${appId}/users/${userId}/vocabulary`));
-                    const newCardData = {
-                        front: word.trim(),
-                        back: (v.meaning || v.back || '').trim(),
-                        ipa: (v.ipa || '').trim(),
-                        targetLanguage: localStorage.getItem('quizki_target_language') || 'ja',
-                        synonym: (v.synonym || '').trim(),
-                        sinoVietnamese: (v.sinoVietnamese || '').trim(),
-                        synonymSinoVietnamese: '',
-                        example: (v.example || '').trim(),
-                        exampleMeaning: (v.exampleMeaning || '').trim(),
-                        nuance: (v.nuance || v.note || '').trim(),
-                        pos: v.pos || '',
-                        level: v.level || '',
-                        audioBase64: v.audioBase64 || null,
-                        imageBase64: v.imageUrl || null,
-                        createdAt: serverTimestamp(),
-                        userId: userId,
-                        folderId: selectedExistingStudySetId,
-                        intervalIndex_back: -1,
-                        correctStreak_back: 0,
-                        nextReview_back: new Date(),
-                        intervalIndex_synonym: v.synonym ? -1 : -999,
-                        correctStreak_synonym: 0,
-                        nextReview_synonym: v.synonym ? new Date() : new Date(9999, 0, 1),
-                        intervalIndex_example: v.example ? -1 : -999,
-                        correctStreak_example: 0,
-                        nextReview_example: v.example ? new Date() : new Date(9999, 0, 1),
-                        easeFactor: 2.5,
-                        totalReps: 0,
-                        srsEnabled: true,
-                    };
-                    if (v.exampleAudioBase64) newCardData.exampleAudioBase64 = v.exampleAudioBase64;
-                    if (!newCardData.audioBase64) {
-                        try {
-                            const res = await generateAudioSilentWithVoice(word, 'ryota', v.reading || '');
-                            if (res && res.base64) newCardData.audioBase64 = res.base64;
-                        } catch(e) {}
-                    }
-                    batch.set(cardDocRef, newCardData);
-                    addedCount++;
-                }
-            }
-            await batch.commit();
-            showToast(`Đã liên kết học phần và thêm từ vựng!`, "success");
+            showToast('Đã liên kết học phần!', 'success');
             setShowLinkStudySetModal(false);
             window.dispatchEvent(new Event('study_sets_updated'));
         } catch (err) {
@@ -1391,144 +1286,75 @@ export const useBookData = ({
         setCreationLoading(true);
         try {
             const currentTargetLang = localStorage.getItem('quizki_target_language') || 'ja';
+            const userOwnedWords = new Set(
+                (allUserCards || []).map(c => normalizeBookVocabWord(c?.front)).filter(Boolean)
+            );
             const batch = writeBatch(db);
             let addedCount = 0;
-            let updatedCount = 0;
+
             for (const v of vocabWithAudio) {
-                const word = v.word || v.front || '';
-                const displayWord = word.split('（')[0].split('(')[0].trim();
-                const existingCard = allUserCards.find(c => c.front.split('（')[0].split('(')[0].trim() === displayWord);
-                if (existingCard) {
-                    const cardDocRef = doc(db, `artifacts/${appId}/users/${userId}/vocabulary`, existingCard.id);
-                    const updatePayload = {};
-                    if (existingCard.folderId !== linkedStudySet.id) {
-                        updatePayload.folderId = linkedStudySet.id;
-                    }
-                    // Cập nhật câu ví dụ nếu thẻ cũ thiếu hoặc khác câu ví dụ mới
-                    const vEx = (v.example || '').trim();
-                    const cEx = (existingCard.example || '').trim();
-                    if (vEx && (cEx !== vEx || !cEx)) {
-                        updatePayload.example = vEx;
-                        updatePayload.exampleMeaning = (v.exampleMeaning || '').trim();
-                        if (v.exampleAudioBase64) updatePayload.exampleAudioBase64 = v.exampleAudioBase64;
-                        if (existingCard.intervalIndex_example === -999 || existingCard.intervalIndex_example === undefined) {
-                            updatePayload.intervalIndex_example = -1;
-                            updatePayload.nextReview_example = new Date();
-                            updatePayload.correctStreak_example = 0;
-                        }
-                    }
-                    if (Object.keys(updatePayload).length > 0) {
-                        batch.update(cardDocRef, updatePayload);
-                        updatedCount++;
-                    }
-                } else {
-                    const cardDocRef = doc(collection(db, `artifacts/${appId}/users/${userId}/vocabulary`));
-                    const newCardData = {
-                        front: word.trim(),
-                        back: (v.meaning || v.back || '').trim(),
-                        ipa: (v.ipa || '').trim(),
-                        targetLanguage: currentTargetLang,
-                        synonym: (v.synonym || '').trim(),
-                        sinoVietnamese: (v.sinoVietnamese || '').trim(),
-                        synonymSinoVietnamese: '',
-                        example: (v.example || '').trim(),
-                        exampleMeaning: (v.exampleMeaning || '').trim(),
-                        nuance: (v.nuance || v.note || '').trim(),
-                        pos: v.pos || '',
-                        level: v.level || '',
-                        audioBase64: v.audioBase64 || null,
-                        imageBase64: v.imageUrl || null,
-                        createdAt: serverTimestamp(),
-                        userId: userId,
-                        folderId: linkedStudySet.id,
-                        intervalIndex_back: -1,
-                        correctStreak_back: 0,
-                        nextReview_back: new Date(),
-                        intervalIndex_synonym: v.synonym ? -1 : -999,
-                        correctStreak_synonym: 0,
-                        nextReview_synonym: v.synonym ? new Date() : new Date(9999, 0, 1),
-                        intervalIndex_example: v.example ? -1 : -999,
-                        correctStreak_example: 0,
-                        nextReview_example: v.example ? new Date() : new Date(9999, 0, 1),
-                        easeFactor: 2.5,
-                        totalReps: 0,
-                        srsEnabled: true,
-                    };
-                    if (v.exampleAudioBase64) newCardData.exampleAudioBase64 = v.exampleAudioBase64;
-                    if (!newCardData.audioBase64) {
-                        try {
-                            const res = await generateAudioSilentWithVoice(word, 'ryota', v.reading || '');
-                            if (res && res.base64) newCardData.audioBase64 = res.base64;
-                        } catch(e) {}
-                    }
-                    batch.set(cardDocRef, newCardData);
-                    addedCount++;
+                const word = (v.word || v.front || '').trim();
+                const normWord = normalizeBookVocabWord(word);
+                if (!normWord || userOwnedWords.has(normWord)) continue;
+                userOwnedWords.add(normWord);
+
+                const cardDocRef = doc(collection(db, `artifacts/${appId}/users/${userId}/vocabulary`));
+                const newCardData = {
+                    front: word,
+                    back: (v.meaning || v.back || '').trim(),
+                    ipa: (v.ipa || '').trim(),
+                    targetLanguage: currentTargetLang,
+                    synonym: (v.synonym || '').trim(),
+                    sinoVietnamese: (v.sinoVietnamese || '').trim(),
+                    synonymSinoVietnamese: '',
+                    example: (v.example || '').trim(),
+                    exampleMeaning: (v.exampleMeaning || '').trim(),
+                    nuance: (v.nuance || v.note || '').trim(),
+                    pos: v.pos || '',
+                    level: v.level || '',
+                    audioBase64: v.audioBase64 || null,
+                    imageBase64: v.imageUrl || null,
+                    createdAt: serverTimestamp(),
+                    userId: userId,
+                    folderId: linkedStudySet.id,
+                    intervalIndex_back: -1,
+                    correctStreak_back: 0,
+                    nextReview_back: new Date(),
+                    intervalIndex_synonym: v.synonym ? -1 : -999,
+                    correctStreak_synonym: 0,
+                    nextReview_synonym: v.synonym ? new Date() : new Date(9999, 0, 1),
+                    intervalIndex_example: v.example ? -1 : -999,
+                    correctStreak_example: 0,
+                    nextReview_example: v.example ? new Date() : new Date(9999, 0, 1),
+                    easeFactor: 2.5,
+                    totalReps: 0,
+                    srsEnabled: true,
+                };
+                if (v.exampleAudioBase64) newCardData.exampleAudioBase64 = v.exampleAudioBase64;
+                if (!newCardData.audioBase64) {
+                    try {
+                        const res = await generateAudioSilentWithVoice(word, 'ryota', v.reading || '');
+                        if (res && res.base64) newCardData.audioBase64 = res.base64;
+                    } catch { /* ignore audio fallback */ }
+                }
+                batch.set(cardDocRef, newCardData);
+                addedCount++;
+                if (onAddVocabToSRS) {
+                    onAddVocabToSRS({ ...newCardData, id: cardDocRef.id });
                 }
             }
-            await batch.commit();
-            showToast(`Đã đồng bộ từ vựng!`, "success");
-            window.dispatchEvent(new Event('study_sets_updated'));
+            if (addedCount > 0) {
+                await batch.commit();
+                showToast(`Đã bổ sung ${addedCount} từ vựng mới vào học phần!`, "success");
+                window.dispatchEvent(new Event('study_sets_updated'));
+            } else {
+                showToast('Tất cả từ vựng của bài học đều đã có trong thư viện của bạn.', 'info');
+            }
         } catch (err) {
             console.error("Lỗi đồng bộ học phần:", err);
             showToast("Lỗi: " + err.message, "error");
         } finally {
             setCreationLoading(false);
-        }
-    };
-
-    const [isUpdatingExamples, setIsUpdatingExamples] = useState(false);
-
-    // Cập nhật câu ví dụ đã sửa đủ vào các thẻ học phần của người dùng
-    const handleUpdateLessonExamples = async () => {
-        if (!userId || !exampleUpdateStatus.needsUpdate || exampleUpdateStatus.cardsToUpdate.length === 0) return;
-
-        const count = exampleUpdateStatus.count;
-        const confirmMsg = linkedStudySet
-            ? `Cập nhật câu ví dụ đã sửa đủ cho ${count} từ vựng trong học phần "${linkedStudySet.name}"?`
-            : `Cập nhật câu ví dụ đã sửa đủ cho ${count} từ vựng bạn đã lưu từ bài học này?`;
-
-        const confirmed = await showConfirm(confirmMsg, {
-            type: 'info',
-            confirmText: 'Cập nhật ngay',
-            cancelText: 'Để sau'
-        });
-        if (!confirmed) return;
-
-        setIsUpdatingExamples(true);
-        try {
-            const cards = exampleUpdateStatus.cardsToUpdate;
-            const chunkSize = 450;
-            for (let i = 0; i < cards.length; i += chunkSize) {
-                const chunk = cards.slice(i, i + chunkSize);
-                const batch = writeBatch(db);
-
-                for (const item of chunk) {
-                    const cardDocRef = doc(db, `artifacts/${appId}/users/${userId}/vocabulary`, item.cardId);
-                    const updatePayload = {
-                        example: item.newExample,
-                        exampleMeaning: item.newExampleMeaning || '',
-                    };
-                    if (item.newExampleAudio) {
-                        updatePayload.exampleAudioBase64 = item.newExampleAudio;
-                    }
-                    if (item.userCard?.intervalIndex_example === -999 || item.userCard?.intervalIndex_example === undefined) {
-                        updatePayload.intervalIndex_example = -1;
-                        updatePayload.nextReview_example = new Date();
-                        updatePayload.correctStreak_example = 0;
-                    }
-                    batch.update(cardDocRef, updatePayload);
-                }
-
-                await batch.commit();
-            }
-
-            showToast(`Đã cập nhật câu ví dụ cho ${count} từ vựng thành công!`, 'success');
-            window.dispatchEvent(new Event('study_sets_updated'));
-        } catch (err) {
-            console.error('Lỗi cập nhật câu ví dụ bài học:', err);
-            showToast('Lỗi khi cập nhật ví dụ: ' + err.message, 'error');
-        } finally {
-            setIsUpdatingExamples(false);
         }
     };
 
@@ -1713,7 +1539,7 @@ export const useBookData = ({
         activeBookGroups, filteredGroups,
         currentGroup, currentBook, currentChapter, currentLesson, vocabWithAudio,
         linkedStudySet, syncStatus,
-        exampleUpdateStatus, handleUpdateLessonExamples, isUpdatingExamples,
+        lessonDuplicateCheck, setLessonDuplicateCheck,
         loadAllData, loadLessonAudio, revealCard, handleReBlurAll, handleResetProgress,
         navigateTo, goBack, resetForm,
         handleAddGroup, handleAddBook, handleAddChapter, handleAddLesson,
@@ -1721,7 +1547,7 @@ export const useBookData = ({
         handleToggleLessonPremium, handleStartEditGroup, handleSaveEditGroup,
         handleStartEditBook, handleSaveEditBook, handleEditVocab, handleSaveVocabEdit, handleSaveDirectVocabEdit, handleBatchSaveLessonVocab,
         handleDeleteVocab, handleReorderChapter, handleReorderLesson, handleImportJson,
-        handleFixAudio, handleCreateStudySetFromLesson, handleLinkToExistingStudySet,
+        handleFixAudio, handleCreateStudySetFromLesson, executeCreateStudySetFromLesson, handleLinkToExistingStudySet,
         handleSyncVocabWithStudySet, handleUnlinkStudySet, handleDeleteStudySet,
         isVocabInUserList, getLessonProgressInfo, getBookProgress, getGroupProgress
     };

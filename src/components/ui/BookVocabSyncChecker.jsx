@@ -57,13 +57,13 @@ const BookVocabSyncChecker = ({ userId, appId, allCards = [], vocabCollectionPat
                     }
                     for (const [field, newVal] of Object.entries(changes)) {
                         if (newVal === undefined || newVal === null) continue;
+                        // Bỏ tính năng đồng bộ câu ví dụ theo yêu cầu
+                        if (field === 'example' || field === 'exampleMeaning' || field === 'exampleAudioBase64') continue;
                         const cleanNew = String(newVal).trim();
                         if (field === 'meaning' || field === 'back') {
                             if (String(card.back || card.meaning || '').trim() !== cleanNew) return true;
                         } else if (field === 'reading') {
                             if (String(card.reading || '').trim() !== cleanNew) return true;
-                        } else if (field === 'example') {
-                            if (String(card.example || '').trim() !== cleanNew) return true;
                         } else {
                             if (String(card[field] || '').trim() !== cleanNew) return true;
                         }

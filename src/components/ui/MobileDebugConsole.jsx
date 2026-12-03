@@ -9,6 +9,14 @@ const MobileDebugConsole = ({ isAdmin = false }) => {
         if (typeof window === 'undefined') return;
 
         try {
+            // Strictly restrict Mobile Eruda DevTools to Admin accounts only
+            if (!isAdmin) {
+                if (window.eruda) {
+                    try { window.eruda.destroy(); } catch { /* ignore */ }
+                }
+                return;
+            }
+
             const urlParams = new URLSearchParams(window.location.search);
             const urlDebug = urlParams.get('debug');
             const storedDebug = localStorage.getItem('quizki_debug');
@@ -17,19 +25,17 @@ const MobileDebugConsole = ({ isAdmin = false }) => {
             if (urlDebug === 'false') {
                 localStorage.setItem('quizki_debug', 'false');
                 if (window.eruda) {
-                    try { window.eruda.destroy(); } catch (_) {}
+                    try { window.eruda.destroy(); } catch { /* ignore */ }
                 }
                 return;
             }
 
-            const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
-            
-            // Only enable when explicitly requested via URL ?debug=true or localStorage quizki_debug=true
+            // Only enable for Admin when explicitly requested via URL ?debug=true or localStorage quizki_debug=true
             const shouldEnable = urlDebug === 'true' || storedDebug === 'true';
 
             if (shouldEnable) {
                 if (window.eruda) {
-                    try { window.eruda.init(); } catch (_) {}
+                    try { window.eruda.init(); } catch { /* ignore */ }
                 } else {
                     const script = document.createElement('script');
                     script.src = 'https://cdn.jsdelivr.net/npm/eruda';
@@ -44,7 +50,7 @@ const MobileDebugConsole = ({ isAdmin = false }) => {
                                         theme: 'Dark'
                                     }
                                 });
-                            } catch (_) {}
+                            } catch { /* ignore */ }
                         }
                     };
                     document.head.appendChild(script);

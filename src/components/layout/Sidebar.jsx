@@ -601,21 +601,22 @@ const Sidebar = ({
         if (isEnglishMode || isKoreanMode) {
             return [
                 {
-                    id: 'home',
-                    label: t('nav.home', 'Trang chủ'),
-                    icon: Home,
-                    route: ROUTES.HOME,
-                    isActive: isHomeActive && !isMobileMenuOpen,
-                    badge: 0,
-                    onClick: () => setIsMobileMenuOpen(false)
-                },
-                {
                     id: 'vocab',
                     label: t('nav.vocab', 'Từ vựng'),
                     icon: BookOpen,
                     route: ROUTES.VOCAB_REVIEW,
                     isActive: isVocabActive && !isMobileMenuOpen,
                     badge: dueVocabCount,
+                    onClick: () => setIsMobileMenuOpen(false)
+                },
+                {
+                    id: 'home',
+                    label: t('nav.home', 'Trang chủ'),
+                    icon: Home,
+                    route: ROUTES.HOME,
+                    isCenterHome: true,
+                    isActive: isHomeActive && !isMobileMenuOpen,
+                    badge: 0,
                     onClick: () => setIsMobileMenuOpen(false)
                 },
                 {
@@ -634,15 +635,6 @@ const Sidebar = ({
 
         return [
             {
-                id: 'home',
-                label: t('nav.home', 'Trang chủ'),
-                icon: Home,
-                route: ROUTES.HOME,
-                isActive: isHomeActive && !isMobileMenuOpen,
-                badge: 0,
-                onClick: () => setIsMobileMenuOpen(false)
-            },
-            {
                 id: 'vocab',
                 label: t('nav.vocab', 'Từ vựng'),
                 icon: BookOpen,
@@ -653,11 +645,21 @@ const Sidebar = ({
             },
             {
                 id: 'kanji',
-                label: isJapaneseMode ? t('nav.kanji', 'Kanji') : isKoreanMode ? t('nav.hanja', 'Hán Hàn') : t('nav.rootWords', 'Từ gốc'),
+                label: isJapaneseMode ? 'Kanji' : isKoreanMode ? t('nav.hanja', 'Hán Hàn') : t('nav.rootWords', 'Từ gốc'),
                 icon: Languages,
                 route: ROUTES.KANJI_REVIEW,
                 isActive: isKanjiActive && !isMobileMenuOpen,
                 badge: kanjiDueCount,
+                onClick: () => setIsMobileMenuOpen(false)
+            },
+            {
+                id: 'home',
+                label: t('nav.home', 'Trang chủ'),
+                icon: Home,
+                route: ROUTES.HOME,
+                isCenterHome: true,
+                isActive: isHomeActive && !isMobileMenuOpen,
+                badge: 0,
                 onClick: () => setIsMobileMenuOpen(false)
             },
             {
@@ -1053,41 +1055,70 @@ const Sidebar = ({
                 </header>
             )}
 
-            {/* Mobile Bottom Navigation Bar - Fixed at bottom matching iOS native proportion */}
+            {/* Mobile Bottom Navigation Bar - Vieflix-inspired with raised center Home button */}
             {!isReviewActive && !isRealExamActive && !isEditOrCreationPage && (
-                <nav 
-                    className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/98 dark:bg-slate-900/98 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800/80 shadow-[0_-2px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.3)] transition-colors select-none"
+                <nav
+                    className="lg:hidden fixed bottom-0 left-0 right-0 z-40 overflow-visible bg-white/95 dark:bg-[#0b1322]/96 backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800/90 shadow-[0_-6px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.45)] transition-colors select-none"
                     style={{
                         paddingTop: '6px',
                         paddingBottom: 'max(8px, env(safe-area-inset-bottom, 8px))'
                     }}
                 >
-                    <div className="grid grid-cols-5 items-center max-w-lg mx-auto px-1">
+                    <div className={`grid ${bottomNavTabs.length === 3 ? 'grid-cols-3' : 'grid-cols-5'} items-end max-w-lg mx-auto px-1.5`}>
                         {bottomNavTabs.map((tab) => {
                             const TabIcon = tab.icon;
+
+                            if (tab.isCenterHome) {
+                                return (
+                                    <Link
+                                        key={tab.id}
+                                        to={tab.route || ROUTES.HOME}
+                                        onClick={tab.onClick}
+                                        aria-label={tab.label}
+                                        title={tab.label}
+                                        className="flex flex-col items-center justify-end group relative -mt-6 pb-0.5 cursor-pointer"
+                                    >
+                                        <div
+                                            className={`w-[54px] h-[54px] rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 active:translate-y-0.5 ring-4 ring-white dark:ring-[#0b1322] ${
+                                                tab.isActive
+                                                    ? 'bg-emerald-500 text-white border-2 border-emerald-300/80 border-b-4 border-b-emerald-700 shadow-[0_8px_22px_rgba(16,185,129,0.5)] scale-[1.03]'
+                                                    : 'bg-emerald-500/95 hover:bg-emerald-400 text-white border-2 border-emerald-400/60 border-b-4 border-b-emerald-700 shadow-[0_6px_18px_rgba(16,185,129,0.34)]'
+                                            }`}
+                                        >
+                                            <TabIcon className={`w-6 h-6 ${tab.isActive ? 'stroke-[2.5]' : 'stroke-[2.2]'}`} />
+                                        </div>
+                                        <span
+                                            className={`mt-1 w-1.5 h-1.5 rounded-full transition-opacity duration-200 ${
+                                                tab.isActive ? 'bg-emerald-500 opacity-100' : 'opacity-0'
+                                            }`}
+                                        />
+                                    </Link>
+                                );
+                            }
+
                             return (
                                 <Link
                                     key={tab.id}
                                     to={tab.route || '#'}
                                     onClick={tab.onClick}
-                                    className="flex flex-col items-center justify-center group active:scale-95 transition-transform"
+                                    className="flex flex-col items-center justify-center py-0.5 group active:scale-95 transition-transform"
                                 >
-                                    <div className={`relative w-12 sm:w-13 h-7 rounded-full flex items-center justify-center transition-all duration-200 ${
+                                    <div className={`relative w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200 ${
                                         tab.isActive
-                                            ? 'bg-[#e6f4ea] dark:bg-emerald-950/80 text-[#137333] dark:text-emerald-400 shadow-xs'
-                                            : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                                            ? 'bg-emerald-500/12 dark:bg-emerald-400/15 text-emerald-600 dark:text-emerald-400'
+                                            : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200'
                                     }`}>
-                                        <TabIcon className={`w-4.5 h-4.5 ${tab.isActive ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
+                                        <TabIcon className={`w-[19px] h-[19px] ${tab.isActive ? 'stroke-[2.3]' : 'stroke-[1.85]'}`} />
                                         {tab.badge > 0 && (
-                                            <span className="absolute -top-1.5 -right-2 min-w-[16px] h-3.5 px-1 bg-rose-500 text-white text-[9px] font-mono font-black rounded-full flex items-center justify-center shadow-xs">
+                                            <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-3.5 px-1 bg-rose-500 text-white text-[9px] font-mono font-black rounded-full flex items-center justify-center shadow-xs">
                                                 {tab.badge > 999 ? '999+' : tab.badge}
                                             </span>
                                         )}
                                     </div>
-                                    <span className={`text-[10.5px] mt-0.5 leading-tight tracking-tight transition-colors ${
+                                    <span className={`text-[10.5px] mt-0.5 leading-tight tracking-tight whitespace-nowrap transition-colors ${
                                         tab.isActive
-                                            ? 'font-bold text-slate-900 dark:text-white'
-                                            : 'font-medium text-slate-600 dark:text-slate-400'
+                                            ? 'font-extrabold text-emerald-600 dark:text-emerald-400'
+                                            : 'font-semibold text-slate-600 dark:text-slate-400'
                                     }`}>
                                         {tab.label}
                                     </span>

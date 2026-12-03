@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Copy, FolderPlus, Layers } from 'lucide-react';
+import { X, Copy, FolderPlus, Layers, AlertTriangle, Check, Folder } from 'lucide-react';
 import { showToast } from '../../utils/toast';
 import { PremiumLockedModal } from '../ui';
 
@@ -48,7 +48,8 @@ const BookFormModals = ({
     selectedParentFolderId, setSelectedParentFolderId, parentFolders,
     isCreatingNewParentFolder, setIsCreatingNewParentFolder, newParentFolderName, setNewParentFolderName,
     selectedVocabIndices, setSelectedVocabIndices, vocabWithAudio, allUserCards,
-    handleCreateStudySetFromLesson, creationLoading,
+    handleCreateStudySetFromLesson, executeCreateStudySetFromLesson,
+    lessonDuplicateCheck, setLessonDuplicateCheck, creationLoading,
     showLinkStudySetModal, setShowLinkStudySetModal,
     selectedExistingStudySetId, setSelectedExistingStudySetId, folders: inputFolders, availableFolders, handleLinkToExistingStudySet,
     showPremiumModal, setShowPremiumModal, lockedPkgName
@@ -462,6 +463,112 @@ const BookFormModals = ({
                                 ) : (
                                     'Liên kết ngay 🔗'
                                 )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Duplicate Vocabulary Alert Dialog when creating Study Set from Book Lesson */}
+            {lessonDuplicateCheck && (
+                <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-fade-in">
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl border-2 border-slate-200 dark:border-slate-700 overflow-hidden">
+                        {/* Dialog Header */}
+                        <div className="flex items-center gap-3 p-5 border-b border-slate-200 dark:border-slate-800 bg-amber-50/70 dark:bg-amber-950/25">
+                            <div className="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center shrink-0 border-2 border-amber-300 dark:border-amber-700/60">
+                                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                            </div>
+                            <div className="min-w-0">
+                                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                                    Phát hiện từ vựng trùng lặp
+                                </h3>
+                                <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                                    Bài học có {lessonDuplicateCheck.totalExcludedCount} từ vựng trùng với thư viện của bạn
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Duplicate Words List */}
+                        <div className="flex-1 overflow-y-auto p-5 space-y-4 max-h-[45vh] custom-scrollbar">
+                            {lessonDuplicateCheck.internalDuplicates?.length > 0 && (
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold">
+                                            🔁 Trùng trong bài học ({lessonDuplicateCheck.internalDuplicates.length} từ)
+                                        </span>
+                                        <span className="text-[11px] text-slate-400 font-medium">Giữ lại 1 bản ghi</span>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        {lessonDuplicateCheck.internalDuplicates.map((dup, idx) => (
+                                            <div key={idx} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+                                                <span className="font-bold text-sm text-slate-800 dark:text-slate-200 truncate">
+                                                    {dup.front}
+                                                </span>
+                                                <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 shrink-0">
+                                                    Lặp {dup.count} lần (Bỏ {dup.removeCount})
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {lessonDuplicateCheck.externalDuplicates?.length > 0 && (
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                                            📂 Trùng với từ vựng đã thêm ({lessonDuplicateCheck.externalDuplicates.length} từ)
+                                        </span>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        {lessonDuplicateCheck.externalDuplicates.map((dup, idx) => (
+                                            <div key={idx} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+                                                <span className="font-bold text-sm text-slate-800 dark:text-slate-200 truncate">
+                                                    {dup.front}
+                                                </span>
+                                                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 shrink-0 font-medium">
+                                                    <Folder className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                                                    <span className="truncate max-w-[150px] font-bold">{dup.otherSetName}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Actions */}
+                        <div className="p-4 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-2">
+                            {lessonDuplicateCheck.remainingNewCount > 0 ? (
+                                <button
+                                    type="button"
+                                    disabled={creationLoading}
+                                    onClick={() => executeCreateStudySetFromLesson({ excludeDuplicates: true })}
+                                    className="w-full py-2.5 px-4 text-sm font-black rounded-2xl text-white bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-2 disabled:opacity-50 transition-all cursor-pointer flex items-center justify-center gap-2"
+                                >
+                                    <Check className="w-4 h-4 stroke-[3]" />
+                                    <span>Lưu từ vựng và trừ {lessonDuplicateCheck.totalExcludedCount} từ trùng ({lessonDuplicateCheck.remainingNewCount} từ mới)</span>
+                                </button>
+                            ) : (
+                                <p className="text-xs font-bold text-amber-600 dark:text-amber-400 text-center py-1">
+                                    Toàn bộ {lessonDuplicateCheck.totalSelectedCount} từ đã chọn đều đã có trong thư viện của bạn.
+                                </p>
+                            )}
+                            <button
+                                type="button"
+                                disabled={creationLoading}
+                                onClick={() => executeCreateStudySetFromLesson({ excludeDuplicates: false })}
+                                className="w-full py-2.5 px-4 text-sm font-bold rounded-2xl text-slate-700 dark:text-slate-200 bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border-2 border-b-4 border-slate-200 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 disabled:opacity-50 transition-all cursor-pointer"
+                            >
+                                Lưu cả các từ vựng trùng vào luôn ({lessonDuplicateCheck.totalSelectedCount} từ)
+                            </button>
+                            <button
+                                type="button"
+                                disabled={creationLoading}
+                                onClick={() => setLessonDuplicateCheck(null)}
+                                className="w-full py-2 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer text-center"
+                            >
+                                Hủy bỏ để chỉnh sửa
                             </button>
                         </div>
                     </div>

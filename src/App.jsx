@@ -20,6 +20,7 @@ import BackgroundSelectModal from './components/ui/BackgroundSelectModal';
 import LevelUpModal from './components/ui/LevelUpModal';
 import { useAppLogic } from './hooks/useAppLogic';
 import MobileDebugConsole from './components/ui/MobileDebugConsole';
+import DevToolsGuard from './components/ui/DevToolsGuard';
 import ScrollToTop from './components/ui/ScrollToTop';
 import { preloadCoreData } from './utils/dataPreloader';
 import DictionaryModal from './components/dictionary/DictionaryModal';
@@ -115,12 +116,15 @@ const AppContent = () => {
         (location.pathname.startsWith('/grammar/notebook/') && location.pathname.endsWith('/edit'));
 
     return (
-        <div className={`min-h-screen font-sans ${isDarkMode ? 'dark text-slate-100' : 'text-slate-900'} relative transition-colors duration-200`}>
+        <div className={`min-h-screen w-full max-w-full overflow-x-clip font-sans ${isDarkMode ? 'dark text-slate-100' : 'text-slate-900'} relative transition-colors duration-200`}>
             {/* Automatic Scroll To Top on Route Change */}
             <ScrollToTop />
 
             {/* Automatic Eruda DevTools Mobile Debug Console for Admin (when enabled) */}
             <MobileDebugConsole isAdmin={userHasAdminPrivileges} />
+
+            {/* Restrict F12 / DevTools for regular users (Admins retain full DevTools access) */}
+            <DevToolsGuard authReady={authReady} isAdmin={userHasAdminPrivileges} />
 
             {/* Japanese Vermilion Torii Gate / Cyber Matrix / Minimal Background */}
             <AppBackground isDarkMode={isDarkMode} />
@@ -199,7 +203,7 @@ const AppContent = () => {
                         ? (isSidebarCollapsed ? 'p-0 lg:pl-20' : 'p-0 lg:pl-44') 
                         : isCreationOrEditPage
                             ? (isSidebarCollapsed ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-0 lg:pt-0 lg:pb-12 lg:pl-20' : 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-0 lg:pt-0 lg:pb-12 lg:pl-44')
-                            : (isSidebarCollapsed ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pt-0 lg:pb-12 lg:pl-20' : 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pt-0 lg:pb-12 lg:pl-44')
+                            : (isSidebarCollapsed ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:pt-0 lg:pb-12 lg:pl-20' : 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:pt-0 lg:pb-12 lg:pl-44')
             }`}>
                 {/* Maintenance Mode Active Banner (visible only to Admin/QTV) */}
                 {isMaintenanceActive && userHasAdminPrivileges && (
@@ -255,7 +259,7 @@ const AppContent = () => {
                     </div>
                 )}
 
-                <div className={`${isPublicWithoutAppChrome || isReviewSessionPage || ['KANJI', 'KANJI_STUDY', 'KANJI_REVIEW', 'KANJI_SAVED', 'VOCAB_REVIEW', 'VOCAB_LIST', 'VOCAB_ADD', 'VOCAB_QUICK_ADD', 'BOOKS', 'JLPT_TEST', 'JLPT_ADMIN', 'VIDEO_KAIWA'].includes(view) || location.pathname.startsWith('/books') || location.pathname.startsWith('/vocab') || location.pathname.startsWith('/kanji') || location.pathname.startsWith('/jlpt') || location.pathname.startsWith('/grammar') || location.pathname.startsWith('/kaiwa') ? 'w-full max-w-full min-w-0 flex-1 flex flex-col p-0' : 'w-full max-w-6xl mx-auto px-3 md:px-4 py-4 md:py-6 flex-1 flex flex-col'}`}>
+                <div className={`${isPublicWithoutAppChrome || isReviewSessionPage || ['KANJI', 'KANJI_STUDY', 'KANJI_REVIEW', 'KANJI_SAVED', 'VOCAB_REVIEW', 'VOCAB_LIST', 'VOCAB_ADD', 'VOCAB_QUICK_ADD', 'BOOKS', 'JLPT_TEST', 'JLPT_ADMIN', 'VIDEO_KAIWA'].includes(view) || location.pathname.startsWith('/books') || location.pathname.startsWith('/vocab') || location.pathname.startsWith('/kanji') || location.pathname.startsWith('/jlpt') || location.pathname.startsWith('/grammar') || location.pathname.startsWith('/kaiwa') ? 'w-full max-w-full min-w-0 flex-1 flex flex-col p-0' : 'w-full max-w-6xl min-w-0 mx-auto px-3 md:px-4 py-4 md:py-6 flex-1 flex flex-col'}`}>
                     <div className={`w-full max-w-full min-w-0 flex-1 flex flex-col ${isReviewSessionPage || ['KANJI', 'KANJI_STUDY', 'KANJI_REVIEW', 'KANJI_SAVED', 'VOCAB_REVIEW', 'VOCAB_LIST', 'VOCAB_ADD', 'VOCAB_QUICK_ADD', 'BOOKS', 'JLPT_TEST', 'JLPT_ADMIN', 'VIDEO_KAIWA'].includes(view) || location.pathname.startsWith('/books') || location.pathname.startsWith('/vocab') || location.pathname.startsWith('/kanji') || location.pathname.startsWith('/jlpt') || location.pathname.startsWith('/grammar') || location.pathname.startsWith('/kaiwa') ? 'bg-transparent' : ''}`}>
                         <div className={`w-full max-w-full min-w-0 flex-1 flex flex-col ${isReviewSessionPage || ['KANJI', 'KANJI_STUDY', 'KANJI_REVIEW', 'KANJI_SAVED', 'VOCAB_REVIEW', 'VOCAB_LIST', 'VOCAB_ADD', 'VOCAB_QUICK_ADD', 'BOOKS', 'JLPT_TEST', 'JLPT_ADMIN', 'VIDEO_KAIWA'].includes(view) || location.pathname.startsWith('/books') || location.pathname.startsWith('/vocab') || location.pathname.startsWith('/kanji') || location.pathname.startsWith('/jlpt') || location.pathname.startsWith('/grammar') || location.pathname.startsWith('/kaiwa') ? 'bg-transparent' : ''}`}>
                             <AppRoutes

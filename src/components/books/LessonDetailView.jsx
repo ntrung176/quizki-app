@@ -24,9 +24,6 @@ const LessonDetailView = ({
     parentFolders,
     syncStatus,
     handleSyncVocabWithStudySet,
-    exampleUpdateStatus,
-    handleUpdateLessonExamples,
-    isUpdatingExamples,
     creationLoading,
     navigate,
     handleUnlinkStudySet,
@@ -38,8 +35,6 @@ const LessonDetailView = ({
     setNewParentFolderName,
     setSelectedVocabIndices,
     setShowCreateStudySetModal,
-    setSelectedExistingStudySetId,
-    setShowLinkStudySetModal,
     persistedRevealed,
     revealedCards,
     revealCard,
@@ -410,14 +405,14 @@ const LessonDetailView = ({
                 <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
                     {linkedStudySet ? (
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div className="space-y-1.5">
+                            <div className="space-y-1.5 min-w-0">
                                 <div className="flex items-center gap-2">
-                                    <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                                    <span className="text-xs font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Đang liên kết học phần</span>
+                                    <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                    <span className="text-xs font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Đã liên kết học phần</span>
                                 </div>
                                 <h3 className="text-lg font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
                                     <Folder className="w-5 h-5 text-sky-500 shrink-0" />
-                                    {linkedStudySet.name}
+                                    <span className="truncate">{linkedStudySet.name}</span>
                                 </h3>
                                 {linkedStudySet.description && (
                                     <p className="text-xs font-bold text-slate-400 dark:text-slate-500 line-clamp-1">{linkedStudySet.description}</p>
@@ -432,23 +427,12 @@ const LessonDetailView = ({
                                 )}
                             </div>
                             <div className="flex items-center gap-2 flex-wrap">
-                                {exampleUpdateStatus && exampleUpdateStatus.needsUpdate && (
-                                    <button
-                                        onClick={handleUpdateLessonExamples}
-                                        disabled={isUpdatingExamples}
-                                        className="flex items-center gap-1.5 px-4 py-2.5 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-700 dark:text-amber-300 active:translate-y-0.5 active:border-b-2 border-2 border-b-4 border-amber-300 dark:border-amber-800 disabled:opacity-50 rounded-2xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer select-none"
-                                        title={`Có ${exampleUpdateStatus.count} từ vựng đã được bổ sung câu ví dụ mới trong bài học. Nhấn để cập nhật vào học phần.`}
-                                    >
-                                        <Sparkles className={`w-4 h-4 ${isUpdatingExamples ? 'animate-spin' : ''}`} />
-                                        <span>{isUpdatingExamples ? 'Đang cập nhật ví dụ...' : `Cập nhật ví dụ (${exampleUpdateStatus.count} từ)`}</span>
-                                    </button>
-                                )}
                                 {syncStatus && !syncStatus.isSynced && (
                                     <button
                                         onClick={handleSyncVocabWithStudySet}
                                         disabled={creationLoading}
                                         className="flex items-center gap-1.5 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 active:translate-y-0.5 active:border-b-2 border-b-4 border-amber-700 disabled:opacity-50 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer select-none"
-                                        title={`Có ${syncStatus.missingCount} từ vựng mới trong sách chưa được thêm vào học phần. Click để đồng bộ.`}
+                                        title={`Có ${syncStatus.missingCount} từ vựng mới trong bài học chưa được thêm vào học phần. Nhấn để đồng bộ.`}
                                     >
                                         <RefreshCw className={`w-4 h-4 ${creationLoading ? 'animate-spin' : ''}`} />
                                         Đồng bộ ({syncStatus.missingCount} từ mới)
@@ -486,24 +470,13 @@ const LessonDetailView = ({
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="space-y-0.5 min-w-0">
                                 <h3 className="text-sm sm:text-base font-black text-slate-850 dark:text-white flex items-center gap-2">
-                                    <Folder className="w-4 h-4 text-amber-500 shrink-0" /> Chưa liên kết học phần
+                                    <Folder className="w-4 h-4 text-amber-500 shrink-0" /> Chưa thêm vào học phần
                                 </h3>
                                 <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">
-                                    Tạo mới hoặc liên kết bài học này để lưu & ôn tập.
+                                    Thêm bài học này thành học phần để lưu từ vựng & ôn tập SRS.
                                 </p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                                {exampleUpdateStatus && exampleUpdateStatus.needsUpdate && (
-                                    <button
-                                        onClick={handleUpdateLessonExamples}
-                                        disabled={isUpdatingExamples}
-                                        className="flex items-center gap-1.5 px-3 py-2 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-700 dark:text-amber-300 active:translate-y-0.5 active:border-b-2 border-2 border-b-4 border-amber-300 dark:border-amber-800 disabled:opacity-50 rounded-2xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer select-none"
-                                        title={`Có ${exampleUpdateStatus.count} từ vựng bạn đã lưu trước đây có câu ví dụ mới. Nhấn để cập nhật.`}
-                                    >
-                                        <Sparkles className={`w-3.5 h-3.5 ${isUpdatingExamples ? 'animate-spin' : ''}`} />
-                                        <span>{isUpdatingExamples ? 'Đang cập nhật...' : `Cập nhật ví dụ (${exampleUpdateStatus.count})`}</span>
-                                    </button>
-                                )}
                                 <button
                                     onClick={() => {
                                         setStudySetName(`${currentBook?.name || ''} - ${currentLesson?.name || ''}`);
@@ -514,19 +487,9 @@ const LessonDetailView = ({
                                         setSelectedVocabIndices(new Set(vocab.map((_, i) => i)));
                                         setShowCreateStudySetModal(true);
                                     }}
-                                    className="flex items-center gap-1.5 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-2 border-b-4 border-emerald-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer select-none"
+                                    className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-2 border-b-4 border-emerald-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer select-none"
                                 >
-                                    <Plus className="w-3.5 h-3.5 stroke-[3]" /> Tạo học phần mới
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        setSelectedExistingStudySetId('');
-                                        setSelectedVocabIndices(new Set(vocab.map((_, i) => i)));
-                                        setShowLinkStudySetModal(true);
-                                    }}
-                                    className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 active:translate-y-0.5 active:border-b-2 border-2 border-b-4 border-slate-300 dark:border-slate-700 rounded-2xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer select-none"
-                                >
-                                    <Layers className="w-3.5 h-3.5 stroke-[2.5]" /> Liên kết học phần
+                                    <Plus className="w-3.5 h-3.5 stroke-[3]" /> Thêm học phần
                                 </button>
                             </div>
                         </div>

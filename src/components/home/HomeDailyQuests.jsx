@@ -404,28 +404,26 @@ const HomeDailyQuests = ({
     return (
         <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs">
             {/* Header: Title & Progress Bar */}
-            <div className="flex items-center justify-between mb-3.5">
-                <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                         <Target className="w-4 h-4 stroke-[2.5]" />
                     </div>
-                    <div>
-                        <h3 className="font-bold text-sm text-slate-900 dark:text-white leading-tight">
-                            {t('home.dailyQuestsTitle', 'Nhiệm vụ hôm nay')}
-                        </h3>
-                    </div>
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white leading-tight whitespace-nowrap">
+                        {t('home.dailyQuestsTitle', 'Nhiệm vụ hôm nay')}
+                    </h3>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                     {totalClaimedToday > 0 && (
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
                             +{totalClaimedToday} xong
                         </span>
                     )}
-                    <span className="text-xs font-mono font-bold text-slate-400">
+                    <span className="text-xs font-mono font-bold text-slate-400 whitespace-nowrap shrink-0">
                         {completedCount}/3
                     </span>
-                    <div className="w-12 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div className="w-12 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden shrink-0">
                         <div
                             className="h-full bg-emerald-500 transition-all duration-300"
                             style={{ width: `${(completedCount / 3) * 100}%` }}

@@ -1907,15 +1907,39 @@ const SRSVocabScreen = ({
 
                 {/* Vocabulary Sets Section */}
                 <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <div>
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
                             <h2 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 dark:text-white tracking-tight">{t('vocab.dueSetsTitle', 'Học phần cần ôn')}</h2>
                             <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">{t('vocab.dueSetsSub', 'Các học phần có từ vựng đã đến hạn ôn tập.')}</p>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 shrink-0">
+                            {folderStats.length > 3 && (
+                                <div className="flex sm:hidden items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        disabled={vocabSetStartIndex === 0}
+                                        onClick={handlePrev}
+                                        className="w-8 h-8 rounded-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer transition-all"
+                                        title={t('vocab.prevPage', 'Trang trước')}
+                                        aria-label={t('vocab.prevPage', 'Trang trước')}
+                                    >
+                                        <ChevronLeft className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={vocabSetStartIndex + 3 >= folderStats.length}
+                                        onClick={handleNext}
+                                        className="w-8 h-8 rounded-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer transition-all"
+                                        title={t('vocab.nextPage', 'Trang sau')}
+                                        aria-label={t('vocab.nextPage', 'Trang sau')}
+                                    >
+                                        <ChevronRight className="w-4 h-4" />
+                                    </button>
+                                </div>
+                            )}
                             <button
                                 onClick={() => navigate(ROUTES.VOCAB_LIST)}
-                                className="text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer font-mono"
+                                className="text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer font-mono whitespace-nowrap"
                             >
                                 {t('common.viewAll', 'Xem tất cả')} <ArrowRight className="w-3.5 h-3.5" />
                             </button>
@@ -1980,7 +2004,7 @@ const SRSVocabScreen = ({
                                 <button
                                     disabled={vocabSetStartIndex === 0}
                                     onClick={handlePrev}
-                                    className="hidden sm:flex absolute -left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:scale-105 transition-all disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer z-30 shadow-md"
+                                    className="hidden sm:flex absolute -left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:scale-105 transition-all disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer z-10 shadow-md"
                                     title={t('vocab.prevPage', 'Trang trước')}
                                 >
                                     <ChevronLeft className="w-5 h-5" />
@@ -2034,7 +2058,7 @@ const SRSVocabScreen = ({
                                 <button
                                     disabled={vocabSetStartIndex + 3 >= folderStats.length}
                                     onClick={handleNext}
-                                    className="absolute -right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-gray-200/60 dark:border-slate-700 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:scale-105 transition-all disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer z-30"
+                                    className="hidden sm:flex absolute -right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:scale-105 transition-all disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer z-10 shadow-md"
                                     title={t('vocab.nextPage', 'Trang sau')}
                                 >
                                     <ChevronRight className="w-5 h-5" />
