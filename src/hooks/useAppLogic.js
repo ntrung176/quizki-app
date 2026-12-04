@@ -4,6 +4,7 @@ import { db, appId } from '../config/firebase';
 import { useTargetLanguage } from '../context/TargetLanguageContext';
 import { isVocabCardDue, getLearnAheadLimitMs } from '../utils/srs';
 import { shuffleArray } from '../utils/textProcessing';
+import { orderReviewQueueReviewedFirst } from '../utils/srsReviewQueue';
 import { initConsoleProtection } from '../utils/security';
 import useVersionCheck from './useVersionCheck';
 import { useAppNavigation } from './useAppNavigation';
@@ -310,8 +311,8 @@ export const useAppLogic = () => {
             return false;
         }
 
-        const shuffledCards = shuffleArray(filteredCards);
-        setReviewCards(shuffledCards);
+        const orderedCards = orderReviewQueueReviewedFirst(filteredCards);
+        setReviewCards(orderedCards);
         setView('REVIEW');
         return true;
     }, [allCards, setView]);

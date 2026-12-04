@@ -15,6 +15,7 @@ import { getJotobaKanjiData } from '../../data/jotobaKanjiData';
 
 import { logKanjiActivity } from '../../utils/kanjiHistory';
 import { formatCountdown, getCardState, calculateAnkiSRS, getCardPreviewIntervals, parseNextReviewMs, isSrsCardDue, isLeechCard, getLearnAheadLimitMs, DEFAULT_LEARN_AHEAD_MINS } from '../../utils/srs';
+import { orderReviewQueueReviewedFirst } from '../../utils/srsReviewQueue';
 import SRSForecastChart from '../ui/SRSForecastChart';
 import LeechManagerModal from '../ui/LeechManagerModal';
 import { flashCorrect, launchFanfare } from '../../utils/celebrations'
@@ -689,8 +690,11 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
         const uniqueDueKanji = Array.from(
             new Map(mappedList.map(c => [String(c.id || c.character), c])).values()
         );
-        activeReviewCardIds.current = new Set(uniqueDueKanji.map(c => String(c.id || c.character)));
-        setReviewQueue(uniqueDueKanji);
+        const orderedDueKanji = orderReviewQueueReviewedFirst(uniqueDueKanji, {
+            getSrs: (c) => canonicalSrsMap.get(c.character || c.literal) || canonicalSrsMap.get(c.id) || srsData[c.id] || srsData[c.character]
+        });
+        activeReviewCardIds.current = new Set(orderedDueKanji.map(c => String(c.id || c.character)));
+        setReviewQueue(orderedDueKanji);
         setCurrentReviewIndex(0);
         setIsFlipped(false);
         setReviewHistory([]);
@@ -970,7 +974,10 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
                         lapseCount: srs?.lapseCount || c.lapseCount || 0
                     };
                 });
-                const uniqueNew = Array.from(new Map(mappedNew.map(c => [String(c.id || c.character), c])).values());
+                const uniqueNew = orderReviewQueueReviewedFirst(
+                    Array.from(new Map(mappedNew.map(c => [String(c.id || c.character), c])).values()),
+                    { getSrs: (c) => canonicalSrsMap.get(c.character || c.literal) || canonicalSrsMap.get(c.id) || srsData[c.id] || srsData[c.character] }
+                );
                 uniqueNew.forEach(c => {
                     if (c.id) activeReviewCardIds.current.add(String(c.id));
                     if (c.character) activeReviewCardIds.current.add(c.character);

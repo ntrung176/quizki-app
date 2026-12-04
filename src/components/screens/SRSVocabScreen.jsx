@@ -14,6 +14,7 @@ import FuriganaText from '../ui/FuriganaText';
 import Flashcard from '../ui/Flashcard';
 import { preloadKuroshiro } from '../../utils/furiganaHelper';
 import { calculateAnkiSRS, parseNextReviewMs, isVocabCardDue, isLeechCard, getCardPreviewIntervals, getLearnAheadLimitMs, DEFAULT_LEARN_AHEAD_MINS, DEFAULT_EASE } from '../../utils/srs';
+import { orderReviewQueueReviewedFirst } from '../../utils/srsReviewQueue';
 import SRSForecastChart from '../ui/SRSForecastChart';
 import LeechManagerModal from '../ui/LeechManagerModal';
 import { flashCorrect, launchFanfare } from '../../utils/celebrations';
@@ -25,16 +26,6 @@ import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { doc, setDoc } from 'firebase/firestore';
 import { db, appId } from '../../config/firebase';
 import { calculateAccurateStreak } from '../../utils/streakHelper';
-
-// Helper to shuffle array
-const shuffleArray = (array) => {
-    const arr = [...array];
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-};
 
 // Helper to format intervals for display
 const formatInterval = (minutes, t = (k, f) => f) => {
@@ -636,8 +627,9 @@ const SRSVocabScreen = ({
         const uniqueDueCards = Array.from(
             new Map(dueCards.map(c => [String(c.id), c])).values()
         );
-        activeReviewCardIds.current = new Set(uniqueDueCards.map(c => String(c.id)));
-        setReviewQueue(shuffleArray(uniqueDueCards));
+        const orderedDueCards = orderReviewQueueReviewedFirst(uniqueDueCards);
+        activeReviewCardIds.current = new Set(orderedDueCards.map(c => String(c.id)));
+        setReviewQueue(orderedDueCards);
         setCurrentReviewIndex(0);
         setIsFlipped(false);
         setReviewHistory([]);
@@ -1189,7 +1181,10 @@ const SRSVocabScreen = ({
 
             if (learnAheadMs > 0 && newlyDueCards.length > 0) {
                 const upcomingQueueIds = new Set(updatedQueue.map(c => String(c.id)));
-                const cardsToPull = newlyDueCards.filter(c => !upcomingQueueIds.has(String(c.id)));
+                const cardsToPull = orderReviewQueueReviewedFirst(
+                    newlyDueCards.filter(c => !upcomingQueueIds.has(String(c.id))),
+                    { getSrs: (c) => sessionSrsData.current[c.id] || c }
+                );
                 if (cardsToPull.length > 0) {
                     cardsToPull.forEach(c => {
                         activeReviewCardIds.current.add(String(c.id));

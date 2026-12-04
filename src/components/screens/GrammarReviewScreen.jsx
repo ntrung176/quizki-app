@@ -11,6 +11,7 @@ import { mergeSavedGrammarOverride } from '../../utils/grammarNotebookService';
 import { cleanFirestoreData } from '../../utils/firestoreHelpers';
 import { logGrammarActivity } from '../../utils/grammarHistory';
 import { formatCountdown, getCardState, calculateAnkiSRS, getCardPreviewIntervals, parseNextReviewMs, isSrsCardDue, isLeechCard, getLearnAheadLimitMs, DEFAULT_LEARN_AHEAD_MINS } from '../../utils/srs';
+import { orderReviewQueueReviewedFirst } from '../../utils/srsReviewQueue';
 import SRSForecastChart from '../ui/SRSForecastChart';
 import LeechManagerModal from '../ui/LeechManagerModal';
 import { flashCorrect, launchFanfare } from '../../utils/celebrations';
@@ -594,8 +595,11 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
         const uniqueDueGrammar = Array.from(
             new Map(validList.map(c => [String(c.id), c])).values()
         );
-        activeReviewCardIds.current = new Set(uniqueDueGrammar.map(c => String(c.id)));
-        setReviewQueue(uniqueDueGrammar);
+        const orderedDueGrammar = orderReviewQueueReviewedFirst(uniqueDueGrammar, {
+            getSrs: (c) => srsData[c.id]
+        });
+        activeReviewCardIds.current = new Set(orderedDueGrammar.map(c => String(c.id)));
+        setReviewQueue(orderedDueGrammar);
         setCurrentReviewIndex(0);
         setIsFlipped(false);
         setReviewHistory([]);
@@ -749,7 +753,8 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
             });
 
             if (newlyDueGrammar.length > 0) {
-                updatedQueue = [...updatedQueue, ...newlyDueGrammar];
+                const orderedExtra = orderReviewQueueReviewedFirst(newlyDueGrammar, { getSrs: (c) => srsData[c.id] });
+                updatedQueue = [...updatedQueue, ...orderedExtra];
             }
         }
 
@@ -849,7 +854,10 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
 
             if (learnAheadMs > 0 && newlyDueGrammar.length > 0) {
                 const upcomingQueueIds = new Set(updatedQueue.map(c => String(c.id)));
-                const cardsToPull = newlyDueGrammar.filter(g => !upcomingQueueIds.has(String(g.id)));
+                const cardsToPull = orderReviewQueueReviewedFirst(
+                    newlyDueGrammar.filter(g => !upcomingQueueIds.has(String(g.id))),
+                    { getSrs: (c) => srsData[c.id] }
+                );
                 if (cardsToPull.length > 0) {
                     cardsToPull.forEach(c => activeReviewCardIds.current.add(String(c.id)));
                     updatedQueue.push(...cardsToPull);
