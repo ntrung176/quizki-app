@@ -21,6 +21,7 @@ import LevelUpModal from './components/ui/LevelUpModal';
 import { useAppLogic } from './hooks/useAppLogic';
 import MobileDebugConsole from './components/ui/MobileDebugConsole';
 import DevToolsGuard from './components/ui/DevToolsGuard';
+import { useDevToolsGuard } from './hooks/useDevToolsGuard';
 import ScrollToTop from './components/ui/ScrollToTop';
 import { preloadCoreData } from './utils/dataPreloader';
 import DictionaryModal from './components/dictionary/DictionaryModal';
@@ -89,6 +90,22 @@ const AppContent = () => {
     const isAuthPage = location.pathname === '/login' || location.pathname === '/onboarding' || location.pathname.startsWith('/auth');
     const isMaintenanceActive = Boolean(adminConfig?.maintenanceMode);
 
+    // Wait for authReady + adminConfig resolution (for Moderators) before arming DevTools protection.
+    // Exempt /login and /auth so Admins can always sign in even if DevTools is already open.
+    const isAdminCheckResolved = Boolean(authReady && (userHasAdminPrivileges || !userId || adminConfig !== null));
+    const { isDevToolsBlocked, handleReload: handleDevToolsReload } = useDevToolsGuard({
+        enabled: isAdminCheckResolved && !userHasAdminPrivileges && !isAuthPage,
+    });
+
+    if (isDevToolsBlocked) {
+        return (
+            <DevToolsGuard
+                isDarkMode={isDarkMode}
+                onReload={handleDevToolsReload}
+            />
+        );
+    }
+
     if (authReady && isMaintenanceActive && !userHasAdminPrivileges && !isAuthPage) {
         return (
             <div className={`min-h-screen font-sans ${isDarkMode ? 'dark' : ''}`}>
@@ -122,9 +139,6 @@ const AppContent = () => {
 
             {/* Automatic Eruda DevTools Mobile Debug Console for Admin (when enabled) */}
             <MobileDebugConsole isAdmin={userHasAdminPrivileges} />
-
-            {/* Restrict F12 / DevTools for regular users (Admins retain full DevTools access) */}
-            <DevToolsGuard authReady={authReady} isAdmin={userHasAdminPrivileges} />
 
             {/* Japanese Vermilion Torii Gate / Cyber Matrix / Minimal Background */}
             <AppBackground isDarkMode={isDarkMode} />

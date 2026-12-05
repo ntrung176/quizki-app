@@ -30,8 +30,11 @@ const MobileDebugConsole = ({ isAdmin = false }) => {
                 return;
             }
 
-            // Only enable for Admin when explicitly requested via URL ?debug=true or localStorage quizki_debug=true
-            const shouldEnable = urlDebug === 'true' || storedDebug === 'true';
+            // Only enable for Admin when explicitly requested via URL ?debug=true or localStorage flags
+            const shouldEnable =
+                urlDebug === 'true' ||
+                storedDebug === 'true' ||
+                localStorage.getItem('debug_mobile') === 'true';
 
             if (shouldEnable) {
                 if (window.eruda) {
