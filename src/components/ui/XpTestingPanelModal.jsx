@@ -34,8 +34,8 @@ const XpTestingPanelModal = ({ isOpen, onClose, profile, awardXP, userId }) => {
     const xpSources = [
         // 📚 Từ Vựng
         { id: 'vocab_srs', category: 'VOCAB', categoryName: '📚 Menu Từ Vựng', name: 'SRS Từ Vựng (Review Ngắt Quãng)', points: '1 - 6 XP / thẻ', formula: 'Trả lời đúng: Lặp lại (+1), Khó (+2), Tốt (+4), Dễ (+6 XP)', testAmount: 4, status: '🟢 Đã kết nối' },
-        { id: 'flashcard_study', category: 'VOCAB', categoryName: '📚 Menu Từ Vựng', name: 'Học Thẻ Flashcard Học Phần', points: '3 XP / thẻ', formula: '+3 XP cho mỗi thẻ lật xem + 10 XP thưởng hoàn thành bài', testAmount: 3, status: '🟢 Đã kết nối' },
-        { id: 'vocab_set_practice', category: 'VOCAB', categoryName: '📚 Menu Từ Vựng', name: 'Trắc Nghiệm / Gõ Từ Học Phần', points: '3 XP / câu', formula: '+3 XP cho mỗi câu đúng + 10 XP thưởng hoàn thành lượt ôn', testAmount: 3, status: '🟢 Đã kết nối' },
+        { id: 'flashcard_study', category: 'VOCAB', categoryName: '📚 Menu Từ Vựng', name: 'Học Thẻ Flashcard Sổ Tay', points: '3 XP / thẻ', formula: '+3 XP cho mỗi thẻ lật xem + 10 XP thưởng hoàn thành bài', testAmount: 3, status: '🟢 Đã kết nối' },
+        { id: 'vocab_set_practice', category: 'VOCAB', categoryName: '📚 Menu Từ Vựng', name: 'Trắc Nghiệm / Gõ Từ Sổ Tay', points: '3 XP / câu', formula: '+3 XP cho mỗi câu đúng + 10 XP thưởng hoàn thành lượt ôn', testAmount: 3, status: '🟢 Đã kết nối' },
         { id: 'book_lesson', category: 'VOCAB', categoryName: '📚 Menu Từ Vựng', name: 'Học Từ Vựng Theo Sách / Giáo Trình', points: '2 XP / từ + 10 XP / bài', formula: '+2 XP cho mỗi từ lật trong bài + 10 XP thưởng hoàn thành bài học', testAmount: 2, status: '🟢 Đã kết nối' },
         { id: 'add_vocab', category: 'VOCAB', categoryName: '📚 Menu Từ Vựng', name: 'Tự Tạo Từ Vựng / Bộ Thẻ Mới', points: '2 XP / từ', formula: '+2 XP khi tự tạo từ mới hoặc import từ vựng vào bộ học', testAmount: 2, status: '🟢 Đã kết nối' },
 

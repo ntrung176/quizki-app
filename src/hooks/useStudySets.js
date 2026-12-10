@@ -62,7 +62,7 @@ export const useStudySets = ({ userId, authReady, allCards = [], profile, hasPre
 
         const isRestricted = profile?.trialPricingTier === 'free' || !hasPremium;
         if (isRestricted && studySets.length >= 3) {
-            if (setNotification) setNotification('⚠️ Bạn đã đạt giới hạn 3 học phần của gói Miễn phí. Vui lòng nâng cấp gói!');
+            if (setNotification) setNotification('⚠️ Bạn đã đạt giới hạn 3 sổ tay của gói Miễn phí. Vui lòng nâng cấp gói!');
             return null;
         }
 
@@ -78,8 +78,8 @@ export const useStudySets = ({ userId, authReady, allCards = [], profile, hasPre
             });
             return folderRef.id;
         } catch (e) {
-            console.error('Lỗi khi tạo học phần:', e);
-            if (setNotification) setNotification('Lỗi khi tạo học phần');
+            console.error('Lỗi khi tạo sổ tay:', e);
+            if (setNotification) setNotification('Lỗi khi tạo sổ tay');
             return null;
         }
     };
@@ -89,7 +89,7 @@ export const useStudySets = ({ userId, authReady, allCards = [], profile, hasPre
         try {
             await updateDoc(doc(db, studySetsCollectionPath, folderId), updates);
         } catch (e) {
-            console.error('Lỗi khi cập nhật học phần:', e);
+            console.error('Lỗi khi cập nhật sổ tay:', e);
         }
     };
 
@@ -125,7 +125,7 @@ export const useStudySets = ({ userId, authReady, allCards = [], profile, hasPre
                 console.error('Lỗi khi xoá local storage mapping:', localErr);
             }
         } catch (e) {
-            console.error('Lỗi khi xoá học phần:', e);
+            console.error('Lỗi khi xoá sổ tay:', e);
         }
     };
 
@@ -136,7 +136,7 @@ export const useStudySets = ({ userId, authReady, allCards = [], profile, hasPre
         if (isRestricted && folderId && folderId !== 'unfiled') {
             const folderCards = allCards.filter(c => c.folderId === folderId);
             if (folderCards.length >= 20) {
-                if (setNotification) setNotification('⚠️ Học phần mục tiêu đã đạt giới hạn 20 từ vựng của gói Miễn phí!');
+                if (setNotification) setNotification('⚠️ Sổ tay mục tiêu đã đạt giới hạn 20 từ vựng của gói Miễn phí!');
                 return;
             }
         }
@@ -200,7 +200,7 @@ export const useStudySets = ({ userId, authReady, allCards = [], profile, hasPre
             const targetParentId = parentFolderId === 'root' || !parentFolderId ? null : parentFolderId;
             await updateDoc(doc(db, studySetsCollectionPath, setId), { parentId: targetParentId });
         } catch (e) {
-            console.error("Lỗi di chuyển học phần vào thư mục:", e);
+            console.error("Lỗi di chuyển sổ tay vào thư mục:", e);
         }
     };
 

@@ -1144,67 +1144,73 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
         const progress = reviewQueue.length > 0 ? Math.min(100, Math.round((currentReviewIndex / reviewQueue.length) * 100)) : 100;
 
         return (
-            <div className="w-full min-h-[100dvh] flex flex-col justify-center items-center px-3 sm:px-4 py-3 sm:py-6 animate-fade-in overflow-y-auto">
-                <div className="w-[760px] max-w-full my-auto flex flex-col justify-center items-center space-y-3.5 sm:space-y-4 transition-all duration-300">
-                    <div className="w-full flex justify-between items-center mb-1 sm:mb-2 gap-2">
-                        <button onClick={exitReview}
-                            className="px-3.5 py-2 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all font-bold gap-2 cursor-pointer select-none">
-                            <ChevronLeft className="w-4 h-4" />
-                            <span className="text-xs sm:text-sm font-bold">{t('common.back', 'Trở lại')}</span>
-                        </button>
-
-                        <div className="flex items-center gap-2">
-                            {/* Nút đổi chiều học nhanh (JP ➔ VN ⇋ VN ➔ JP) */}
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    const nextMode = flashcardSettings.studyMode === 'vi_to_ja' ? 'ja_to_vi' : 'vi_to_ja';
-                                    handleUpdateSettings({
-                                        ...flashcardSettings,
-                                        studyMode: nextMode
-                                    });
-                                    setIsFlipped(false);
-                                }}
-                                className="px-3 py-2 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all gap-1.5 cursor-pointer font-bold select-none"
-                                title={flashcardSettings.studyMode === 'vi_to_ja' ? 'Đang học: VN ➔ JP (Bấm để đổi sang JP ➔ VN)' : 'Đang học: JP ➔ VN (Bấm để đổi sang VN ➔ JP)'}
-                            >
-                                <ArrowLeftRight className="w-4 h-4 text-emerald-500" />
-                                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                                    {flashcardSettings.studyMode === 'vi_to_ja' ? 'VN ➔ JP' : 'JP ➔ VN'}
-                                </span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setShowSettingsModal(true)}
-                                className="px-3 py-2 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all gap-1.5 cursor-pointer font-bold select-none"
-                                title={t('grammar.cardSettingsTitle', "Cấu hình thẻ (Phím S)")}
-                            >
-                                <Settings className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                                <span className="text-xs sm:text-sm font-bold hidden sm:inline">{t('grammar.cardSettings', 'Cài đặt')}</span>
-                            </button>
-
-                            {reviewHistory.length > 0 && (
-                                <button onClick={handleUndo}
-                                    className="px-3 py-2 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all gap-1.5 cursor-pointer font-bold select-none">
-                                    <RotateCcw className="w-4 h-4" />
-                                    <span className="text-xs sm:text-sm font-bold hidden sm:inline">{t('common.back', 'Quay lại')}</span>
-                                </button>
-                            )}
-                        </div>
-                    </div>
-
+            <div className="w-full min-h-[100dvh] flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-4 animate-fade-in overflow-y-auto">
+                <div className="w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300">
+                    {/* Single Minimal Dungmori-style Top Header Bar */}
                     <div className="w-full space-y-2">
-                        <div className="flex justify-between items-center text-xs font-bold text-slate-500 dark:text-slate-400">
-                            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wide">
-                                <Target className="w-3.5 h-3.5" /> {t('grammar.title', 'Ôn tập Ngữ pháp')}
-                            </span>
-                            <span className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-full font-mono font-black text-xs">
-                                {Math.min(currentReviewIndex + 1, reviewQueue.length)} / {reviewQueue.length}
-                            </span>
+                        <div className="w-full flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={exitReview}
+                                    className="w-9 h-9 sm:w-auto sm:px-3 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+                                    title={t('common.back', 'Trở lại')}
+                                >
+                                    <ChevronLeft className="w-4 h-4" />
+                                    <span className="hidden sm:inline">{t('common.exit', 'Thoát')}</span>
+                                </button>
+                                {reviewHistory.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={handleUndo}
+                                        className="w-9 h-9 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-2xs"
+                                        title={t('vocab.previousCard', 'Quay lại thẻ trước')}
+                                    >
+                                        <RotateCcw className="w-4 h-4" />
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Center Counter */}
+                            <div className="flex items-center gap-1.5 font-mono font-black text-sm sm:text-base tabular-nums text-slate-800 dark:text-white select-none">
+                                <span className="text-emerald-600 dark:text-emerald-400">{Math.min(currentReviewIndex + 1, reviewQueue.length)}</span>
+                                <span className="text-slate-400 dark:text-slate-500 text-xs font-bold">/</span>
+                                <span className="text-slate-500 dark:text-slate-400 text-sm">{reviewQueue.length}</span>
+                            </div>
+
+                            {/* Right: Direction Toggle & Settings */}
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const nextMode = flashcardSettings.studyMode === 'vi_to_ja' ? 'ja_to_vi' : 'vi_to_ja';
+                                        handleUpdateSettings({
+                                            ...flashcardSettings,
+                                            studyMode: nextMode
+                                        });
+                                        setIsFlipped(false);
+                                    }}
+                                    className="h-9 px-2.5 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1 text-[11px] font-black transition-all active:scale-95 cursor-pointer shadow-2xs"
+                                    title={flashcardSettings.studyMode === 'vi_to_ja' ? 'Đang học: VN ➔ JP (Bấm để đổi sang JP ➔ VN)' : 'Đang học: JP ➔ VN (Bấm để đổi sang VN ➔ JP)'}
+                                >
+                                    <ArrowLeftRight className="w-3.5 h-3.5" />
+                                    <span>{flashcardSettings.studyMode === 'vi_to_ja' ? 'VN→JP' : 'JP→VN'}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSettingsModal(true)}
+                                    className="w-9 h-9 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-slate-500 dark:text-slate-300 flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-2xs"
+                                    title={t('grammar.cardSettingsTitle', "Cấu hình thẻ (Phím S)")}
+                                >
+                                    <Settings className="w-4 h-4" />
+                                </button>
+                            </div>
                         </div>
-                        <div className="h-3.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-300/40 dark:border-slate-700">
-                            <div className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out shadow-xs" style={{ width: `${progress}%` }}></div>
+
+                        {/* Sleek Hairline Progress Bar */}
+                        <div className="h-1.5 w-full bg-slate-200/70 dark:bg-slate-800/80 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out" style={{ width: `${progress}%` }} />
                         </div>
                     </div>
 
@@ -1214,6 +1220,7 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
                         card={currentCard}
                         isFlipped={isFlipped}
                         disableFrontClick={isQuizOrTyping && !hasCheckedAnswer}
+                        compact={isQuizOrTyping}
                         onFlip={() => {
                             setIsFlipped(f => !f);
                             playFlipSound();
@@ -1275,25 +1282,28 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
 
                     {/* Rating Buttons: Hidden in typing / multiple_choice mode until user checks answer */}
                     {(!isQuizOrTyping || hasCheckedAnswer) && (
-                        <div className="w-full space-y-3 animate-fade-in mt-2">
-                            <div className="grid grid-cols-4 gap-2.5 w-full">
+                        <div className="w-full space-y-1.5 animate-fade-in">
+                            <div className="grid grid-cols-4 gap-2 sm:gap-3 w-full">
                                 {[
-                                    { key: 'again', label: t('srs.again', 'Quên rồi'), interval: intervals.again, bg: 'bg-rose-50 hover:bg-rose-100 dark:bg-rose-950 dark:hover:bg-rose-900', border: 'border-2 border-b-4 border-rose-300 dark:border-rose-700 shadow-sm', text: 'text-rose-600 dark:text-rose-300', sub: 'text-rose-500/80 dark:text-rose-400' },
-                                    { key: 'hard', label: t('srs.hard', 'Khó'), interval: intervals.hard, bg: 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950 dark:hover:bg-amber-900', border: 'border-2 border-b-4 border-amber-300 dark:border-amber-700 shadow-sm', text: 'text-amber-600 dark:text-amber-300', sub: 'text-amber-500/80 dark:text-amber-400' },
-                                    { key: 'good', label: t('srs.good', 'Tốt'), interval: intervals.good, bg: 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950 dark:hover:bg-emerald-900', border: 'border-2 border-b-4 border-emerald-400 dark:border-emerald-600 shadow-sm', text: 'text-emerald-600 dark:text-emerald-300', sub: 'text-emerald-500/80 dark:text-emerald-400' },
-                                    { key: 'easy', label: t('srs.easy', 'Dễ'), interval: intervals.easy, bg: 'bg-sky-50 hover:bg-sky-100 dark:bg-sky-950 dark:hover:bg-sky-900', border: 'border-2 border-b-4 border-sky-300 dark:border-sky-600 shadow-sm', text: 'text-sky-600 dark:text-sky-300', sub: 'text-sky-500/80 dark:text-sky-400' },
+                                    { key: 'again', num: '1', label: t('srs.again', 'Quên rồi'), interval: intervals.again, bg: 'bg-rose-500 hover:bg-rose-400 active:bg-rose-600 border-b-4 border-rose-700 shadow-md shadow-rose-500/25' },
+                                    { key: 'hard', num: '2', label: t('srs.hard', 'Khó'), interval: intervals.hard, bg: 'bg-amber-500 hover:bg-amber-400 active:bg-amber-600 border-b-4 border-amber-700 shadow-md shadow-amber-500/25' },
+                                    { key: 'good', num: '3', label: t('srs.good', 'Tốt'), interval: intervals.good, bg: 'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 border-b-4 border-emerald-700 shadow-md shadow-emerald-500/25' },
+                                    { key: 'easy', num: '4', label: t('srs.easy', 'Dễ'), interval: intervals.easy, bg: 'bg-sky-500 hover:bg-sky-400 active:bg-sky-600 border-b-4 border-sky-700 shadow-md shadow-sky-500/25' },
                                 ].map(btn => (
                                     <button key={btn.key} onClick={(e) => { e.stopPropagation(); handleRating(btn.key); }}
-                                        className={`flex flex-col justify-center items-center py-3 rounded-2xl ${btn.bg} ${btn.border} text-center transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none`}>
-                                        <div className={`font-black ${btn.text} text-xs uppercase tracking-wider leading-tight`}>{btn.label}</div>
-                                        <div className={`text-[10px] font-mono font-bold ${btn.sub} mt-0.5`}>{btn.interval}</div>
+                                        className={`relative flex flex-col justify-center items-center py-2.5 sm:py-3 px-1.5 sm:px-2 min-h-[52px] sm:min-h-[58px] rounded-2xl text-white ${btn.bg} text-center transition-all active:translate-y-0.5 active:border-b-0 cursor-pointer select-none`}>
+                                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.2 rounded-md bg-black/20 text-white/95 text-[9px] font-mono font-bold hidden sm:block">
+                                            {btn.num}
+                                        </span>
+                                        <div className="font-black text-[11px] sm:text-sm md:text-base leading-tight drop-shadow-2xs">{btn.label}</div>
+                                        <div className="text-[9.5px] sm:text-[10.5px] md:text-xs font-bold text-white/90 mt-0.5 leading-none font-mono">{btn.interval}</div>
                                     </button>
                                 ))}
                             </div>
 
-                            <div className="text-center text-[10px] text-gray-400 dark:text-gray-500">
-                                <kbd className="px-1.5 py-0.5 bg-gray-100 dark:bg-slate-700 rounded text-[10px] mx-0.5">Space</kbd> {t('studyModes.flipHint', 'lật thẻ')} •
-                                <kbd className="px-1.5 py-0.5 bg-gray-100 dark:bg-slate-700 rounded text-[10px] mx-0.5">1-4</kbd> {t('vocab.rateCard', 'đánh giá')}
+                            <div className="hidden sm:block text-center text-[10px] text-slate-400/80 dark:text-slate-500/80">
+                                <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800/80 rounded text-[10px] mx-0.5 font-mono">Space</kbd> lật thẻ •
+                                <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800/80 rounded text-[10px] mx-0.5 font-mono">1-4</kbd> đánh giá
                             </div>
                         </div>
                     )}
@@ -1444,50 +1454,53 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
     }
 
     return (
-        <div className="w-full pb-8">
+        <div className="w-full pb-28 sm:pb-16">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
-            <div className="max-w-4xl mx-auto px-4 md:px-8 space-y-6 mt-6 animate-fade-in">
+            <div className="max-w-4xl mx-auto px-3 sm:px-4 md:px-8 space-y-3.5 sm:space-y-6 mt-2.5 sm:mt-6 animate-fade-in">
                 {/* Unified Hero Banner */}
-                <div className="relative overflow-hidden bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 text-slate-800 dark:text-slate-100 shadow-sm group">
-                    <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
-                        <div className="space-y-1.5 text-center md:text-left flex-1">
-                            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
-                                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                <div className="relative overflow-hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-slate-800 dark:text-slate-100 shadow-sm group">
+                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-6">
+                        <div className="space-y-1.5 text-left flex-1">
+                            <div className="flex items-center justify-between md:justify-start gap-2 flex-wrap">
+                                <h1 className="text-lg sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                                     {t('grammar.title', 'Ôn tập Ngữ pháp')}
                                 </h1>
-                                {leechGrammarItems.length > 0 && (
+                                <div className="flex items-center gap-1.5">
+                                    {leechGrammarItems.length > 0 && (
+                                        <button
+                                            onClick={() => setShowLeechManager(true)}
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors cursor-pointer active:scale-95 tabular-nums"
+                                        >
+                                            <span>{t('grammar.leechCards', 'Thẻ Khó')} ({leechGrammarItems.length})</span>
+                                        </button>
+                                    )}
                                     <button
-                                        onClick={() => setShowLeechManager(true)}
-                                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors cursor-pointer"
+                                        onClick={() => setShowSettingsModal(true)}
+                                        className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer active:scale-95"
+                                        title={t('grammar.cardSettingsTitle', 'Cấu hình thẻ ôn tập')}
                                     >
-                                        <span>{t('grammar.leechCards', 'Thẻ Khó')} ({leechGrammarItems.length})</span>
+                                        <Settings className="w-3.5 h-3.5 shrink-0" />
+                                        <span className="hidden sm:inline">{t('grammar.cardSettings', 'Cài đặt')}</span>
                                     </button>
-                                )}
-                                <button
-                                    onClick={() => setShowSettingsModal(true)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-                                    title={t('grammar.cardSettingsTitle', 'Cấu hình thẻ ôn tập')}
-                                >
-                                    <span>{t('grammar.cardSettings', 'Cài đặt thẻ')}</span>
-                                </button>
+                                </div>
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md font-medium leading-relaxed">
+                            <p className="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md font-medium leading-relaxed">
                                 {t('grammar.subtitle', 'Ứng dụng thuật toán lặp lại ngắt quãng để tự động lên lịch ôn tập cho các cấu trúc ngữ pháp bạn đã học.')}
                             </p>
                         </div>
 
-                        <div className="flex flex-row md:flex-col items-center justify-between bg-slate-50 dark:bg-slate-950/80 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 text-center w-full md:w-64 shrink-0 gap-3">
+                        <div className="flex flex-row md:flex-col items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-3 md:pt-4 md:border-t md:bg-slate-50 md:dark:bg-slate-950/80 md:rounded-2xl md:p-4 md:border md:border-slate-200 md:dark:border-slate-800 text-center w-full md:w-64 shrink-0 gap-3">
                             <div className="flex flex-col items-start md:items-center text-left md:text-center">
-                                <span className="text-3xl sm:text-4xl font-black font-mono text-slate-900 dark:text-white tracking-tight leading-none">
-                                    {stats.dueToday}
+                                <span className="text-3xl sm:text-4xl font-black font-mono tabular-nums text-slate-900 dark:text-white tracking-tight leading-none">
+                                    {stats.dueToday.toLocaleString()}
                                 </span>
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">{t('grammar.dueGrammarLabel', 'MẪU CÂU CẦN ÔN TẬP')}</span>
+                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">{t('grammar.dueGrammarLabel', 'NGỮ PHÁP ĐẾN HẠN ÔN')}</span>
                             </div>
                             {stats.dueToday > 0 ? (
                                 <button
                                     onClick={() => startReview()}
-                                    className="md:mt-2 px-5 py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-emerald-600 hover:bg-emerald-500 active:translate-y-0.5 active:border-b-0 border-b-4 border-emerald-800 text-white flex items-center justify-center gap-2 cursor-pointer shrink-0 min-h-[44px] select-none shadow-sm"
+                                    className="md:mt-2 px-4 sm:px-5 py-2.5 sm:py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-emerald-600 hover:bg-emerald-500 active:translate-y-0.5 active:border-b-0 border-b-4 border-emerald-800 text-white flex items-center justify-center gap-2 cursor-pointer shrink-0 min-h-[44px] select-none shadow-sm"
                                 >
                                     <Play className="w-4 h-4 fill-white text-white ml-0.5 shrink-0" />
                                     <span>{t('vocab.startReviewBtn', 'BẮT ĐẦU ÔN TẬP')}</span>
@@ -1497,7 +1510,7 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
                             ) : (
                                 <button
                                     disabled
-                                    className="md:mt-2 px-5 py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-slate-100 dark:bg-slate-800 border-b-4 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed flex items-center justify-center gap-2 shrink-0 min-h-[44px] select-none"
+                                    className="md:mt-2 px-4 sm:px-5 py-2.5 sm:py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-slate-100 dark:bg-slate-800 border-b-4 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed flex items-center justify-center gap-2 shrink-0 min-h-[44px] select-none"
                                 >
                                     <span>{t('vocab.allReviewed', 'HẾT THẺ ÔN TẬP')}</span>
                                 </button>
@@ -1506,40 +1519,40 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
                     </div>
                 </div>
 
-                {/* 3 Stats Cards */}
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-3 sm:p-5 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-2 sm:gap-3">
-                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/60 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
-                                <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
+                {/* 3 Stats Strip (Unified compact card on mobile, 3 separate cards on sm+) */}
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 rounded-2xl divide-x divide-slate-100 dark:divide-slate-800 grid grid-cols-3 shadow-xs sm:bg-transparent sm:dark:bg-transparent sm:backdrop-blur-none sm:border-0 sm:rounded-none sm:divide-x-0 sm:shadow-none sm:gap-4">
+                    <div className="p-2.5 sm:bg-white sm:dark:bg-slate-900 sm:border-2 sm:border-slate-200 sm:dark:border-slate-800 sm:rounded-3xl sm:p-5 sm:shadow-sm sm:hover:border-slate-300 sm:dark:hover:border-slate-700 transition-all">
+                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-1.5 sm:gap-3">
+                            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200/70 dark:border-sky-800/60 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
+                                <Calendar className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
                             </div>
-                            <div className="min-w-0">
+                            <div className="min-w-0 w-full">
                                 <p className="text-[9px] sm:text-[10px] font-extrabold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">{t('grammar.todayLearned', 'Học mới')}</p>
-                                <h4 className="text-sm sm:text-xl font-black font-mono text-slate-900 dark:text-white mt-0.5">{stats.newCards} {t('grammar.patternsUnit', 'mẫu')}</h4>
+                                <h4 className="text-sm sm:text-xl font-black font-mono tabular-nums text-slate-900 dark:text-white mt-0.5 truncate">{stats.newCards} <span className="text-[10px] sm:text-xs font-bold text-slate-400">{t('grammar.patternsUnit', 'mẫu')}</span></h4>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-3 sm:p-5 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-2 sm:gap-3">
-                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
-                                <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <div className="p-2.5 sm:bg-white sm:dark:bg-slate-900 sm:border-2 sm:border-slate-200 sm:dark:border-slate-800 sm:rounded-3xl sm:p-5 sm:shadow-sm sm:hover:border-slate-300 sm:dark:hover:border-slate-700 transition-all">
+                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-1.5 sm:gap-3">
+                            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                                <Clock className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
                             </div>
-                            <div className="min-w-0">
+                            <div className="min-w-0 w-full">
                                 <p className="text-[9px] sm:text-[10px] font-extrabold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">{t('grammar.studyTime', 'Thời gian')}</p>
-                                <h4 className="text-sm sm:text-xl font-black font-mono text-slate-900 dark:text-white mt-0.5">{stats.totalReps > 0 ? Math.round(stats.totalReps * 0.5) : 15} {t('common.minutes', 'phút')}</h4>
+                                <h4 className="text-sm sm:text-xl font-black font-mono tabular-nums text-slate-900 dark:text-white mt-0.5 truncate">{stats.totalReps > 0 ? Math.round(stats.totalReps * 0.5) : 15} <span className="text-[10px] sm:text-xs font-bold text-slate-400">{t('common.minutes', 'phút')}</span></h4>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-3 sm:p-5 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-2 sm:gap-3">
-                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-                                <Target className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <div className="p-2.5 sm:bg-white sm:dark:bg-slate-900 sm:border-2 sm:border-slate-200 sm:dark:border-slate-800 sm:rounded-3xl sm:p-5 sm:shadow-sm sm:hover:border-slate-300 sm:dark:hover:border-slate-700 transition-all">
+                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-1.5 sm:gap-3">
+                            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                                <Target className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
                             </div>
-                            <div className="min-w-0">
+                            <div className="min-w-0 w-full">
                                 <p className="text-[9px] sm:text-[10px] font-extrabold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">{t('grammar.retentionRate', 'Tỷ lệ nhớ')}</p>
-                                <h4 className="text-sm sm:text-xl font-black font-mono text-slate-900 dark:text-white mt-0.5">
+                                <h4 className="text-sm sm:text-xl font-black font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
                                     {stats.grammarLearned > 0 ? Math.min(100, Math.round(85 + (stats.longTerm / stats.grammarLearned) * 15)) : 90}%
                                 </h4>
                             </div>
@@ -1558,47 +1571,47 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
 
                 {/* 4 SRS Stage Cards */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col justify-between h-28 sm:h-32 shadow-sm">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider truncate">{t('grammar.stageApprentice', 'Sơ cấp (Mới/Đang học)')}</span>
+                    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col justify-between h-[92px] sm:h-32 shadow-xs">
+                        <span className="text-[10px] font-mono font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider truncate">{t('grammar.stageApprentice', 'Sơ cấp (Mới/Đang học)')}</span>
                         <div className="flex items-baseline gap-1 mt-1">
-                            <span className="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">{stats.learning}</span>
-                            <span className="text-xs text-slate-400 font-mono">{t('grammar.patternsUnit', 'mẫu')}</span>
+                            <span className="text-xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 dark:text-white">{stats.learning}</span>
+                            <span className="text-[11px] sm:text-xs text-slate-400 font-mono">{t('grammar.patternsUnit', 'mẫu')}</span>
                         </div>
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 sm:h-2 rounded-full overflow-hidden mt-1.5 sm:mt-2">
                             <div className="h-full bg-sky-500 rounded-full" style={{ width: `${stats.grammarLearned > 0 ? (stats.learning / stats.grammarLearned) * 100 : 0}%` }} />
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col justify-between h-28 sm:h-32 shadow-sm">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">{t('grammar.stageGuru', 'Trung cấp (Đang ôn)')}</span>
+                    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col justify-between h-[92px] sm:h-32 shadow-xs">
+                        <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">{t('grammar.stageGuru', 'Trung cấp (Đang ôn)')}</span>
                         <div className="flex items-baseline gap-1 mt-1">
-                            <span className="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">{stats.shortTerm}</span>
-                            <span className="text-xs text-slate-400 font-mono">{t('grammar.patternsUnit', 'mẫu')}</span>
+                            <span className="text-xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 dark:text-white">{stats.shortTerm}</span>
+                            <span className="text-[11px] sm:text-xs text-slate-400 font-mono">{t('grammar.patternsUnit', 'mẫu')}</span>
                         </div>
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 sm:h-2 rounded-full overflow-hidden mt-1.5 sm:mt-2">
                             <div className="h-full bg-amber-500 rounded-full" style={{ width: `${stats.grammarLearned > 0 ? (stats.shortTerm / stats.grammarLearned) * 100 : 0}%` }} />
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col justify-between h-28 sm:h-32 shadow-sm">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">{t('grammar.stageMaster', 'Cao cấp (Thành thạo)')}</span>
+                    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col justify-between h-[92px] sm:h-32 shadow-xs">
+                        <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">{t('grammar.stageMaster', 'Cao cấp (Thành thạo)')}</span>
                         <div className="flex items-baseline gap-1 mt-1">
-                            <span className="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">{stats.longTerm}</span>
-                            <span className="text-xs text-slate-400 font-mono">{t('grammar.patternsUnit', 'mẫu')}</span>
+                            <span className="text-xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 dark:text-white">{stats.longTerm}</span>
+                            <span className="text-[11px] sm:text-xs text-slate-400 font-mono">{t('grammar.patternsUnit', 'mẫu')}</span>
                         </div>
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 sm:h-2 rounded-full overflow-hidden mt-1.5 sm:mt-2">
                             <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${stats.grammarLearned > 0 ? (stats.longTerm / stats.grammarLearned) * 100 : 0}%` }} />
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col justify-between h-28 sm:h-32 shadow-sm">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">{t('grammar.stageEnlightened', 'Chuyên gia (Ghi nhớ)')}</span>
+                    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col justify-between h-[92px] sm:h-32 shadow-xs">
+                        <span className="text-[10px] font-mono font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider truncate">{t('grammar.stageEnlightened', 'Chuyên gia (Ghi nhớ)')}</span>
                         <div className="flex items-baseline gap-1 mt-1">
-                            <span className="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">{stats.expert}</span>
-                            <span className="text-xs text-slate-400 font-mono">{t('grammar.patternsUnit', 'mẫu')}</span>
+                            <span className="text-xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 dark:text-white">{stats.expert}</span>
+                            <span className="text-[11px] sm:text-xs text-slate-400 font-mono">{t('grammar.patternsUnit', 'mẫu')}</span>
                         </div>
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
-                            <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${stats.grammarLearned > 0 ? (stats.expert / stats.grammarLearned) * 100 : 0}%` }} />
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 sm:h-2 rounded-full overflow-hidden mt-1.5 sm:mt-2">
+                            <div className="h-full bg-teal-500 rounded-full" style={{ width: `${stats.grammarLearned > 0 ? (stats.expert / stats.grammarLearned) * 100 : 0}%` }} />
                         </div>
                     </div>
                 </div>

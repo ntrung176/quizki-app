@@ -58,7 +58,7 @@ const GrammarSavedScreen = () => {
     const user = getAuth().currentUser;
     const userId = user?.uid;
     const navigate = useNavigate();
-    
+
     const [grammarList, setGrammarList] = useState([]);
     const [srsData, setSrsData] = useState(() => (userId ? getCachedUserGrammarSrsData() || {} : {}));
     const [loading, setLoading] = useState(true);
@@ -100,12 +100,12 @@ const GrammarSavedScreen = () => {
     useEffect(() => {
         const foldersKey = userId ? `grammar_srs_folders_${userId}` : 'grammar_srs_folders';
         const cardFoldersKey = userId ? `grammar_srs_card_folders_${userId}` : 'grammar_srs_card_folders';
-        
+
         try {
             const savedFolders = localStorage.getItem(foldersKey);
             setFolders(savedFolders ? JSON.parse(savedFolders) : []);
         } catch (e) { setFolders([]); }
-        
+
         try {
             const savedCardFolders = localStorage.getItem(cardFoldersKey);
             setCardFolders(savedCardFolders ? JSON.parse(savedCardFolders) : {});
@@ -116,7 +116,7 @@ const GrammarSavedScreen = () => {
         const loadHistoryAndRecents = () => {
             const recentsKey = userId ? `grammar_recently_viewed_${userId}` : 'grammar_recently_viewed';
             const historyKey = userId ? `grammar_study_history_${userId}` : 'grammar_study_history';
-            
+
             try {
                 setRecentlyViewed(JSON.parse(localStorage.getItem(recentsKey)) || []);
             } catch (e) { setRecentlyViewed([]); }
@@ -132,13 +132,13 @@ const GrammarSavedScreen = () => {
             try {
                 const recentsKey = userId ? `grammar_recently_viewed_${userId}` : 'grammar_recently_viewed';
                 setRecentlyViewed(JSON.parse(localStorage.getItem(recentsKey)) || []);
-            } catch (e) {}
+            } catch (e) { }
         };
         const handleHistoryChange = () => {
             try {
                 const historyKey = userId ? `grammar_study_history_${userId}` : 'grammar_study_history';
                 setStudyHistory(JSON.parse(localStorage.getItem(historyKey)) || []);
-            } catch (e) {}
+            } catch (e) { }
         };
 
         window.addEventListener('grammar_recently_viewed_changed', handleRecentsChange);
@@ -169,7 +169,7 @@ const GrammarSavedScreen = () => {
         load();
 
         // Real-time listener for cross-device sync
-        let unsubSrs = () => {};
+        let unsubSrs = () => { };
         if (userId) {
             unsubSrs = subscribeGrammarSrs(userId, (freshSrs) => {
                 setSrsData(freshSrs);
@@ -203,7 +203,7 @@ const GrammarSavedScreen = () => {
 
     const filteredItems = useMemo(() => {
         return savedItems.filter(item => {
-            const matchesSearch = searchQuery.trim() === '' || 
+            const matchesSearch = searchQuery.trim() === '' ||
                 (item.pattern && item.pattern.toLowerCase().includes(searchQuery.toLowerCase())) ||
                 (item.meaningShort && item.meaningShort.toLowerCase().includes(searchQuery.toLowerCase())) ||
                 (item.meaning && item.meaning.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -212,14 +212,14 @@ const GrammarSavedScreen = () => {
             const matchesLevel = filterLevel === 'all' || itemLevel.toUpperCase().includes(filterLevel.toUpperCase());
 
             const status = getSrsStatus(srsData[item.id]);
-            const matchesStatus = filterStatus === 'all' || 
+            const matchesStatus = filterStatus === 'all' ||
                 (filterStatus === 'due' && status.label === 'Cần ôn') ||
                 (filterStatus === 'learning' && status.label === 'Đang học') ||
                 (filterStatus === 'mastered' && status.label === 'Đã thuộc') ||
                 (filterStatus === 'new' && status.label === 'Mới');
 
             const itemFolder = cardFolders[item.id] || 'unassigned';
-            const matchesFolder = filterFolder === 'all' || 
+            const matchesFolder = filterFolder === 'all' ||
                 (filterFolder === 'unassigned' && itemFolder === 'unassigned') ||
                 (itemFolder === filterFolder);
 
@@ -252,7 +252,7 @@ const GrammarSavedScreen = () => {
                 batch.delete(srsRef);
             });
             await batch.commit();
-            
+
             // Update local state
             setSrsData(prev => {
                 const updated = { ...prev };
@@ -333,7 +333,7 @@ const GrammarSavedScreen = () => {
             const nextFolders = folders.filter(f => f.id !== folderId);
             setFolders(nextFolders);
             localStorage.setItem(userId ? `grammar_srs_folders_${userId}` : 'grammar_srs_folders', JSON.stringify(nextFolders));
-            
+
             const nextCardFolders = { ...cardFolders };
             Object.keys(nextCardFolders).forEach(key => {
                 if (nextCardFolders[key] === folderId) {
@@ -341,7 +341,7 @@ const GrammarSavedScreen = () => {
                 }
             });
             saveCardFolders(nextCardFolders);
-            
+
             if (filterFolder === folderId) setFilterFolder('all');
             showToast('Đã xoá thư mục');
         }
@@ -368,33 +368,43 @@ const GrammarSavedScreen = () => {
     }
 
     return (
-        <div className="w-full pb-8">
+        <div className="w-full pb-28 sm:pb-16">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
-            <div className="max-w-7xl mx-auto px-4 mt-6 animate-fade-in">
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                    <div className="lg:col-span-3 space-y-6">
-                        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs rounded-3xl p-6 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 space-y-4">
-                            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                                <h1 className="text-xl font-extrabold text-gray-800 dark:text-white flex items-center gap-2">
-                                    <Heart className="w-6 h-6 text-pink-500 fill-pink-500" />
-                                    Ngữ pháp đã lưu ({savedItems.length})
+            <div className="max-w-7xl mx-auto px-3 sm:px-4 mt-2.5 sm:mt-6 animate-fade-in">
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
+                    <div className="lg:col-span-3 space-y-4 sm:space-y-6">
+                        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-xs border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 space-y-3 sm:space-y-4">
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+                                <h1 className="text-lg sm:text-xl font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
+                                    <Heart className="w-5 h-5 sm:w-6 sm:h-6 text-rose-500 fill-rose-500 shrink-0" />
+                                    <span>Ngữ pháp đã lưu <span className="tabular-nums">({savedItems.length})</span></span>
                                 </h1>
 
-                                <div className="flex items-center gap-2.5 w-full md:w-auto">
+                                <div className="flex items-center gap-2 w-full md:w-auto">
                                     <div className="relative flex-1 md:w-64">
-                                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                                         <input
                                             type="text"
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
                                             placeholder="Tìm mẫu câu hoặc ý nghĩa..."
-                                            className="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-750 rounded-xl outline-none text-slate-800 dark:text-slate-100 placeholder:text-gray-400"
+                                            className="w-full pl-10 pr-9 py-2.5 sm:py-2 text-[15px] sm:text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-750 rounded-xl outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500"
                                         />
+                                        {searchQuery && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setSearchQuery('')}
+                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                            >
+                                                <X className="w-4 h-4" />
+                                            </button>
+                                        )}
                                     </div>
-                                    <button 
+                                    <button
                                         onClick={() => setShowFolderManager(!showFolderManager)}
-                                        className={`p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:scale-105 active:scale-95 transition-transform shrink-0 ${showFolderManager ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200' : 'bg-white dark:bg-slate-800 text-slate-655'}`}
+                                        className={`w-[42px] h-[42px] sm:w-auto sm:h-auto sm:p-2 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 active:scale-95 transition-all shrink-0 cursor-pointer ${showFolderManager ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}
+                                        title="Quản lý thư mục"
                                     >
                                         <Folder className="w-5 h-5" />
                                     </button>
@@ -407,7 +417,7 @@ const GrammarSavedScreen = () => {
                                         <h3 className="text-sm font-extrabold text-slate-700 dark:text-slate-350">Quản lý thư mục</h3>
                                         <span className="text-[10px] bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-0.5 rounded-full font-bold">Thư mục đã tạo</span>
                                     </div>
-                                    
+
                                     <div className="flex items-center gap-2">
                                         <input
                                             type="text"
@@ -454,23 +464,23 @@ const GrammarSavedScreen = () => {
                                 </div>
                             )}
 
-                            <div className="flex flex-wrap items-center gap-2">
-                                <div className="flex items-center gap-1 text-xs text-gray-400 font-bold uppercase tracking-wider shrink-0 mr-2">
+                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                                <div className="hidden sm:flex items-center gap-1 text-xs text-slate-400 font-bold uppercase tracking-wider shrink-0 mr-1">
                                     <Filter className="w-3.5 h-3.5" /> Lọc theo:
                                 </div>
-                                <select 
-                                    value={filterLevel} 
+                                <select
+                                    value={filterLevel}
                                     onChange={(e) => setFilterLevel(e.target.value)}
-                                    className="px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 font-semibold"
+                                    className="w-full sm:w-auto px-3 py-2 sm:py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 font-bold"
                                 >
                                     <option value="all">Tất cả cấp độ</option>
                                     {JLPT_LEVELS.map(lvl => <option key={lvl} value={lvl}>{lvl}</option>)}
                                 </select>
 
-                                <select 
-                                    value={filterStatus} 
+                                <select
+                                    value={filterStatus}
                                     onChange={(e) => setFilterStatus(e.target.value)}
-                                    className="px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 font-semibold"
+                                    className="w-full sm:w-auto px-3 py-2 sm:py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 font-bold"
                                 >
                                     <option value="all">Tất cả trạng thái</option>
                                     <option value="due">Cần ôn tập</option>
@@ -479,10 +489,10 @@ const GrammarSavedScreen = () => {
                                     <option value="new">Mới lưu</option>
                                 </select>
 
-                                <select 
-                                    value={filterFolder} 
+                                <select
+                                    value={filterFolder}
                                     onChange={(e) => setFilterFolder(e.target.value)}
-                                    className="px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 font-semibold max-w-[180px] truncate"
+                                    className="col-span-2 sm:col-span-1 w-full sm:w-auto sm:max-w-[180px] px-3 py-2 sm:py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 font-bold truncate"
                                 >
                                     <option value="all">Tất cả thư mục</option>
                                     <option value="unassigned">Chưa xếp nhóm</option>
@@ -497,13 +507,13 @@ const GrammarSavedScreen = () => {
                                     Đã chọn {selectedIds.size} / {filteredItems.length} cấu trúc
                                 </span>
                                 <div className="flex items-center gap-2">
-                                    <button 
+                                    <button
                                         onClick={() => setShowBatchMoveModal(true)}
                                         className="px-3.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold flex items-center gap-1.5"
                                     >
                                         <Folder className="w-3.5 h-3.5" /> Chuyển nhóm
                                     </button>
-                                    <button 
+                                    <button
                                         onClick={handleBatchDelete}
                                         className="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 dark:bg-red-950 dark:hover:bg-red-900/60 text-red-600 dark:text-red-400 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-red-200 dark:border-red-900/30"
                                     >
@@ -514,7 +524,7 @@ const GrammarSavedScreen = () => {
                         )}
 
                         {filteredItems.length > 0 ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                                 {filteredItems.map(item => {
                                     const srs = srsData[item.id];
                                     const status = getSrsStatus(srs);
@@ -523,13 +533,13 @@ const GrammarSavedScreen = () => {
                                     const isSelected = selectedIds.has(item.id);
 
                                     return (
-                                        <div 
-                                            key={item.id} 
+                                        <div
+                                            key={item.id}
                                             onClick={() => navigate(`/grammar/detail/${item.id}?tb=${item.textbookId || ''}&ls=${item.lessonId || ''}&from=saved`)}
-                                            className={`bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 rounded-2xl p-4 shadow-xs hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-lg active:translate-y-0.5 active:border-b-2 transition-all duration-200 flex items-start gap-3 cursor-pointer group relative ${isSelected ? 'border-emerald-500 ring-2 ring-emerald-500/40 bg-emerald-50/20' : 'border-slate-200 dark:border-slate-800'}`}
+                                            className={`bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-b-3 sm:border-b-4 rounded-2xl p-3.5 sm:p-4 shadow-xs hover:border-emerald-400 dark:hover:border-emerald-500 sm:hover:shadow-lg active:scale-[0.99] transition-all duration-200 flex items-start gap-3 cursor-pointer group relative ${isSelected ? 'border-emerald-500 ring-2 ring-emerald-500/40 bg-emerald-50/20' : 'border-slate-200 dark:border-slate-800'}`}
                                         >
                                             <div onClick={(e) => { e.stopPropagation(); handleSelectOne(item.id); }} className="pt-0.5 select-none relative z-10">
-                                                <div className={`w-4 h-4 rounded-md border flex items-center justify-center transition-all ${isSelected ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 dark:border-slate-655 bg-white dark:bg-slate-900'}`}>
+                                                <div className={`w-5 h-5 sm:w-4 sm:h-4 rounded-md border flex items-center justify-center transition-all ${isSelected ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 dark:border-slate-655 bg-white dark:bg-slate-900'}`}>
                                                     {isSelected && <div className="w-1.5 h-1.5 bg-white rounded-full"></div>}
                                                 </div>
                                             </div>
@@ -539,7 +549,7 @@ const GrammarSavedScreen = () => {
                                                     <span className={`px-2 py-0.5 text-[9px] font-black tracking-wide rounded-md text-white ${LEVEL_COLORS[itemLevel]?.bg || 'bg-slate-500'}`}>
                                                         {itemLevel}
                                                     </span>
-                                                    
+
                                                     <div className="flex items-center gap-2 relative z-10 shrink-0">
                                                         <select
                                                             value={cardFolders[item.id] || 'unassigned'}
@@ -626,7 +636,7 @@ const GrammarSavedScreen = () => {
                                         const found = allGrammarList.find(g => g.id === id);
                                         if (!found) return null;
                                         return (
-                                            <div 
+                                            <div
                                                 key={id}
                                                 onClick={() => navigate(`/grammar/detail/${id}`)}
                                                 className="flex items-center justify-between p-2.5 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-xl cursor-pointer border border-transparent hover:border-slate-100 transition-all"
@@ -680,14 +690,14 @@ const GrammarSavedScreen = () => {
                             <button onClick={() => setShowBatchMoveModal(false)} className="text-slate-400 hover:text-slate-650"><X className="w-5 h-5" /></button>
                         </div>
                         <div className="space-y-2 max-h-[200px] overflow-y-auto pr-1">
-                            <button 
+                            <button
                                 onClick={() => moveSelectedToFolder('unassigned')}
                                 className="w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-xl text-xs font-bold border border-slate-100 dark:border-slate-800"
                             >
                                 Không đưa vào nhóm nào (Mặc định)
                             </button>
                             {folders.map(f => (
-                                <button 
+                                <button
                                     key={f.id}
                                     onClick={() => moveSelectedToFolder(f.id)}
                                     className="w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-xl text-xs font-bold border border-slate-100 dark:border-slate-800"

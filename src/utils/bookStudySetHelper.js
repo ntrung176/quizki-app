@@ -67,7 +67,7 @@ export const detectBookLessonDuplicates = ({
 }) => {
     const folderNameById = new Map();
     (folders || []).forEach((f) => {
-        if (f?.id) folderNameById.set(f.id, f.name || 'Học phần khác');
+        if (f?.id) folderNameById.set(f.id, f.name || 'Sổ tay khác');
     });
 
     // Build lookup map of existing user SRS cards by normalized base word
@@ -112,7 +112,7 @@ export const detectBookLessonDuplicates = ({
         if (existingCard) {
             externalDuplicateIndices.add(idx);
             const otherSetName = existingCard.folderId
-                ? (folderNameById.get(existingCard.folderId) || 'Học phần khác')
+                ? (folderNameById.get(existingCard.folderId) || 'Sổ tay khác')
                 : 'Chưa phân loại';
             externalDuplicates.push({
                 index: idx,

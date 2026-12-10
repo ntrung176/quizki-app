@@ -122,23 +122,24 @@ const GrammarTopicDetailScreen = ({ isAdmin = false, profile = null }) => {
     }
 
     return (
-        <div className="min-h-screen bg-transparent font-sans text-slate-900 dark:text-white pb-24">
+        <div className="min-h-screen bg-transparent font-sans text-slate-900 dark:text-white pb-28 sm:pb-16">
             {/* Top Bar Tabs */}
             <TopTabBar tabs={GRAMMAR_TABS} activeTab="grammar-curriculum" />
 
-            <div className="max-w-5xl mx-auto px-4 pt-6 space-y-6 animate-fade-in">
+            <div className="max-w-5xl mx-auto px-3 sm:px-4 pt-3 sm:pt-6 space-y-4 sm:space-y-6 animate-fade-in">
                 {/* Back button & Action Header */}
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                     <button
                         onClick={() => navigate('/grammar/curriculum')}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-300 hover:border-emerald-400 dark:hover:border-emerald-500 active:translate-y-0.5 active:border-b-2 transition shadow-xs cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl sm:rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 text-xs font-black text-slate-700 dark:text-slate-300 hover:border-emerald-400 dark:hover:border-emerald-500 active:translate-y-0.5 active:border-b-2 transition shadow-xs cursor-pointer"
                     >
                         <ArrowLeft className="w-4 h-4" />
-                        <span>Danh sách chủ đề {topic.level}</span>
+                        <span className="hidden sm:inline">Danh sách chủ đề {topic.level}</span>
+                        <span className="sm:hidden">Chủ đề {topic.level}</span>
                     </button>
 
-                    <div className="flex items-center gap-2">
-                        <span className="px-3 py-1.5 rounded-2xl text-xs font-black border-2 border-b-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-xs">
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                        <span className="px-2.5 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black border sm:border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-xs">
                             {topic.level} • BÀI {topic.bai}
                         </span>
 
@@ -146,7 +147,7 @@ const GrammarTopicDetailScreen = ({ isAdmin = false, profile = null }) => {
                         <button
                             type="button"
                             onClick={toggleSaveTopic}
-                            className={`py-2 px-3.5 rounded-full border-2 border-b-4 transition-all cursor-pointer flex items-center gap-1.5 text-xs font-black select-none active:translate-y-0.5 active:border-b-2 ${
+                            className={`py-2 px-3 sm:px-3.5 rounded-full border sm:border-2 border-b-3 sm:border-b-4 transition-all cursor-pointer flex items-center gap-1.5 text-xs font-black select-none active:translate-y-0.5 active:border-b-2 ${
                                 isTopicSaved
                                     ? 'bg-rose-500 text-white border-rose-700 shadow-xs uppercase tracking-wider'
                                     : 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300'
@@ -160,10 +161,10 @@ const GrammarTopicDetailScreen = ({ isAdmin = false, profile = null }) => {
                 </div>
 
                 {/* Header Card - Duolingo Tactile Card */}
-                <div className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
-                    <div className="flex items-start justify-between gap-6 flex-wrap">
-                        <div className="space-y-2 max-w-2xl flex-1">
-                            <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+                <div className="rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 p-4 sm:p-8 shadow-xs">
+                    <div className="flex items-start justify-between gap-3 sm:gap-6">
+                        <div className="space-y-1.5 sm:space-y-2 max-w-2xl flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 flex-wrap">
                                 <span>{topic.levelLabel}</span>
                                 <span>•</span>
                                 <span>Bài {topic.bai}</span>
@@ -175,23 +176,23 @@ const GrammarTopicDetailScreen = ({ isAdmin = false, profile = null }) => {
                                 )}
                             </div>
 
-                            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight">
+                            <h1 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight">
                                 {topic.titleVi}
                             </h1>
 
                             {topic.titleJp && (
-                                <div className="text-sm font-japanese font-medium text-slate-500 dark:text-slate-400">
+                                <div className="text-xs sm:text-sm font-japanese font-medium text-slate-500 dark:text-slate-400">
                                     {topic.titleJp}
                                 </div>
                             )}
 
-                            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
+                            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
                                 {topic.descVi}
                             </p>
                         </div>
 
                         {/* Calligraphy Kanji Stamp */}
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border-2 border-b-4 border-emerald-300 dark:border-emerald-700 flex items-center justify-center text-3xl sm:text-4xl font-black font-japanese text-emerald-700 dark:text-emerald-300 select-none shadow-xs">
+                        <div className="w-13 h-13 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border sm:border-2 border-b-3 sm:border-b-4 border-emerald-300 dark:border-emerald-700 flex items-center justify-center text-2xl sm:text-4xl font-black font-japanese text-emerald-700 dark:text-emerald-300 select-none shadow-xs shrink-0">
                             {topic.kanji}
                         </div>
                     </div>
@@ -219,27 +220,27 @@ const GrammarTopicDetailScreen = ({ isAdmin = false, profile = null }) => {
                 </div>
 
                 {/* Sub Tabs: Patterns vs Reading Passage */}
-                <div className="flex items-center gap-2 p-1.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs rounded-2xl w-fit border-2 border-b-4 border-slate-200 dark:border-slate-800">
+                <div className="grid grid-cols-2 sm:inline-flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl w-full sm:w-fit border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800">
                     <button
                         onClick={() => setActiveTab('patterns')}
-                        className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition cursor-pointer active:scale-95 ${
+                        className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition cursor-pointer active:scale-95 text-center ${
                             activeTab === 'patterns'
                                 ? 'bg-emerald-500 text-white border-b-2 border-emerald-700 shadow-xs'
                                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
-                        📚 Các mẫu ngữ pháp ({topic.patterns?.length || 0})
+                        📚 Mẫu câu ({topic.patterns?.length || 0})
                     </button>
                     {topic.readingPassage && (
                         <button
                             onClick={() => setActiveTab('reading')}
-                            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition cursor-pointer active:scale-95 ${
+                            className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition cursor-pointer active:scale-95 text-center ${
                                 activeTab === 'reading'
                                     ? 'bg-emerald-500 text-white border-b-2 border-emerald-700 shadow-xs'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                             }`}
                         >
-                            📖 Bài đọc ứng dụng
+                            📖 Bài đọc
                         </button>
                     )}
                 </div>

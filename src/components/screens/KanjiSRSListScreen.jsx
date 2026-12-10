@@ -19,19 +19,19 @@ import { parseNextReviewMs, isSrsCardDue, normalizeSRSState, getLearnAheadLimitM
 const JLPT_LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 
 const LEVEL_COLORS = {
-    N5: { bg: 'bg-emerald-500', text: 'text-emerald-500', border: 'border-emerald-500', light: 'bg-emerald-50 dark:bg-emerald-950/20' },
-    N4: { bg: 'bg-sky-500', text: 'text-sky-500', border: 'border-sky-500', light: 'bg-sky-50 dark:bg-sky-950/20' },
-    N3: { bg: 'bg-sky-500', text: 'text-sky-500', border: 'border-sky-500', light: 'bg-sky-50 dark:bg-sky-950/20' },
-    N2: { bg: 'bg-amber-500', text: 'text-amber-500', border: 'border-amber-500', light: 'bg-amber-50 dark:bg-amber-950/20' },
-    N1: { bg: 'bg-rose-500', text: 'text-rose-500', border: 'border-rose-500', light: 'bg-rose-50 dark:bg-rose-950/20' },
+    N5: { bg: 'bg-emerald-500', text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-500', light: 'bg-emerald-50 dark:bg-emerald-950/40' },
+    N4: { bg: 'bg-sky-500', text: 'text-sky-600 dark:text-sky-400', border: 'border-sky-500', light: 'bg-sky-50 dark:bg-sky-950/40' },
+    N3: { bg: 'bg-cyan-500', text: 'text-cyan-600 dark:text-cyan-400', border: 'border-cyan-500', light: 'bg-cyan-50 dark:bg-cyan-950/40' },
+    N2: { bg: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-500', light: 'bg-amber-50 dark:bg-amber-950/40' },
+    N1: { bg: 'bg-rose-500', text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-500', light: 'bg-rose-50 dark:bg-rose-950/40' },
 };
 
 const LEVEL_LABELS = {
-    N5: 'Basic',
-    N4: 'Elementary',
-    N3: 'Intermediate',
-    N2: 'Advanced',
-    N1: 'Fluent'
+    N5: 'Cơ bản',
+    N4: 'Sơ cấp',
+    N3: 'Trung cấp',
+    N2: 'Thượng trung cấp',
+    N1: 'Cao cấp'
 };
 
 const getSrsStatus = (srs, t = (k, d) => d) => {
@@ -758,7 +758,7 @@ const KanjiSRSListScreen = () => {
         if (dueCount > 0) {
             return {
                 tag: t('kanji.dueOption', '🔥 Cần ôn ({count})').replace(/\{\{?count\}\}?/gi, String(dueCount)),
-                content: t('kanji.dueNotifDesc', 'You have {count} kanji characters due for review.').replace('{count}', dueCount),
+                content: t('kanji.dueNotifDesc', 'Bạn có {count} chữ Kanji đã đến hạn ôn tập.').replace('{count}', dueCount),
                 actionText: t('kanji.reviewNow', 'Bắt đầu ôn tập'),
                 onClick: () => navigate(ROUTES.KANJI_REVIEW)
             };
@@ -771,8 +771,8 @@ const KanjiSRSListScreen = () => {
             const targetChar = lapsedCards[0].character;
             return {
                 tag: t('kanji.focusReview', 'Ôn tập trọng tâm'),
-                content: t('kanji.lapsedDesc', 'You are struggling with {count} Kanji (e.g. {sampleChars}). Review their details!').replace('{count}', lapsedCards.length).replace('{sampleChars}', sampleChars),
-                actionText: t('kanji.viewCharAction', 'View character {char}').replace('{char}', targetChar),
+                content: t('kanji.lapsedDesc', 'Bạn đang hay quên {count} chữ Kanji (như {sampleChars}). Hãy xem lại chi tiết!').replace('{count}', lapsedCards.length).replace('{sampleChars}', sampleChars),
+                actionText: t('kanji.viewCharAction', 'Xem chữ {char}').replace('{char}', targetChar),
                 onClick: () => navigate(`${ROUTES.KANJI_LIST}/${targetChar}`)
             };
         }
@@ -782,7 +782,7 @@ const KanjiSRSListScreen = () => {
         if (newCardsCount > 0) {
             return {
                 tag: t('kanji.newOption', 'Thẻ mới'),
-                content: t('kanji.newCardsNotifDesc', 'You have added {count} new Kanji. Start studying now!').replace('{count}', newCardsCount),
+                content: t('kanji.newCardsNotifDesc', 'Bạn vừa thêm {count} chữ Kanji mới. Bắt đầu ôn tập ngay nhé!').replace('{count}', newCardsCount),
                 actionText: t('kanji.learnNow', 'Bắt đầu học'),
                 onClick: () => navigate(ROUTES.KANJI_REVIEW)
             };
@@ -800,8 +800,8 @@ const KanjiSRSListScreen = () => {
         if (startedLevel) {
             return {
                 tag: t('kanji.conquerLevel', 'Chinh phục {level}').replace('{level}', startedLevel.level),
-                content: t('kanji.levelProgressDesc', 'Saved {count}/{total} ({percent}%) of level {level} to SRS. Continue studying remaining characters!').replace('{count}', startedLevel.srsCount).replace('{total}', startedLevel.totalInDb).replace('{percent}', startedLevel.percent).replace('{level}', startedLevel.level),
-                actionText: t('kanji.viewLevelKanji', 'View level {level} Kanji').replace('{level}', startedLevel.level),
+                content: t('kanji.levelProgressDesc', 'Đã lưu {count}/{total} ({percent}%) chữ cấp độ {level} vào sổ tay. Tiếp tục lưu các chữ còn lại nhé!').replace('{count}', startedLevel.srsCount).replace('{total}', startedLevel.totalInDb).replace('{percent}', startedLevel.percent).replace('{level}', startedLevel.level),
+                actionText: t('kanji.viewLevelKanji', 'Xem Kanji cấp {level}').replace('{level}', startedLevel.level),
                 onClick: () => {
                     navigate(`${ROUTES.KANJI_LIST}?level=${startedLevel.level}`);
                 }
@@ -810,8 +810,8 @@ const KanjiSRSListScreen = () => {
 
         // 5. Default fallback
         return {
-            tag: '80/20 Rule',
-            content: t('kanji.srsRuleTip', 'Spaced Repetition (SRS) helps you remember 5x longer. Keep up your daily study habit!'),
+            tag: 'Mẹo học SRS',
+            content: t('kanji.srsRuleTip', 'Phương pháp lặp lại ngắt quãng (SRS) giúp nhớ lâu gấp 5 lần. Hãy duy trì thói quen ôn mỗi ngày!'),
             actionText: t('kanji.allKanjiTitle', 'Xem danh sách Kanji'),
             onClick: () => navigate(ROUTES.KANJI_LIST)
         };
@@ -827,72 +827,89 @@ const KanjiSRSListScreen = () => {
     }
 
     return (
-        <div className="w-full pb-10 bg-slate-50/50 min-h-screen dark:bg-slate-900/10">
+        <div className="w-full pb-28 sm:pb-16 bg-transparent min-h-screen">
             <TopTabBar tabs={KANJI_TABS} />
 
-            <div className="max-w-6xl mx-auto space-y-6 px-4 md:px-8 mt-6 animate-fade-in">
+            <div className="max-w-6xl mx-auto space-y-3.5 sm:space-y-6 px-3 sm:px-4 md:px-8 mt-2.5 sm:mt-5 animate-fade-in">
 
                 {/* Header */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
-                            {t('kanji.kanjiLibrary', 'Thư viện Kanji')}
-                        </h1>
-                        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
-                            {t('kanji.kanjiLibrarySub', 'Quản lý và ôn tập các Hán tự bạn đã lưu trữ theo cấp độ.')}
+                        <div className="flex items-center gap-2">
+                            <h1 className="text-lg sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                                {t('kanji.kanjiLibrary', 'Sổ tay Kanji')}
+                            </h1>
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-black font-mono">
+                                {stats.total}
+                            </span>
+                        </div>
+                        <p className="hidden sm:block text-sm text-slate-500 dark:text-slate-400 mt-1">
+                            {t('kanji.kanjiLibrarySub', 'Quản lý và ôn tập các Hán tự bạn đã lưu theo cấp độ.')}
                         </p>
                     </div>
+                    {stats.due > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => navigate(ROUTES.KANJI_REVIEW)}
+                            className="sm:hidden px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-600 dark:text-amber-400 text-[11px] font-black cursor-pointer shrink-0"
+                        >
+                            🔥 {stats.due} cần ôn
+                        </button>
+                    )}
                 </div>
 
                 {/* Search and Filters */}
-                <div className="space-y-3">
-                    <div className="flex flex-col md:flex-row gap-3 items-center w-full">
+                <div className="space-y-2.5 sm:space-y-3">
+                    <div className="flex flex-col md:flex-row gap-2.5 sm:gap-3 items-stretch md:items-center w-full">
                         <div className="relative flex-1 w-full">
                             <input
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder={t('kanji.searchKanjiPlaceholder', 'Tìm kiếm thư mục, chữ Hán, Âm Hán Việt, ý nghĩa...')}
-                                className="w-full bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 rounded-2xl px-4 py-3 pl-11 text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 shadow-sm text-sm"
+                                placeholder={t('kanji.searchKanjiPlaceholder', 'Tìm chữ Hán, Âm Hán Việt, ý nghĩa...')}
+                                className="w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 rounded-2xl px-4 py-2.5 sm:py-3 pl-10 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 shadow-xs text-[15px] sm:text-sm"
                             />
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                             {searchQuery && (
-                                <button onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2">
+                                <button type="button" onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1">
                                     <X className="w-4 h-4 text-slate-400 hover:text-slate-600" />
                                 </button>
                             )}
                         </div>
 
-                        <div className="flex gap-2.5 w-full md:w-auto shrink-0">
+                        <div className="grid grid-cols-2 md:flex gap-2 sm:gap-2.5 w-full md:w-auto shrink-0">
                             <button
+                                type="button"
                                 onClick={() => setShowFolderManager(true)}
-                                className="px-4 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-b-4 border-slate-300 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 text-slate-700 dark:text-slate-200 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer select-none w-full md:w-auto"
+                                className="px-3 sm:px-4 py-2.5 min-h-[42px] bg-white/95 hover:bg-slate-100 dark:bg-slate-800/95 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-700 active:translate-y-0.5 active:border-b-2 text-slate-700 dark:text-slate-200 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none"
                             >
-                                <FolderPlus className="w-4 h-4 text-slate-500" /> {t('kanji.manageFolders', 'Quản lý thư mục')}
+                                <FolderPlus className="w-4 h-4 text-sky-500 shrink-0" />
+                                <span className="truncate">Thư mục</span>
                             </button>
 
                             <button
+                                type="button"
                                 onClick={() => navigate(ROUTES.KANJI_REVIEW)}
-                                className="px-5 py-3 bg-amber-500 hover:bg-amber-400 border-b-4 border-amber-700 active:translate-y-0.5 active:border-b-0 text-white rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer select-none w-full md:w-auto"
+                                className="px-3 sm:px-5 py-2.5 min-h-[42px] bg-amber-500 hover:bg-amber-400 border-b-4 border-amber-700 active:translate-y-0.5 active:border-b-0 text-white rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none"
                             >
-                                {t('kanji.reviewNow', 'Ôn tập ngay')}
+                                <span className="truncate">{t('kanji.reviewNow', 'Ôn tập ngay')}</span>
                             </button>
                         </div>
                     </div>
 
                     {/* Compact Dropdown Filters for Status and JLPT Level */}
-                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 pt-0.5">
                         {/* Status Dropdown */}
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-400 uppercase font-mono shrink-0">{t('kanji.statusFilterLabel', 'Trạng thái:')}</span>
-                            <div className="relative">
+                        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                            <span className="hidden sm:inline text-xs font-bold text-slate-400 uppercase font-mono shrink-0">{t('kanji.statusFilterLabel', 'Trạng thái:')}</span>
+                            <div className="relative flex-1 sm:flex-none">
                                 <select
                                     value={filterStatus}
                                     onChange={(e) => {
                                         setFilterStatus(e.target.value);
                                         if (currentFolder === null) setCurrentFolder('__all__');
                                     }}
-                                    className="appearance-none bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-semibold rounded-xl text-xs pl-3 pr-8 py-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/20 shadow-sm transition-all"
+                                    className="w-full appearance-none bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-800 font-bold rounded-xl text-xs pl-3 pr-8 py-2.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/20 shadow-xs transition-all"
                                 >
                                     <option value="all">{t('kanji.allOption', 'Tất cả ({count})').replace('{count}', stats.total)}</option>
                                     <option value="due">{t('kanji.dueOption', '🔥 Cần ôn ({count})').replace('{count}', stats.due)}</option>
@@ -907,16 +924,16 @@ const KanjiSRSListScreen = () => {
                         </div>
 
                         {/* JLPT Level Dropdown */}
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-400 uppercase font-mono shrink-0">{t('kanji.levelFilterLabel', 'Trình độ:')}</span>
-                            <div className="relative">
+                        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                            <span className="hidden sm:inline text-xs font-bold text-slate-400 uppercase font-mono shrink-0">{t('kanji.levelFilterLabel', 'Trình độ:')}</span>
+                            <div className="relative flex-1 sm:flex-none">
                                 <select
                                     value={filterLevel}
                                     onChange={(e) => {
                                         setFilterLevel(e.target.value);
                                         if (currentFolder === null) setCurrentFolder('__all__');
                                     }}
-                                    className="appearance-none bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-semibold rounded-xl text-xs pl-3 pr-8 py-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/20 shadow-sm transition-all"
+                                    className="w-full appearance-none bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-800 font-bold rounded-xl text-xs pl-3 pr-8 py-2.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/20 shadow-xs transition-all"
                                 >
                                     <option value="all">{t('common.all', 'Tất cả')}</option>
                                     {JLPT_LEVELS.map(lvl => (
@@ -963,81 +980,90 @@ const KanjiSRSListScreen = () => {
                 {/* ====== MAIN CONTENT ====== */}
                 {isInFolderBrowseMode ? (
                     /* ====== LIBRARY FOLDER BROWSE MODE ====== */
-                    <div className="space-y-8">
+                    <div className="space-y-4 sm:space-y-6">
                         {/* Folder Navigation Grid */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-5">
 
-                            {/* Left Column: Big "Tất cả Kanji" card */}
+                            {/* Left Column: Compact horizontal "Tất cả Kanji" banner on mobile, full card on md+ */}
                             <div className="md:col-span-1">
                                 <button
+                                    type="button"
                                     onClick={() => openFolder('__all__')}
-                                    className="w-full text-left bg-white dark:bg-slate-800 rounded-3xl p-6 border border-slate-200/50 dark:border-slate-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 shadow-sm flex flex-col justify-between h-[230px] relative group cursor-pointer"
+                                    className="w-full text-left bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-b-4 border-slate-200/90 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600 transition-all shadow-xs flex flex-row md:flex-col items-center md:items-stretch justify-between gap-3 md:h-full relative group cursor-pointer active:translate-y-0.5"
                                 >
-                                    <div>
-                                        <div className="w-12 h-12 rounded-2xl bg-pink-50 dark:bg-pink-950/40 flex items-center justify-center mb-4">
-                                            <Heart className="w-6 h-6 text-pink-500 fill-pink-500" />
+                                    <div className="flex items-center md:items-start md:flex-col gap-3 min-w-0">
+                                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-800/50 flex items-center justify-center shrink-0">
+                                            <Heart className="w-5 h-5 sm:w-6 sm:h-6 text-rose-500 fill-rose-500" />
                                         </div>
-                                        <h3 className="text-xl font-bold text-slate-800 dark:text-white">{t('kanji.allKanjiTitle', 'Tất cả Kanji')}</h3>
-                                        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                                            {t('kanji.charsMonitoredCount', '{count} ký tự đang được theo dõi').replace('{count}', stats.total)}
-                                        </p>
+                                        <div className="min-w-0">
+                                            <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight truncate">
+                                                {t('kanji.allKanjiTitle', 'Tất cả Kanji')}
+                                            </h3>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
+                                                {stats.total} chữ đã lưu
+                                            </p>
+                                        </div>
                                     </div>
 
-                                    <div className="flex items-center justify-between mt-auto w-full">
-                                        <div className="flex items-center gap-1">
+                                    <div className="flex items-center justify-between md:mt-auto gap-2 shrink-0">
+                                        <div className="hidden xs:flex items-center gap-1">
                                             {kanjiWithSRS.slice(0, 3).map((k, i) => (
-                                                <span key={i} className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-sm font-bold font-japanese text-slate-700 dark:text-slate-300">
+                                                <span key={i} className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center text-sm font-black font-japanese text-slate-700 dark:text-slate-200">
                                                     {k.character}
                                                 </span>
                                             ))}
                                             {stats.total > 3 && (
-                                                <span className="text-xs font-semibold text-slate-400 pl-1">
+                                                <span className="hidden sm:inline text-[11px] font-bold text-slate-400 pl-0.5">
                                                     +{stats.total - 3}
                                                 </span>
                                             )}
                                         </div>
 
-                                        <div className="w-8 h-8 rounded-full bg-slate-50 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 group-hover:bg-[#2E5B70] group-hover:text-white transition-all">
+                                        <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-300 group-hover:bg-emerald-500 group-hover:text-white transition-all shrink-0">
                                             <ChevronRight className="w-4 h-4" />
                                         </div>
                                     </div>
                                 </button>
                             </div>
 
-                            {/* Right Column: JLPT N5–N1 Grid of Level Cards + Add New Folder */}
-                            <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {/* Right Column: Dense 2-Col Mobile Grid for JLPT N5–N1 + Add New Folder */}
+                            <div className="md:col-span-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                                 {JLPT_LEVELS.map(level => {
                                     const cfg = LEVEL_COLORS[level];
                                     const count = jlptFolderCounts[level] || 0;
-                                    // Calculate progress %
                                     const levelCards = kanjiWithSRS.filter(k => k.level === level);
                                     const levelMastered = levelCards.filter(k => k.interval >= 1440 * 7).length;
                                     const progress = levelCards.length > 0 ? Math.round((levelMastered / levelCards.length) * 100) : 0;
 
                                     return (
                                         <button
+                                            type="button"
                                             key={level}
                                             onClick={() => openFolder(`jlpt_${level}`)}
-                                            className="text-left bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-200/50 dark:border-slate-700 hover:shadow-lg transition-all shadow-sm flex flex-col justify-between h-[108px] group cursor-pointer"
+                                            className="text-left bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 border border-b-4 border-slate-200/90 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600 transition-all shadow-xs flex flex-col justify-between gap-2.5 group cursor-pointer active:translate-y-0.5"
                                         >
-                                            <div className="flex justify-between items-start w-full">
-                                                <div>
-                                                    <h4 className="text-sm font-bold text-slate-800 dark:text-white">
-                                                        {level}: {LEVEL_LABELS[level]}
-                                                    </h4>
-                                                    <p className="text-xs text-slate-400 mt-0.5">
-                                                        {t('kanji.charsUnitBadge', '{count} Hán tự').replace('{count}', count)}
-                                                    </p>
-                                                </div>
-                                                <div className={`w-8 h-8 rounded-xl ${cfg.light} flex items-center justify-center font-bold text-xs ${cfg.text}`}>
+                                            <div className="flex items-center justify-between w-full gap-1.5">
+                                                <div className={`px-2 py-0.5 rounded-lg ${cfg.light} font-black text-xs ${cfg.text}`}>
                                                     {level}
                                                 </div>
+                                                <span className="text-[11px] font-black font-mono text-slate-400 dark:text-slate-500">
+                                                    {progress}%
+                                                </span>
+                                            </div>
+
+                                            <div className="min-w-0">
+                                                <h4 className="text-sm font-black text-slate-800 dark:text-white truncate leading-tight">
+                                                    {LEVEL_LABELS[level]}
+                                                </h4>
+                                                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
+                                                    {count} Hán tự
+                                                </p>
                                             </div>
 
                                             {/* Progress bar */}
-                                            <div className="w-full space-y-1">
-                                                <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
-                                                    <div className={`h-full ${cfg.bg} rounded-full transition-all`} style={{ width: `${progress}%` }}></div>
+                                            <div className="w-full">
+                                                <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                                    <div className={`h-full ${cfg.bg} rounded-full transition-all`} style={{ width: `${progress}%` }} />
                                                 </div>
                                             </div>
                                         </button>
@@ -1046,13 +1072,14 @@ const KanjiSRSListScreen = () => {
 
                                 {/* Add new folder card */}
                                 <button
+                                    type="button"
                                     onClick={() => setShowFolderManager(true)}
-                                    className="text-left bg-transparent rounded-3xl p-5 border-2 border-dashed border-slate-200 hover:border-[#2E5B70]/50 hover:bg-white dark:hover:bg-slate-800 transition-all flex flex-col items-center justify-center h-[108px] group cursor-pointer"
+                                    className="text-center bg-white/40 dark:bg-slate-900/40 rounded-2xl p-3.5 sm:p-4 border-2 border-dashed border-slate-300/80 dark:border-slate-700 hover:border-emerald-500/70 hover:bg-white dark:hover:bg-slate-900 transition-all flex flex-col items-center justify-center gap-1.5 group cursor-pointer active:scale-95"
                                 >
-                                    <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 group-hover:bg-[#2E5B70] group-hover:text-white transition-all mb-2">
-                                        <Plus className="w-4 h-4" />
+                                    <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-300 group-hover:bg-emerald-500 group-hover:text-white transition-all">
+                                        <Plus className="w-4 h-4 stroke-[2.5]" />
                                     </div>
-                                    <span className="text-xs font-bold text-slate-500 group-hover:text-[#2E5B70] transition-colors">
+                                    <span className="text-xs font-black text-slate-600 dark:text-slate-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                                         {t('kanji.newFolderBtn', 'Thư mục mới')}
                                     </span>
                                 </button>
@@ -1061,25 +1088,26 @@ const KanjiSRSListScreen = () => {
 
                         {/* Custom Folders Section */}
                         {rootCustomFolders.length > 0 && (
-                            <div className="space-y-3">
-                                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-400">
+                            <div className="space-y-2.5">
+                                <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
                                     {t('kanji.personalFoldersHeader', 'Thư mục cá nhân')}
                                 </h3>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
                                     {rootCustomFolders.map(f => (
                                         <button
+                                            type="button"
                                             key={f.id}
                                             onClick={() => openFolder(f.id)}
-                                            className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:shadow-md transition-all shadow-sm flex items-center gap-3 group cursor-pointer"
+                                            className="text-left bg-white/95 dark:bg-slate-900/95 border border-b-3 border-slate-200/90 dark:border-slate-800 rounded-2xl p-3.5 hover:border-amber-400 transition-all shadow-xs flex items-center gap-2.5 group cursor-pointer active:translate-y-0.5"
                                         >
-                                            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/40 flex items-center justify-center text-amber-500">
-                                                <Folder className="w-5 h-5 fill-amber-400/20" />
+                                            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/40 flex items-center justify-center text-amber-500 shrink-0">
+                                                <Folder className="w-4 h-4 fill-amber-400/20" />
                                             </div>
                                             <div className="min-w-0 flex-1">
-                                                <h4 className="text-sm font-bold text-slate-800 dark:text-white truncate">{f.name}</h4>
+                                                <h4 className="text-xs sm:text-sm font-black text-slate-800 dark:text-white truncate">{f.name}</h4>
                                                 <p className="text-[11px] text-slate-400 font-semibold">{f.count} Kanji</p>
                                             </div>
-                                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 transition-colors" />
+                                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 transition-colors shrink-0" />
                                         </button>
                                     ))}
                                 </div>
@@ -1087,59 +1115,62 @@ const KanjiSRSListScreen = () => {
                         )}
 
                         {/* Bottom Columns */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-4">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 pt-1">
 
                             {/* Left Column: Recent accesses */}
-                            <div className="space-y-4">
+                            <div className="space-y-2.5">
                                 <div className="flex items-center justify-between">
-                                    <h3 className="text-base font-bold text-slate-800 dark:text-white">
+                                    <h3 className="text-sm sm:text-base font-black text-slate-800 dark:text-white">
                                         {t('kanji.recentlyViewed', 'Xem gần đây')}
                                     </h3>
-                                    <button 
+                                    <button
+                                        type="button"
                                         onClick={() => openFolder('__all__')}
-                                        className="text-xs font-bold text-sky-600 hover:underline flex items-center gap-0.5"
+                                        className="text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer"
                                     >
                                         {t('kanji.viewAllBtn', 'Xem tất cả')} <ChevronRight className="w-3.5 h-3.5" />
                                     </button>
                                 </div>
 
-                                <div className="space-y-3">
+                                <div className="space-y-2">
                                     {recentlyAccessed.length > 0 ? (
                                         recentlyAccessed.map(kanji => {
                                             const levelColor = LEVEL_COLORS[kanji.level] || { text: 'text-gray-500', light: 'bg-gray-50 font-japanese' };
                                             return (
-                                                <div 
+                                                <div
                                                     key={kanji.id}
                                                     onClick={() => openKanjiDetail(kanji.character)}
-                                                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between hover:shadow-md transition-all cursor-pointer group"
+                                                    className="bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3 sm:p-3.5 flex items-center justify-between hover:border-sky-300 dark:hover:border-sky-700 transition-all cursor-pointer group"
                                                 >
-                                                    <div className="flex items-center gap-3.5">
-                                                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl font-bold font-japanese ${levelColor.light} ${levelColor.text}`}>
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl font-black font-japanese shrink-0 ${levelColor.light} ${levelColor.text}`}>
                                                             {kanji.character}
                                                         </div>
-                                                        <div>
-                                                            <div className="flex items-center gap-2">
-                                                                <h4 className="text-sm font-extrabold text-slate-800 dark:text-white font-japanese uppercase tracking-wide">
-                                                                    {kanji.character} {getJotobaKanjiData(kanji.character)?.kunyomi?.join(' ') || kanji.sinoViet || ''}
+                                                        <div className="min-w-0">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <h4 className="text-sm font-extrabold text-slate-800 dark:text-white font-japanese uppercase tracking-wide truncate">
+                                                                    {kanji.sinoViet || kanji.character}
                                                                 </h4>
-                                                                <span className="text-xs text-slate-400">({kanji.sinoViet})</span>
+                                                                <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
+                                                                    {kanji.level}
+                                                                </span>
                                                             </div>
                                                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
-                                                                {kanji.meaning} • JLPT {kanji.level}
+                                                                {kanji.meaning}
                                                             </p>
                                                         </div>
                                                     </div>
 
                                                     {kanji.isSaved ? (
-                                                        <Heart className="w-5 h-5 text-pink-500 fill-pink-500 flex-shrink-0" />
+                                                        <Heart className="w-4 h-4 text-rose-500 fill-rose-500 flex-shrink-0 ml-2" />
                                                     ) : (
-                                                        <Heart className="w-5 h-5 text-slate-300 dark:text-slate-600 flex-shrink-0 hover:text-pink-500 transition-colors" />
+                                                        <Heart className="w-4 h-4 text-slate-300 dark:text-slate-600 flex-shrink-0 ml-2 hover:text-rose-500 transition-colors" />
                                                     )}
                                                 </div>
                                             );
                                         })
                                     ) : (
-                                        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-xs font-semibold">
+                                        <div className="bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 text-center text-slate-400 text-xs font-semibold">
                                             {t('kanji.noRecentActivity', 'Chưa có hoạt động học gần đây.')}
                                         </div>
                                     )}
@@ -1147,27 +1178,28 @@ const KanjiSRSListScreen = () => {
                             </div>
 
                             {/* Right Column: Recommendations & Timeline */}
-                            <div className="space-y-6">
+                            <div className="space-y-4">
                                 {/* Recommendation Card */}
-                                <div className="space-y-3">
-                                    <h3 className="text-base font-bold text-slate-800 dark:text-white">
+                                <div className="space-y-2.5">
+                                    <h3 className="text-sm sm:text-base font-black text-slate-800 dark:text-white">
                                         {t('kanji.reviewRecommendations', 'Gợi ý ôn tập')}
                                     </h3>
 
-                                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3 shadow-md">
+                                    <div className="bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-xs">
                                         <div className="flex items-center gap-2">
-                                            <span className="bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider font-mono">
+                                            <span className="bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 text-[10px] font-black px-2 py-0.5 rounded-lg uppercase tracking-wider">
                                                 {recommendation.tag}
                                             </span>
                                         </div>
 
-                                        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+                                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
                                             {recommendation.content}
                                         </p>
 
-                                        <button 
+                                        <button
+                                            type="button"
                                             onClick={recommendation.onClick}
-                                            className="text-xs font-bold text-[#2E5B70] dark:text-[#5aa9cc] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                            className="text-xs font-black text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                                         >
                                             {recommendation.actionText} <ArrowRight className="w-3.5 h-3.5" />
                                         </button>
@@ -1175,31 +1207,25 @@ const KanjiSRSListScreen = () => {
                                 </div>
 
                                 {/* Study Timeline */}
-                                <div className="space-y-3">
-                                    <h3 className="text-base font-bold text-slate-800 dark:text-white">
+                                <div className="space-y-2.5">
+                                    <h3 className="text-sm sm:text-base font-black text-slate-800 dark:text-white">
                                         {t('kanji.studyHistoryHeader', 'Lịch sử học tập')}
                                     </h3>
 
-                                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 shadow-md">
-                                        <div className="relative border-l border-slate-100 dark:border-slate-700 pl-4 ml-1.5 space-y-4">
+                                    <div className="bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-xs">
+                                        <div className="relative border-l border-slate-200 dark:border-slate-700 pl-4 ml-1.5 space-y-3">
                                             {studyHistory.length > 0 ? (
                                                 studyHistory.slice(0, 5).map((item) => {
                                                     let dotBg = 'bg-sky-500';
                                                     let ringClass = 'ring-sky-50 dark:ring-sky-950';
-                                                    if (item.type === 'lesson') {
+                                                    if (item.type === 'lesson' || item.type === 'save') {
                                                         dotBg = 'bg-emerald-500';
                                                         ringClass = 'ring-emerald-50 dark:ring-emerald-950';
-                                                    } else if (item.type === 'save') {
-                                                        dotBg = 'bg-emerald-500';
-                                                        ringClass = 'ring-emerald-50 dark:ring-emerald-950';
-                                                    } else if (item.type === 'review') {
-                                                        dotBg = 'bg-sky-500';
-                                                        ringClass = 'ring-sky-50 dark:ring-sky-950';
                                                     }
 
                                                     return (
                                                         <div key={item.id} className="relative">
-                                                            <span className={`absolute -left-5.5 top-1 w-2.5 h-2.5 rounded-full ${dotBg} ring-4 ${ringClass}`}></span>
+                                                            <span className={`absolute -left-5.5 top-1 w-2.5 h-2.5 rounded-full ${dotBg} ring-4 ${ringClass}`} />
                                                             <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
                                                                 {item.title}
                                                             </div>
@@ -1208,14 +1234,14 @@ const KanjiSRSListScreen = () => {
                                                                     {item.details}
                                                                 </div>
                                                             )}
-                                                            <div className="text-[9px] text-slate-350 dark:text-slate-500 mt-0.5">
+                                                            <div className="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5">
                                                                 {formatTimeAgo(item.timestamp)}
                                                             </div>
                                                         </div>
                                                     );
                                                 })
                                             ) : (
-                                                <div className="text-center text-slate-400 text-xs py-4">
+                                                <div className="text-center text-slate-400 text-xs py-3">
                                                     {t('kanji.noStudyHistory', 'Chưa có hoạt động học tập nào.')}
                                                 </div>
                                             )}

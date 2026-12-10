@@ -64,7 +64,6 @@ const ForumScreen = lazyWithRetry(() => import('./screens/ForumScreen'));
 const UserProfileScreen = lazyWithRetry(() => import('./screens/UserProfileScreen'));
 const SynonymQuizScreen = lazyWithRetry(() => import('./screens/SynonymQuizScreen'));
 const EditSetScreen = lazyWithRetry(() => import('./screens/EditSetScreen'));
-const OnboardingSurveyScreen = lazyWithRetry(() => import('./onboarding/OnboardingSurveyScreen'));
 
 // Kanji Screens
 const KanjiStudyScreen = lazyWithRetry(() => import('./screens/KanjiStudyScreen'));
@@ -497,11 +496,11 @@ const AppRoutes = ({
         } else if (path === '/vocab/list') {
             title = isEn ? `Vocabulary Library | ${brand}` : 'Thư viện Từ vựng | QUIZKI - HỌC TẬP HIỆN ĐẠI';
         } else if (path.startsWith('/vocab/set/')) {
-            title = isEn ? `Study Set Details | ${brand}` : 'Chi tiết Học phần | QUIZKI - HỌC TẬP HIỆN ĐẠI';
+            title = isEn ? `Study Set Details | ${brand}` : 'Chi tiết Sổ tay | QUIZKI - HỌC TẬP HIỆN ĐẠI';
         } else if (path === '/vocab/add') {
             title = isEn ? `Add Vocabulary | ${brand}` : 'Thêm Từ vựng | QUIZKI - HỌC TẬP HIỆN ĐẠI';
         } else if (path.startsWith('/vocab/edit-set/')) {
-            title = isEn ? `Edit Study Set | ${brand}` : 'Sửa Học phần | QUIZKI - HỌC TẬP HIỆN ĐẠI';
+            title = isEn ? `Edit Study Set | ${brand}` : 'Sửa Sổ tay | QUIZKI - HỌC TẬP HIỆN ĐẠI';
         } else if (path.startsWith('/vocab/edit/')) {
             title = isEn ? `Edit Vocabulary | ${brand}` : 'Sửa Từ vựng | QUIZKI - HỌC TẬP HIỆN ĐẠI';
         } else if (path === '/kanji/study') {
@@ -672,8 +671,8 @@ const AppRoutes = ({
                         }
                     />
 
-                {/* Duolingo-styled Onboarding Survey */}
-                <Route path={ROUTES.ONBOARDING} element={<OnboardingSurveyScreen />} />
+                {/* Redirect legacy onboarding path directly to Registration */}
+                <Route path={ROUTES.ONBOARDING} element={<Navigate to={`${ROUTES.LOGIN}?mode=register`} replace />} />
 
                 {/* Legal & Help public routes (accessible without login) */}
                 <Route path={ROUTES.PRIVACY} element={<PrivacyScreen />} />
@@ -764,7 +763,7 @@ const AppRoutes = ({
                     }
                 />
 
-                {/* Thư viện Học phần */}
+                {/* Thư viện Sổ tay */}
                 <Route
                     path={ROUTES.VOCAB_LIST}
                     element={
@@ -789,7 +788,7 @@ const AppRoutes = ({
                     }
                 />
 
-                {/* Chi tiết Học phần */}
+                {/* Chi tiết Sổ tay */}
                 <Route
                     path={ROUTES.VOCAB_SET_DETAIL}
                     element={

@@ -283,7 +283,7 @@ const SynonymQuizScreen = ({ cards, setId, isCustomSubset = false, onUpdateCard,
             <div className="relative w-full h-full flex flex-col items-center justify-center p-8">
                 <Users className="w-16 h-16 text-gray-300 dark:text-gray-600 mb-4" />
                 <h2 className="text-xl font-bold text-gray-800 dark:text-white mb-2">{t('studyModes.notEnoughData', 'Không đủ dữ liệu')}</h2>
-                <p className="text-gray-500 dark:text-gray-400 text-center mb-6">{t('studyModes.notEnoughSynonymsDesc', 'Các từ vựng trong học phần này chưa có trường đồng nghĩa (synonym). Hãy thêm synonym cho từ vựng trước.')}</p>
+                <p className="text-gray-500 dark:text-gray-400 text-center mb-6">{t('studyModes.notEnoughSynonymsDesc', 'Các từ vựng trong sổ tay này chưa có trường đồng nghĩa (synonym). Hãy thêm synonym cho từ vựng trước.')}</p>
                 <button onClick={onBack} className="px-6 py-3 bg-sky-500 hover:bg-sky-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-sky-700 text-white font-black uppercase tracking-wider rounded-2xl text-xs transition-all cursor-pointer">{t('common.back', 'Trở lại')}</button>
             </div>
         );

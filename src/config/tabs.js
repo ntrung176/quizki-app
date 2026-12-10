@@ -3,7 +3,7 @@ import { ROUTES } from '../router';
 
 export const VOCAB_TABS = [
     { id: 'vocab-review', label: 'Ôn tập', icon: BookOpen, route: ROUTES.VOCAB_REVIEW, exact: true },
-    { id: 'vocab-list', label: 'Thư viện', icon: List, route: ROUTES.VOCAB_LIST, exact: true },
+    { id: 'vocab-list', label: 'Sổ tay', icon: List, route: ROUTES.VOCAB_LIST, exact: true },
     { id: 'vocab-add', label: 'Thêm từ vựng', icon: Plus, route: ROUTES.VOCAB_ADD, exact: true },
     { id: 'vocab-books', label: 'Giáo trình', icon: BookMarked, route: ROUTES.BOOKS, exact: true },
 ];

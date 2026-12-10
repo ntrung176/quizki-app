@@ -200,7 +200,7 @@ export const VocabResultCard = ({
                             e.stopPropagation();
                             onOpenAiSave(entry);
                         }}
-                        title="AI tạo ví dụ & lưu vào học phần"
+                        title="AI tạo ví dụ & lưu vào sổ tay"
                         className="w-9 h-9 rounded-xl flex items-center justify-center text-amber-600 dark:text-amber-400 hover:bg-amber-100/70 dark:hover:bg-amber-950/40 transition-colors cursor-pointer active:scale-95"
                     >
                         <Sparkles className="w-4 h-4" />
@@ -214,7 +214,7 @@ export const VocabResultCard = ({
                         e.stopPropagation();
                         onOpenSave(entry);
                     }}
-                    title={isSaved ? "Từ này đã có trong học phần của bạn" : "Lưu vào học phần"}
+                    title={isSaved ? "Từ này đã có trong sổ tay của bạn" : "Lưu vào sổ tay"}
                     className={`h-9 px-2.5 sm:px-3 rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer active:scale-95 border ${
                         isSaved
                             ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-300 dark:border-emerald-700'

@@ -262,6 +262,15 @@ const VocabCardSettingsModal = ({
                                         />
                                         <span>{t('vocab.partOfSpeech', 'Từ loại (Danh từ, Động từ...)')}</span>
                                     </label>
+                                    <label className="flex items-center gap-2.5 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={cardSettings.front.example !== false}
+                                            onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, example: e.target.checked } }))}
+                                            className="rounded border-gray-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4"
+                                        />
+                                        <span>{t('vocab.exampleFront', 'Câu ví dụ (mặt trước)')}</span>
+                                    </label>
                                 </div>
                             </div>
                         ) : isEnglishMode ? (
@@ -296,6 +305,15 @@ const VocabCardSettingsModal = ({
                                             className="rounded border-gray-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4"
                                         />
                                         <span>{t('vocab.partOfSpeech', 'Từ loại (Noun, Verb...)')}</span>
+                                    </label>
+                                    <label className="flex items-center gap-2.5 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={cardSettings.front.example !== false}
+                                            onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, example: e.target.checked } }))}
+                                            className="rounded border-gray-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4"
+                                        />
+                                        <span>{t('vocab.exampleFront', 'Câu ví dụ (mặt trước)')}</span>
                                     </label>
                                 </div>
                             </div>
@@ -332,6 +350,28 @@ const VocabCardSettingsModal = ({
                                         />
                                         <span>{t('vocab.hanviet', 'Âm Hán Việt')}</span>
                                     </label>
+                                    <label className="flex items-center gap-2.5 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={cardSettings.front.example !== false}
+                                            onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, example: e.target.checked } }))}
+                                            className="rounded border-gray-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4"
+                                        />
+                                        <span>{t('vocab.exampleFront', 'Câu ví dụ tiếng Nhật')}</span>
+                                    </label>
+                                    {cardSettings.front.example !== false && (
+                                        <div className="pl-6 space-y-2 border-l border-gray-200 dark:border-slate-700 mt-1">
+                                            <label className="flex items-center gap-2 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={Boolean(cardSettings.front.exampleFurigana)}
+                                                    onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, exampleFurigana: e.target.checked } }))}
+                                                    className="rounded border-gray-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4"
+                                                />
+                                                <span className="text-gray-500 dark:text-gray-400">{t('vocab.exampleFurigana', 'Furigana câu ví dụ')}</span>
+                                            </label>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         )
@@ -564,34 +604,12 @@ const VocabCardSettingsModal = ({
                                 <label className="flex items-center gap-2.5 cursor-pointer">
                                     <input
                                         type="checkbox"
-                                        checked={cardSettings.back.example}
-                                        onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, example: e.target.checked } }))}
+                                        checked={cardSettings.back.example !== false}
+                                        onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, example: e.target.checked, exampleMeaning: e.target.checked } }))}
                                         className="rounded border-gray-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4"
                                     />
-                                    <span>{t('vocab.example', 'Ví dụ')}</span>
+                                    <span>{t('vocab.exampleMeaningOnly', 'Nghĩa dịch câu ví dụ (Tiếng Việt)')}</span>
                                 </label>
-                                {cardSettings.back.example && (
-                                    <div className="pl-6 space-y-2 border-l border-gray-200 dark:border-slate-700 mt-1">
-                                        <label className="flex items-center gap-2 cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                checked={cardSettings.back.exampleFurigana !== false}
-                                                onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, exampleFurigana: e.target.checked } }))}
-                                                className="rounded border-gray-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4"
-                                            />
-                                            <span className="text-gray-500 dark:text-gray-400">{t('vocab.exampleFurigana', 'Furigana ví dụ')}</span>
-                                        </label>
-                                        <label className="flex items-center gap-2 cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                checked={cardSettings.back.exampleMeaning !== false}
-                                                onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, exampleMeaning: e.target.checked } }))}
-                                                className="rounded border-gray-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4"
-                                            />
-                                            <span className="text-gray-500 dark:text-gray-400">{t('vocab.exampleMeaning', 'Dịch câu ví dụ')}</span>
-                                        </label>
-                                    </div>
-                                )}
                                 <label className="flex items-center gap-2.5 cursor-pointer">
                                     <input
                                         type="checkbox"

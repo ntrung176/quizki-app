@@ -9,12 +9,12 @@ import { showToast } from '../../utils/toast';
 import GrammarSpecializedSubNav from '../grammar/GrammarSpecializedSubNav';
 
 const JLPT_LEVEL_TABS = [
-    { key: 'ALL', label: 'Tất cả' },
-    { key: 'N5', label: 'N5 初級 I' },
-    { key: 'N4', label: 'N4 初級 II' },
-    { key: 'N3', label: 'N3 中級' },
-    { key: 'N2', label: 'N2 上級' },
-    { key: 'N1', label: 'N1 最上級' },
+    { key: 'ALL', label: 'Tất cả', shortLabel: 'Tất cả' },
+    { key: 'N5', label: 'N5 初級 I', shortLabel: 'N5' },
+    { key: 'N4', label: 'N4 初級 II', shortLabel: 'N4' },
+    { key: 'N3', label: 'N3 中級', shortLabel: 'N3' },
+    { key: 'N2', label: 'N2 上級', shortLabel: 'N2' },
+    { key: 'N1', label: 'N1 最上級', shortLabel: 'N1' },
 ];
 
 const GrammarCurriculumScreen = ({ isAdmin = false, profile = null }) => {
@@ -91,15 +91,15 @@ const GrammarCurriculumScreen = ({ isAdmin = false, profile = null }) => {
     }, [filteredTopics]);
 
     return (
-        <div className="min-h-screen bg-transparent font-sans text-slate-900 dark:text-white pb-24">
+        <div className="min-h-screen bg-transparent font-sans text-slate-900 dark:text-white pb-28 sm:pb-16">
             {/* Top Bar Tabs */}
             <TopTabBar tabs={GRAMMAR_TABS} activeTab="grammar-curriculum" />
 
-            <div className="max-w-6xl mx-auto px-4 mt-4 sm:mt-6 space-y-5 sm:space-y-6 animate-fade-in">
+            <div className="max-w-6xl mx-auto px-3 sm:px-4 mt-2.5 sm:mt-6 space-y-3.5 sm:space-y-6 animate-fade-in">
                 <GrammarSpecializedSubNav />
-                {/* Level selector tabs - Duolingo 3D */}
-                <div className="flex flex-col items-center gap-3">
-                    <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+                {/* Level selector tabs - 6-col native strip on mobile, full Japanese badges on sm+ */}
+                <div className="w-full">
+                    <div className="grid grid-cols-6 sm:flex sm:flex-wrap items-center justify-center gap-1.5 sm:gap-2.5">
                         {JLPT_LEVEL_TABS.map(tab => {
                             const isActive = selectedLevel === tab.key;
                             return (
@@ -107,13 +107,14 @@ const GrammarCurriculumScreen = ({ isAdmin = false, profile = null }) => {
                                     key={tab.key}
                                     type="button"
                                     onClick={() => setSelectedLevel(tab.key)}
-                                    className={`px-4 sm:px-5 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer select-none ${
+                                    className={`px-1 sm:px-5 py-2 rounded-xl sm:rounded-2xl text-[11px] sm:text-sm font-black transition-all cursor-pointer select-none text-center ${
                                         isActive
-                                            ? 'bg-emerald-500 text-white border-b-4 border-emerald-700 shadow-xs active:translate-y-0.5 active:border-b-0'
-                                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-2 border-b-4 border-slate-200 dark:border-slate-800 hover:border-emerald-400 active:translate-y-0.5 active:border-b-2'
+                                            ? 'bg-emerald-500 text-white border-b-3 sm:border-b-4 border-emerald-700 shadow-xs active:translate-y-0.5 active:border-b-0'
+                                            : 'bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-300 border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 hover:border-emerald-400 active:translate-y-0.5 active:border-b-2'
                                     }`}
                                 >
-                                    {tab.label}
+                                    <span className="sm:hidden">{tab.shortLabel}</span>
+                                    <span className="hidden sm:inline">{tab.label}</span>
                                 </button>
                             );
                         })}
@@ -121,34 +122,34 @@ const GrammarCurriculumScreen = ({ isAdmin = false, profile = null }) => {
                 </div>
 
                 {/* Search Bar & Stats Header - Duolingo Style */}
-                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs rounded-3xl p-4 sm:p-5 border-2 border-b-4 border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div className="space-y-1 text-center md:text-left w-full md:w-auto">
-                        <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center justify-center md:justify-start gap-2 flex-wrap">
-                            <span>Lộ trình Ngữ pháp theo Chủ đề</span>
-                            <span className="text-xs px-2.5 py-0.5 rounded-xl font-black bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
+                    <div className="space-y-1 text-left w-full md:w-auto">
+                        <h2 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white flex items-center justify-between md:justify-start gap-2 flex-wrap">
+                            <span>Lộ trình theo Chủ đề</span>
+                            <span className="text-[11px] sm:text-xs px-2.5 py-0.5 rounded-xl font-black bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 tabular-nums">
                                 {filteredTopics.length} chủ đề • {totalPatternsCount} mẫu
                             </span>
                         </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">
                             Học theo giáo trình chuẩn từ N5 đến N1 với hội thoại thực tế, giải thích chi tiết và phân tích lỗi sai.
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2.5 w-full md:w-auto">
+                    <div className="flex items-center gap-2 w-full md:w-auto">
                         <div className="relative flex-1 md:w-80">
                             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                             <input
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Tìm chủ đề, mẫu câu (ぶん)..."
-                                className="w-full pl-10 pr-10 py-2 sm:py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 transition-all"
+                                placeholder="Tìm chủ đề, mẫu câu..."
+                                className="w-full pl-10 pr-9 py-2.5 text-[15px] sm:text-sm bg-slate-50 dark:bg-slate-800 border sm:border-2 border-slate-200 dark:border-slate-700 rounded-xl sm:rounded-2xl outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 transition-all font-medium"
                             />
                             {searchQuery && (
                                 <button
                                     type="button"
                                     onClick={() => setSearchQuery('')}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -158,7 +159,7 @@ const GrammarCurriculumScreen = ({ isAdmin = false, profile = null }) => {
                         {/* Saved Filter Button */}
                         <button
                             onClick={() => setShowSavedOnly(prev => !prev)}
-                            className={`px-4 py-2 sm:py-2.5 rounded-2xl border-2 border-b-4 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shrink-0 active:translate-y-0.5 active:border-b-2 select-none ${
+                            className={`px-3.5 sm:px-4 min-h-[42px] py-2 sm:py-2.5 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shrink-0 active:translate-y-0.5 active:border-b-2 select-none ${
                                 showSavedOnly
                                     ? 'bg-rose-50 dark:bg-rose-950 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-300 shadow-xs'
                                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-400'
@@ -195,7 +196,7 @@ const GrammarCurriculumScreen = ({ isAdmin = false, profile = null }) => {
                         <p className="text-xs text-slate-400 mt-1">Thử tìm kiếm với từ khóa khác hoặc chuyển sang cấp độ khác</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
                         {filteredTopics.map((topic) => {
                             const isSaved = savedTopics.includes(topic.id);
                             const isLocked = topic.level !== 'N5' && !hasGrammarAccess;
@@ -210,7 +211,7 @@ const GrammarCurriculumScreen = ({ isAdmin = false, profile = null }) => {
                                         }
                                         navigate(`/grammar/curriculum/${topic.id}`);
                                     }}
-                                    className="group relative bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-lg hover:-translate-y-1 active:translate-y-0.5 active:border-b-2 transition-all duration-200 cursor-pointer"
+                                    className="group relative bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 p-4 sm:p-6 flex flex-col justify-between hover:border-emerald-400 dark:hover:border-emerald-500 sm:hover:shadow-lg sm:hover:-translate-y-1 active:scale-[0.99] transition-all duration-200 cursor-pointer"
                                 >
                                     <div>
                                         {/* Top Row: Calligraphy Kanji stamp + Level & Heart Button */}

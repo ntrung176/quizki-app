@@ -176,7 +176,7 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
             return otherFrontNormalized === currentFrontNormalized;
         });
         if (isDuplicate) {
-            showToast(t('forms.duplicateWordWarning', 'Từ vựng đã có trong học phần rồi.'), 'warning');
+            showToast(t('forms.duplicateWordWarning', 'Từ vựng đã có trong sổ tay rồi.'), 'warning');
             return;
         }
 

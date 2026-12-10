@@ -16,11 +16,11 @@ export const ROUTES = {
     // Vocabulary: /vocab/*
     VOCAB_REVIEW: '/vocab/review',       // Ôn tập từ vựng (SRS flashcard)
     VOCAB_LIST: '/vocab/list',           // Danh sách từ vựng
-    VOCAB_SET_DETAIL: '/vocab/set/:id',  // Chi tiết học phần
+    VOCAB_SET_DETAIL: '/vocab/set/:id',  // Chi tiết sổ tay
     VOCAB_ADD: '/vocab/add',             // Thêm từ vựng mới
     VOCAB_QUICK_ADD: '/vocab/quick-add', // Thêm nhanh từ vựng
     VOCAB_EDIT: '/vocab/edit/:id',       // Chỉnh sửa từ vựng
-    VOCAB_EDIT_SET: '/vocab/edit-set/:id',// Chỉnh sửa học phần
+    VOCAB_EDIT_SET: '/vocab/edit-set/:id',// Chỉnh sửa sổ tay
 
     // Alphabet & Character Systems: /kana, /hangul, /ipa, /kanji/*
     KANA: '/kana',                       // Bảng chữ cái Hiragana & Katakana

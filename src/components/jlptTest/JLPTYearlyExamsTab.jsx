@@ -210,7 +210,7 @@ const JLPTYearlyExamsTab = ({
         const showPeriodPill = Boolean(normalizedPeriod) && !titleAlreadyHasPeriod;
 
         return (
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 p-4 hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-md transition-all flex flex-col justify-between gap-3">
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-slate-200 dark:border-slate-800 border-b-3 sm:border-b-4 border-b-slate-300 dark:border-b-slate-950 p-3.5 sm:p-4 hover:border-emerald-400 dark:hover:border-emerald-500 sm:hover:shadow-md transition-all flex flex-col justify-between gap-3">
                 <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -370,33 +370,33 @@ const JLPTYearlyExamsTab = ({
     };
 
     return (
-        <div className="space-y-4 animate-fade-in">
+        <div className="space-y-3.5 sm:space-y-4 animate-fade-in">
             {/* Minimalist 2-section switcher + Admin quick actions */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-slate-200 dark:border-slate-800 border-b-3 sm:border-b-4 border-b-slate-300 dark:border-b-slate-950 px-3 sm:px-4 py-2.5 sm:py-3 shadow-xs flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
                     <button
                         type="button"
                         onClick={() => setSubSection('yearly')}
-                        className={`px-4 py-2 rounded-2xl border-2 border-b-4 text-xs font-black transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none flex items-center gap-2 ${
+                        className={`justify-center px-3 sm:px-4 py-2 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 text-xs font-black transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none flex items-center gap-1.5 sm:gap-2 ${
                             subSection === 'yearly'
                                 ? 'bg-sky-500 hover:bg-sky-400 border-sky-600 border-b-sky-700 text-white'
                                 : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300'
                         }`}
                     >
-                        <Calendar className="w-4 h-4" />
+                        <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                         <span>Đề các năm</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() => setSubSection('mock')}
-                        className={`px-4 py-2 rounded-2xl border-2 border-b-4 text-xs font-black transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none flex items-center gap-2 ${
+                        className={`justify-center px-3 sm:px-4 py-2 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 text-xs font-black transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none flex items-center gap-1.5 sm:gap-2 ${
                             subSection === 'mock'
                                 ? 'bg-emerald-500 hover:bg-emerald-400 border-emerald-600 border-b-emerald-700 text-white'
                                 : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300'
                         }`}
                     >
-                        <FileText className="w-4 h-4" />
+                        <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                         <span>Đề thi thử</span>
                         {mockTests.length > 0 && (
                             <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none ${

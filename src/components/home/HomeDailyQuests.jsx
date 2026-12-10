@@ -402,14 +402,14 @@ const HomeDailyQuests = ({
     const totalClaimedToday = questData.claimedIds.length;
 
     return (
-        <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs">
+        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xs">
             {/* Header: Title & Progress Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                         <Target className="w-4 h-4 stroke-[2.5]" />
                     </div>
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white leading-tight whitespace-nowrap">
+                    <h3 className="font-black text-sm text-slate-900 dark:text-white leading-tight whitespace-nowrap">
                         {t('home.dailyQuestsTitle', 'Nhiệm vụ hôm nay')}
                     </h3>
                 </div>

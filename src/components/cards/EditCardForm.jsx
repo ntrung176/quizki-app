@@ -100,7 +100,7 @@ const EditCardForm = ({ card, onSave, onBack, onGeminiAssist, onGenerateMoreExam
             return otherFrontNormalized === currentFrontNormalized;
         });
         if (isDuplicate) {
-            showToast('Từ vựng đã có trong học phần rồi.', 'warning');
+            showToast('Từ vựng đã có trong sổ tay rồi.', 'warning');
             return;
         }
         setIsAiLoading(true);

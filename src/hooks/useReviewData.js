@@ -16,6 +16,7 @@ import { useTargetLanguage } from '../context/TargetLanguageContext';
 import { normalize, toHiragana as toHira, extractReadings } from '../utils/ankiDiff';
 import { DEFAULT_CARD_SETTINGS, formatMultipleMeanings, splitIgnoringParentheses } from '../components/review/reviewHelpers';
 import { safeSetLocalStorage } from '../utils/storageCleanup';
+import { loadVocabCardSettings, VOCAB_CARD_SETTINGS_KEY } from '../utils/vocabCardSettings';
 
 export const useReviewData = ({
     cards: initialCards,
@@ -96,30 +97,14 @@ export const useReviewData = ({
     const [isAnimatingFlip, setIsAnimatingFlip] = useState(true);
     const [slideDirection, setSlideDirection] = useState('');
 
-    // Card Settings State
-    const [cardSettings, setCardSettings] = useState(() => {
-        try {
-            const saved = localStorage.getItem('quizki_flashcard_settings_v2');
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                return {
-                    ...DEFAULT_CARD_SETTINGS,
-                    ...parsed,
-                    front: { ...DEFAULT_CARD_SETTINGS.front, ...parsed.front },
-                    back: { ...DEFAULT_CARD_SETTINGS.back, ...parsed.back },
-                    autoPlayAudio: parsed.autoPlayAudio !== undefined ? parsed.autoPlayAudio : true,
-                    audioEnabled: parsed.audioEnabled !== undefined ? parsed.audioEnabled : true
-                };
-            }
-        } catch (e) { }
-        return DEFAULT_CARD_SETTINGS;
-    });
+    // Card Settings State (v3 defaults)
+    const [cardSettings, setCardSettings] = useState(() => loadVocabCardSettings(DEFAULT_CARD_SETTINGS));
 
     const [showSettingsMenu, setShowSettingsMenu] = useState(false);
     const [showNuancePopup, setShowNuancePopup] = useState(false);
 
     useEffect(() => {
-        safeSetLocalStorage('quizki_flashcard_settings_v2', JSON.stringify(cardSettings));
+        safeSetLocalStorage(VOCAB_CARD_SETTINGS_KEY, JSON.stringify(cardSettings));
     }, [cardSettings]);
 
     useEffect(() => {
@@ -612,7 +597,7 @@ export const useReviewData = ({
                 return true;
             };
 
-            // 1. ƯU TIÊN 1: Lấy từ các thẻ trong học phần hiện tại (cards / initialCards)
+            // 1. ƯU TIÊN 1: Lấy từ các thẻ trong sổ tay hiện tại (cards / initialCards)
             const currentDeckCards = (cards || initialCards || []).filter(isValidCandidate);
             const samePosInDeck = currentPos
                 ? currentDeckCards.filter(card => card.pos === currentPos)
@@ -640,7 +625,7 @@ export const useReviewData = ({
                 if (wrongOptions.length >= 3) break;
             }
 
-            // 2. ƯU TIÊN 2: Nếu học phần hiện tại không đủ 3 lựa chọn sai, gom thêm từ allCards (học phần khác)
+            // 2. ƯU TIÊN 2: Nếu sổ tay hiện tại không đủ 3 lựa chọn sai, gom thêm từ allCards (sổ tay khác)
             if (wrongOptions.length < 3 && allCards && allCards.length > 0) {
                 const deckIds = new Set((cards || initialCards || []).map(c => c.id));
                 const globalValid = allCards.filter(c => isValidCandidate(c) && !deckIds.has(c.id));

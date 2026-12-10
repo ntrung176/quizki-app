@@ -19,21 +19,21 @@ const BookNavHeader = ({
     setShowBlankFillerModal,
 }) => {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 shadow-xs">
             {/* Breadcrumb Path */}
-            <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm flex-wrap">
+            <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar max-w-full">
                 <button 
                     onClick={() => navigateTo({})}
-                    className="font-black text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all cursor-pointer select-none active:translate-y-0.5"
+                    className="font-black text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all cursor-pointer select-none active:translate-y-0.5 shrink-0"
                 >
                     Kho Sách
                 </button>
                 {currentGroup && (
                     <>
-                        <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0" />
+                        <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 dark:text-slate-600 shrink-0" />
                         <button 
                             onClick={() => navigateTo({ group: groupId })}
-                            className={`font-black px-2.5 py-1.5 rounded-xl transition-all cursor-pointer select-none ${
+                            className={`font-black px-2 sm:px-2.5 py-1.5 rounded-xl transition-all cursor-pointer select-none shrink-0 max-w-[140px] sm:max-w-none truncate ${
                                 !bookId 
                                     ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800' 
                                     : 'text-slate-600 dark:text-slate-300 hover:text-sky-500 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -45,10 +45,10 @@ const BookNavHeader = ({
                 )}
                 {currentBook && (
                     <>
-                        <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0" />
+                        <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 dark:text-slate-600 shrink-0" />
                         <button 
                             onClick={() => navigateTo({ group: groupId, book: bookId })}
-                            className={`font-black px-2.5 py-1.5 rounded-xl transition-all cursor-pointer select-none ${
+                            className={`font-black px-2 sm:px-2.5 py-1.5 rounded-xl transition-all cursor-pointer select-none shrink-0 max-w-[150px] sm:max-w-none truncate ${
                                 !lessonId 
                                     ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800' 
                                     : 'text-slate-600 dark:text-slate-300 hover:text-sky-500 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -60,10 +60,10 @@ const BookNavHeader = ({
                 )}
                 {lessonId && currentChapter && (
                     <>
-                        <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0" />
+                        <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 dark:text-slate-600 shrink-0" />
                         <button 
                             onClick={() => navigateTo({ group: groupId, book: bookId })}
-                            className="font-bold text-slate-600 dark:text-slate-300 hover:text-sky-500 hover:bg-slate-100 dark:hover:bg-slate-800 px-2.5 py-1.5 rounded-xl transition-all cursor-pointer max-w-[200px] truncate"
+                            className="font-bold text-slate-600 dark:text-slate-300 hover:text-sky-500 hover:bg-slate-100 dark:hover:bg-slate-800 px-2 sm:px-2.5 py-1.5 rounded-xl transition-all cursor-pointer max-w-[130px] sm:max-w-[200px] truncate shrink-0"
                             title={currentChapter.name}
                         >
                             {currentChapter.name}
@@ -72,9 +72,9 @@ const BookNavHeader = ({
                 )}
                 {currentLesson && (
                     <>
-                        <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0" />
+                        <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300 dark:text-slate-600 shrink-0" />
                         <span 
-                            className="font-black text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50 px-3 py-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 max-w-xs sm:max-w-md truncate"
+                            className="font-black text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50 px-2.5 sm:px-3 py-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 max-w-[160px] sm:max-w-md truncate shrink-0"
                             title={currentLesson.name}
                         >
                             {currentLesson.name}

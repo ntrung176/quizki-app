@@ -88,27 +88,27 @@ export const GrammarNotebookListScreen = ({ profile = null }) => {
     };
 
     return (
-        <div className="w-full pb-16 bg-transparent min-h-screen">
+        <div className="w-full pb-28 sm:pb-16 bg-transparent min-h-screen">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 mt-4 space-y-6 animate-fade-in">
+            <div className="max-w-6xl mx-auto px-3 sm:px-6 md:px-8 mt-2.5 sm:mt-4 space-y-4 sm:space-y-6 animate-fade-in">
                 {/* Back to Home / Header Banner */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                     <div className="space-y-1">
                         <button
                             onClick={() => navigate('/grammar/curriculum')}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 mb-1 transition-colors cursor-pointer"
+                            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 mb-1 transition-colors cursor-pointer"
                         >
                             <ChevronLeft className="w-4 h-4" />
                             <span>Trang chủ</span>
                         </button>
-                        <div className="flex items-center gap-2.5">
-                            <span className="text-2xl sm:text-3xl select-none">📖</span>
-                            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                        <div className="flex items-center gap-2">
+                            <span className="text-xl sm:text-3xl select-none">📖</span>
+                            <h1 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                                 Sổ tay ngữ pháp
                             </h1>
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium max-w-2xl leading-relaxed">
+                        <p className="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium max-w-2xl leading-relaxed">
                             Tự ghi chú các mẫu ngữ pháp quan trọng, sắp xếp theo chủ đề riêng của bạn rồi ôn bằng flashcard
                         </p>
                     </div>
@@ -119,7 +119,7 @@ export const GrammarNotebookListScreen = ({ profile = null }) => {
                             setCreateTitle('');
                             setCreateModalOpen(true);
                         }}
-                        className="self-start sm:self-center flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 border-2 border-b-4 border-sky-700 text-white font-black text-xs sm:text-sm shadow-md transition-all cursor-pointer select-none active:translate-y-0.5 active:border-b-2"
+                        className="w-full sm:w-auto justify-center flex items-center gap-2 px-5 min-h-[44px] py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-sm transition-all cursor-pointer select-none active:translate-y-0.5 active:border-b-2"
                     >
                         <Plus className="w-4 h-4 stroke-[3]" />
                         <span>Tạo sổ tay mới</span>
@@ -159,32 +159,32 @@ export const GrammarNotebookListScreen = ({ profile = null }) => {
                     </div>
                 ) : (
                     /* Notebook Cards Grid (Matches Image 2) */
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                         {notebooks.map((nb) => {
                             const count = nb.items?.length || 0;
                             return (
                                 <div
                                     key={nb.id}
                                     onClick={() => navigate(`/grammar/notebook/${nb.id}`)}
-                                    className="group bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl p-5 hover:border-sky-400 dark:hover:border-sky-500 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between select-none"
+                                    className="group bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-5 hover:border-sky-400 dark:hover:border-sky-500 sm:hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer flex flex-col justify-between select-none"
                                 >
                                     {/* Top Content */}
-                                    <div className="flex items-start gap-4">
-                                        <div className="w-14 h-14 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border-2 border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-xs">
-                                            <BookMarked className="w-7 h-7 stroke-[2]" />
+                                    <div className="flex items-center sm:items-start gap-3 sm:gap-4">
+                                        <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-sky-50 dark:bg-sky-950/60 border sm:border-2 border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-xs">
+                                            <BookMarked className="w-5 h-5 sm:w-7 sm:h-7 stroke-[2]" />
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white truncate group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                                            <h3 className="text-base sm:text-xl font-black text-slate-900 dark:text-white truncate group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
                                                 {nb.title}
                                             </h3>
-                                            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5 tabular-nums">
                                                 {count} mẫu ngữ pháp
                                             </p>
                                         </div>
                                     </div>
 
                                     {/* Action Bar (Matches Image 2: Sửa, Đổi tên, Xoá) */}
-                                    <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-3 gap-1">
+                                    <div className="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-3 gap-1">
                                         <button
                                             type="button"
                                             onClick={(e) => {
@@ -240,7 +240,7 @@ export const GrammarNotebookListScreen = ({ profile = null }) => {
                                 }
                             }}
                             placeholder="Nhập tên mới..."
-                            className="w-full text-sm font-bold px-4 py-3 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:border-sky-500 dark:text-white"
+                            className="w-full text-[15px] sm:text-sm font-bold px-4 py-3 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:border-sky-500 dark:text-white"
                             autoFocus
                         />
                         <div className="flex gap-2 justify-end pt-2">
@@ -287,7 +287,7 @@ export const GrammarNotebookListScreen = ({ profile = null }) => {
                                 }
                             }}
                             placeholder="VD: Tổng hợp ngữ pháp N3, Mẫu chỉ mục đích..."
-                            className="w-full text-sm font-bold px-4 py-3 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:border-sky-500 dark:text-white"
+                            className="w-full text-[15px] sm:text-sm font-bold px-4 py-3 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:border-sky-500 dark:text-white"
                             autoFocus
                         />
                         <div className="flex gap-2 justify-end pt-2">

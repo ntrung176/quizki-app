@@ -117,7 +117,7 @@ export default function HomeSentenceTranslateCard({
     // Quick Save handler to Flashcard / Notebook
     const handleSave = () => {
         if (!onSaveCard) {
-            showToast('Tính năng lưu thẻ khả dụng trong học phần', 'info');
+            showToast('Tính năng lưu thẻ khả dụng trong sổ tay', 'info');
             return;
         }
         const text = query.trim();

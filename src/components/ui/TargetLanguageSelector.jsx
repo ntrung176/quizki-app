@@ -43,7 +43,7 @@ const TargetLanguageSelector = ({ minimal = false, isAdmin = false }) => {
         showToast((t('common.switchedTo', 'Đã chuyển sang {name}!') || '').replace('{name}', `${targetName}${selectedLang?.disabled ? ' (BETA)' : ''}`), 'success');
 
         const path = location.pathname.toLowerCase();
-        // Nếu đang ở bất kỳ học phần, màn hình sửa, ôn tập, hoặc trang đặc thù:
+        // Nếu đang ở bất kỳ sổ tay, màn hình sửa, ôn tập, hoặc trang đặc thù:
         // Chuyển hướng an toàn về Thư viện từ vựng (/vocab/sets) để load dữ liệu mới sạch vẽ 100%
         if (path.includes('/set') || path.includes('/study') || path.includes('/flashcard') || path.includes('/review') || path.includes('/kanji') || path.includes('/grammar') || path.includes('/kaiwa')) {
             setTimeout(() => {

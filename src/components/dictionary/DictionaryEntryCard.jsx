@@ -341,7 +341,7 @@ const DictionaryEntryCard = ({
                                     ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/40 dark:text-emerald-300 border-2 border-b-4 border-emerald-300 dark:border-emerald-700'
                                     : 'bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-b-4 border-slate-200 dark:border-slate-700'
                             }`}
-                            title={isSaved ? t('dictionary.alreadyInList', 'Từ này đã có trong danh sách (Bấm để lưu thêm nếu muốn)') : t('dictionary.quickSaveTooltip', 'Lưu nhanh vào học phần')}
+                            title={isSaved ? t('dictionary.alreadyInList', 'Từ này đã có trong danh sách (Bấm để lưu thêm nếu muốn)') : t('dictionary.quickSaveTooltip', 'Lưu nhanh vào sổ tay')}
                         >
                             {isSaved ? (
                                 <>

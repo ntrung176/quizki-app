@@ -29,7 +29,7 @@ export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = 
             });
             setFolders(fetchedFolders);
         }, (error) => {
-            console.error("Lỗi tải học phần:", error);
+            console.error("Lỗi tải sổ tay:", error);
         });
         return () => unsubscribe();
     }, [authReady, studySetsCollectionPath]);
@@ -78,7 +78,7 @@ export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = 
             return docRef.id;
         } catch (err) {
             console.error('❌ Error creating study set in handleAddFolder:', err);
-            showToast('Lỗi', 'Không thể tạo học phần.');
+            showToast('Lỗi', 'Không thể tạo sổ tay.');
             return null;
         }
     }, [userId, targetLanguage]);
@@ -89,10 +89,10 @@ export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = 
             const studySetsCollectionPath = `artifacts/${appId}/users/${userId}/studySets`;
             const vocabCollectionPath = `artifacts/${appId}/users/${userId}/vocabulary`;
 
-            // 1. Xóa tài liệu học phần
+            // 1. Xóa tài liệu sổ tay
             await deleteDoc(doc(db, studySetsCollectionPath, folderId));
 
-            // 2. Tìm và xóa tất cả từ vựng thuộc học phần này trong Firestore
+            // 2. Tìm và xóa tất cả từ vựng thuộc sổ tay này trong Firestore
             const q = query(collection(db, vocabCollectionPath), where("folderId", "==", folderId));
             const snap = await getDocs(q);
             if (!snap.empty) {
@@ -170,7 +170,7 @@ export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = 
             // 1. Xóa tài liệu thư mục cha
             await deleteDoc(doc(db, studySetsCollectionPath, id));
 
-            // 2. Tìm tất cả học phần đang nằm trong thư mục này và chuyển ra ngoài gốc (parentId = null)
+            // 2. Tìm tất cả sổ tay đang nằm trong thư mục này và chuyển ra ngoài gốc (parentId = null)
             const q = query(collection(db, studySetsCollectionPath), where("parentId", "==", id));
             const snap = await getDocs(q);
             if (!snap.empty) {

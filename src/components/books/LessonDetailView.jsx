@@ -78,6 +78,7 @@ const LessonDetailView = ({
     const [isAiLoadingSingle, setIsAiLoadingSingle] = useState(false);
     const [isSyncingCDN, setIsSyncingCDN] = useState(false);
     const [lessonSearchQuery, setLessonSearchQuery] = useState('');
+    const [showSetMenu, setShowSetMenu] = useState(false);
     const vocab = vocabWithAudio;
 
     useEffect(() => {
@@ -383,18 +384,18 @@ const LessonDetailView = ({
 
     return (
         <div className="flex gap-6">
-            <div className="flex-1 space-y-4">
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                    <div className="flex items-center gap-3 flex-wrap">
-                        <h1 className="text-2xl sm:text-3xl font-black text-slate-850 dark:text-white tracking-tight">{currentLesson?.name}</h1>
-                        <span className="bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-2 border-sky-300 dark:border-sky-800/80 rounded-full px-3.5 py-1 text-xs font-black shadow-2xs">
+            <div className="flex-1 space-y-3.5 sm:space-y-4">
+                <div className="flex items-center justify-between flex-wrap gap-2.5 sm:gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                        <h1 className="text-xl sm:text-3xl font-black text-slate-850 dark:text-white tracking-tight">{currentLesson?.name}</h1>
+                        <span className="bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border sm:border-2 border-sky-300 dark:border-sky-800/80 rounded-full px-2.5 sm:px-3.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-black shadow-2xs tabular-nums">
                             {vocab.length} từ vựng
                         </span>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
                         {isAdmin && (
                             <button onClick={() => { resetForm(); setShowJsonImport(true); }}
-                                className="flex items-center gap-1.5 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 active:translate-y-0.5 active:border-b-2 border-b-4 border-amber-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-xs select-none">
+                                className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 bg-amber-500 hover:bg-amber-400 active:translate-y-0.5 active:border-b-2 border-b-3 sm:border-b-4 border-amber-700 text-white rounded-xl sm:rounded-2xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-xs select-none">
                                 <Upload className="w-4 h-4 stroke-[2.5]" /> Import JSON
                             </button>
                         )}
@@ -402,20 +403,20 @@ const LessonDetailView = ({
                 </div>
 
                 {/* STUDY SET CONTROL PANEL */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 p-3.5 sm:p-6 shadow-xs">
                     {linkedStudySet ? (
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+                            <div className="space-y-1 min-w-0">
                                 <div className="flex items-center gap-2">
-                                    <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                                    <span className="text-xs font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Đã liên kết học phần</span>
+                                    <span className="flex h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                    <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Đã liên kết sổ tay</span>
                                 </div>
-                                <h3 className="text-lg font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                                    <Folder className="w-5 h-5 text-sky-500 shrink-0" />
+                                <h3 className="text-base sm:text-lg font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                    <Folder className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-sky-500 shrink-0" />
                                     <span className="truncate">{linkedStudySet.name}</span>
                                 </h3>
                                 {linkedStudySet.description && (
-                                    <p className="text-xs font-bold text-slate-400 dark:text-slate-500 line-clamp-1">{linkedStudySet.description}</p>
+                                    <p className="hidden sm:block text-xs font-bold text-slate-400 dark:text-slate-500 line-clamp-1">{linkedStudySet.description}</p>
                                 )}
                                 {linkedStudySet.parentId && (
                                     <div className="text-xs text-slate-400 flex items-center gap-1.5">
@@ -431,38 +432,51 @@ const LessonDetailView = ({
                                     <button
                                         onClick={handleSyncVocabWithStudySet}
                                         disabled={creationLoading}
-                                        className="flex items-center gap-1.5 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 active:translate-y-0.5 active:border-b-2 border-b-4 border-amber-700 disabled:opacity-50 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer select-none"
-                                        title={`Có ${syncStatus.missingCount} từ vựng mới trong bài học chưa được thêm vào học phần. Nhấn để đồng bộ.`}
+                                        className="flex-1 sm:flex-none justify-center flex items-center gap-1.5 px-3.5 sm:px-4 min-h-[42px] py-2.5 bg-amber-500 hover:bg-amber-400 active:translate-y-0.5 active:border-b-2 border-b-3 sm:border-b-4 border-amber-700 disabled:opacity-50 text-white rounded-xl sm:rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer select-none"
+                                        title={`Có ${syncStatus.missingCount} từ vựng mới trong bài học chưa được thêm vào sổ tay. Nhấn để đồng bộ.`}
                                     >
                                         <RefreshCw className={`w-4 h-4 ${creationLoading ? 'animate-spin' : ''}`} />
-                                        Đồng bộ ({syncStatus.missingCount} từ mới)
+                                        Đồng bộ ({syncStatus.missingCount})
                                     </button>
                                 )}
                                 <button
                                     onClick={() => navigate(`/vocab/set/${linkedStudySet.id}`)}
-                                    className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-2 border-b-4 border-emerald-700 text-white rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer select-none"
+                                    className="flex-1 sm:flex-none justify-center flex items-center gap-2 px-5 sm:px-6 min-h-[42px] py-2.5 sm:py-3 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-2 border-b-3 sm:border-b-4 border-emerald-700 text-white rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer select-none"
                                 >
                                     <span>Học ngay</span>
                                     <ArrowRight className="w-4 h-4 stroke-[3]" />
                                 </button>
-                                <div className="relative group">
-                                    <button className="p-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-2xl transition-all border-2 border-slate-200 dark:border-slate-700 cursor-pointer">
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowSetMenu(prev => !prev)}
+                                        aria-label="Tùy chọn sổ tay"
+                                        className="w-[42px] h-[42px] flex items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl sm:rounded-2xl transition-all border sm:border-2 border-slate-200 dark:border-slate-700 cursor-pointer shrink-0"
+                                    >
                                         <Wrench className="w-4 h-4" />
                                     </button>
-                                    <div className="absolute right-0 top-full mt-2 w-52 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border-2 border-slate-200 dark:border-slate-700 py-1.5 hidden group-hover:block z-20">
-                                        <button
-                                            onClick={handleUnlinkStudySet}
-                                            className="w-full text-left px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 flex items-center gap-2 cursor-pointer"
-                                        >
-                                            <X className="w-4 h-4 text-slate-400" /> Hủy liên kết bài học
-                                        </button>
-                                        <button
-                                            onClick={handleDeleteStudySet}
-                                            className="w-full text-left px-3.5 py-2 text-xs font-black text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer"
-                                        >
-                                            <Trash2 className="w-4 h-4 text-rose-400" /> Xóa học phần
-                                        </button>
-                                    </div>
+                                    {showSetMenu && (
+                                        <>
+                                            <div
+                                                className="fixed inset-0 z-10"
+                                                onClick={() => setShowSetMenu(false)}
+                                            />
+                                            <div className="absolute right-0 top-full mt-2 w-52 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border-2 border-slate-200 dark:border-slate-700 py-1.5 z-20 animate-fade-in">
+                                                <button
+                                                    onClick={() => { setShowSetMenu(false); handleUnlinkStudySet(); }}
+                                                    className="w-full text-left px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 flex items-center gap-2 cursor-pointer"
+                                                >
+                                                    <X className="w-4 h-4 text-slate-400" /> Hủy liên kết bài học
+                                                </button>
+                                                <button
+                                                    onClick={() => { setShowSetMenu(false); handleDeleteStudySet(); }}
+                                                    className="w-full text-left px-3.5 py-2.5 text-xs font-black text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer"
+                                                >
+                                                    <Trash2 className="w-4 h-4 text-rose-400" /> Xóa sổ tay
+                                                </button>
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -470,26 +484,26 @@ const LessonDetailView = ({
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="space-y-0.5 min-w-0">
                                 <h3 className="text-sm sm:text-base font-black text-slate-850 dark:text-white flex items-center gap-2">
-                                    <Folder className="w-4 h-4 text-amber-500 shrink-0" /> Chưa thêm vào học phần
+                                    <Folder className="w-4 h-4 text-amber-500 shrink-0" /> Chưa thêm vào sổ tay
                                 </h3>
                                 <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">
-                                    Thêm bài học này thành học phần để lưu từ vựng & ôn tập SRS.
+                                    Thêm bài học này thành sổ tay để lưu từ vựng & ôn tập SRS.
                                 </p>
                             </div>
-                            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                            <div className="flex items-center gap-2 shrink-0">
                                 <button
                                     onClick={() => {
                                         setStudySetName(`${currentBook?.name || ''} - ${currentLesson?.name || ''}`);
-                                        setStudySetDesc(`Học phần từ ${currentLesson?.name || ''} của sách ${currentBook?.name || ''}`);
+                                        setStudySetDesc(`Sổ tay từ ${currentLesson?.name || ''} của sách ${currentBook?.name || ''}`);
                                         setSelectedParentFolderId('');
                                         setIsCreatingNewParentFolder(false);
                                         setNewParentFolderName('');
                                         setSelectedVocabIndices(new Set(vocab.map((_, i) => i)));
                                         setShowCreateStudySetModal(true);
                                     }}
-                                    className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-2 border-b-4 border-emerald-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer select-none"
+                                    className="w-full sm:w-auto justify-center flex items-center gap-1.5 px-4 min-h-[42px] py-2.5 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-2 border-b-3 sm:border-b-4 border-emerald-700 text-white rounded-xl sm:rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer select-none"
                                 >
-                                    <Plus className="w-3.5 h-3.5 stroke-[3]" /> Thêm học phần
+                                    <Plus className="w-3.5 h-3.5 stroke-[3]" /> Thêm sổ tay
                                 </button>
                             </div>
                         </div>
@@ -502,15 +516,15 @@ const LessonDetailView = ({
                     const learnedWords = persistedRevealed.size;
                     const progressPct = Math.round((learnedWords / totalWords) * 100);
                     return (
-                        <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
+                        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 p-3.5 sm:p-5 space-y-3 sm:space-y-4 shadow-xs">
                             <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">Tiến độ bài học</span>
-                                    <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
+                                    <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">Tiến độ bài học</span>
+                                    <span className="text-[11px] sm:text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full border border-emerald-200 dark:border-emerald-800/60 shadow-2xs tabular-nums">
                                         {learnedWords}/{totalWords} từ ({progressPct}%)
                                     </span>
                                 </div>
-                                <div className="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full border-2 border-slate-200 dark:border-slate-700 p-0.5 overflow-hidden shadow-inner">
+                                <div className="w-full h-3 sm:h-4 bg-slate-100 dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700 p-0.5 overflow-hidden shadow-inner">
                                     <div
                                         className="h-full rounded-full transition-all duration-500 ease-out relative overflow-hidden shadow-xs"
                                         style={{
@@ -524,34 +538,34 @@ const LessonDetailView = ({
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2 flex-wrap pt-1">
+                            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap pt-0.5 sm:pt-1">
                                 <button
                                     onClick={() => setBlurMode(prev => prev === 'vn' ? 'jp' : 'vn')}
-                                    className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-2 border-2 border-b-4 cursor-pointer select-none shadow-xs ${blurMode === 'vn'
+                                    className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-2 border sm:border-2 border-b-3 sm:border-b-4 cursor-pointer select-none shadow-xs ${blurMode === 'vn'
                                         ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800'
                                         : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800'
                                         }`}
                                     title={blurMode === 'vn' ? 'Đang ẩn: Tiếng Việt' : 'Đang ẩn: Kanji + Cách đọc'}
                                 >
-                                    <Languages className="w-4 h-4 stroke-[2.5]" />
+                                    <Languages className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
                                     {blurMode === 'vn' ? 'Ẩn: Tiếng Việt' : 'Ẩn: Kanji + Đọc'}
                                 </button>
                                 <button
                                     onClick={handleReBlurAll}
-                                    className="flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-2 border-2 border-b-4 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer select-none shadow-xs"
+                                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-2 border sm:border-2 border-b-3 sm:border-b-4 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer select-none shadow-xs"
                                     title="Làm mờ lại tất cả (giữ tiến độ)"
                                 >
-                                    <EyeOff className="w-4 h-4 stroke-[2.5]" /> Mờ lại
+                                    <EyeOff className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" /> Mờ lại
                                 </button>
                                 {persistedRevealed.size > 0 && (
                                     <button
                                         onClick={async () => {
                                             if (await showConfirm('Xóa toàn bộ tiến độ bài này?', { type: 'danger', confirmText: 'Xóa' })) handleResetProgress();
                                         }}
-                                        className="flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-2 border-2 border-b-4 border-rose-300 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 cursor-pointer select-none shadow-xs"
+                                        className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-2 border sm:border-2 border-b-3 sm:border-b-4 border-rose-300 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 cursor-pointer select-none shadow-xs"
                                         title="Xóa tiến độ và bắt đầu lại"
                                     >
-                                        <RotateCcw className="w-4 h-4 stroke-[2.5]" /> Reset tiến độ
+                                        <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" /> Reset
                                     </button>
                                 )}
                                 {isAdmin && (
@@ -634,19 +648,19 @@ const LessonDetailView = ({
 
                 {/* Thanh tìm kiếm từ vựng trong bài học */}
                 {vocab.length > 0 && (
-                    <div className="relative bg-white dark:bg-slate-900 rounded-2xl border-2 border-b-4 border-slate-200 dark:border-slate-800 px-3.5 py-1.5 flex items-center shadow-xs transition-colors focus-within:border-sky-500">
+                    <div className="relative bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 px-3.5 py-1 flex items-center shadow-xs transition-colors focus-within:border-sky-500">
                         <Search className="w-4 h-4 text-slate-400 mr-2.5 shrink-0" />
                         <input
                             type="text"
                             value={lessonSearchQuery}
                             onChange={e => setLessonSearchQuery(e.target.value)}
-                            placeholder="Tìm kiếm từ vựng trong bài học để sửa nhanh..."
-                            className="w-full py-2 bg-transparent text-xs sm:text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none"
+                            placeholder="Tìm kiếm từ vựng trong bài học..."
+                            className="w-full py-2 bg-transparent text-[15px] sm:text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none"
                         />
                         {lessonSearchQuery && (
                             <button
                                 onClick={() => setLessonSearchQuery('')}
-                                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -670,7 +684,7 @@ const LessonDetailView = ({
                         )}
                     </div>
                 ) : (
-                    <div className="space-y-3.5">
+                    <div className="space-y-2.5 sm:space-y-3.5">
                         {displayedVocab.map((item) => {
                             const v = item;
                             const i = item.originalIndex;
@@ -682,7 +696,7 @@ const LessonDetailView = ({
                                 <div
                                     key={i}
                                     ref={editingVocabIndex === i ? editingCardRef : null}
-                                    className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-500 transition-all shadow-xs overflow-hidden select-none group"
+                                    className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-500 transition-all shadow-xs overflow-hidden select-none group"
                                 >
                                     {editingVocabIndex === i && editingVocabData ? (
                                         /* EDIT MODE */

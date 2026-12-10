@@ -195,7 +195,7 @@ const TermsScreen = () => {
                                         <strong>4.1 Tài sản của QuizKi:</strong> Toàn bộ mã nguồn, cấu trúc phần mềm, thuật toán phân bổ bộ nhớ, thiết kế giao diện và tài liệu hướng dẫn thuộc quyền sở hữu trí tuệ của QuizKi AI và được pháp luật bảo vệ.
                                     </p>
                                     <p>
-                                        <strong>4.2 Dữ liệu do người học khởi tạo:</strong> Các bộ từ vựng, ghi chú cá nhân và học phần do quý học viên tạo lập thuộc quyền sở hữu của quý học viên. Bằng việc lưu trữ trên QuizKi, quý vị cấp cho chúng tôi quyền kỹ thuật cần thiết để đồng bộ hóa và sao lưu dữ liệu phục vụ việc học tập trên các thiết bị của quý vị.
+                                        <strong>4.2 Dữ liệu do người học khởi tạo:</strong> Các bộ từ vựng, ghi chú cá nhân và sổ tay do quý học viên tạo lập thuộc quyền sở hữu của quý học viên. Bằng việc lưu trữ trên QuizKi, quý vị cấp cho chúng tôi quyền kỹ thuật cần thiết để đồng bộ hóa và sao lưu dữ liệu phục vụ việc học tập trên các thiết bị của quý vị.
                                     </p>
                                     <p>
                                         <strong>4.3 Tôn trọng bản quyền học thuật:</strong> Các đầu sách giáo trình, từ điển cộng đồng (JMdict, EDRDG) được trích dẫn và sử dụng trên cơ sở tôn trọng bản quyền giáo dục phi thương mại. Bản quyền nguyên tác luôn thuộc về các tác giả và nhà xuất bản tương ứng.

@@ -276,7 +276,7 @@ const JLPTMondaiListeningTab = ({
         return (
             <div
                 key={test.id}
-                className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 p-4 hover:border-amber-400 dark:hover:border-amber-500 hover:shadow-md transition-all flex flex-col justify-between gap-3"
+                className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-slate-200 dark:border-slate-800 border-b-3 sm:border-b-4 border-b-slate-300 dark:border-b-slate-950 p-3.5 sm:p-4 hover:border-amber-400 dark:hover:border-amber-500 sm:hover:shadow-md transition-all flex flex-col justify-between gap-3"
             >
                 <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -370,11 +370,11 @@ const JLPTMondaiListeningTab = ({
     };
 
     return (
-        <div className="space-y-4 animate-fade-in">
+        <div className="space-y-3.5 sm:space-y-4 animate-fade-in">
             {/* Minimalist Mondai switcher bar */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 px-4 py-3 shadow-xs space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-slate-200 dark:border-slate-800 border-b-3 sm:border-b-4 border-b-slate-300 dark:border-b-slate-950 px-3 sm:px-4 py-2.5 sm:py-3 shadow-xs space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto pb-0.5 sm:pb-0">
                         {mondaiList.map((m) => {
                             const isActive = m.mondai === activeMondai;
                             const count = (packsByMondai.get(m.mondai) || []).length;
@@ -383,7 +383,7 @@ const JLPTMondaiListeningTab = ({
                                     key={`${activeLevel}-m${m.mondai}`}
                                     type="button"
                                     onClick={() => setSelectedMondai(m.mondai)}
-                                    className={`px-3.5 py-2 rounded-2xl border-2 border-b-4 text-xs font-black transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none flex items-center gap-1.5 ${
+                                    className={`px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 text-xs font-black transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                                         isActive
                                             ? 'bg-amber-500 hover:bg-amber-400 border-amber-600 border-b-amber-700 text-white'
                                             : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300'

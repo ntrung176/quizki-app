@@ -3,7 +3,7 @@ export const DEFAULT_CARD_SETTINGS = {
         word: true,
         furigana: false,
         hanviet: false,
-        example: false
+        example: true
     },
     back: {
         meaning: true,
@@ -11,7 +11,7 @@ export const DEFAULT_CARD_SETTINGS = {
         word: false,
         hanviet: true,
         synonym: false,
-        example: false,
+        example: true,
         reading: false,
         exampleFurigana: true,
         exampleMeaning: true,

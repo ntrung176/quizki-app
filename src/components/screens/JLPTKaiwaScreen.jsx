@@ -1396,11 +1396,13 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
     return (
         <div className={`w-full relative font-sans bg-transparent text-slate-800 dark:text-slate-100 selection:bg-emerald-500 selection:text-white ${
             isCoachTabActive
-                ? 'min-h-[calc(100vh-65px)] flex flex-col p-2.5 sm:p-3.5 md:p-4 pb-24 sm:pb-32'
-                : 'w-full h-[calc(100vh-65px)] max-h-[calc(100vh-65px)] flex flex-col p-2.5 sm:p-3.5 md:p-4 overflow-hidden'
+                ? 'min-h-[calc(100vh-65px)] flex flex-col p-3 sm:p-3.5 md:p-4 pb-28 sm:pb-24'
+                : step === 'setup'
+                    ? 'w-full min-h-[calc(100vh-65px)] lg:h-[calc(100vh-65px)] lg:max-h-[calc(100vh-65px)] flex flex-col p-3 sm:p-3.5 md:p-4 pb-28 lg:pb-4 lg:overflow-hidden'
+                    : 'w-full h-[calc(100vh-65px)] max-h-[calc(100vh-65px)] flex flex-col p-2.5 sm:p-3.5 md:p-4 overflow-hidden'
         }`}>
             <div className={`w-full max-w-5xl xl:max-w-6xl mx-auto flex flex-col ${
-                isCoachTabActive ? 'min-h-0' : 'h-full max-h-full min-h-0'
+                isCoachTabActive ? 'min-h-0' : (step === 'setup' ? 'min-h-0 lg:h-full lg:max-h-full' : 'h-full max-h-full min-h-0')
             }`}>
 
             {step === 'setup' ? (
@@ -1408,13 +1410,13 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                 <div className={`w-full flex flex-col ${
                     isCoachTabActive
                         ? 'space-y-3 sm:space-y-4'
-                        : 'h-full max-h-full min-h-0 space-y-2 sm:space-y-3'
+                        : 'lg:h-full lg:max-h-full min-h-0 space-y-3'
                 }`}>
                     {/* Compact Header Bar */}
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0 px-1">
-                        <div className="text-center sm:text-left">
-                            <h1 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                                {isEnglishMode ? 'Phòng Luyện Nói Tiếng Anh' : 'Trung Tâm Giao Tiếp & Hội Thoại AI'}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+                        <div className="text-left">
+                            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                                {isEnglishMode ? 'Phòng Luyện Nói Tiếng Anh' : 'Hội Thoại Kaiwa AI'}
                             </h1>
                             <p className="text-slate-500 dark:text-slate-400 text-xs font-medium hidden sm:block">
                                 Luyện phản xạ giao tiếp thực chiến và phương pháp tạo lập câu qua 70 bài học chiến lược.
@@ -1422,28 +1424,30 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                         </div>
 
                         {/* Tab switchers: Live room vs 70 Lessons Coach */}
-                        <div className="flex items-center gap-1.5 p-1 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md rounded-2xl border-2 border-b-4 border-slate-200/80 dark:border-slate-800/80 shadow-xs">
+                        <div className="grid grid-cols-2 sm:inline-flex items-center gap-1.5 p-1 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 border-slate-200/80 dark:border-slate-800/80 shadow-xs w-full sm:w-auto">
                             <button
                                 onClick={() => setMainKaiwaTab('live')}
-                                className={`py-1.5 px-3.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                                className={`justify-center py-2 sm:py-1.5 px-3 sm:px-3.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
                                     mainKaiwaTab === 'live'
                                         ? 'bg-emerald-500 text-white shadow-xs'
                                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                                 }`}
                             >
-                                <Radio className="w-3.5 h-3.5" />
-                                <span>Phòng Luyện Nói AI</span>
+                                <Radio className="w-3.5 h-3.5 shrink-0" />
+                                <span className="sm:hidden">Luyện nói AI</span>
+                                <span className="hidden sm:inline">Phòng Luyện Nói AI</span>
                             </button>
                             <button
                                 onClick={() => setMainKaiwaTab('coach')}
-                                className={`py-1.5 px-3.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                                className={`justify-center py-2 sm:py-1.5 px-3 sm:px-3.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
                                     mainKaiwaTab === 'coach'
                                         ? 'bg-sky-500 text-white shadow-xs'
                                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                                 }`}
                             >
-                                <BookOpen className="w-3.5 h-3.5" />
-                                <span>Huấn Luyện Viên (70 Bài)</span>
+                                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                                <span className="sm:hidden">HLV (70 Bài)</span>
+                                <span className="hidden sm:inline">Huấn Luyện Viên (70 Bài)</span>
                             </button>
                         </div>
                     </div>
@@ -1457,18 +1461,18 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                             />
                         </div>
                     ) : (
-                        /* Cockpit 2-column layout - fits 100% in viewport without any outer scroll! */
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 min-h-0 overflow-hidden">
+                        /* Cockpit 2-column layout: naturally scrollable on mobile, 100vh desktop cockpit on lg+ */
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
                                                 {/* Left Column (7 cols): Teachers & Level */}
-                                                <div className="lg:col-span-7 flex flex-col gap-2.5 min-h-0 overflow-hidden">
+                                                <div className="lg:col-span-7 flex flex-col gap-3 lg:gap-2.5 lg:min-h-0 lg:overflow-hidden">
                                                     {/* 1. TEACHER SELECTION */}
-                                                    <div className="flex-1 min-h-0 flex flex-col bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-2 border-b-4 border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-3 sm:p-4 shadow-sm overflow-hidden">
+                                                    <div className="lg:flex-1 lg:min-h-0 flex flex-col bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-b-3 sm:border-b-4 border-slate-200/80 dark:border-slate-800/80 rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-sm lg:overflow-hidden">
                                                         <label className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2 mb-2 shrink-0">
                                                             <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
                                                             <span>{t('kaiwa.stepSelectTeacher', '1. Chọn Giáo Viên AI')}</span>
                                                         </label>
 
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
+                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1 custom-scrollbar">
                                                             {currentTeachers.map((tc, idx) => {
                                                                 const isSelected = teacher === tc.id;
                                                                 const isLastOdd = idx === currentTeachers.length - 1 && currentTeachers.length % 2 !== 0;
@@ -1544,8 +1548,8 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                                 </div>
 
                                                 {/* Right Column (5 cols): Practice Mode & Start Button */}
-                                                <div className="lg:col-span-5 flex flex-col justify-between gap-2.5 min-h-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-2 border-b-4 border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-3 sm:p-4 shadow-sm overflow-hidden">
-                                                    <div className="flex-1 min-h-0 flex flex-col space-y-2.5 overflow-hidden">
+                                                <div className="lg:col-span-5 flex flex-col justify-between gap-2.5 lg:min-h-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-b-3 sm:border-b-4 border-slate-200/80 dark:border-slate-800/80 rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-sm lg:overflow-hidden">
+                                                    <div className="lg:flex-1 lg:min-h-0 flex flex-col space-y-2.5 lg:overflow-hidden">
                                                         <div className="flex items-center justify-between shrink-0">
                                                             <label className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
                                                                 <MessageSquare className="w-4 h-4 text-sky-500" />

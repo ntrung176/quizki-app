@@ -240,7 +240,7 @@ const QuickAddVocabForm = ({
             setIsSaving(false);
 
             if (successCount > 0) {
-                showToast(`Đã lưu thành công ${successCount} từ vựng vào học phần!`, 'success');
+                showToast(`Đã lưu thành công ${successCount} từ vựng vào sổ tay!`, 'success');
                 navigate(`/vocab/set/${folderId}`);
             } else {
                 showToast('Lưu từ vựng thất bại hoặc từ bị trùng lặp.', 'error');
@@ -273,7 +273,7 @@ const QuickAddVocabForm = ({
                                 Thêm nhanh từ vựng
                             </h2>
                             <p className="text-slate-500 dark:text-slate-400 text-xs">
-                                Nhập danh sách từ vựng chi tiết rồi lưu vào học phần phù hợp.
+                                Nhập danh sách từ vựng chi tiết rồi lưu vào sổ tay phù hợp.
                             </p>
                         </div>
                     </div>
@@ -362,7 +362,7 @@ const QuickAddVocabForm = ({
                                     {activeFolder ? `Thư mục: ${activeFolder.name}` : 'Chọn nơi lưu từ vựng'}
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    {activeFolder ? 'Chọn một học phần trong thư mục này để lưu' : 'Chọn học phần hoặc thư mục để lưu danh sách từ vựng này'}
+                                    {activeFolder ? 'Chọn một sổ tay trong thư mục này để lưu' : 'Chọn sổ tay hoặc thư mục để lưu danh sách từ vựng này'}
                                 </p>
                             </div>
                             <button
@@ -382,7 +382,7 @@ const QuickAddVocabForm = ({
                                     type="text"
                                     value={searchSetQuery}
                                     onChange={(e) => setSearchSetQuery(e.target.value)}
-                                    placeholder="Tìm kiếm học phần..."
+                                    placeholder="Tìm kiếm sổ tay..."
                                     className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-teal-500 dark:focus:border-teal-500 rounded-xl text-sm outline-none transition-colors text-slate-700 dark:text-slate-250"
                                 />
                             </div>
@@ -440,7 +440,7 @@ const QuickAddVocabForm = ({
                                                         {item.name}
                                                     </h4>
                                                     <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded uppercase ${isFolder ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400' : 'bg-teal-50 text-teal-600 dark:bg-teal-950/40 dark:text-teal-400'}`}>
-                                                        {isFolder ? 'Thư mục' : 'Học phần'}
+                                                        {isFolder ? 'Thư mục' : 'Sổ tay'}
                                                     </span>
                                                 </div>
                                                 <p className="text-[10px] text-slate-450 dark:text-slate-400 font-semibold mt-0.5">
@@ -459,7 +459,7 @@ const QuickAddVocabForm = ({
                                 <div className="text-center py-8">
                                     <FolderKanban className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                                     <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Không tìm thấy nội dung nào</p>
-                                    <p className="text-xs text-slate-400 mt-1">Vui lòng tạo thư mục hoặc học phần trước khi thêm từ.</p>
+                                    <p className="text-xs text-slate-400 mt-1">Vui lòng tạo thư mục hoặc sổ tay trước khi thêm từ.</p>
                                 </div>
                             )}
                         </div>

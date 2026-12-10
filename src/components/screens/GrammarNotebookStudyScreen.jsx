@@ -147,10 +147,10 @@ export const GrammarNotebookStudyScreen = () => {
     if (!notebook || items.length === 0) return null;
 
     return (
-        <div className="w-full pb-20 bg-transparent min-h-screen">
+        <div className="w-full pb-28 sm:pb-16 bg-transparent min-h-screen">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 mt-4 space-y-6 animate-fade-in">
+            <div className="max-w-4xl mx-auto px-3 sm:px-6 mt-2.5 sm:mt-4 space-y-4 sm:space-y-6 animate-fade-in">
                 {/* Header Action Bar */}
                 <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3 flex-wrap">
                     <button
@@ -239,88 +239,110 @@ export const GrammarNotebookStudyScreen = () => {
                         </div>
                     </div>
                 ) : (
-                    /* Study Flashcard with 3D Flip */
-                    <div className="space-y-6">
-                        <div className="perspective-1000 w-full select-none cursor-pointer">
+                    /* Study Flashcard with 3D Flip — Big Square Deck Style & Slow Glitch-Free Flip */
+                    <div className="space-y-4 max-w-[600px] mx-auto w-full">
+                        <div className="w-full select-none cursor-pointer relative pb-3.5">
+                            <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] bg-slate-100/90 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700/60 shadow-sm" />
+                            <div aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] bg-white/95 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700/80 shadow-md" />
                             <div
-                                onClick={() => setIsFlipped(prev => !prev)}
-                                className={`relative w-full h-[420px] sm:h-[450px] transition-transform duration-500 transform-style-preserve-3d ${
-                                    isFlipped ? 'rotate-y-180' : ''
-                                }`}
+                                className="relative z-10 w-full aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-210px))]"
+                                style={{ perspective: '1600px', WebkitPerspective: '1600px' }}
                             >
-                                {/* FRONT SIDE: Huge pattern, clean connection formula, flip hint */}
                                 <div
-                                    className="absolute inset-0 backface-hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 md:p-10 flex flex-col justify-between shadow-sm hover:border-sky-300 dark:hover:border-sky-700 transition-colors overflow-hidden w-full max-w-full"
-                                    style={{ WebkitBackfaceVisibility: 'hidden', backfaceVisibility: 'hidden' }}
+                                    onClick={() => setIsFlipped(prev => !prev)}
+                                    className="relative w-full h-full"
+                                    style={{
+                                        transformStyle: 'preserve-3d',
+                                        WebkitTransformStyle: 'preserve-3d',
+                                        transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                                        WebkitTransform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                                        transition: 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)',
+                                        WebkitTransition: '-webkit-transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)',
+                                        willChange: 'transform',
+                                    }}
                                 >
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-xl">
-                                            Mặt trước (Mẫu câu)
-                                        </span>
-                                        <span className="text-xs text-slate-400 font-medium">
-                                            Nhấn để lật thẻ (Space)
-                                        </span>
+                                    {/* FRONT SIDE */}
+                                    <div
+                                        className="absolute inset-0 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700/90 rounded-[28px] sm:rounded-[32px] shadow-lg dark:shadow-black/30 w-full h-full"
+                                        style={{
+                                            WebkitBackfaceVisibility: 'hidden',
+                                            backfaceVisibility: 'hidden',
+                                            transform: 'rotateY(0deg)',
+                                            WebkitTransform: 'rotateY(0deg)',
+                                            pointerEvents: isFlipped ? 'none' : 'auto',
+                                        }}
+                                    >
+                                        <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden p-5 sm:p-7 flex flex-col justify-between">
+                                            <div className="flex items-center justify-between">
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        speakExampleSentence(currentItem.pattern);
+                                                    }}
+                                                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-sky-100/90 hover:bg-sky-200/90 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 border border-sky-200/60 dark:border-sky-500/30 text-sky-500 dark:text-sky-400 flex items-center justify-center transition-all active:scale-90 cursor-pointer shadow-2xs shrink-0"
+                                                    title="Nghe phát âm"
+                                                >
+                                                    <Volume2 className="w-5 h-5" />
+                                                </button>
+                                            </div>
+
+                                            <div className="my-auto py-4 text-center space-y-4">
+                                                <h2 className="text-4xl sm:text-5xl md:text-[56px] font-black text-slate-900 dark:text-white font-japanese tracking-tight break-words px-2">
+                                                    {currentItem.pattern}
+                                                </h2>
+
+                                                {currentItem.connection && (
+                                                    <div className="flex justify-center pt-1">
+                                                        <div className={`inline-flex items-center gap-2 px-4 py-2 bg-sky-50/80 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/80 rounded-2xl font-japanese font-bold text-sky-700 dark:text-sky-300 shadow-2xs max-w-full text-center break-words ${String(currentItem.connection).length > 70
+                                                            ? 'text-xs sm:text-sm leading-relaxed max-h-32 overflow-y-auto custom-scrollbar'
+                                                            : 'text-sm sm:text-base'
+                                                            }`}>
+                                                            <span>{renderFormattedContent(currentItem.connection, 'nb-conn')}</span>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="h-2 shrink-0" />
+                                        </div>
                                     </div>
 
-                                    <div className="my-auto py-4 text-center space-y-4">
-                                        <div className="flex items-center justify-center gap-3.5 flex-wrap">
-                                            <h2 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white font-japanese tracking-tight break-words">
-                                                {currentItem.pattern}
-                                            </h2>
-                                            <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    speakExampleSentence(currentItem.pattern);
-                                                }}
-                                                className="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border-2 border-b-4 border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-400 flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer shadow-xs shrink-0"
-                                                title="Nghe phát âm"
-                                            >
-                                                <Volume2 className="w-5 h-5" />
-                                            </button>
-                                        </div>
-
-                                        {currentItem.connection && (
-                                            <div className="flex justify-center pt-1">
-                                                <div className={`inline-flex items-center gap-2 px-4 py-2 bg-sky-50/80 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/80 rounded-2xl font-japanese font-bold text-sky-700 dark:text-sky-300 shadow-2xs max-w-full text-center break-words ${
-                                                    String(currentItem.connection).length > 70
-                                                        ? 'text-xs sm:text-sm leading-relaxed max-h-32 overflow-y-auto custom-scrollbar'
-                                                        : 'text-sm sm:text-base'
-                                                }`}>
-                                                    <span>{renderFormattedContent(currentItem.connection, 'nb-conn')}</span>
+                                    {/* BACK SIDE */}
+                                    <div
+                                        className="absolute inset-0 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700/90 rounded-[28px] sm:rounded-[32px] shadow-lg dark:shadow-black/30 w-full h-full"
+                                        style={{
+                                            WebkitBackfaceVisibility: 'hidden',
+                                            backfaceVisibility: 'hidden',
+                                            transform: 'rotateY(180deg)',
+                                            WebkitTransform: 'rotateY(180deg)',
+                                            pointerEvents: isFlipped ? 'auto' : 'none',
+                                        }}
+                                    >
+                                        <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden p-5 sm:p-7 flex flex-col justify-between">
+                                            <div className="flex items-center justify-between shrink-0 pb-2.5 border-b border-slate-100 dark:border-slate-700/80">
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            speakExampleSentence(currentItem.pattern);
+                                                        }}
+                                                        className="w-9 h-9 rounded-full bg-sky-100/90 hover:bg-sky-200/90 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 border border-sky-200/60 dark:border-sky-500/30 text-sky-500 dark:text-sky-400 flex items-center justify-center transition-all active:scale-90 cursor-pointer shrink-0"
+                                                        title="Nghe phát âm"
+                                                    >
+                                                        <Volume2 className="w-4 h-4" />
+                                                    </button>
+                                                    <span className="text-sm font-black text-slate-800 dark:text-white font-japanese truncate max-w-[280px] sm:max-w-[380px]">
+                                                        {currentItem.pattern}
+                                                    </span>
                                                 </div>
                                             </div>
-                                        )}
 
-                                        <p className="text-xs text-slate-400 dark:text-slate-500 font-medium pt-2">
-                                            Bấm vào thẻ hoặc nhấn Space để lật xem ý nghĩa & ví dụ
-                                        </p>
-                                    </div>
-
-                                    <div className="flex items-center justify-center text-xs text-slate-400 gap-1.5 pt-2">
-                                        <Eye className="w-4 h-4 text-sky-500" />
-                                        <span>Nhấn để xem giải thích & ví dụ</span>
-                                    </div>
-                                </div>
-
-                                {/* BACK SIDE: Meaning, Scope, Notes, Examples with Furigana */}
-                                <div
-                                    className="absolute inset-0 backface-hidden rotate-y-180 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 md:p-10 flex flex-col justify-between shadow-sm hover:border-sky-300 dark:hover:border-sky-700 transition-colors overflow-hidden w-full max-w-full"
-                                    style={{ WebkitBackfaceVisibility: 'hidden', backfaceVisibility: 'hidden' }}
-                                >
-                                    <div className="flex items-center justify-between shrink-0">
-                                        <span className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1 rounded-xl border border-emerald-200 dark:border-emerald-800">
-                                            Mặt sau (Ý nghĩa & Chi tiết)
-                                        </span>
-                                        <span className="text-xs text-slate-400 font-medium">
-                                            Nhấn để lật lại (Space)
-                                        </span>
-                                    </div>
-
-                                    <div
-                                        className="flex-1 overflow-y-auto overflow-x-hidden w-full max-w-full min-w-0 custom-scrollbar my-2.5 sm:my-3 pr-1 space-y-3.5 text-left"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
+                                            <div
+                                                className="flex-1 overflow-y-auto overflow-x-hidden w-full max-w-full min-w-0 custom-scrollbar my-3 pr-1 space-y-3.5 text-left"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
                                         <div className="space-y-1">
                                             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
                                                 Ý NGHĨA
@@ -384,11 +406,8 @@ export const GrammarNotebookStudyScreen = () => {
                                                 </div>
                                             </div>
                                         )}
-                                    </div>
-
-                                    <div className="flex items-center justify-center text-xs text-slate-400 gap-1.5 pt-2 shrink-0">
-                                        <RotateCcw className="w-3.5 h-3.5" />
-                                        <span>Nhấn để xem lại mặt trước</span>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

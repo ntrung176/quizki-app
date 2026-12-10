@@ -233,7 +233,7 @@ const KanjiDetailView = ({
             } else if (handleAddVocabToSRS) {
                 await handleAddVocabToSRS(cardData);
             }
-            showToast(`Đã thêm "${wordClean}" vào học phần!`, 'success');
+            showToast(`Đã thêm "${wordClean}" vào sổ tay!`, 'success');
             handleCloseSaveModal();
         } catch (err) {
             console.error('Error saving vocab from Kanji detail:', err);
@@ -940,7 +940,7 @@ const KanjiDetailView = ({
                             <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 italic">
                                 {saveModal.mode === 'ai'
                                     ? '✨ AI sẽ tinh gọn nghĩa ngắn gọn (1-8 từ) & tạo câu ví dụ thông dụng (5-12 từ).'
-                                    : '⚡ Lưu từ vựng ngay vào học phần với định nghĩa hiện tại.'}
+                                    : '⚡ Lưu từ vựng ngay vào sổ tay với định nghĩa hiện tại.'}
                             </p>
                         </div>
 
@@ -949,7 +949,7 @@ const KanjiDetailView = ({
                             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                             <input
                                 type="text"
-                                placeholder="Tìm kiếm thư mục hoặc học phần..."
+                                placeholder="Tìm kiếm thư mục hoặc sổ tay..."
                                 value={saveModal.searchQuery}
                                 onChange={(e) => setSaveModal(prev => ({ ...prev, searchQuery: e.target.value }))}
                                 className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
@@ -975,7 +975,7 @@ const KanjiDetailView = ({
 
                             {sortedItems.length === 0 ? (
                                 <p className="text-center text-xs text-slate-400 py-6 italic">
-                                    {saveModal.searchQuery.trim() ? 'Không tìm thấy học phần nào phù hợp.' : 'Chưa có học phần nào.'}
+                                    {saveModal.searchQuery.trim() ? 'Không tìm thấy sổ tay nào phù hợp.' : 'Chưa có sổ tay nào.'}
                                 </p>
                             ) : (
                                 sortedItems.map(item => (
@@ -1001,10 +1001,10 @@ const KanjiDetailView = ({
                                             </span>
                                             <div className="min-w-0">
                                                 <div className="text-xs font-black text-slate-800 dark:text-slate-200 truncate">
-                                                    {item.name || item.title || 'Học phần'}
+                                                    {item.name || item.title || 'Sổ tay'}
                                                 </div>
                                                 <div className="text-[10px] text-slate-400 mt-0.5 font-bold">
-                                                    {item.type === 'folder' ? 'Thư mục' : 'Học phần'}
+                                                    {item.type === 'folder' ? 'Thư mục' : 'Sổ tay'}
                                                 </div>
                                             </div>
                                         </div>

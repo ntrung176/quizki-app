@@ -641,15 +641,15 @@ export default function HomeUnifiedSearchBar({
     return (
         <div ref={containerRef} className="relative w-full z-40">
             {/* Main Search Container */}
-            <div className={`relative flex flex-col bg-white dark:bg-slate-900 border-2 rounded-2xl sm:rounded-3xl shadow-sm transition-all duration-200 overflow-hidden ${
+            <div className={`relative flex flex-col bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 rounded-2xl sm:rounded-3xl shadow-sm transition-all duration-200 overflow-hidden ${
                 isDropdownOpen
                     ? 'border-emerald-500 ring-4 ring-emerald-500/10 dark:border-emerald-400'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                    : 'border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
             }`}>
                 {/* Search Input Row */}
-                <div className="flex items-center">
-                    <div className="pl-4 sm:pl-5 text-slate-400 dark:text-slate-500 flex items-center">
-                        <Search className={`w-5 h-5 transition-colors ${isDropdownOpen ? 'text-emerald-500' : ''}`} />
+                <div className="flex items-center px-1.5 sm:px-0">
+                    <div className="pl-2.5 sm:pl-5 text-slate-400 dark:text-slate-500 flex items-center shrink-0">
+                        <Search className={`w-[18px] h-[18px] sm:w-5 sm:h-5 transition-colors ${isDropdownOpen ? 'text-emerald-500' : ''}`} />
                     </div>
 
                     <input
@@ -666,24 +666,14 @@ export default function HomeUnifiedSearchBar({
                             ensureCorporaAndDictionaryLoaded(true);
                         }}
                         placeholder="日本, nihon, Nhật Bản, nước, yêu..."
-                        className="w-full py-3.5 sm:py-4 px-3 bg-transparent text-sm sm:text-base font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
+                        className="w-full py-3 sm:py-4 px-2.5 sm:px-3 bg-transparent text-[15px] sm:text-base font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none min-w-0"
                     />
 
                     {isLoading && (
-                        <div className="pr-2 text-emerald-500 animate-spin">
+                        <div className="pr-1.5 text-emerald-500 animate-spin shrink-0">
                             <Loader2 className="w-4 h-4" />
                         </div>
                     )}
-
-                    {/* Handwriting Draw Kanji Button */}
-                    <button
-                        type="button"
-                        onClick={() => setIsHandwritingOpen(true)}
-                        className="p-2 mr-1 rounded-xl text-slate-500 dark:text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-slate-800 transition cursor-pointer"
-                        title="Vẽ chữ Kanji để tra cứu"
-                    >
-                        <PenTool className="w-4 h-4" />
-                    </button>
 
                     {/* Clear Button */}
                     {hasSearchText && (
@@ -693,57 +683,68 @@ export default function HomeUnifiedSearchBar({
                                 setQuery('');
                                 inputRef.current?.focus();
                             }}
-                            className="p-1.5 mr-3 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="w-8 h-8 mr-1 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer shrink-0 active:scale-95"
+                            aria-label="Xóa từ khóa"
                         >
                             <X className="w-4 h-4" />
                         </button>
                     )}
+
+                    {/* Handwriting Draw Kanji Button */}
+                    <button
+                        type="button"
+                        onClick={() => setIsHandwritingOpen(true)}
+                        className="w-9 h-9 mr-1 sm:mr-2.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 text-slate-500 dark:text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-slate-700 flex items-center justify-center transition cursor-pointer shrink-0 active:scale-95"
+                        title="Vẽ chữ Kanji để tra cứu"
+                    >
+                        <PenTool className="w-4 h-4" />
+                    </button>
                 </div>
 
-                {/* Mazii-style Filter Tabs directly inside search bar header */}
-                <div className="flex items-center gap-1 px-3 sm:px-4 pb-2.5 pt-1 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-850/40 overflow-x-auto no-scrollbar">
+                {/* Native 3-Segment Scope Filter Row */}
+                <div className="grid grid-cols-3 sm:flex items-center gap-1 p-1.5 sm:px-4 sm:py-2 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-850/40">
                     <button
                         type="button"
                         onClick={() => setActiveTab('vocab')}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11.5px] sm:text-xs font-extrabold transition-all shrink-0 flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
                             activeTab === 'vocab'
                                 ? 'bg-sky-500 text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-750'
+                                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/80 dark:hover:bg-slate-750'
                         }`}
                     >
-                        <span>{isSentence ? 'Dịch câu / Từ vựng' : 'Từ vựng'}</span>
+                        <span className="truncate">{isSentence ? 'Dịch câu' : 'Từ vựng'}</span>
                         {vocabResults.length > 0 && hasSearchText && (
-                            <span className="text-[10px] opacity-80 font-black">({vocabResults.length})</span>
+                            <span className="text-[10px] opacity-85 font-black tabular-nums">({vocabResults.length})</span>
                         )}
                     </button>
 
                     <button
                         type="button"
                         onClick={() => setActiveTab('kanji')}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11.5px] sm:text-xs font-extrabold transition-all shrink-0 flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
                             activeTab === 'kanji'
                                 ? 'bg-amber-500 text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-750'
+                                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/80 dark:hover:bg-slate-750'
                         }`}
                     >
-                        <span>Hán tự</span>
+                        <span className="truncate">Hán tự</span>
                         {kanjiResults.length > 0 && hasSearchText && (
-                            <span className="text-[10px] opacity-80 font-black">({kanjiResults.length})</span>
+                            <span className="text-[10px] opacity-85 font-black tabular-nums">({kanjiResults.length})</span>
                         )}
                     </button>
 
                     <button
                         type="button"
                         onClick={() => setActiveTab('grammar')}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11.5px] sm:text-xs font-extrabold transition-all shrink-0 flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
                             activeTab === 'grammar'
                                 ? 'bg-emerald-600 text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-750'
+                                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/80 dark:hover:bg-slate-750'
                         }`}
                     >
-                        <span>Ngữ pháp</span>
+                        <span className="truncate">Ngữ pháp</span>
                         {grammarResults.length > 0 && hasSearchText && (
-                            <span className="text-[10px] opacity-80 font-black">({grammarResults.length})</span>
+                            <span className="text-[10px] opacity-85 font-black tabular-nums">({grammarResults.length})</span>
                         )}
                     </button>
                 </div>

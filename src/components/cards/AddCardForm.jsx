@@ -158,33 +158,34 @@ export const CardEditorItem = ({
     }
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 shadow-md border border-slate-200 dark:border-slate-800 transition-all relative space-y-4 sm:space-y-6">
+        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 md:p-8 shadow-sm border border-slate-200/90 dark:border-slate-800 transition-all relative space-y-3.5 sm:space-y-6">
             {/* Card Header Info */}
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/65 pb-4">
-                <div className="flex items-center gap-3">
-                    <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/65 pb-3 sm:pb-4">
+                <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-black text-xs sm:text-sm tabular-nums">
                         {index + 1}
                     </div>
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 dark:bg-slate-900/65 rounded-lg border border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200/70 dark:border-slate-700/70 text-slate-500 dark:text-slate-400 text-[11px] font-bold">
                         <Languages className="w-3.5 h-3.5" />
                         <span>{isKoreanMode ? 'KO-VI' : isEnglishMode ? 'EN-VI' : 'JA-VI'}</span>
                     </div>
                 </div>
                 <button 
+                    type="button"
                     onClick={(e) => onDelete(e, card.id)} 
-                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-colors"
+                    className="w-9 h-9 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors flex items-center justify-center cursor-pointer active:scale-95"
                     title={t('forms.deleteCard', 'Xóa thẻ')}
                 >
-                    <Trash2 className="w-5 h-5" />
+                    <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-4 sm:space-y-5">
                 {/* Thuật ngữ & Định nghĩa */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                     <div>
-                        <label className="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">{isKoreanMode ? (t('forms.term', 'THUẬT NGỮ') + ' (Tiếng Hàn)') : isEnglishMode ? (t('forms.term', 'THUẬT NGỮ') + ' (Tiếng Anh)') : t('forms.japaneseTerm', 'THUẬT NGỮ (TIẾNG NHẬT)')} *</label>
-                        <div className="flex gap-2">
+                        <label className="block text-[10.5px] sm:text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">{isKoreanMode ? (t('forms.term', 'THUẬT NGỮ') + ' (Tiếng Hàn)') : isEnglishMode ? (t('forms.term', 'THUẬT NGỮ') + ' (Tiếng Anh)') : t('forms.japaneseTerm', 'THUẬT NGỮ (TIẾNG NHẬT)')} *</label>
+                        <div className="flex items-end gap-2">
                             <input
                                 type="text"
                                 value={card.front}
@@ -193,7 +194,7 @@ export const CardEditorItem = ({
                                 ref={frontInputRef}
                                 required
                                 placeholder={isKoreanMode ? t('forms.termPlaceholderKo', 'Ví dụ: 학교') : isEnglishMode ? t('forms.termPlaceholderEn', 'Ví dụ: Intelligence') : t('forms.termPlaceholderJa', 'Ví dụ: 食べる')}
-                                className="w-full bg-transparent border-b-2 border-slate-200 dark:border-slate-700 focus:border-blue-500 dark:focus:border-blue-400 py-2.5 text-2xl font-bold text-slate-800 dark:text-white outline-none transition-colors"
+                                className="w-full min-w-0 bg-transparent border-b-2 border-slate-200 dark:border-slate-700 focus:border-sky-500 dark:focus:border-sky-400 py-2 text-lg sm:text-2xl font-bold text-slate-800 dark:text-white outline-none transition-colors"
                             />
                             
                             {!isEnglishMode && !isKoreanMode && (
@@ -207,7 +208,7 @@ export const CardEditorItem = ({
                                             currentStrokeRef.current = { xs: [], ys: [] };
                                         }
                                     }}
-                                    className={`flex items-center justify-center px-3.5 py-2 rounded-2xl border-b-4 font-bold text-sm transition-all flex-shrink-0 min-w-[38px] active:translate-y-0.5 active:border-b-2 cursor-pointer select-none ${
+                                    className={`flex items-center justify-center w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl sm:rounded-2xl border-b-4 font-bold text-sm transition-all flex-shrink-0 active:translate-y-0.5 active:border-b-2 cursor-pointer select-none ${
                                         showHandwriting
                                             ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-400 dark:border-sky-700 text-sky-600 dark:text-sky-400'
                                             : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
@@ -223,7 +224,7 @@ export const CardEditorItem = ({
                                     type="button"
                                     onClick={() => onAiAssist(card.id)}
                                     disabled={isAiLoading || !card.front.trim()}
-                                    className="flex items-center justify-center gap-1.5 px-3 py-2 bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 text-white rounded-2xl transition-all font-black text-xs disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0 min-w-[38px] cursor-pointer select-none"
+                                    className="flex items-center justify-center gap-1 h-10 px-3 bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 text-white rounded-xl sm:rounded-2xl transition-all font-black text-xs disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer select-none"
                                     title={t('forms.aiAutoFill', 'Tự động điền thông tin bằng AI (Alt+G) — Tốn 1 Credit AI')}
                                 >
                                     {isAiLoading ? (
@@ -956,7 +957,7 @@ const AddCardForm = ({
             }));
             setCards(initialCards);
             setActiveCardId(initialCards[0].id);
-            setTitle(t('forms.autoImportedSetTitle', 'Học phần nhập tự động'));
+            setTitle(t('forms.autoImportedSetTitle', 'Sổ tay nhập tự động'));
         }
     }, [batchMode, batchVocabList]);
 
@@ -1029,7 +1030,7 @@ const AddCardForm = ({
         });
 
         if (isDuplicate) {
-            showToast(t('forms.duplicateWordWarning', 'Từ vựng đã có trong học phần rồi.'), 'warning');
+            showToast(t('forms.duplicateWordWarning', 'Từ vựng đã có trong sổ tay rồi.'), 'warning');
             return;
         }
 
@@ -1119,12 +1120,12 @@ const AddCardForm = ({
     const handleSaveSet = () => {
         const validCards = cards.filter(c => c.front.trim() && c.back.trim());
         if (validCards.length === 0) {
-            showToast(t('forms.minOneCardError', 'Học phần phải có ít nhất 1 thẻ hợp lệ (có Thuật ngữ và Định nghĩa)'), 'error');
+            showToast(t('forms.minOneCardError', 'Sổ tay phải có ít nhất 1 thẻ hợp lệ (có Thuật ngữ và Định nghĩa)'), 'error');
             return;
         }
 
         if (!title.trim()) {
-            showToast(t('forms.titleRequiredError', 'Vui lòng nhập tiêu đề học phần'), 'error');
+            showToast(t('forms.titleRequiredError', 'Vui lòng nhập tiêu đề sổ tay'), 'error');
             return;
         }
 
@@ -1140,7 +1141,7 @@ const AddCardForm = ({
             return front.split('（')[0].split('(')[0].trim().toLowerCase();
         };
 
-        // 1. Phân loại 1: Trùng lặp nội bộ trong chính học phần hiện tại (trên màn hình / từ file JSON vừa nhập)
+        // 1. Phân loại 1: Trùng lặp nội bộ trong chính sổ tay hiện tại (trên màn hình / từ file JSON vừa nhập)
         const internalGroupMap = new Map(); // norm -> [card1, card2, ...]
         for (const card of validCards) {
             const norm = getFrontTextOnly(card.front);
@@ -1169,7 +1170,7 @@ const AddCardForm = ({
             }
         });
 
-        // 2. Phân loại 2: Trùng lặp với học phần khác của người dùng
+        // 2. Phân loại 2: Trùng lặp với sổ tay khác của người dùng
         const externalDuplicates = [];
         // Chỉ kiểm tra các thẻ đầu tiên (không bị đánh dấu là trùng lặp nội bộ)
         const firstOccurrenceCards = validCards.filter(c => !internalDuplicateCardIds.includes(c.id));
@@ -1194,7 +1195,7 @@ const AddCardForm = ({
                 externalDuplicates.push({
                     cardId: card.id,
                     front: card.front.trim(),
-                    otherSetName: otherFolder ? (otherFolder.name || otherFolder.title) : t('editSet.otherSetName', 'Học phần khác')
+                    otherSetName: otherFolder ? (otherFolder.name || otherFolder.title) : t('editSet.otherSetName', 'Sổ tay khác')
                 });
             }
         }
@@ -1243,7 +1244,7 @@ const AddCardForm = ({
             }
         } catch (e) {
             console.error("Lỗi khi tạo thư mục:", e);
-            showToast(t('forms.createSetError', 'Có lỗi xảy ra khi tạo học phần.'), 'error');
+            showToast(t('forms.createSetError', 'Có lỗi xảy ra khi tạo sổ tay.'), 'error');
             setIsSaving(false);
             return;
         }
@@ -1273,7 +1274,7 @@ const AddCardForm = ({
             setIsSaving(false);
 
             if (successCount > 0) {
-                showToast(t('forms.cardsSavedSuccess', 'Đã lưu thành công {count} từ vựng vào học phần!').replace('{count}', successCount), 'success');
+                showToast(t('forms.cardsSavedSuccess', 'Đã lưu thành công {count} từ vựng vào sổ tay!').replace('{count}', successCount), 'success');
             }
 
             if (batchMode && onBatchSkip) {
@@ -1289,23 +1290,23 @@ const AddCardForm = ({
     };
 
     return (
-        <div className="w-full pb-32 bg-transparent min-h-screen">
+        <div className="w-full pb-28 sm:pb-32 bg-transparent min-h-screen">
             <TopTabBar tabs={VOCAB_TABS} />
 
-            <div className="max-w-4xl mx-auto px-4 lg:px-8 mt-4 sm:mt-5 space-y-4 sm:space-y-4.5 animate-fade-in">
+            <div className="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 mt-2.5 sm:mt-5 space-y-3.5 sm:space-y-4.5 animate-fade-in">
 
-                {/* Unified Hero Header */}
-                <div className="relative overflow-hidden bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 text-slate-800 dark:text-slate-100 shadow-sm group">
-                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
-                        <div className="space-y-1 flex-1">
-                            <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                                {t('forms.addSetTitle', 'Thêm học phần mới')}
+                {/* Unified Hero Header (Sleek title row on mobile without duplicate action buttons; full card on desktop) */}
+                <div className="relative overflow-hidden md:bg-white md:dark:bg-slate-900 md:border-2 md:border-slate-200 md:dark:border-slate-800 md:rounded-3xl px-0.5 py-0.5 md:p-6 text-slate-800 dark:text-slate-100 md:shadow-sm group">
+                    <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-6">
+                        <div className="space-y-0.5 sm:space-y-1 flex-1 min-w-0">
+                            <h2 className="text-lg sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
+                                {t('forms.addSetTitle', 'Thêm sổ tay mới')}
                             </h2>
-                            <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm font-medium">
+                            <p className="hidden md:block text-slate-500 dark:text-slate-400 text-xs sm:text-sm font-medium">
                                 {t('forms.addSetSub', 'Tạo lộ trình học tập của bạn với bộ sưu tập từ vựng tập trung.')}
                             </p>
                         </div>
-                        <div className="flex items-center gap-2.5 shrink-0">
+                        <div className="hidden md:flex items-center gap-2.5 shrink-0">
                             <button
                                 type="button"
                                 onClick={onBack}
@@ -1321,60 +1322,67 @@ const AddCardForm = ({
                                 className="px-6 py-2.5 text-xs font-black uppercase tracking-wider rounded-2xl text-white bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 shadow-sm transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer min-h-[42px] select-none"
                             >
                                 {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                                <span>{t('forms.createSetBtn', 'Tạo học phần')}</span>
+                                <span>{t('forms.createSetBtn', 'Tạo sổ tay')}</span>
                             </button>
                         </div>
+                        {/* Compact live card count badge on mobile */}
+                        <span className="md:hidden text-[11px] font-mono font-black px-2.5 py-1 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 shrink-0 tabular-nums">
+                            {cards.length} thẻ
+                        </span>
                     </div>
                 </div>
 
                 {/* Metadata Card */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 md:p-7 shadow-sm border-2 border-slate-200 dark:border-slate-800">
-                    <div className="space-y-4 sm:space-y-5">
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 shadow-xs border sm:border-2 border-slate-200/90 dark:border-slate-800">
+                    <div className="space-y-3.5 sm:space-y-5">
                         <div>
-                            <label className="block text-[11px] font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-1.5">{t('forms.setTitleLabel', 'TIÊU ĐỀ HỌC PHẦN')}</label>
+                            <label className="block text-[10.5px] sm:text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">{t('forms.setTitleLabel', 'TIÊU ĐỀ SỔ TAY')}</label>
                             <input
                                 type="text"
                                 value={title}
                                 data-tour-id="STUDY_SET_TITLE"
                                 onChange={(e) => setTitle(e.target.value)}
                                 placeholder={isEnglishMode ? 'e.g., Oxford 3000 Lesson 1...' : t('forms.setTitlePlaceholder', 'VD: Từ vựng N3 bài 1...')}
-                                className="w-full px-0 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-slate-700 focus:border-sky-500 dark:focus:border-sky-400 text-2xl font-bold text-slate-800 dark:text-white outline-none placeholder-slate-400 transition-colors"
+                                className="w-full px-0 py-1.5 sm:py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-slate-700 focus:border-sky-500 dark:focus:border-sky-400 text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white outline-none placeholder-slate-400 transition-colors"
                             />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5">{t('forms.setDescriptionLabel', 'THÊM MÔ TẢ')}</label>
+                            <label className="block text-[10.5px] sm:text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">{t('forms.setDescriptionLabel', 'THÊM MÔ TẢ')}</label>
                             <input
                                 type="text"
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder={t('forms.setDescriptionPlaceholder', 'Mô tả mục tiêu của bộ từ vựng này...')}
-                                className="w-full px-0 py-2 bg-transparent border-b-2 border-slate-200 dark:border-slate-700 focus:border-sky-500 dark:focus:border-sky-400 text-base text-slate-650 dark:text-slate-200 outline-none placeholder-slate-400 transition-colors"
+                                className="w-full px-0 py-1.5 sm:py-2 bg-transparent border-b-2 border-slate-200 dark:border-slate-700 focus:border-sky-500 dark:focus:border-sky-400 text-sm sm:text-base text-slate-600 dark:text-slate-200 outline-none placeholder-slate-400 transition-colors"
                             />
                         </div>
                     </div>
                 </div>
 
-                {/* Tools Menu Row - Equal Symmetrical Spacing & Distinct Color */}
-                <div className="flex items-center justify-between gap-2 relative z-20 flex-wrap">
-                    <div className="flex items-center gap-2">
+                {/* Single-Row Native Tools Bar (Zero orphaned wrap on 393px!) */}
+                <div className="flex items-center justify-between gap-1.5 sm:gap-2 relative z-20">
+                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                         <button
                             type="button"
                             onClick={handleAddCardRow}
-                            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-2xl text-white bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer shadow-xs select-none"
+                            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 min-h-[40px] text-[11.5px] sm:text-xs font-black rounded-xl sm:rounded-2xl text-white bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer shadow-xs select-none whitespace-nowrap shrink-0"
                         >
-                            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                            <span>{t('editSet.addNewCard', 'Thêm thẻ')}</span>
+                            <Plus className="w-3.5 h-3.5 stroke-[2.8] shrink-0" />
+                            <span className="sm:hidden">Thêm thẻ</span>
+                            <span className="hidden sm:inline">{t('editSet.addNewCard', 'Thêm thẻ mới')}</span>
                         </button>
                         {onGeminiAssist && (
-                            <AiCreditPill featureId="vocab_gen" remaining={aiCreditsRemaining} compact />
+                            <div className="shrink-0">
+                                <AiCreditPill featureId="vocab_gen" remaining={aiCreditsRemaining} compact />
+                            </div>
                         )}
                     </div>
 
-                    <div className="relative">
+                    <div className="relative shrink-0">
                         <button
                             type="button"
                             onClick={() => setIsToolsMenuOpen(!isToolsMenuOpen)}
-                            className="flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-2xl text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-b-4 border-slate-300 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer select-none"
+                            className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[40px] text-[11.5px] sm:text-xs font-extrabold rounded-xl sm:rounded-2xl text-slate-700 dark:text-slate-200 bg-white/95 hover:bg-slate-100 dark:bg-slate-800/95 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer select-none whitespace-nowrap"
                         >
                             <div className="w-5 h-5 rounded-lg bg-sky-500 text-white flex items-center justify-center shrink-0">
                                 <Wrench className="w-3 h-3" />
@@ -1504,17 +1512,17 @@ const AddCardForm = ({
                         className="px-6 py-2.5 text-xs font-black uppercase tracking-wider rounded-2xl text-white bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 shadow-sm transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer select-none"
                     >
                         {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                        {t('forms.createSetBtn', 'Tạo học phần')}
+                        {t('forms.createSetBtn', 'Tạo sổ tay')}
                     </button>
                 </div>
             </div>
 
-            {/* Bottom floating save bar on mobile */}
-            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/98 dark:bg-slate-900/98 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-xl md:hidden z-50 flex gap-3 pb-[max(1rem,env(safe-area-inset-bottom,1rem))]">
+            {/* Bottom floating native thumb action bar on mobile */}
+            <div className="fixed bottom-0 left-0 right-0 px-3.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] bg-white/95 dark:bg-[#0b1322]/96 backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] md:hidden z-50 flex gap-2.5">
                 <button
                     type="button"
                     onClick={onBack}
-                    className="flex-1 px-4 py-3 text-xs font-bold uppercase tracking-wider rounded-2xl text-slate-700 bg-slate-100 hover:bg-slate-200 border-b-4 border-slate-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 transition-all flex items-center justify-center cursor-pointer select-none"
+                    className="flex-[0.75] px-4 py-2.5 min-h-[44px] text-xs font-extrabold uppercase tracking-wider rounded-xl text-slate-700 bg-slate-100 hover:bg-slate-200 border-b-4 border-slate-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 transition-all flex items-center justify-center cursor-pointer select-none"
                 >
                     {t('common.cancel', 'Hủy')}
                 </button>
@@ -1522,10 +1530,10 @@ const AddCardForm = ({
                     type="button"
                     onClick={handleSaveSet}
                     disabled={isSaving}
-                    className="flex-1 px-4 py-3 text-xs font-black uppercase tracking-wider rounded-2xl text-white bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 transition-all disabled:opacity-50 flex items-center justify-center shadow-sm cursor-pointer select-none"
+                    className="flex-[1.25] px-4 py-2.5 min-h-[44px] text-xs font-black uppercase tracking-wider rounded-xl text-white bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-sm cursor-pointer select-none"
                 >
-                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <Check className="w-4 h-4 mr-1.5" />}
-                    {t('forms.createSetBtn', 'Tạo học phần')}
+                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4 stroke-[2.8]" />}
+                    <span>{t('forms.createSetBtn', 'Tạo sổ tay')}</span>
                 </button>
             </div>
 
@@ -1562,10 +1570,10 @@ const AddCardForm = ({
                         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-750">
                             <div>
                                 <h3 className="text-lg font-bold text-slate-800 dark:text-white">
-                                    {t('editSet.chooseFolder', 'Chọn thư mục lưu học phần')}
+                                    {t('editSet.chooseFolder', 'Chọn thư mục lưu sổ tay')}
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    {t('editSet.chooseFolderSub', 'Chọn thư mục để sắp xếp học phần này của bạn.')}
+                                    {t('editSet.chooseFolderSub', 'Chọn thư mục để sắp xếp sổ tay này của bạn.')}
                                 </p>
                             </div>
                             <button
@@ -1662,19 +1670,19 @@ const AddCardForm = ({
                                     <span>{t('editSet.duplicatesDetected', 'Phát hiện từ vựng trùng lặp')}</span>
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    {t('editSet.duplicatesSummary', 'Học phần có {count} từ vựng trùng lặp cần xử lý').replace('{count}', duplicateCheckResult.totalExcludedCount)}
+                                    {t('editSet.duplicatesSummary', 'Sổ tay có {count} từ vựng trùng lặp cần xử lý').replace('{count}', duplicateCheckResult.totalExcludedCount)}
                                 </p>
                             </div>
                         </div>
 
                         {/* List of Duplicates Categorized */}
                         <div className="flex-1 overflow-y-auto p-5 space-y-4 max-h-[48vh] custom-scrollbar">
-                            {/* Category 1: Trùng lặp nội bộ trong học phần */}
+                            {/* Category 1: Trùng lặp nội bộ trong sổ tay */}
                             {duplicateCheckResult.internalDuplicates && duplicateCheckResult.internalDuplicates.length > 0 && (
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between">
                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 text-orange-700 dark:text-orange-300 text-xs font-bold">
-                                            <span>{t('editSet.internalDuplicates', '🔁 Trùng trong học phần này ({count} từ)').replace('{count}', duplicateCheckResult.internalDuplicates.length)}</span>
+                                            <span>{t('editSet.internalDuplicates', '🔁 Trùng trong sổ tay này ({count} từ)').replace('{count}', duplicateCheckResult.internalDuplicates.length)}</span>
                                         </span>
                                         <span className="text-[11px] text-slate-400 font-medium">{t('editSet.keepOneRecord', 'Giữ lại 1 bản ghi')}</span>
                                     </div>
@@ -1696,12 +1704,12 @@ const AddCardForm = ({
                                 </div>
                             )}
 
-                            {/* Category 2: Trùng lặp với học phần khác */}
+                            {/* Category 2: Trùng lặp với sổ tay khác */}
                             {duplicateCheckResult.externalDuplicates && duplicateCheckResult.externalDuplicates.length > 0 && (
                                 <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                                     <div className="flex items-center justify-between">
                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
-                                            <span>{t('editSet.externalDuplicates', '📂 Trùng với học phần khác ({count} từ)').replace('{count}', duplicateCheckResult.externalDuplicates.length)}</span>
+                                            <span>{t('editSet.externalDuplicates', '📂 Trùng với sổ tay khác ({count} từ)').replace('{count}', duplicateCheckResult.externalDuplicates.length)}</span>
                                         </span>
                                     </div>
                                     <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">

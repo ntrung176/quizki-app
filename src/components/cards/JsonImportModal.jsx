@@ -273,7 +273,7 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
 
             if (formattedCards.length === 0) {
                 setErrorMsg(duplicateCount > 0 
-                    ? `Toàn bộ ${duplicateCount} từ trong file JSON đều đã tồn tại trong học phần!`
+                    ? `Toàn bộ ${duplicateCount} từ trong file JSON đều đã tồn tại trong sổ tay!`
                     : 'Không tìm thấy dữ liệu từ vựng hợp lệ.');
                 return;
             }

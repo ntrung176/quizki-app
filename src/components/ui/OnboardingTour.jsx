@@ -41,7 +41,7 @@ const TOUR_STEPS = [
         target: '[data-tour-id="VOCAB_LIST"]',
         key: 'vocab',
         title: '📖 Học Từ Vựng',
-        desc: 'Quản lý các học phần cá nhân, thêm từ vựng mới, ôn tập SRS và theo dõi tiến trình học từ vựng theo sách giáo khoa.',
+        desc: 'Quản lý các sổ tay cá nhân, thêm từ vựng mới, ôn tập SRS và theo dõi tiến trình học từ vựng theo sách giáo khoa.',
         section: 'home'
     },
     {
@@ -107,8 +107,8 @@ const TOUR_STEPS = [
     {
         target: '[data-tour-id="STUDY_SET_TITLE"]',
         key: 'title',
-        title: '✏️ Tiêu đề học phần',
-        desc: 'Đặt tên cho học phần từ vựng mới của bạn (ví dụ: Từ vựng N3 - Bài 1) trước khi tiến hành lưu.',
+        title: '✏️ Tiêu đề sổ tay',
+        desc: 'Đặt tên cho sổ tay từ vựng mới của bạn (ví dụ: Từ vựng N3 - Bài 1) trước khi tiến hành lưu.',
         section: 'vocabAdd'
     },
     {
@@ -121,8 +121,8 @@ const TOUR_STEPS = [
     {
         target: '[data-tour-id="SAVE_SET_BTN"]',
         key: 'save',
-        title: '💾 Lưu học phần',
-        desc: 'Sau khi nhập đầy đủ từ vựng và tiêu đề, bấm nút này để tạo và lưu học phần vào kho của bạn.',
+        title: '💾 Lưu sổ tay',
+        desc: 'Sau khi nhập đầy đủ từ vựng và tiêu đề, bấm nút này để tạo và lưu sổ tay vào kho của bạn.',
         section: 'vocabAdd'
     }
 ];
@@ -138,7 +138,7 @@ const MOBILE_TOUR_STEPS = [
     {
         target: '',
         title: '📖 Học Từ Vựng',
-        desc: 'Quản lý học phần cá nhân, thêm từ vựng mới, ôn tập SRS và theo dõi tiến trình học từ vựng.',
+        desc: 'Quản lý sổ tay cá nhân, thêm từ vựng mới, ôn tập SRS và theo dõi tiến trình học từ vựng.',
         section: 'home'
     },
     {
@@ -189,8 +189,8 @@ const MOBILE_TOUR_STEPS = [
     // --- VOCAB ADD SECTION ---
     {
         target: '',
-        title: '✏️ Tiêu đề học phần',
-        desc: 'Đặt tên cho học phần từ vựng mới của bạn trước khi tiến hành lưu.',
+        title: '✏️ Tiêu đề sổ tay',
+        desc: 'Đặt tên cho sổ tay từ vựng mới của bạn trước khi tiến hành lưu.',
         section: 'vocabAdd'
     },
     {
@@ -201,8 +201,8 @@ const MOBILE_TOUR_STEPS = [
     },
     {
         target: '',
-        title: '💾 Lưu học phần',
-        desc: 'Bấm nút Lưu học phần để tạo và lưu các thẻ từ vựng vào kho của bạn.',
+        title: '💾 Lưu sổ tay',
+        desc: 'Bấm nút Lưu sổ tay để tạo và lưu các thẻ từ vựng vào kho của bạn.',
         section: 'vocabAdd'
     }
 ];

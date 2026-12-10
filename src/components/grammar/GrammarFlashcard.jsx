@@ -149,6 +149,7 @@ const GrammarFlashcard = ({
     isFlipped = false,
     onFlip,
     disableFrontClick = false,
+    compact = false,
     isAnimatingFlip = true,
     slideDirection = '',
     settings = {},
@@ -210,13 +211,19 @@ const GrammarFlashcard = ({
 
     if (!card) return null;
 
+    const stageSizeClass = compact
+        ? 'h-[330px] sm:h-[385px] md:h-[415px]'
+        : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
+
     return (
-        <div
-            className="w-full relative select-none"
-            style={{ perspective: '1200px', minHeight: '430px', height: '460px', maxHeight: '72vh' }}
-        >
+        <div className="w-full max-w-[600px] mx-auto relative select-none pb-3.5">
+            {/* Stacked Deck Depth Layers */}
+            <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] bg-slate-100/90 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700/60 shadow-sm" />
+            <div aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] bg-white/95 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700/80 shadow-md" />
+
+            {/* Slide Wrapper */}
             <div
-                className={`w-full h-full relative card-slide ${
+                className={`relative z-10 w-full ${stageSizeClass} ${
                     slideDirection === 'left'
                         ? 'slide-out-left'
                         : slideDirection === 'right'
@@ -224,13 +231,14 @@ const GrammarFlashcard = ({
                             : ''
                 }`}
                 style={{
-                    width: '100%',
-                    height: '100%',
+                    perspective: '1600px',
+                    WebkitPerspective: '1600px',
                     transition: slideDirection
-                        ? 'transform 0.12s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.12s ease'
-                        : 'transform 0.4s cubic-bezier(0.4, 0.0, 0.2, 1)',
+                        ? 'transform 0.16s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.16s ease'
+                        : undefined,
                 }}
             >
+                {/* Rotating 3D Pivot — Direct child of perspective stage, slow smooth 0.72s flip */}
                 <div
                     onClick={() => {
                         if (disableFrontClick && !isFlipped) return;
@@ -244,134 +252,96 @@ const GrammarFlashcard = ({
                         transformStyle: 'preserve-3d',
                         WebkitTransformStyle: 'preserve-3d',
                         transition: isAnimatingFlip
-                            ? 'transform 0.45s cubic-bezier(0.4, 0, 0.2, 1)'
+                            ? 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)'
                             : 'none',
                         WebkitTransition: isAnimatingFlip
-                            ? '-webkit-transform 0.45s cubic-bezier(0.4, 0, 0.2, 1)'
+                            ? '-webkit-transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)'
                             : 'none',
                         transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
                         WebkitTransform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                        willChange: 'transform',
                     }}
                 >
                     {/* ========================================================= */}
                     {/* ==================== MẶT TRƯỚC (FRONT) ================== */}
                     {/* ========================================================= */}
                     <div
-                        className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 md:p-8 flex flex-col justify-between shadow-sm hover:border-sky-300 dark:hover:border-sky-700 transition-colors overflow-hidden w-full max-w-full"
+                        className="absolute inset-0 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700/90 rounded-[28px] sm:rounded-[32px] shadow-lg dark:shadow-black/30 w-full h-full"
                         style={{
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            height: '100%',
                             backfaceVisibility: 'hidden',
                             WebkitBackfaceVisibility: 'hidden',
-                            transform: 'rotateY(0deg) translateZ(1px)',
-                            WebkitTransform: 'rotateY(0deg) translateZ(1px)',
-                            transformStyle: 'preserve-3d',
-                            WebkitTransformStyle: 'preserve-3d',
-                            zIndex: isFlipped ? 1 : 2,
+                            transform: 'rotateY(0deg)',
+                            WebkitTransform: 'rotateY(0deg)',
                             pointerEvents: isFlipped ? 'none' : 'auto',
                         }}
                     >
-                        {/* Header Mặt trước */}
-                        <div className="flex items-center justify-between w-full shrink-0">
-                            <div className="flex items-center gap-2">
-                                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-xl">
-                                    {isJaToVi ? 'Mặt trước (Mẫu câu)' : 'Mặt trước (Ý nghĩa tiếng Việt)'}
-                                </span>
+                        <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden p-5 sm:p-7 flex flex-col justify-between">
+                            {/* Minimal Top Controls: Speaker left + JLPT badge right */}
+                            <div className="flex items-center justify-between w-full shrink-0">
+                                {isJaToVi && settings.audioEnabled && settings.showAudioButton !== false ? (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => handlePlayAudio(patternText, e)}
+                                        className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-sky-100/90 hover:bg-sky-200/90 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 border border-sky-200/60 dark:border-sky-500/30 text-sky-500 dark:text-sky-400 flex items-center justify-center transition-all active:scale-90 cursor-pointer shadow-2xs shrink-0"
+                                        title="Nghe phát âm mẫu câu"
+                                    >
+                                        <Volume2 className="w-5 h-5" />
+                                    </button>
+                                ) : <div />}
+
                                 {settings.showLevel !== false && (
                                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-xl text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300">
                                         JLPT {levelBadge}
                                     </span>
                                 )}
                             </div>
-                            {!disableFrontClick && (
-                                <span className="text-xs text-slate-400 font-medium">
-                                    Nhấn để lật thẻ (Space)
-                                </span>
-                            )}
-                        </div>
 
-                        {/* Nội dung chính Mặt trước */}
-                        <div className="my-auto py-3 text-center space-y-4 flex-1 flex flex-col justify-center items-center">
-                            {isJaToVi ? (
-                                /* Chiều JP -> VN: Hiện Mẫu câu to rõ + Cách nối */
-                                <>
-                                    <div className="flex items-center justify-center gap-3.5 flex-wrap">
-                                        <h2 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white font-japanese tracking-tight break-words">
+                            {/* Nội dung chính Mặt trước */}
+                            <div className="my-auto py-3 text-center space-y-4 flex-1 flex flex-col justify-center items-center">
+                                {isJaToVi ? (
+                                    <>
+                                        <h2 className="text-4xl sm:text-5xl md:text-[56px] font-black text-slate-900 dark:text-white font-japanese tracking-tight break-words px-2">
                                             {settings.showFurigana !== false ? (
                                                 <FuriganaText text={patternText} />
                                             ) : (
-                                                patternText.replace(/[\(（\[【][^\)）\]】]+[\)）\]】]/g, '').trim()
+                                                patternText.replace(/[(（[【][^）)\]】]+[)）\]】]/g, '').trim()
                                             )}
                                         </h2>
-                                        {settings.audioEnabled && settings.showAudioButton !== false && (
-                                            <button
-                                                type="button"
-                                                onClick={(e) => handlePlayAudio(patternText, e)}
-                                                className="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border-2 border-b-4 border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-400 flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer shadow-xs shrink-0"
-                                                title="Nghe phát âm mẫu câu"
-                                            >
-                                                <Volume2 className="w-5 h-5" />
-                                            </button>
-                                        )}
-                                    </div>
 
-                                    {/* Khung Cách nối (Cấu trúc liên kết) */}
-                                    {settings.showConnection !== false && connectionText && (
-                                        <div className="flex justify-center pt-1 w-full max-w-xl">
-                                            <div className={`inline-flex items-center gap-2 px-4 py-2 bg-sky-50/80 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/80 rounded-2xl font-japanese font-bold text-sky-700 dark:text-sky-300 shadow-2xs max-w-full text-center break-words ${
-                                                connectionText.length > 70
-                                                    ? 'text-xs sm:text-sm leading-relaxed max-h-32 overflow-y-auto custom-scrollbar'
-                                                    : 'text-sm sm:text-base'
-                                            }`}>
-                                                <span>
-                                                    {settings.showFurigana !== false ? (
-                                                        <FuriganaText text={connectionText} />
-                                                    ) : (
-                                                        renderFormattedContent(connectionText, 'conn-front')
-                                                    )}
-                                                </span>
+                                        {/* Khung Cách nối (Cấu trúc liên kết) */}
+                                        {settings.showConnection !== false && connectionText && (
+                                            <div className="flex justify-center pt-1 w-full max-w-xl">
+                                                <div className={`inline-flex items-center gap-2 px-4 py-2 bg-sky-50/80 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/80 rounded-2xl font-japanese font-bold text-sky-700 dark:text-sky-300 shadow-2xs max-w-full text-center break-words ${
+                                                    connectionText.length > 70
+                                                        ? 'text-xs sm:text-sm leading-relaxed max-h-28 overflow-y-auto custom-scrollbar'
+                                                        : 'text-sm sm:text-base'
+                                                }`}>
+                                                    <span>
+                                                        {settings.showFurigana !== false ? (
+                                                            <FuriganaText text={connectionText} />
+                                                        ) : (
+                                                            renderFormattedContent(connectionText, 'conn-front')
+                                                        )}
+                                                    </span>
+                                                </div>
                                             </div>
-                                        </div>
-                                    )}
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-emerald-600 dark:text-emerald-400 leading-snug break-words max-w-xl">
+                                            {renderFormattedContent(meaningText, 'mean-front')}
+                                        </h2>
 
-                                    <p className="text-xs text-slate-400 dark:text-slate-500 font-medium pt-1">
-                                        Bấm vào thẻ hoặc nhấn Space để lật xem ý nghĩa & ví dụ
-                                    </p>
-                                </>
-                            ) : (
-                                /* Chiều VN -> JP: Hiện Ý nghĩa tiếng Việt + Gợi ý */
-                                <>
-                                    <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
-                                        HÃY NHỚ MẪU NGỮ PHÁP TIẾNG NHẬT TƯƠNG ỨNG:
-                                    </span>
-                                    <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-emerald-600 dark:text-emerald-400 leading-snug break-words max-w-xl">
-                                        {renderFormattedContent(meaningText, 'mean-front')}
-                                    </h2>
-
-                                    {usageText && (
-                                        <div className="max-w-md p-2.5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200/80 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-400 leading-relaxed italic break-words">
-                                            {renderFormattedContent(usageText, 'usage-front')}
-                                        </div>
-                                    )}
-
-                                    <p className="text-xs text-slate-400 dark:text-slate-500 font-medium pt-1">
-                                        Bấm vào thẻ hoặc nhấn Space để lật xem mẫu câu & cấu trúc
-                                    </p>
-                                </>
-                            )}
-                        </div>
-
-                        {/* Footer Mặt trước */}
-                        <div className="flex items-center justify-center text-xs text-slate-400 gap-1.5 pt-2 shrink-0 border-t border-slate-100 dark:border-slate-800/80">
-                            <Eye className="w-4 h-4 text-sky-500" />
-                            <span>
-                                {isJaToVi
-                                    ? 'Nhấn để xem giải thích, cách dùng & ví dụ'
-                                    : 'Nhấn để xem mẫu câu tiếng Nhật & cách nối'}
-                            </span>
+                                        {usageText && (
+                                            <div className="max-w-md p-2.5 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-200/80 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-400 leading-relaxed italic break-words">
+                                                {renderFormattedContent(usageText, 'usage-front')}
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                            <div className="h-2 shrink-0" />
                         </div>
                     </div>
 
@@ -379,45 +349,45 @@ const GrammarFlashcard = ({
                     {/* ==================== MẶT SAU (BACK) ===================== */}
                     {/* ========================================================= */}
                     <div
-                        className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 md:p-8 flex flex-col justify-between shadow-sm hover:border-sky-300 dark:hover:border-sky-700 transition-colors overflow-hidden w-full max-w-full"
+                        className="absolute inset-0 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700/90 rounded-[28px] sm:rounded-[32px] shadow-lg dark:shadow-black/30 w-full h-full"
                         style={{
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            height: '100%',
                             WebkitBackfaceVisibility: 'hidden',
                             backfaceVisibility: 'hidden',
-                            transform: 'rotateY(180deg) translateZ(1px)',
-                            WebkitTransform: 'rotateY(180deg) translateZ(1px)',
-                            transformStyle: 'preserve-3d',
-                            WebkitTransformStyle: 'preserve-3d',
-                            zIndex: isFlipped ? 2 : 1,
+                            transform: 'rotateY(180deg)',
+                            WebkitTransform: 'rotateY(180deg)',
                             pointerEvents: isFlipped ? 'auto' : 'none',
                         }}
                     >
-                        {/* Header Mặt sau */}
-                        <div className="flex items-center justify-between shrink-0 pb-2 border-b border-slate-100 dark:border-slate-800">
-                            <div className="flex items-center gap-2">
-                                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1 rounded-xl border border-emerald-200 dark:border-emerald-800">
-                                    {isJaToVi ? 'Mặt sau (Ý nghĩa & Chi tiết)' : 'Mặt sau (Mẫu câu & Chi tiết)'}
-                                </span>
+                        <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden p-5 sm:p-7 flex flex-col justify-between">
+                            {/* Minimal Top Controls on Back */}
+                            <div className="flex items-center justify-between shrink-0 pb-2.5 border-b border-slate-100 dark:border-slate-700/80">
+                                <div className="flex items-center gap-2">
+                                    {settings.audioEnabled && (
+                                        <button
+                                            type="button"
+                                            onClick={(e) => handlePlayAudio(patternText, e)}
+                                            className="w-9 h-9 rounded-full bg-sky-100/90 hover:bg-sky-200/90 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 border border-sky-200/60 dark:border-sky-500/30 text-sky-500 dark:text-sky-400 flex items-center justify-center transition-all active:scale-90 cursor-pointer shrink-0"
+                                            title="Nghe phát âm"
+                                        >
+                                            <Volume2 className="w-4 h-4" />
+                                        </button>
+                                    )}
+                                    <span className="text-sm font-black text-slate-800 dark:text-white font-japanese truncate max-w-[260px] sm:max-w-[360px]">
+                                        {patternText.replace(/[(（[【][^）)\]】]+[)）\]】]/g, '').trim()}
+                                    </span>
+                                </div>
                                 {settings.showLevel !== false && (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-xl text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-xl text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 shrink-0">
                                         JLPT {levelBadge}
                                     </span>
                                 )}
                             </div>
-                            <span className="text-xs text-slate-400 font-medium">
-                                Nhấn để lật lại (Space)
-                            </span>
-                        </div>
 
-                        {/* Vùng nội dung cuộn Mặt sau */}
-                        <div
-                            className="flex-1 overflow-y-auto overflow-x-hidden w-full max-w-full min-w-0 custom-scrollbar my-2.5 sm:my-3 pr-1 space-y-3.5 text-left"
-                            onClick={(e) => e.stopPropagation()}
-                        >
+                            {/* Vùng nội dung cuộn Mặt sau */}
+                            <div
+                                className="flex-1 overflow-y-auto overflow-x-hidden w-full max-w-full min-w-0 custom-scrollbar my-3 pr-1 space-y-3.5 text-left"
+                                onClick={(e) => e.stopPropagation()}
+                            >
                             {/* Chiều VN -> JP: Header mẫu câu tiếng Nhật to rõ ở mặt sau */}
                             {!isJaToVi && (
                                 <div className="p-3.5 bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -541,12 +511,7 @@ const GrammarFlashcard = ({
                                     </div>
                                 </div>
                             )}
-                        </div>
-
-                        {/* Footer Mặt sau */}
-                        <div className="flex items-center justify-center text-xs text-slate-400 gap-1.5 pt-2 shrink-0 border-t border-slate-100 dark:border-slate-800/80">
-                            <RotateCcw className="w-3.5 h-3.5 text-emerald-500" />
-                            <span>Nhấn để xem lại mặt trước</span>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -188,12 +188,12 @@ export default function HomeVocabDetailModal({
                             {isSaved ? (
                                 <>
                                     <Check className="w-4 h-4" />
-                                    <span>Đã lưu học phần</span>
+                                    <span>Đã lưu sổ tay</span>
                                 </>
                             ) : (
                                 <>
                                     <Plus className="w-4 h-4 stroke-[2.5]" />
-                                    <span>Lưu vào học phần</span>
+                                    <span>Lưu vào sổ tay</span>
                                 </>
                             )}
                         </button>

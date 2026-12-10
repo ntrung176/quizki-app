@@ -135,7 +135,7 @@ const HomeSaveVocabModal = ({
             }
 
             const targetFolder = (folders || []).find(f => f.id === folderId);
-            const folderName = targetFolder ? (targetFolder.name || targetFolder.title) : (folderId === 'unfiled' ? 'Chưa phân loại' : 'học phần');
+            const folderName = targetFolder ? (targetFolder.name || targetFolder.title) : (folderId === 'unfiled' ? 'Chưa phân loại' : 'sổ tay');
             showToast(`Đã lưu "${targetEntry.w || targetEntry.r}" vào ${folderName}!`, 'success');
 
             if (onSuccess) onSuccess(targetEntry);
@@ -168,10 +168,10 @@ const HomeSaveVocabModal = ({
                         </span>
                         <div>
                             <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                                {isAiAction ? 'Tạo thẻ với AI & Lưu' : 'Lưu từ vựng vào học phần'}
+                                {isAiAction ? 'Tạo thẻ với AI & Lưu' : 'Lưu từ vựng vào sổ tay'}
                             </h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
-                                Chọn học phần để lưu từ: <span className="font-black text-emerald-600 dark:text-emerald-400">{targetEntry.w || targetEntry.r}</span>
+                                Chọn sổ tay để lưu từ: <span className="font-black text-emerald-600 dark:text-emerald-400">{targetEntry.w || targetEntry.r}</span>
                                 {targetEntry.hv && <span className="text-slate-400 ml-1">({targetEntry.hv})</span>}
                             </p>
                         </div>
@@ -184,7 +184,7 @@ const HomeSaveVocabModal = ({
                         type="text"
                         value={folderSearchQuery}
                         onChange={(e) => setFolderSearchQuery(e.target.value)}
-                        placeholder="Tìm kiếm học phần hoặc thư mục..."
+                        placeholder="Tìm kiếm sổ tay hoặc thư mục..."
                         className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-white placeholder:text-slate-400 outline-none focus:border-emerald-500 transition-all"
                     />
                 </div>
@@ -234,7 +234,7 @@ const HomeSaveVocabModal = ({
                     {/* SEARCH RESULTS MODE */}
                     {folderSearchQuery.trim() ? (
                         searchedSets.length === 0 ? (
-                            <p className="text-xs text-slate-400 italic text-center py-4">Không tìm thấy học phần nào khớp với từ khóa</p>
+                            <p className="text-xs text-slate-400 italic text-center py-4">Không tìm thấy sổ tay nào khớp với từ khóa</p>
                         ) : (
                             searchedSets.map(set => {
                                 const cardCount = (allCards || []).filter(c => c.folderId === set.id).length;
@@ -256,7 +256,7 @@ const HomeSaveVocabModal = ({
                                             </span>
                                             <div className="min-w-0">
                                                 <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
-                                                    {set.name || set.title || 'Học phần'}
+                                                    {set.name || set.title || 'Sổ tay'}
                                                 </div>
                                                 <div className="text-[10px] text-slate-400 font-bold">
                                                     {cardCount} từ
@@ -273,7 +273,7 @@ const HomeSaveVocabModal = ({
                     ) : selectedModalFolderId ? (
                         /* INSIDE A FOLDER MODE */
                         currentFolderSets.length === 0 ? (
-                            <p className="text-xs text-slate-400 italic text-center py-4">Thư mục này chưa có học phần nào</p>
+                            <p className="text-xs text-slate-400 italic text-center py-4">Thư mục này chưa có sổ tay nào</p>
                         ) : (
                             currentFolderSets.map(set => {
                                 const cardCount = (allCards || []).filter(c => c.folderId === set.id).length;
@@ -295,7 +295,7 @@ const HomeSaveVocabModal = ({
                                             </span>
                                             <div className="min-w-0">
                                                 <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
-                                                    {set.name || set.title || 'Học phần'}
+                                                    {set.name || set.title || 'Sổ tay'}
                                                 </div>
                                                 <div className="text-[10px] text-slate-400 font-bold">
                                                     {cardCount} từ
@@ -330,7 +330,7 @@ const HomeSaveVocabModal = ({
                                                     {folder.name || folder.title || 'Thư mục'}
                                                 </div>
                                                 <div className="text-[10px] text-slate-400 font-bold">
-                                                    {setsInFolder.length} học phần bên trong
+                                                    {setsInFolder.length} sổ tay bên trong
                                                 </div>
                                             </div>
                                         </div>
@@ -359,7 +359,7 @@ const HomeSaveVocabModal = ({
                                             </span>
                                             <div className="min-w-0">
                                                 <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
-                                                    {set.name || set.title || 'Học phần'}
+                                                    {set.name || set.title || 'Sổ tay'}
                                                 </div>
                                                 <div className="text-[10px] text-slate-400 font-bold">
                                                     {cardCount} từ

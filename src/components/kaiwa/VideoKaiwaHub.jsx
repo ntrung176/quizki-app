@@ -274,7 +274,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
     }
 
     return (
-        <div className={`w-full ${currentVideo ? 'max-w-none h-full max-h-full flex-1 flex flex-col p-0 overflow-hidden' : 'max-w-7xl mx-auto px-3 sm:px-4 space-y-6 pb-20'} font-sans animate-fade-in`}>
+        <div className={`w-full ${currentVideo ? 'max-w-none h-full max-h-full flex-1 flex flex-col p-0 overflow-hidden' : 'max-w-7xl mx-auto px-3 sm:px-4 space-y-4 sm:space-y-6 pb-28 sm:pb-16'} font-sans animate-fade-in`}>
             {/* Notification Toast */}
             {notification && (
                 <div className="fixed top-6 right-6 z-50 p-4 bg-slate-900 text-white border border-emerald-500 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-bold animate-bounce">
@@ -500,7 +500,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                     )}
 
                     {/* 3. Search & Filter Controls (Category & Level Dropdowns) */}
-                    <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 sm:p-3 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2 sm:gap-2.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
                         {/* Search Input */}
                         <div className="relative flex-1">
                             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -509,12 +509,12 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                                 placeholder={t('videoKaiwa.searchPlaceholder', 'Tìm kiếm phim, video bài học, chủ đề...')}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/60 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+                                className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/60 text-[15px] sm:text-xs font-medium text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
                             />
                             {searchQuery && (
                                 <button
                                     onClick={() => setSearchQuery('')}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center justify-center text-[10px] cursor-pointer font-bold"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center justify-center text-[10px] cursor-pointer font-bold"
                                     title={t('videoKaiwa.clearSearch', 'Xóa tìm kiếm')}
                                 >
                                     ✕
@@ -523,13 +523,13 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                         </div>
 
                         {/* Filter Dropdowns Container */}
-                        <div className="flex items-center gap-2 flex-col sm:flex-row">
+                        <div className="grid grid-cols-2 sm:flex items-center gap-2">
                             {/* Category Filter Dropdown */}
                             <div className="relative w-full sm:w-60">
                                 <select
                                     value={selectedCategory}
                                     onChange={(e) => setSelectedCategory(e.target.value)}
-                                    className="w-full appearance-none pl-3.5 pr-8 py-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/60 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer transition truncate"
+                                    className="w-full appearance-none pl-3 sm:pl-3.5 pr-7 sm:pr-8 py-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/60 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer transition truncate"
                                 >
                                     {KAIWA_CATEGORIES.map(cat => (
                                         <option key={cat.id} value={cat.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold py-1">
@@ -545,7 +545,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                                 <select
                                     value={selectedLevel}
                                     onChange={(e) => setSelectedLevel(e.target.value)}
-                                    className="w-full appearance-none pl-3.5 pr-8 py-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/60 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer transition"
+                                    className="w-full appearance-none pl-3 sm:pl-3.5 pr-7 sm:pr-8 py-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/60 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer transition"
                                 >
                                     {KAIWA_LEVELS.map(lvl => (
                                         <option key={lvl.id} value={lvl.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold py-1">

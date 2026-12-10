@@ -656,7 +656,7 @@ const VocabularySelectionLookup = ({ allCards = [], folders = [], handleAddCard,
             if (success) {
                 setSavedSuccessfully(true);
                 if (setNotification) {
-                    setNotification(`Đã thêm "${front.split('（')[0]}" vào học phần!`);
+                    setNotification(`Đã thêm "${front.split('（')[0]}" vào sổ tay!`);
                 }
             }
         } catch (err) {
@@ -944,7 +944,7 @@ const VocabularySelectionLookup = ({ allCards = [], folders = [], handleAddCard,
                                         onClick={handleOpenQuickSaveModal}
                                         disabled={saving}
                                         className="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 active:translate-y-0.5 border-b-4 border-emerald-700 active:border-b-2 text-white rounded-2xl text-xs font-black shadow-xs disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                                        title="Lưu nhanh vào học phần với nghĩa hiện tại"
+                                        title="Lưu nhanh vào sổ tay với nghĩa hiện tại"
                                     >
                                         {saving && !isAiSaveAction ? (
                                             <>
@@ -1039,16 +1039,16 @@ const VocabularySelectionLookup = ({ allCards = [], folders = [], handleAddCard,
                                 )}
                                 <span>
                                     {modalSearchQuery.trim() 
-                                        ? 'Tìm kiếm học phần' 
-                                        : (selectedModalFolderId ? `Thư mục: ${activeFolder?.name}` : (isAiSaveAction ? 'Tạo thẻ với AI vào học phần nào?' : 'Lưu nhanh vào học phần nào?'))}
+                                        ? 'Tìm kiếm sổ tay' 
+                                        : (selectedModalFolderId ? `Thư mục: ${activeFolder?.name}` : (isAiSaveAction ? 'Tạo thẻ với AI vào sổ tay nào?' : 'Lưu nhanh vào sổ tay nào?'))}
                                 </span>
                             </h3>
                             <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
                                 {modalSearchQuery.trim()
                                     ? `Tìm thấy ${sortedItems.length} kết quả phù hợp.`
                                     : (selectedModalFolderId
-                                        ? `Chọn một học phần bên trong thư mục này để ${isAiSaveAction ? 'tạo thẻ với AI và lưu' : 'lưu nhanh'}.`
-                                        : `Chọn học phần bạn muốn ${isAiSaveAction ? 'tạo thẻ AI và lưu' : 'lưu nhanh'} để bắt đầu ôn tập.`
+                                        ? `Chọn một sổ tay bên trong thư mục này để ${isAiSaveAction ? 'tạo thẻ với AI và lưu' : 'lưu nhanh'}.`
+                                        : `Chọn sổ tay bạn muốn ${isAiSaveAction ? 'tạo thẻ AI và lưu' : 'lưu nhanh'} để bắt đầu ôn tập.`
                                     )
                                 }
                             </p>
@@ -1058,7 +1058,7 @@ const VocabularySelectionLookup = ({ allCards = [], folders = [], handleAddCard,
                                 <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                                 <input
                                     type="text"
-                                    placeholder="Tìm kiếm học phần, thư mục..."
+                                    placeholder="Tìm kiếm sổ tay, thư mục..."
                                     value={modalSearchQuery}
                                     onChange={(e) => setModalSearchQuery(e.target.value)}
                                     className="w-full pl-9 pr-8 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
@@ -1086,13 +1086,13 @@ const VocabularySelectionLookup = ({ allCards = [], folders = [], handleAddCard,
 
                                 {safeFolders.length === 0 ? (
                                     <p className="text-center text-sm text-gray-500 dark:text-gray-400 py-6">
-                                        Chưa có học phần nào. Vui lòng tạo học phần ở trang Thư viện để lưu từ vựng.
+                                        Chưa có sổ tay nào. Vui lòng tạo sổ tay ở trang Thư viện để lưu từ vựng.
                                     </p>
                                 ) : sortedItems.length === 0 ? (
                                     <p className="text-center text-sm text-gray-500 dark:text-gray-400 py-6">
                                         {modalSearchQuery.trim() 
-                                            ? 'Không tìm thấy học phần hoặc thư mục nào.' 
-                                            : 'Không tìm thấy học phần hoặc thư mục con nào ở đây.'}
+                                            ? 'Không tìm thấy sổ tay hoặc thư mục nào.' 
+                                            : 'Không tìm thấy sổ tay hoặc thư mục con nào ở đây.'}
                                     </p>
                                 ) : (
                                     <div className="space-y-1.5">
@@ -1123,7 +1123,7 @@ const VocabularySelectionLookup = ({ allCards = [], folders = [], handleAddCard,
                                                     <div className="text-sm font-semibold text-gray-800 dark:text-slate-200 flex items-center gap-1.5">
                                                         {folder.name}
                                                         <span className="text-[9px] px-1 bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-gray-400 rounded font-normal">
-                                                            {folder.type === 'folder' ? 'Thư mục' : 'Học phần'}
+                                                            {folder.type === 'folder' ? 'Thư mục' : 'Sổ tay'}
                                                         </span>
                                                     </div>
                                                     {/* Show parent folder path in global search */}

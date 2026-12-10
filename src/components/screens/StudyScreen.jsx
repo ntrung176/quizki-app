@@ -71,7 +71,7 @@ const formatCardForOption = (c) => {
 };
 
 // Build 4 MC options: 1 correct + 3 distractors
-// ƯU TIÊN: Gom từ vựng từ học phần hiện tại trước (currentSetCards), nếu không đủ mới lấy từ học phần khác (allCards)
+// ƯU TIÊN: Gom từ vựng từ sổ tay hiện tại trước (currentSetCards), nếu không đủ mới lấy từ sổ tay khác (allCards)
 const buildOptions = (correctCard, currentSetCards = [], allCards = []) => {
     if (!correctCard) return [];
     const targetLang = correctCard.targetLanguage || 'ja';
@@ -104,7 +104,7 @@ const buildOptions = (correctCard, currentSetCards = [], allCards = []) => {
         return true;
     };
 
-    // 1. Ưu tiên 1: Lấy từ các thẻ trong học phần hiện đang học (currentSetCards)
+    // 1. Ưu tiên 1: Lấy từ các thẻ trong sổ tay hiện đang học (currentSetCards)
     const validCurrentSet = (currentSetCards || []).filter(isValidDistractor);
     const samePosInSet = correctCard.pos
         ? validCurrentSet.filter(c => c.pos === correctCard.pos)
@@ -123,7 +123,7 @@ const buildOptions = (correctCard, currentSetCards = [], allCards = []) => {
         if (distractorOptions.length >= 3) break;
     }
 
-    // 2. Ưu tiên 2: Nếu học phần hiện tại không đủ 3 lựa chọn sai, gom thêm từ allCards (học phần khác)
+    // 2. Ưu tiên 2: Nếu sổ tay hiện tại không đủ 3 lựa chọn sai, gom thêm từ allCards (sổ tay khác)
     if (distractorOptions.length < 3 && allCards && allCards.length > 0) {
         const currentSetIds = new Set((currentSetCards || []).map(c => c.id));
         const validGlobal = allCards.filter(c => isValidDistractor(c) && !currentSetIds.has(c.id));

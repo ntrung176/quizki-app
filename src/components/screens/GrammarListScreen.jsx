@@ -484,13 +484,13 @@ const GrammarListScreen = ({ isAdmin = false, profile = null }) => {
     }
 
     return (
-        <div className="w-full pb-8">
+        <div className="w-full pb-28 sm:pb-16">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
-            <div className="max-w-6xl mx-auto px-4 mt-6 space-y-6 animate-fade-in">
-                {/* Level selector tabs */}
-                <div className="flex flex-col items-center gap-3">
-                    <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <div className="max-w-6xl mx-auto px-3 sm:px-4 mt-2.5 sm:mt-6 space-y-3.5 sm:space-y-6 animate-fade-in">
+                {/* Level selector tabs - 6-col native strip on mobile */}
+                <div className="w-full">
+                    <div className="grid grid-cols-6 sm:flex sm:flex-wrap items-center justify-center gap-1.5 sm:gap-3">
                         {JLPT_LEVEL_TABS.map(tab => {
                             const isActive = selectedLevel === tab.key;
                             return (
@@ -498,10 +498,10 @@ const GrammarListScreen = ({ isAdmin = false, profile = null }) => {
                                     key={tab.key}
                                     type="button"
                                     onClick={() => setSelectedLevel(tab.key)}
-                                    className={`px-4 sm:px-6 py-2 sm:py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition-all duration-150 transform-gpu active:scale-95 cursor-pointer ${
+                                    className={`px-1 sm:px-6 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-sm font-extrabold transition-all duration-150 transform-gpu active:scale-95 cursor-pointer text-center ${
                                         isActive 
                                             ? LEVEL_COLORS[tab.key] 
-                                            : 'bg-white/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300 border-2 border-b-4 border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600'
+                                            : 'bg-white/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300 border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600'
                                     }`}
                                 >
                                     {tab.label}
@@ -512,19 +512,19 @@ const GrammarListScreen = ({ isAdmin = false, profile = null }) => {
                 </div>
 
                 {/* Search Bar & Admin Controls */}
-                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs rounded-3xl p-4 sm:p-6 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div className="space-y-1 text-center md:text-left w-full md:w-auto">
-                        <h2 className="text-base sm:text-lg font-extrabold text-gray-800 dark:text-white flex items-center justify-center md:justify-start gap-2 flex-wrap">
-                            <span>{t('grammar.lookupTitle', 'Tra cứu cấu trúc Ngữ pháp')}</span>
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-xs border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
+                    <div className="space-y-1 text-left w-full md:w-auto">
+                        <h2 className="text-sm sm:text-lg font-extrabold text-slate-800 dark:text-white flex items-center justify-between md:justify-start gap-2 flex-wrap">
+                            <span>{t('grammar.lookupTitle', 'Tra cứu Ngữ pháp')}</span>
                             {isAdmin && (
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5 sm:gap-2">
                                     <button
                                         onClick={() => setShowDirectImportModal(true)}
-                                        className="px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                                        className="px-2.5 sm:px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
                                         title="Import trực tiếp JSON ngữ pháp không cần chọn giáo trình"
                                     >
                                         <FileJson className="w-3.5 h-3.5" />
-                                        <span>Import JSON</span>
+                                        <span>JSON</span>
                                     </button>
 
                                     <button
@@ -532,7 +532,7 @@ const GrammarListScreen = ({ isAdmin = false, profile = null }) => {
                                             setIsBatchMode(!isBatchMode);
                                             setSelectedGrammarIds(new Set());
                                         }}
-                                        className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                                        className={`px-2.5 sm:px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                                             isBatchMode
                                                 ? 'bg-rose-500 text-white shadow-md'
                                                 : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100'
@@ -540,12 +540,12 @@ const GrammarListScreen = ({ isAdmin = false, profile = null }) => {
                                         title={isBatchMode ? 'Tắt chế độ chọn nhiều' : 'Bật chế độ chọn nhiều để xóa hàng loạt'}
                                     >
                                         <ListChecks className="w-3.5 h-3.5" />
-                                        <span>{isBatchMode ? 'Hủy chọn nhiều' : 'Chọn nhiều'}</span>
+                                        <span>{isBatchMode ? 'Hủy chọn' : 'Chọn nhiều'}</span>
                                     </button>
                                 </div>
                             )}
                         </h2>
-                        <p className="text-xs text-gray-400 dark:text-gray-500">
+                        <p className="hidden sm:block text-xs text-slate-400 dark:text-slate-500">
                             {t('grammar.lookupSubtitle', 'Tìm kiếm qua các mẫu câu, dịch nghĩa hoặc cấu trúc trên toàn bộ các cấp độ JLPT.')}
                         </p>
                     </div>
@@ -557,13 +557,13 @@ const GrammarListScreen = ({ isAdmin = false, profile = null }) => {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder={t('grammar.searchPlaceholder', 'Nhập mẫu câu hoặc nghĩa...')}
-                            className="w-full pl-10 pr-10 py-2.5 sm:py-3 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-750 rounded-2xl outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all shadow-xs"
+                            className="w-full pl-10 pr-10 py-2.5 text-[15px] sm:text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-750 rounded-xl sm:rounded-2xl outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all shadow-xs font-medium"
                         />
                         {searchQuery && (
                             <button
                                 type="button"
                                 onClick={() => setSearchQuery('')}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                                 title="Xóa từ khóa tìm kiếm"
                             >
                                 <X className="w-4 h-4" />
@@ -615,8 +615,8 @@ const GrammarListScreen = ({ isAdmin = false, profile = null }) => {
 
                 {/* List Results */}
                 {filteredGrammar.length > 0 ? (
-                    <div className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="space-y-4 sm:space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
                             {visibleGrammar.map(gp => {
                                 const isBookmarked = userGrammarSRS.has(gp.id);
                                 const isSelected = selectedGrammarIds.has(gp.id);
@@ -638,7 +638,7 @@ const GrammarListScreen = ({ isAdmin = false, profile = null }) => {
                                                 navigate(`/grammar/detail/${gp.id}?${currentParams.toString()}`);
                                             }
                                         }}
-                                        className={`bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 rounded-3xl p-5 shadow-xs hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[160px] relative group overflow-hidden active:translate-y-0.5 active:border-b-2 ${
+                                        className={`bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-b-3 sm:border-b-4 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-xs sm:hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[128px] sm:min-h-[160px] relative group overflow-hidden active:scale-[0.99] ${
                                             isSelected
                                                 ? 'border-emerald-500 ring-2 ring-emerald-500/40 bg-emerald-50/20 dark:bg-emerald-950/30'
                                                 : 'border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-500'

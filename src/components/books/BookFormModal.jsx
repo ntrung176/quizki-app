@@ -192,10 +192,10 @@ const BookFormModals = ({
                             <div>
                                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                                     <FolderPlus className="w-5 h-5 text-sky-500" />
-                                    Tạo học phần mới từ bài học
+                                    Tạo sổ tay mới từ bài học
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    Từ vựng của bài học này sẽ được tự động thêm vào học phần mới.
+                                    Từ vựng của bài học này sẽ được tự động thêm vào sổ tay mới.
                                 </p>
                             </div>
                             <button 
@@ -207,7 +207,7 @@ const BookFormModals = ({
                         </div>
                         <div className="p-6 overflow-y-auto space-y-4 flex-1">
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Tên học phần</label>
+                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Tên sổ tay</label>
                                 <input 
                                     type="text" 
                                     value={studySetName} 
@@ -217,11 +217,11 @@ const BookFormModals = ({
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Mô tả học phần (tùy chọn)</label>
+                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Mô tả sổ tay (tùy chọn)</label>
                                 <textarea 
                                     value={studySetDesc} 
                                     onChange={e => setStudySetDesc(e.target.value)}
-                                    placeholder="Nhập mô tả cho học phần này..."
+                                    placeholder="Nhập mô tả cho sổ tay này..."
                                     rows={2}
                                     className="w-full px-3 py-2 border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-500 resize-none"
                                 />
@@ -336,7 +336,7 @@ const BookFormModals = ({
                                         Đang tạo...
                                     </>
                                 ) : (
-                                    'Tạo học phần 🚀'
+                                    'Tạo sổ tay 🚀'
                                 )}
                             </button>
                         </div>
@@ -352,10 +352,10 @@ const BookFormModals = ({
                             <div>
                                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                                     <Layers className="w-5 h-5 text-emerald-500" />
-                                    Liên kết với học phần sẵn có
+                                    Liên kết với sổ tay sẵn có
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    Chọn một học phần trống hoặc chưa liên kết từ thư viện của bạn.
+                                    Chọn một sổ tay trống hoặc chưa liên kết từ thư viện của bạn.
                                 </p>
                             </div>
                             <button 
@@ -367,13 +367,13 @@ const BookFormModals = ({
                         </div>
                         <div className="p-6 overflow-y-auto space-y-4 flex-1">
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Chọn học phần</label>
+                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Chọn sổ tay</label>
                                 <select 
                                     value={selectedExistingStudySetId} 
                                     onChange={e => setSelectedExistingStudySetId(e.target.value)}
                                     className="w-full px-3 py-2 border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-500"
                                 >
-                                    <option value="">-- Chọn học phần trong danh sách --</option>
+                                    <option value="">-- Chọn sổ tay trong danh sách --</option>
                                     {(folders || []).filter(f => f && f.type !== 'folder' && !f.sourceLesson).map(f => (
                                         <option key={f.id} value={f.id}>📚 {f.name} ({(allUserCards || []).filter(c => c && c.folderId === f.id).length} từ vựng)</option>
                                     ))}

@@ -86,24 +86,24 @@ const GrammarCheatSheetsScreen = ({ isAdmin = false, profile = null }) => {
     }, [sheets, selectedCategory, showSavedOnly, savedSheets, searchQuery]);
 
     return (
-        <div className="min-h-screen bg-transparent font-sans text-slate-900 dark:text-white pb-24">
+        <div className="min-h-screen bg-transparent font-sans text-slate-900 dark:text-white pb-28 sm:pb-16">
             {/* Top Bar Tabs */}
             <TopTabBar tabs={GRAMMAR_TABS} activeTab="grammar-cheatsheets" />
 
-            <div className="max-w-6xl mx-auto px-4 mt-6 space-y-6 animate-fade-in">
+            <div className="max-w-6xl mx-auto px-3 sm:px-4 mt-2.5 sm:mt-6 space-y-3.5 sm:space-y-6 animate-fade-in">
                 <GrammarSpecializedSubNav />
                 {/* Category Filter Chips - Duolingo Tactile 3D Buttons */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar justify-start sm:justify-center">
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 no-scrollbar justify-start sm:justify-center">
                     {CATEGORIES.map(cat => {
                         const isActive = selectedCategory === cat.id;
                         return (
                             <button
                                 key={cat.id}
                                 onClick={() => setSelectedCategory(cat.id)}
-                                className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-150 cursor-pointer shrink-0 active:scale-95 ${
+                                className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-150 cursor-pointer shrink-0 active:scale-95 ${
                                     isActive
-                                        ? 'bg-emerald-500 text-white border-2 border-b-4 border-emerald-700 shadow-xs font-black active:translate-y-0.5 active:border-b-2'
-                                        : 'bg-white/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300 border-2 border-b-4 border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600'
+                                        ? 'bg-emerald-500 text-white border sm:border-2 border-b-3 sm:border-b-4 border-emerald-700 shadow-xs font-black active:translate-y-0.5 active:border-b-2'
+                                        : 'bg-white/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300 border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600'
                                 }`}
                             >
                                 {cat.label}
@@ -113,20 +113,20 @@ const GrammarCheatSheetsScreen = ({ isAdmin = false, profile = null }) => {
                 </div>
 
                 {/* Search Bar & Header Card - Duolingo Solid Card */}
-                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs rounded-3xl p-4 sm:p-6 border-2 border-b-4 border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div className="space-y-1 text-center md:text-left w-full md:w-auto">
-                        <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center justify-center md:justify-start gap-2 flex-wrap">
-                            <span>Sổ tay Chuyên đề Ngữ pháp</span>
-                            <span className="text-xs px-2.5 py-0.5 rounded-xl font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
+                    <div className="space-y-1 text-left w-full md:w-auto">
+                        <h2 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white flex items-center justify-between md:justify-start gap-2 flex-wrap">
+                            <span>Sổ tay Chuyên đề</span>
+                            <span className="text-[11px] sm:text-xs px-2.5 py-0.5 rounded-xl font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 tabular-nums">
                                 {filteredSheets.length} chuyên đề
                             </span>
                         </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">
                             Bảng tra cứu quy tắc biến chia thể, trợ từ, ma trận so sánh sắc thái và kính ngữ công sở.
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2.5 w-full md:w-auto">
+                    <div className="flex items-center gap-2 w-full md:w-auto">
                         <div className="relative flex-1 md:w-80">
                             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                             <input
@@ -134,13 +134,13 @@ const GrammarCheatSheetsScreen = ({ isAdmin = false, profile = null }) => {
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Tìm trợ từ, kính ngữ, thể bị động..."
-                                className="w-full pl-10 pr-10 py-2.5 sm:py-3 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-2xl outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 dark:focus:border-emerald-400 transition-all font-sans"
+                                className="w-full pl-10 pr-9 py-2.5 text-[15px] sm:text-sm bg-slate-50 dark:bg-slate-950 border sm:border-2 border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 dark:focus:border-emerald-400 transition-all font-sans font-medium"
                             />
                             {searchQuery && (
                                 <button
                                     type="button"
                                     onClick={() => setSearchQuery('')}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -150,7 +150,7 @@ const GrammarCheatSheetsScreen = ({ isAdmin = false, profile = null }) => {
                         {/* Saved Filter Button */}
                         <button
                             onClick={() => setShowSavedOnly(prev => !prev)}
-                            className={`px-4 py-2.5 sm:py-3 rounded-2xl border-2 border-b-4 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shrink-0 active:translate-y-0.5 active:border-b-2 ${
+                            className={`px-3.5 sm:px-4 min-h-[42px] py-2 sm:py-2.5 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shrink-0 active:translate-y-0.5 active:border-b-2 ${
                                 showSavedOnly
                                     ? 'bg-rose-500 text-white border-rose-700 shadow-xs'
                                     : 'bg-white/95 dark:bg-slate-900/95 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-rose-400 dark:hover:border-rose-600'
@@ -187,7 +187,7 @@ const GrammarCheatSheetsScreen = ({ isAdmin = false, profile = null }) => {
                         <p className="text-xs text-slate-400 mt-1">Thử tìm kiếm với từ khóa khác</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
                         {filteredSheets.map((sheet) => {
                             const isSaved = savedSheets.includes(sheet.id);
                             const isLocked = (!sheet.level || (!sheet.level.includes('N5') && sheet.level !== 'N5')) && !hasGrammarAccess;
@@ -202,7 +202,7 @@ const GrammarCheatSheetsScreen = ({ isAdmin = false, profile = null }) => {
                                         }
                                         navigate(`/grammar/cheatsheets/${sheet.id}`);
                                     }}
-                                    className="group relative bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl p-6 hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-lg hover:-translate-y-1 active:translate-y-0.5 active:border-b-2 transition-all duration-200 flex flex-col justify-between cursor-pointer"
+                                    className="group relative bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 hover:border-emerald-400 dark:hover:border-emerald-500 sm:hover:shadow-lg sm:hover:-translate-y-1 active:scale-[0.99] transition-all duration-200 flex flex-col justify-between cursor-pointer"
                                 >
                                     <div>
                                         {/* Top Header: Icon + Level + Heart Button */}

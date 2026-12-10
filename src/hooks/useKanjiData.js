@@ -503,7 +503,7 @@ export const useKanjiData = ({
                 setAddedVocabIds(prev => new Set([...prev, v.id]));
             }
             if (awardXP) awardXP(Math.max(10, items.length * 10));
-            showToast(isBulk ? 'Đã lưu tất cả từ vựng vào học phần' : `Đã lưu "${items[0].word}" vào học phần`);
+            showToast(isBulk ? 'Đã lưu tất cả từ vựng vào sổ tay' : `Đã lưu "${items[0].word}" vào sổ tay`);
         } catch (e) {
             console.error('Error adding vocab to SRS:', e);
             showToast('Lỗi khi lưu từ vựng: ' + e.message, 'error');

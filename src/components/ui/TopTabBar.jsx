@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -42,7 +42,7 @@ const isTabActive = (tab, pathname, search) => {
     return pathname === tab.route || (tab.exact === false && pathname.startsWith(tab.route));
 };
 
-const getThemeClasses = (pathname, tabs, themeProp) => {
+const getThemeClasses = () => {
     return {
         bg: 'bg-emerald-500 border-b-2 sm:border-b-4 border-emerald-700',
         shadow: 'shadow-emerald-500/10 dark:shadow-emerald-950/10',
@@ -63,7 +63,7 @@ const TopTabBar = ({ tabs, theme }) => {
         if (tab.id === 'vocab-review' || tab.id === 'kanji-review' || tab.id === 'grammar-review') {
             return t('tabs.review', 'Ôn tập');
         }
-        if (tab.id === 'vocab-list') return t('tabs.library', 'Thư viện');
+        if (tab.id === 'vocab-list') return t('tabs.library', 'Sổ tay');
         if (tab.id === 'vocab-add') return t('tabs.addSet', 'Thêm từ vựng');
         if (tab.id === 'vocab-books') return t('tabs.curriculum', 'Giáo trình');
         if (tab.id === 'kanji-study' || tab.id === 'grammar-study') {
@@ -133,14 +133,36 @@ const TopTabBar = ({ tabs, theme }) => {
         return () => window.removeEventListener('resize', handleResize);
     }, [tabs]);
 
+    const useEqualMobileGrid = tabs.length >= 2 && tabs.length <= 5;
+    const mobileGridColsClass = tabs.length === 2
+        ? 'grid grid-cols-2'
+        : tabs.length === 3
+            ? 'grid grid-cols-3'
+            : tabs.length === 4
+                ? 'grid grid-cols-4'
+                : 'grid grid-cols-5';
+
+    const getMobileShortLabel = (tab, fullLabel) => {
+        if (tab.id === 'vocab-add') return t('common.add', 'Thêm');
+        if (tab.id === 'grammar-notebook') return t('tabs.notebookShort', 'Sổ tay');
+        return fullLabel;
+    };
+
     return (
-        <div className="w-full relative z-20 pt-2 pb-1 px-2 sm:px-4 flex justify-center">
-            {/* Duolingo Floating Solid Capsule Container */}
+        <div className="w-full relative z-20 pt-2 pb-1 px-3 sm:px-4 flex justify-center">
+            {/* Native Segmented Capsule on Mobile (fits all 4-5 tabs with 0 cutoff & full Vietnamese accents) */}
             <div 
                 ref={scrollContainerRef}
-                className={`w-full sm:w-auto max-w-full sm:max-w-max p-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-b-4 border-slate-200 dark:border-slate-800 shadow-sm transition-shadow duration-200 overflow-x-auto no-scrollbar touch-pan-x ${themeClasses.shadow}`}
+                className={`w-full sm:w-auto max-w-full sm:max-w-max p-1 sm:p-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 sm:border-2 sm:border-b-4 shadow-sm transition-shadow duration-200 ${useEqualMobileGrid ? 'overflow-hidden sm:overflow-x-auto' : 'overflow-x-auto touch-pan-x'} no-scrollbar ${themeClasses.shadow}`}
             >
-                <div className="relative flex items-center justify-start sm:justify-between w-max sm:w-auto min-w-full space-x-1" ref={containerRef}>
+                <div
+                    className={`relative items-center ${
+                        useEqualMobileGrid
+                            ? `${mobileGridColsClass} gap-0.5 sm:gap-1 sm:flex sm:justify-between w-full sm:w-auto`
+                            : 'flex justify-start sm:justify-between w-max sm:w-auto min-w-full space-x-1'
+                    }`}
+                    ref={containerRef}
+                >
                     {/* Sliding Capsule Pill Indicator (GPU-accelerated translate3d) */}
                     <div 
                         className={`absolute top-0 bottom-0 rounded-xl ${themeClasses.bg} shadow-xs z-0 transform-gpu ${
@@ -166,6 +188,8 @@ const TopTabBar = ({ tabs, theme }) => {
                         }
 
                         const label = getTabLabel(tab);
+                        const mobileShortLabel = getMobileShortLabel(tab, label);
+                        const hasShortMobileLabel = mobileShortLabel !== label;
 
                         return (
                             <Link
@@ -178,26 +202,26 @@ const TopTabBar = ({ tabs, theme }) => {
                                         }, 100);
                                     }
                                 }}
-                                className={`tab-item group relative z-10 shrink-0 flex items-center justify-center space-x-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-black whitespace-nowrap rounded-xl transition-all duration-150 min-h-[40px] select-none active:scale-95 ${
+                                className={`tab-item group relative z-10 shrink-0 flex ${
+                                    useEqualMobileGrid
+                                        ? `flex-col sm:flex-row justify-center gap-0.5 sm:gap-1.5 px-0.5 sm:px-4 py-1.5 sm:py-2.5 min-h-[48px] sm:min-h-[40px] ${tabs.length === 5 ? 'text-[10px]' : 'text-[10.5px]'}`
+                                        : 'flex-row justify-center space-x-1.5 px-3 sm:px-4 py-2 sm:py-2.5 min-h-[42px] sm:min-h-[40px] text-xs'
+                                } items-center sm:text-sm font-black whitespace-nowrap rounded-xl transition-all duration-150 select-none active:scale-95 ${
                                     isActive
                                         ? 'text-white drop-shadow-xs'
                                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/40'
                                 }`}
                             >
                                 {tab.icon && (
-                                    <tab.icon className={`w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110 ${
-                                        isActive 
-                                            ? 'text-white stroke-[2.5]' 
-                                            : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300 stroke-[2]'
-                                    }`} />
+                                    <tab.icon className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110 stroke-[2.2]" />
                                 )}
-                                {tab.id === 'vocab-add' ? (
+                                {hasShortMobileLabel ? (
                                     <>
-                                        <span className="hidden min-[380px]:inline">{label}</span>
-                                        <span className="inline min-[380px]:hidden">{t('common.add', 'Thêm')}</span>
+                                        <span className="hidden sm:inline leading-normal">{label}</span>
+                                        <span className="inline sm:hidden leading-snug pt-0.5">{mobileShortLabel}</span>
                                     </>
                                 ) : (
-                                    <span>{label}</span>
+                                    <span className="leading-snug pt-0.5 sm:pt-0 sm:leading-normal">{label}</span>
                                 )}
                             </Link>
                         );

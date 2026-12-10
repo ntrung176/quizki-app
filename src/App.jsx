@@ -118,13 +118,7 @@ const AppContent = () => {
     }
 
     const isStaticInfoPage = ['/terms', '/privacy', '/help'].includes(location.pathname);
-    const isGuestActive = !userId && (
-        (typeof window !== 'undefined' && (
-            localStorage.getItem('quizki_guest_mode') === 'true' ||
-            !!localStorage.getItem('quizki_user_roadmap')
-        )) || location.state?.isGuest
-    );
-    const isPublicWithoutAppChrome = (!userId && !isGuestActive) || isAuthPage || isStaticInfoPage;
+    const isPublicWithoutAppChrome = !userId || isAuthPage || isStaticInfoPage;
     const isCreationOrEditPage = 
         location.pathname.startsWith('/vocab/edit-set') || 
         location.pathname.startsWith('/vocab/add') || 
@@ -255,7 +249,7 @@ const AppContent = () => {
                     <div className="bg-emerald-600 text-white text-xs font-semibold px-4 py-2.5 flex items-center justify-between shadow-md relative z-40">
                         <div className="flex items-center gap-2">
                             <span className="bg-white/25 text-white px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider">TEST MODE</span>
-                            <span>Đang giả lập gói: <strong className="underline">{profile.trialPricingTier.toUpperCase()}</strong>. {profile.trialPricingTier === 'free' ? 'Giới hạn: 3 học phần, 20 từ/học phần' : 'Không giới hạn học phần/từ vựng'}</span>
+                            <span>Đang giả lập gói: <strong className="underline">{profile.trialPricingTier.toUpperCase()}</strong>. {profile.trialPricingTier === 'free' ? 'Giới hạn: 3 sổ tay, 20 từ/sổ tay' : 'Không giới hạn sổ tay/từ vựng'}</span>
                         </div>
                         <button
                             onClick={async () => {

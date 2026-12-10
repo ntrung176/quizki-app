@@ -1319,66 +1319,81 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
         };
         const progress = reviewQueue.length > 0 ? Math.min(100, Math.round((currentReviewIndex / reviewQueue.length) * 100)) : 100;
 
+        const stageSizeClass = isQuizOrTyping
+            ? 'h-[330px] sm:h-[385px] md:h-[415px]'
+            : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
+
         return (
-            <div className="w-full flex-1 min-h-0 flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-3.5 animate-fade-in overflow-y-auto">
-                <div className="w-[600px] max-w-full my-auto flex flex-col justify-center items-center space-y-3 sm:space-y-4 transition-all duration-300">
-                    {/* Back button & Action Toolbar */}
-                    <div className="w-full flex justify-between items-center mb-1 sm:mb-2">
-                        <button onClick={exitReview}
-                            className="px-3.5 py-2 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all font-bold gap-2 cursor-pointer select-none">
-                            <ChevronLeft className="w-4 h-4" />
-                            <span className="text-xs sm:text-sm font-bold">{t('common.back', 'Trở lại')}</span>
-                        </button>
-
-                        <div className="flex items-center gap-2">
-                            {/* Swap Sides Button */}
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    toggleKanjiSwapSides();
-                                }}
-                                className={`p-2.5 rounded-2xl flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-2 shadow-xs border-2 border-b-4 cursor-pointer select-none ${kanjiSwapSides
-                                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-400 dark:border-amber-600'
-                                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-                                    }`}
-                                title={kanjiSwapSides ? t('kanji.swapSidesActive', 'Đang hiện Hán Việt/Nghĩa trước. Nhấn để đổi sang hiện Chữ Kanji trước') : t('kanji.swapSidesInactive', 'Đang hiện Chữ Kanji trước. Nhấn để đổi sang hiện Hán Việt/Nghĩa trước')}
-                            >
-                                <RotateCw className="w-4 h-4" />
-                            </button>
-
-                            {reviewHistory.length > 0 && (
-                                <button onClick={handleUndo}
-                                    className="px-3 py-2 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all gap-1.5 cursor-pointer font-bold select-none">
-                                    <RotateCcw className="w-4 h-4" />
-                                    <span className="text-xs sm:text-sm font-bold">{t('common.back', 'Quay lại')}</span>
-                                </button>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Progress */}
+            <div className="w-full flex-1 min-h-0 flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-3 animate-fade-in overflow-y-auto">
+                <div className="w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300">
+                    {/* Single Minimal Dungmori-style Top Header Bar */}
                     <div className="w-full space-y-2">
-                        <div className="flex justify-between items-center text-xs font-bold text-slate-500 dark:text-slate-400">
-                            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wide">
-                                <Target className="w-3.5 h-3.5" /> {t('kanji.title', 'Ôn tập Kanji')}
-                            </span>
-                            <span className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-full font-mono font-black text-xs">
-                                {Math.min(currentReviewIndex + 1, reviewQueue.length)} / {reviewQueue.length}
-                            </span>
+                        <div className="w-full flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={exitReview}
+                                    className="w-9 h-9 sm:w-auto sm:px-3 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+                                    title={t('common.back', 'Trở lại')}
+                                >
+                                    <ChevronLeft className="w-4 h-4" />
+                                    <span className="hidden sm:inline">{t('common.exit', 'Thoát')}</span>
+                                </button>
+                                {reviewHistory.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={handleUndo}
+                                        className="w-9 h-9 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-2xs"
+                                        title={t('vocab.previousCard', 'Quay lại thẻ trước')}
+                                    >
+                                        <RotateCcw className="w-4 h-4" />
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Center Counter */}
+                            <div className="flex items-center gap-1.5 font-mono font-black text-sm sm:text-base tabular-nums text-slate-800 dark:text-white select-none">
+                                <span className="text-emerald-600 dark:text-emerald-400">{Math.min(currentReviewIndex + 1, reviewQueue.length)}</span>
+                                <span className="text-slate-400 dark:text-slate-500 text-xs font-bold">/</span>
+                                <span className="text-slate-500 dark:text-slate-400 text-sm">{reviewQueue.length}</span>
+                            </div>
+
+                            {/* Right: Swap Sides */}
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleKanjiSwapSides();
+                                    }}
+                                    className={`w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 border cursor-pointer shadow-2xs ${kanjiSwapSides
+                                        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-400/80 dark:border-amber-600'
+                                        : 'bg-white/90 dark:bg-slate-800/90 border-slate-200/80 dark:border-slate-700/80 text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                        }`}
+                                    title={kanjiSwapSides ? t('kanji.swapSidesActive', 'Đang hiện Hán Việt/Nghĩa trước — nhấn để đổi') : t('kanji.swapSidesInactive', 'Đổi mặt trước / sau')}
+                                >
+                                    <RotateCw className="w-4 h-4" />
+                                </button>
+                            </div>
                         </div>
-                        <div className="h-3.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-300/40 dark:border-slate-700">
-                            <div className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out shadow-xs" style={{ width: `${progress}%` }}></div>
+
+                        {/* Sleek Hairline Progress Bar */}
+                        <div className="h-1.5 w-full bg-slate-200/70 dark:bg-slate-800/80 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out" style={{ width: `${progress}%` }} />
                         </div>
                     </div>
 
-                    {/* Flashcard */}
-                    <div className="w-full relative" style={{ perspective: '1000px', height: '360px' }}>
+                    {/* Flashcard — Big Square Deck Style with Slow Glitch-Free 3D Flip */}
+                    <div className="w-full max-w-[600px] mx-auto relative pb-3.5 select-none">
+                        {/* Stacked Deck Layers */}
+                        <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] bg-slate-100/90 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700/60 shadow-sm" />
+                        <div aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] bg-white/95 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700/80 shadow-md" />
                         <div
-                            className={`w-full relative card-slide ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
+                            className={`relative z-10 w-full ${stageSizeClass} ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
                             style={{
-                                width: '100%',
-                                height: '360px',
-                                transition: slideDirection ? 'transform 0.12s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.12s ease' : 'transform 0.4s cubic-bezier(0.4, 0.0, 0.2, 1)',
+                                perspective: '1600px',
+                                WebkitPerspective: '1600px',
+                                transition: slideDirection ? 'transform 0.16s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.16s ease' : undefined,
                             }}
                         >
                             <div
@@ -1393,82 +1408,48 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
                                     width: '100%',
                                     height: '100%',
                                     transformStyle: 'preserve-3d',
-                                    transition: isAnimatingFlip ? 'transform 0.4s cubic-bezier(0.4,0,0.2,1)' : 'none',
-                                    transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'
+                                    WebkitTransformStyle: 'preserve-3d',
+                                    transition: isAnimatingFlip ? 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+                                    WebkitTransition: isAnimatingFlip ? '-webkit-transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+                                    transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                                    WebkitTransform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                                    willChange: 'transform',
                                 }}
                             >
                                 {/* Front Side */}
-                                <div className="bg-white dark:bg-slate-800 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-700 shadow-md"
+                                <div className="absolute inset-0 bg-white dark:bg-slate-800 rounded-[28px] sm:rounded-[32px] border border-slate-200/90 dark:border-slate-700/90 shadow-lg dark:shadow-black/30 w-full h-full"
                                     style={{
-                                        position: 'absolute',
-                                        top: 0,
-                                        left: 0,
-                                        width: '100%',
-                                        height: '100%',
                                         backfaceVisibility: 'hidden',
                                         WebkitBackfaceVisibility: 'hidden',
-                                        transform: 'rotateY(0deg) translateZ(1px)',
-                                        WebkitTransform: 'rotateY(0deg) translateZ(1px)',
-                                        transformStyle: 'preserve-3d',
-                                        WebkitTransformStyle: 'preserve-3d',
-                                        zIndex: isFlipped ? 1 : 2,
+                                        transform: 'rotateY(0deg)',
+                                        WebkitTransform: 'rotateY(0deg)',
                                         pointerEvents: isFlipped ? 'none' : 'auto',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        alignItems: 'center',
-                                        justifyContent: 'center'
                                     }}>
-                                    {!kanjiSwapSides ? (
-                                        <>
-                                            <div className="text-[140px] leading-none font-bold text-gray-800 dark:text-white select-none font-japanese">{currentCard.character}</div>
-                                            {!isQuizOrTyping && (
-                                                <div className="absolute bottom-6 left-0 right-0 text-center">
-                                                    <span className="text-xs text-gray-400 dark:text-gray-500 px-3.5 py-1.5 bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 rounded-full text-xs font-semibold shadow-sm tracking-wide">{t('vocab.flipCard', 'Nhấn để lật thẻ')}</span>
+                                    <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden flex flex-col items-center justify-center p-6">
+                                        {!kanjiSwapSides ? (
+                                            <div className="text-[160px] sm:text-[196px] leading-none font-bold text-slate-800 dark:text-white select-none font-japanese">{currentCard.character}</div>
+                                        ) : (
+                                            <div className="text-center space-y-3 w-full px-4">
+                                                <div className="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                                                    {currentCard.sinoViet || '—'}
                                                 </div>
-                                            )}
-                                        </>
-                                    ) : (
-                                        <div className="text-center space-y-3 w-full px-6">
-                                            <span className="text-xs font-bold text-emerald-500 uppercase tracking-widest bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
-                                                {t('kanji.meaningAndReading', 'Nghĩa & Âm Hán Việt')}
-                                            </span>
-                                            <div className="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-2">
-                                                {currentCard.sinoViet || '—'}
-                                            </div>
-                                            <div className="text-xl sm:text-2xl text-cyan-600 dark:text-cyan-400 font-semibold">
-                                                {currentCard.meaning || '—'}
-                                            </div>
-                                            {!isQuizOrTyping && (
-                                                <div className="pt-4">
-                                                    <span className="text-xs text-gray-400 dark:text-gray-500 px-3.5 py-1.5 bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 rounded-full text-xs font-semibold shadow-sm tracking-wide">{t('vocab.flipCard', 'Nhấn để lật thẻ')}</span>
+                                                <div className="text-xl sm:text-2xl text-cyan-600 dark:text-cyan-400 font-semibold">
+                                                    {currentCard.meaning || '—'}
                                                 </div>
-                                            )}
-                                        </div>
-                                    )}
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                                 {/* Back Side */}
-                                <div className="bg-white dark:bg-slate-800 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-700 shadow-md"
+                                <div className="absolute inset-0 bg-white dark:bg-slate-800 rounded-[28px] sm:rounded-[32px] border border-slate-200/90 dark:border-slate-700/90 shadow-lg dark:shadow-black/30 w-full h-full"
                                     style={{
-                                        position: 'absolute',
-                                        top: 0,
-                                        left: 0,
-                                        width: '100%',
-                                        height: '100%',
                                         backfaceVisibility: 'hidden',
                                         WebkitBackfaceVisibility: 'hidden',
-                                        transform: 'rotateY(180deg) translateZ(1px)',
-                                        WebkitTransform: 'rotateY(180deg) translateZ(1px)',
-                                        transformStyle: 'preserve-3d',
-                                        WebkitTransformStyle: 'preserve-3d',
-                                        zIndex: isFlipped ? 2 : 1,
+                                        transform: 'rotateY(180deg)',
+                                        WebkitTransform: 'rotateY(180deg)',
                                         pointerEvents: isFlipped ? 'auto' : 'none',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        padding: '32px',
-                                        overflowY: 'auto'
                                     }}>
+                                    <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-y-auto flex flex-col items-center justify-center p-6 sm:p-8">
                                     <div className="text-center space-y-4 w-full">
                                         {!kanjiSwapSides ? (
                                             <>
@@ -1562,6 +1543,7 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
                                             </div>
                                         )}
                                     </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1615,26 +1597,29 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
 
                     {/* Rating buttons: Hidden in typing / multiple_choice mode until user checks answer */}
                     {(!isQuizOrTyping || hasCheckedTyping) && (
-                        <div className="w-full space-y-3 animate-fade-in mt-4">
-                            <div className="grid grid-cols-4 gap-2.5 w-full">
+                        <div className="w-full space-y-1.5 animate-fade-in">
+                            <div className="grid grid-cols-4 gap-2 sm:gap-3 w-full">
                                 {[
-                                    { key: 'again', label: t('studyModes.again', 'Quên rồi'), interval: intervals.again, bg: 'bg-rose-50 hover:bg-rose-100 dark:bg-rose-950 dark:hover:bg-rose-900', border: 'border-2 border-b-4 border-rose-300 dark:border-rose-700 shadow-sm', text: 'text-rose-600 dark:text-rose-300', sub: 'text-rose-500/80 dark:text-rose-400' },
-                                    { key: 'hard', label: t('studyModes.hard', 'Khó'), interval: intervals.hard, bg: 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950 dark:hover:bg-amber-900', border: 'border-2 border-b-4 border-amber-300 dark:border-amber-700 shadow-sm', text: 'text-amber-600 dark:text-amber-300', sub: 'text-amber-500/80 dark:text-amber-400' },
-                                    { key: 'good', label: t('studyModes.good', 'Tốt'), interval: intervals.good, bg: 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950 dark:hover:bg-emerald-900', border: 'border-2 border-b-4 border-emerald-400 dark:border-emerald-600 shadow-sm', text: 'text-emerald-600 dark:text-emerald-300', sub: 'text-emerald-500/80 dark:text-emerald-400' },
-                                    { key: 'easy', label: t('studyModes.easy', 'Dễ'), interval: intervals.easy, bg: 'bg-sky-50 hover:bg-sky-100 dark:bg-sky-950 dark:hover:bg-sky-900', border: 'border-2 border-b-4 border-sky-300 dark:border-sky-600 shadow-sm', text: 'text-sky-600 dark:text-sky-300', sub: 'text-sky-500/80 dark:text-sky-400' },
+                                    { key: 'again', num: '1', label: t('studyModes.again', 'Quên rồi'), interval: intervals.again, bg: 'bg-rose-500 hover:bg-rose-400 active:bg-rose-600 border-b-4 border-rose-700 shadow-md shadow-rose-500/25' },
+                                    { key: 'hard', num: '2', label: t('studyModes.hard', 'Khó'), interval: intervals.hard, bg: 'bg-amber-500 hover:bg-amber-400 active:bg-amber-600 border-b-4 border-amber-700 shadow-md shadow-amber-500/25' },
+                                    { key: 'good', num: '3', label: t('studyModes.good', 'Tốt'), interval: intervals.good, bg: 'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 border-b-4 border-emerald-700 shadow-md shadow-emerald-500/25' },
+                                    { key: 'easy', num: '4', label: t('studyModes.easy', 'Dễ'), interval: intervals.easy, bg: 'bg-sky-500 hover:bg-sky-400 active:bg-sky-600 border-b-4 border-sky-700 shadow-md shadow-sky-500/25' },
                                 ].map(btn => (
                                     <button key={btn.key} onClick={(e) => { e.stopPropagation(); handleRating(btn.key); }}
-                                        className={`flex flex-col justify-center items-center py-3 rounded-2xl ${btn.bg} ${btn.border} text-center transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none`}>
-                                        <div className={`font-black ${btn.text} text-xs uppercase tracking-wider leading-tight`}>{btn.label}</div>
-                                        <div className={`text-[10px] font-mono font-bold ${btn.sub} mt-0.5`}>{btn.interval}</div>
+                                        className={`relative flex flex-col justify-center items-center py-2.5 sm:py-3 px-1.5 sm:px-2 min-h-[52px] sm:min-h-[58px] rounded-2xl text-white ${btn.bg} text-center transition-all active:translate-y-0.5 active:border-b-0 cursor-pointer select-none`}>
+                                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.2 rounded-md bg-black/20 text-white/95 text-[9px] font-mono font-bold hidden sm:block">
+                                            {btn.num}
+                                        </span>
+                                        <div className="font-black text-[11px] sm:text-sm md:text-base leading-tight drop-shadow-2xs">{btn.label}</div>
+                                        <div className="text-[9.5px] sm:text-[10.5px] md:text-xs font-bold text-white/90 mt-0.5 leading-none font-mono">{btn.interval}</div>
                                     </button>
                                 ))}
                             </div>
 
-                            {/* Keyboard hint */}
-                            <div className="text-center text-[10px] text-gray-400 dark:text-gray-500">
-                                <kbd className="px-1.5 py-0.5 bg-gray-100 dark:bg-slate-700 rounded text-[10px] mx-0.5">Space</kbd> {t('studyModes.spaceFlipHint', 'lật thẻ')} •
-                                <kbd className="px-1.5 py-0.5 bg-gray-100 dark:bg-slate-700 rounded text-[10px] mx-0.5">1-4</kbd> {t('studyModes.numberRateHint', 'đánh giá')}
+                            {/* Subtle Desktop Keyboard Hint */}
+                            <div className="hidden sm:block text-center text-[10px] text-slate-400/80 dark:text-slate-500/80">
+                                <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800/80 rounded text-[10px] mx-0.5 font-mono">Space</kbd> lật thẻ •
+                                <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800/80 rounded text-[10px] mx-0.5 font-mono">1-4</kbd> đánh giá
                             </div>
                         </div>
                     )}
@@ -1768,105 +1753,107 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
 
     // ==================== STATS SCREEN ====================
     return (
-        <div className="w-full pb-12 transition-colors duration-300">
+        <div className="w-full pb-28 sm:pb-16 transition-colors duration-300">
             <TopTabBar tabs={KANJI_TABS} />
-            <div className="max-w-4xl mx-auto px-4 md:px-8 space-y-6 mt-6 animate-fade-in">
+            <div className="max-w-4xl mx-auto px-3 sm:px-4 md:px-8 space-y-3.5 sm:space-y-6 mt-2.5 sm:mt-5 animate-fade-in">
 
-
-
-                {/* Unified Hero Banner */}
-                <div className="relative overflow-hidden bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 text-slate-800 dark:text-slate-100 shadow-sm group">
-                    <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
-                        <div className="space-y-1.5 text-center md:text-left w-full md:w-auto flex-1">
-                            <div className="flex items-center justify-center md:justify-start gap-2.5">
-                                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                {/* Unified Hero Review Card (Single sleek native surface on mobile, classic 2-pane on desktop) */}
+                <div className="relative overflow-hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-slate-800 dark:text-slate-100 shadow-xs group">
+                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-6">
+                        <div className="space-y-1 text-left w-full md:w-auto flex-1">
+                            <div className="flex items-center justify-between md:justify-start gap-2">
+                                <h1 className="text-lg sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                                     {t('kanji.title', 'Ôn tập Kanji')}
                                 </h1>
                                 {leechKanjiItems.length > 0 && (
                                     <button
+                                        type="button"
                                         onClick={() => setShowLeechManager(true)}
-                                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors cursor-pointer"
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-500/12 border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 active:scale-95 transition-all cursor-pointer shrink-0 tabular-nums"
                                     >
                                         <span>{t('kanji.leechCards', 'Thẻ Khó')} ({leechKanjiItems.length})</span>
                                     </button>
                                 )}
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md font-medium leading-relaxed">
+                            <p className="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md font-medium leading-relaxed">
                                 {t('kanji.subtitle', 'Củng cố trí nhớ dài hạn bằng phương pháp lặp lại ngắt quãng thông minh.')}
                             </p>
                         </div>
 
-                        <div className="flex flex-row md:flex-col items-center justify-between bg-slate-50 dark:bg-slate-950/80 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 text-center w-full md:w-64 shrink-0 gap-3">
-                            <div className="flex flex-col items-start md:items-center text-left md:text-center">
-                                <span className="text-3xl sm:text-4xl font-black font-mono text-slate-900 dark:text-white tracking-tight leading-none">
-                                    {savedSessionInfo ? savedSessionInfo.remaining : stats.dueToday}
+                        <div className="flex flex-row md:flex-col items-center justify-between pt-3 md:pt-4 md:p-4 border-t border-slate-100 dark:border-slate-800/80 md:border md:border-slate-200 md:dark:border-slate-800 md:bg-slate-50 md:dark:bg-slate-950/80 md:rounded-2xl text-center w-full md:w-64 shrink-0 gap-3">
+                            <div className="flex flex-col items-start md:items-center text-left md:text-center min-w-0">
+                                <span className="text-3xl sm:text-4xl font-black font-mono tabular-nums text-slate-900 dark:text-white tracking-tight leading-none">
+                                    {(savedSessionInfo ? savedSessionInfo.remaining : stats.dueToday).toLocaleString()}
                                 </span>
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">{t('kanji.dueKanjiLabel', 'CHỮ KANJI CẦN ÔN TẬP')}</span>
+                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">{t('kanji.dueKanjiLabel', 'Kanji đến hạn ôn')}</span>
                             </div>
                             {savedSessionInfo ? (
                                 <button
+                                    type="button"
                                     onClick={handleResumeSavedSession}
-                                    className="md:mt-2 px-5 py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-amber-500 hover:bg-amber-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-amber-700 text-white flex items-center justify-center gap-2 cursor-pointer shrink-0 min-h-[44px] select-none shadow-sm"
+                                    className="md:mt-2 px-4 sm:px-5 py-2.5 sm:py-3 md:w-full rounded-xl sm:rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-amber-500 hover:bg-amber-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-amber-700 text-white flex items-center justify-center gap-1.5 cursor-pointer shrink-0 min-h-[44px] select-none shadow-sm"
                                 >
-                                    <Play className="w-4 h-4 fill-white text-white ml-0.5 shrink-0" />
-                                    <span>{t('vocab.resumeReviewBtn', 'TIẾP TỤC ÔN TẬP')}</span>
+                                    <Play className="w-4 h-4 fill-white text-white shrink-0" />
+                                    <span>{t('vocab.resumeReviewBtn', 'Tiếp tục ôn')}</span>
                                 </button>
                             ) : stats.dueToday > 0 ? (
                                 <button
+                                    type="button"
                                     onClick={startReview}
-                                    className="md:mt-2 px-5 py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-emerald-700 text-white flex items-center justify-center gap-2 cursor-pointer shrink-0 min-h-[44px] select-none shadow-sm"
+                                    className="md:mt-2 px-4 sm:px-5 py-2.5 sm:py-3 md:w-full rounded-xl sm:rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-amber-500 hover:bg-amber-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-amber-700 text-white flex items-center justify-center gap-1.5 cursor-pointer shrink-0 min-h-[44px] select-none shadow-sm"
                                 >
-                                    <Play className="w-4 h-4 fill-white text-white ml-0.5 shrink-0" />
-                                    <span>{t('vocab.startReviewBtn', 'BẮT ĐẦU ÔN TẬP')}</span>
+                                    <Play className="w-4 h-4 fill-white text-white shrink-0" />
+                                    <span>{t('vocab.startReviewBtn', 'Bắt đầu ôn tập')}</span>
                                 </button>
                             ) : nextDueKanjiInfo > 0 ? (
                                 <SrsCountdownTimer targetMs={nextDueKanjiInfo} onExpire={() => setDashboardTick(Date.now())} />
                             ) : (
                                 <button
+                                    type="button"
                                     disabled
-                                    className="md:mt-2 px-5 py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-slate-100 dark:bg-slate-800 border-b-4 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed flex items-center justify-center gap-2 shrink-0 min-h-[44px] select-none"
+                                    className="md:mt-2 px-4 sm:px-5 py-2.5 sm:py-3 md:w-full rounded-xl sm:rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-slate-100 dark:bg-slate-800 border-b-4 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed flex items-center justify-center gap-2 shrink-0 min-h-[44px] select-none"
                                 >
-                                    <span>{t('vocab.allReviewed', 'HẾT THẺ ÔN TẬP')}</span>
+                                    <span>{t('vocab.allReviewed', 'Hết thẻ ôn tập')}</span>
                                 </button>
                             )}
                         </div>
                     </div>
                 </div>
 
-                {/* 3 Stats Cards */}
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-3 sm:p-5 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-2 sm:gap-3">
-                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/60 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
-                                <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
+                {/* Compact 3-Metric Strip on Mobile (Single native card with dividers) / 3 Cards on Desktop */}
+                <div className="bg-white/95 dark:bg-slate-900/95 sm:bg-transparent sm:dark:bg-transparent backdrop-blur-md sm:backdrop-blur-none border sm:border-0 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-none grid grid-cols-3 divide-x sm:divide-x-0 divide-slate-100 dark:divide-slate-800 sm:gap-4 shadow-xs sm:shadow-none">
+                    <div className="sm:bg-white sm:dark:bg-slate-900 sm:border-2 sm:border-slate-200 sm:dark:border-slate-800 sm:rounded-3xl p-2.5 sm:p-5 sm:shadow-sm transition-all">
+                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-1 sm:gap-3">
+                            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-sky-500/12 border border-sky-500/20 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
+                                <Calendar className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-[9px] sm:text-[10px] font-extrabold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">{t('kanji.newCards', 'Học mới')}</p>
-                                <h4 className="text-sm sm:text-xl font-black font-mono text-slate-900 dark:text-white mt-0.5">{stats.newCards} {t('kanji.charactersUnit', 'chữ')}</h4>
+                                <p className="text-[9.5px] sm:text-[10px] font-extrabold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">{t('kanji.newCards', 'Học mới')}</p>
+                                <h4 className="text-xs sm:text-xl font-black font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">{stats.newCards} {t('kanji.charactersUnit', 'chữ')}</h4>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-3 sm:p-5 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-2 sm:gap-3">
-                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
-                                <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <div className="sm:bg-white sm:dark:bg-slate-900 sm:border-2 sm:border-slate-200 sm:dark:border-slate-800 sm:rounded-3xl p-2.5 sm:p-5 sm:shadow-sm transition-all">
+                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-1 sm:gap-3">
+                            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-500/12 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                                <Clock className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-[9px] sm:text-[10px] font-extrabold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">{t('kanji.timeSpent', 'Thời gian')}</p>
-                                <h4 className="text-sm sm:text-xl font-black font-mono text-slate-900 dark:text-white mt-0.5">{stats.totalReps > 0 ? Math.round(stats.totalReps * 0.5) : 15} {t('common.minutes', 'phút')}</h4>
+                                <p className="text-[9.5px] sm:text-[10px] font-extrabold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">{t('kanji.timeSpent', 'Thời gian')}</p>
+                                <h4 className="text-xs sm:text-xl font-black font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">{(stats.totalReps > 0 ? Math.round(stats.totalReps * 0.5) : 15).toLocaleString()} {t('common.minutes', 'phút')}</h4>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-3 sm:p-5 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-2 sm:gap-3">
-                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-                                <Target className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <div className="sm:bg-white sm:dark:bg-slate-900 sm:border-2 sm:border-slate-200 sm:dark:border-slate-800 sm:rounded-3xl p-2.5 sm:p-5 sm:shadow-sm transition-all">
+                        <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-1 sm:gap-3">
+                            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-500/12 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                                <Target className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-[9px] sm:text-[10px] font-extrabold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">{t('kanji.retentionRate', 'Tỷ lệ nhớ')}</p>
-                                <h4 className="text-sm sm:text-xl font-black font-mono text-slate-900 dark:text-white mt-0.5">
+                                <p className="text-[9.5px] sm:text-[10px] font-extrabold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">{t('kanji.retentionRate', 'Tỷ lệ nhớ')}</p>
+                                <h4 className="text-xs sm:text-xl font-black font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
                                     {stats.kanjiLearned > 0 ? Math.min(100, Math.round(85 + (stats.longTerm / stats.kanjiLearned) * 15)) : 90}%
                                 </h4>
                             </div>
@@ -1885,46 +1872,46 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
 
                 {/* 4 SRS Stage Cards */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col justify-between h-28 sm:h-32 shadow-sm">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider truncate">{t('kanji.stageApprentice', 'Sơ cấp (Mới/Đang học)')}</span>
-                        <div className="flex items-baseline gap-1 mt-1">
-                            <span className="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">{stats.learning}</span>
-                            <span className="text-xs text-slate-400 font-mono">{t('kanji.charactersUnit', 'chữ')}</span>
+                    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-1.5 sm:h-32 shadow-xs">
+                        <span className="text-[10px] font-mono font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider truncate">{t('kanji.stageApprentice', 'Sơ cấp')}</span>
+                        <div className="flex items-baseline gap-1">
+                            <span className="text-xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 dark:text-white">{stats.learning}</span>
+                            <span className="text-[11px] sm:text-xs text-slate-400 font-mono">{t('kanji.charactersUnit', 'chữ')}</span>
                         </div>
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 sm:h-2 rounded-full overflow-hidden">
                             <div className="h-full bg-sky-500 rounded-full" style={{ width: `${stats.kanjiLearned > 0 ? (stats.learning / stats.kanjiLearned) * 100 : 0}%` }} />
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col justify-between h-28 sm:h-32 shadow-sm">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">{t('kanji.stageGuru', 'Trung cấp (Đang ôn)')}</span>
-                        <div className="flex items-baseline gap-1 mt-1">
-                            <span className="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">{stats.shortTerm}</span>
-                            <span className="text-xs text-slate-400 font-mono">{t('kanji.charactersUnit', 'chữ')}</span>
+                    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-1.5 sm:h-32 shadow-xs">
+                        <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">{t('kanji.stageGuru', 'Trung cấp')}</span>
+                        <div className="flex items-baseline gap-1">
+                            <span className="text-xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 dark:text-white">{stats.shortTerm}</span>
+                            <span className="text-[11px] sm:text-xs text-slate-400 font-mono">{t('kanji.charactersUnit', 'chữ')}</span>
                         </div>
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 sm:h-2 rounded-full overflow-hidden">
                             <div className="h-full bg-amber-500 rounded-full" style={{ width: `${stats.kanjiLearned > 0 ? (stats.shortTerm / stats.kanjiLearned) * 100 : 0}%` }} />
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col justify-between h-28 sm:h-32 shadow-sm">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">{t('kanji.stageMaster', 'Cao cấp (Thành thạo)')}</span>
-                        <div className="flex items-baseline gap-1 mt-1">
-                            <span className="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">{stats.longTerm}</span>
-                            <span className="text-xs text-slate-400 font-mono">{t('kanji.charactersUnit', 'chữ')}</span>
+                    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-1.5 sm:h-32 shadow-xs">
+                        <span className="text-[10px] font-mono font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider truncate">{t('kanji.stageMaster', 'Cao cấp')}</span>
+                        <div className="flex items-baseline gap-1">
+                            <span className="text-xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 dark:text-white">{stats.longTerm}</span>
+                            <span className="text-[11px] sm:text-xs text-slate-400 font-mono">{t('kanji.charactersUnit', 'chữ')}</span>
                         </div>
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
-                            <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${stats.kanjiLearned > 0 ? (stats.longTerm / stats.kanjiLearned) * 100 : 0}%` }} />
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 sm:h-2 rounded-full overflow-hidden">
+                            <div className="h-full bg-teal-500 rounded-full" style={{ width: `${stats.kanjiLearned > 0 ? (stats.longTerm / stats.kanjiLearned) * 100 : 0}%` }} />
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col justify-between h-28 sm:h-32 shadow-sm">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">{t('kanji.stageExpert', 'Chuyên gia (Ghi nhớ)')}</span>
-                        <div className="flex items-baseline gap-1 mt-1">
-                            <span className="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white">{stats.expert}</span>
-                            <span className="text-xs text-slate-400 font-mono">{t('kanji.charactersUnit', 'chữ')}</span>
+                    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-1.5 sm:h-32 shadow-xs">
+                        <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">{t('kanji.stageExpert', 'Chuyên gia')}</span>
+                        <div className="flex items-baseline gap-1">
+                            <span className="text-xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 dark:text-white">{stats.expert}</span>
+                            <span className="text-[11px] sm:text-xs text-slate-400 font-mono">{t('kanji.charactersUnit', 'chữ')}</span>
                         </div>
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 sm:h-2 rounded-full overflow-hidden">
                             <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${stats.kanjiLearned > 0 ? (stats.expert / stats.kanjiLearned) * 100 : 0}%` }} />
                         </div>
                     </div>

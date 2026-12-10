@@ -23,16 +23,41 @@ const FlashcardModeView = ({
     if (!currentCard) return null;
 
     return (
-        <div className="perspective-1000 w-full mx-auto relative">
+        <div className="w-full max-w-[600px] mx-auto relative space-y-2">
+            {/* Compact Toolbar above Square Card (never overlaps back Mnemonic button) */}
+            <div className="flex items-center justify-end gap-1.5 z-30">
+                {currentCard.nuance && (
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setShowNuancePopup(prev => !prev);
+                        }}
+                        className="w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 shadow-2xs border cursor-pointer bg-amber-100/90 dark:bg-amber-950/70 text-amber-600 dark:text-amber-300 border-amber-300/80 dark:border-amber-700/70"
+                        title="Sắc thái từ vựng"
+                    >
+                        <Lightbulb className="w-4 h-4" />
+                    </button>
+                )}
+                <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setShowSettingsMenu(true); }}
+                    className="w-9 h-9 bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-full flex items-center justify-center transition-all active:scale-95 shadow-2xs border border-slate-200/80 dark:border-slate-700/80 cursor-pointer"
+                    title="Cấu hình hiển thị"
+                >
+                    <Settings className="w-4 h-4" />
+                </button>
+            </div>
+
             <div
-                className={`cursor-pointer relative card-slide ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
+                className={`relative ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
                 onTouchStart={onTouchStart}
                 onTouchMove={onTouchMove}
                 onTouchEnd={onTouchEnd}
                 style={{
                     width: '100%',
                     transform: swipeOffset ? `translateX(${swipeOffset}px)` : undefined,
-                    transition: swipeOffset ? 'none' : (slideDirection ? 'transform 0.12s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.12s ease' : 'transform 0.2s cubic-bezier(0.4, 0.0, 0.2, 1)'),
+                    transition: swipeOffset ? 'none' : (slideDirection ? 'transform 0.16s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.16s ease' : undefined),
                     touchAction: 'pan-y',
                 }}
             >
@@ -49,49 +74,11 @@ const FlashcardModeView = ({
                             speakJapanese(currentCard, null, onSaveCardAudio ? (b64, vid) => onSaveCardAudio(currentCard.id, b64, vid) : null);
                         }
                     }}
+                    onSaveCardAudio={onSaveCardAudio}
                     onSaveMnemonic={onSaveMnemonic}
                     variant="review"
                     transitionEnabled={true}
                 />
-            </div>
-
-            {/* Top Right Action Buttons Header */}
-            <div className="absolute top-3.5 right-3.5 flex items-center gap-1.5 z-30">
-                <button
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        setShowNuancePopup(prev => !prev);
-                    }}
-                    className={`p-2 rounded-full transition-all hover:scale-105 active:scale-95 shadow-sm border cursor-pointer ${
-                        currentCard.nuance 
-                            ? 'bg-amber-500/30 hover:bg-amber-500/40 text-amber-300 border-amber-500/40' 
-                            : 'bg-white/20 hover:bg-white/35 text-white border-white/20'
-                    }`}
-                    title="Sắc thái từ vựng"
-                >
-                    <Lightbulb className="w-4 h-4" />
-                </button>
-                {cardSettings.audioEnabled !== false && (
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            if (currentCard) {
-                                speakJapanese(currentCard, null, onSaveCardAudio ? (b64, vid) => onSaveCardAudio(currentCard.id, b64, vid) : null);
-                            }
-                        }}
-                        className="p-2 bg-white/20 hover:bg-white/35 text-white rounded-full transition-all hover:scale-105 active:scale-95 shadow-sm border border-white/20 cursor-pointer"
-                        title="Phát âm"
-                    >
-                        <Volume2 className="w-4 h-4" />
-                    </button>
-                )}
-                <button
-                    onClick={(e) => { e.stopPropagation(); setShowSettingsMenu(true); }}
-                    className="p-2 bg-white/20 hover:bg-white/35 text-white rounded-full transition-all hover:scale-105 active:scale-95 shadow-sm border border-white/20 cursor-pointer"
-                    title="Cấu hình hiển thị"
-                >
-                    <Settings className="w-4 h-4" />
-                </button>
             </div>
 
             {/* Nuance Text Box */}

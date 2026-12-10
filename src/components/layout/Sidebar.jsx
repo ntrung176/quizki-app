@@ -575,7 +575,7 @@ const Sidebar = ({
         if (path.includes('/grammar')) return t('nav.grammar', 'Ngữ pháp');
         if (path.includes('/jlpt/test')) return isEnglishMode ? t('nav.examPrep', 'Luyện thi') : isKoreanMode ? t('nav.topikTest', 'Lộ trình TOPIK') : t('nav.jlptTest', 'Ôn thi JLPT');
         if (path.includes('/kanji/study') || path.includes('/kanji/lesson')) return t('nav.learnKanji', 'Học Kanji');
-        if (path.includes('/kanji')) return t('nav.kanji', 'Kanji');
+        if (path.includes('/kanji')) return t('nav.kanjiShort', 'Kanji');
         if (path.includes('/kaiwa/video')) return t('nav.videoKaiwa', 'Video Shadowing');
         if (path.includes('/jlpt/kaiwa') || path.includes('/kaiwa')) return isEnglishMode ? t('nav.speakingAi', 'Speaking AI') : t('nav.kaiwa', 'Kitsu trợ lý');
         if (path.includes('/kana') || path.includes('/hangul') || path.includes('/ipa')) return t('nav.kana', 'Bảng chữ');
@@ -692,28 +692,28 @@ const Sidebar = ({
 
         const items = [];
 
-        // 1. Bảng chữ cái theo ngôn ngữ
         if (isJapaneseMode) {
             items.push({
                 id: 'kana',
                 label: t('nav.kana', 'Bảng chữ Kana'),
                 icon: KanaMenuIcon,
+                iconClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
                 route: ROUTES.KANA,
                 badge: null,
             });
-            // 2. Lộ trình Hán tự
             items.push({
                 id: 'kanji_study',
                 label: t('nav.kanjiStudy', 'Lộ trình Hán tự'),
                 icon: Languages,
+                iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
                 route: ROUTES.KANJI_STUDY,
                 badge: null,
             });
-            // 3. Sổ tay Ngữ pháp
             items.push({
                 id: 'grammar_cheatsheets',
                 label: t('nav.grammarCheatsheets', 'Sổ tay Ngữ pháp'),
                 icon: Bookmark,
+                iconClass: 'bg-teal-500/12 text-teal-600 dark:text-teal-400 border-teal-500/25',
                 route: ROUTES.GRAMMAR_CHEATSHEETS,
                 badge: null,
             });
@@ -722,43 +722,44 @@ const Sidebar = ({
                 id: 'hangul',
                 label: t('nav.hangul', 'Bảng chữ Hangul'),
                 icon: HangulMenuIcon,
+                iconClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
                 route: ROUTES.HANGUL,
                 badge: null,
             });
         }
 
-        // 3. Giáo trình & Sách
         items.push({
             id: 'books',
             label: t('nav.textbooks', 'Giáo trình & Sách'),
             icon: Library,
+            iconClass: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
             route: ROUTES.BOOKS,
             badge: null,
         });
 
-        // 4. Video Kaiwa / Shadowing
         items.push({
             id: 'video',
             label: isKoreanMode ? t('nav.videoKdrama', 'Video K-Drama') : t('nav.videoKaiwa', 'Video Kaiwa'),
             icon: Film,
+            iconClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
             route: ROUTES.VIDEO_KAIWA,
             badge: null,
         });
 
-        // 5. Phòng Kaiwa AI / Speaking AI
         items.push({
             id: 'kaiwa_ai',
             label: isKoreanMode ? t('nav.koreanSpeaking', 'Luyện nói AI') : t('nav.kaiwa', 'Phòng Kaiwa AI'),
             icon: Bot,
+            iconClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
             route: ROUTES.JLPT_KAIWA,
             badge: null,
         });
 
-        // 6. Luyện đề thi JLPT / TOPIK / IELTS
         items.push({
             id: 'jlpt_test',
             label: isKoreanMode ? t('nav.topikTest', 'Luyện thi TOPIK') : t('nav.jlptTest', 'Luyện đề JLPT'),
             icon: FileCheck,
+            iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
             route: ROUTES.JLPT_TEST,
             badge: null,
         });
@@ -766,25 +767,27 @@ const Sidebar = ({
         if (isJapaneseMode) {
             items.push({
                 id: 'jlpt_yearly',
-                label: t('nav.jlptYearly', 'Đề JLPT Các Năm (2010–2025)'),
+                label: 'Đề JLPT các năm',
                 icon: Calendar,
+                iconClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
                 route: `${ROUTES.JLPT_TEST}?tab=yearly`,
                 badge: null,
             });
             items.push({
                 id: 'jlpt_mondai',
-                label: t('nav.jlptMondaiListening', 'Nghe Theo Mondai'),
+                label: 'Nghe theo Mondai',
                 icon: Headphones,
+                iconClass: 'bg-cyan-500/12 text-cyan-600 dark:text-cyan-400 border-cyan-500/25',
                 route: `${ROUTES.JLPT_TEST}?tab=listening_mondai`,
                 badge: null,
             });
         }
 
-        // 7. Bảng vinh danh & Tiến độ
         items.push({
             id: 'hub',
             label: t('nav.leaderboard', 'Bảng vinh danh'),
             icon: Trophy,
+            iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
             route: ROUTES.HUB,
             badge: null,
         });
@@ -798,6 +801,7 @@ const Sidebar = ({
                 id: 'focus_timer',
                 label: t('nav.focusTimer', 'Đồng hồ tập trung'),
                 icon: Timer,
+                iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
                 onClick: () => {
                     setIsMobileMenuOpen(false);
                     setIsFocusModalOpen(true);
@@ -808,6 +812,7 @@ const Sidebar = ({
                 id: 'admin_chat',
                 label: t('nav.chatAdmin', 'Chat với Admin'),
                 icon: MessageSquare,
+                iconClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
                 onClick: () => {
                     setIsMobileMenuOpen(false);
                     window.dispatchEvent(new CustomEvent('open-admin-chat'));
@@ -816,15 +821,17 @@ const Sidebar = ({
             },
             {
                 id: 'settings',
-                label: t('nav.settings', 'Cài đặt hệ thống'),
+                label: t('nav.settings', 'Cài đặt'),
                 icon: Settings,
+                iconClass: 'bg-slate-500/12 text-slate-600 dark:text-slate-300 border-slate-500/20',
                 route: ROUTES.SETTINGS,
                 badge: null,
             },
             {
                 id: 'help_tour',
-                label: t('nav.userGuide', 'Hướng dẫn sử dụng'),
+                label: t('nav.userGuide', 'Hướng dẫn'),
                 icon: HelpCircle,
+                iconClass: 'bg-cyan-500/12 text-cyan-600 dark:text-cyan-400 border-cyan-500/25',
                 onClick: () => {
                     setIsMobileMenuOpen(false);
                     if (onTriggerTour) onTriggerTour();
@@ -836,6 +843,7 @@ const Sidebar = ({
                 id: 'theme_toggle',
                 label: isDarkMode ? t('nav.lightMode', 'Chế độ Sáng') : t('nav.darkMode', 'Chế độ Tối'),
                 icon: isDarkMode ? Sun : Moon,
+                iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
                 onClick: () => setIsDarkMode(prev => !prev),
                 badge: null,
             },
@@ -847,13 +855,15 @@ const Sidebar = ({
                 id: 'admin_panel',
                 label: t('nav.adminPanel', 'Quản trị hệ thống'),
                 icon: Shield,
+                iconClass: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
                 route: ROUTES.ADMIN,
                 badge: null,
             });
             items.push({
                 id: 'jlpt_studio',
-                label: t('nav.jlptStudio', 'Studio Soạn Đề & Nghe MP3'),
+                label: 'Studio Soạn Đề',
                 icon: Sparkles,
+                iconClass: 'bg-teal-500/12 text-teal-600 dark:text-teal-400 border-teal-500/25',
                 route: `${ROUTES.JLPT_ADMIN}?mode=studio`,
                 badge: null,
             });
@@ -990,31 +1000,31 @@ const Sidebar = ({
         <>
             {/* Top Fixed Mobile Header Bar */}
             {!isReviewActive && !isRealExamActive && (
-                <header className="lg:hidden fixed top-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-3.5 pb-2 pt-[max(0.625rem,env(safe-area-inset-top))] flex items-center justify-between shadow-xs">
-                    {/* Left Logo / Torii Avatar */}
+                <header className="lg:hidden fixed top-0 left-0 right-0 z-30 bg-white/92 dark:bg-[#0b1322]/92 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between shadow-[0_1px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_2px_14px_rgba(0,0,0,0.3)]">
+                    {/* Left Logo / Home Brand Mark */}
                     <Link
                         to={ROUTES.HOME}
                         onClick={() => setIsMobileMenuOpen(false)}
-                        className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700/90 flex items-center justify-center shadow-xs active:scale-95 transition-transform shrink-0"
+                        className="w-9 h-9 rounded-2xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-center shadow-2xs active:scale-95 transition-transform shrink-0"
                         title={t('nav.home', 'Trang chủ')}
                     >
-                        <div className="w-6.5 h-6.5 rounded-full bg-gradient-to-tr from-emerald-500 via-teal-600 to-cyan-500 flex items-center justify-center text-white shadow-xs">
-                            <BookOpen className="w-3.5 h-3.5" />
+                        <div className="w-6.5 h-6.5 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-600 to-cyan-500 flex items-center justify-center text-white shadow-xs">
+                            <BookOpen className="w-3.5 h-3.5 stroke-[2.4]" />
                         </div>
                     </Link>
 
                     {/* Center Title */}
                     <div className="flex flex-col items-center justify-center text-center min-w-0 px-2 flex-1">
-                        <span className="text-[10px] font-black tracking-widest text-slate-400 dark:text-slate-500 uppercase font-mono leading-none">
+                        <span className="text-[9px] font-black tracking-[0.18em] text-slate-400 dark:text-slate-500 uppercase font-mono leading-none">
                             {mobileHeaderSubtitle}
                         </span>
-                        <span className="text-base font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5 truncate max-w-[200px]">
+                        <span className="text-[15px] font-black text-slate-900 dark:text-white leading-tight mt-0.5 truncate max-w-[200px] tracking-tight">
                             {mobileHeaderTitle}
                         </span>
                     </div>
 
                     {/* Right Actions: Notifications Bell & Avatar */}
-                    <div className="flex items-center space-x-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                         <div className="relative">
                             <button
                                 data-notif-trigger="true"
@@ -1023,9 +1033,9 @@ const Sidebar = ({
                                 className="w-9 h-9 rounded-full bg-slate-100/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-center cursor-pointer active:scale-95 transition-all hover:border-emerald-500/50"
                                 title={t('nav.notifications', 'Thông báo')}
                             >
-                                <Bell className="w-4 h-4" />
+                                <Bell className="w-[17px] h-[17px] stroke-[2.1]" />
                                 {hasUnread && (
-                                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full animate-ping" />
+                                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white dark:ring-[#0b1322] animate-pulse" />
                                 )}
                             </button>
                             <NotificationsPopover isMobile={true} />
@@ -1035,7 +1045,11 @@ const Sidebar = ({
                             <Link
                                 to={ROUTES.SETTINGS}
                                 onClick={() => setIsMobileMenuOpen(false)}
-                                className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[9px] font-bold text-slate-700 dark:text-slate-300 overflow-hidden shadow-xs active:scale-95 transition-transform shrink-0"
+                                className={`w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 border-2 flex items-center justify-center text-[9px] font-bold text-slate-700 dark:text-slate-300 overflow-hidden shadow-xs active:scale-95 transition-transform shrink-0 ${
+                                    isPremium
+                                        ? 'border-amber-400 dark:border-amber-500 ring-2 ring-amber-400/20'
+                                        : 'border-slate-200 dark:border-slate-700'
+                                }`}
                                 title={t('nav.personalSettings', 'Trang cá nhân & Cài đặt')}
                             >
                                 {renderAvatar()}
@@ -1044,10 +1058,10 @@ const Sidebar = ({
                             <Link
                                 to={ROUTES.LOGIN}
                                 onClick={() => setIsMobileMenuOpen(false)}
-                                className="px-2.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs shadow-xs active:scale-95 transition-transform shrink-0 flex items-center gap-1"
+                                className="px-3 h-9 rounded-full bg-emerald-500 hover:bg-emerald-400 border-b-2 border-emerald-700 text-white font-black text-xs shadow-xs active:scale-95 transition-transform shrink-0 flex items-center gap-1"
                                 title={t('nav.login', 'Đăng nhập')}
                             >
-                                <LogIn className="w-3.5 h-3.5" />
+                                <LogIn className="w-3.5 h-3.5 stroke-[2.5]" />
                                 <span>{t('nav.login', 'Đăng nhập')}</span>
                             </Link>
                         )}
@@ -1055,16 +1069,16 @@ const Sidebar = ({
                 </header>
             )}
 
-            {/* Mobile Bottom Navigation Bar - Vieflix-inspired with raised center Home button */}
+            {/* Mobile Bottom Navigation Bar - Native App Ergonomics with Raised Center Home Button */}
             {!isReviewActive && !isRealExamActive && !isEditOrCreationPage && (
                 <nav
-                    className="lg:hidden fixed bottom-0 left-0 right-0 z-40 overflow-visible bg-white/95 dark:bg-[#0b1322]/96 backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800/90 shadow-[0_-6px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.45)] transition-colors select-none"
+                    className="lg:hidden fixed bottom-0 left-0 right-0 z-40 overflow-visible bg-white/95 dark:bg-[#0b1322]/96 backdrop-blur-xl border-t border-slate-200/85 dark:border-slate-800/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-6px_26px_rgba(0,0,0,0.45)] transition-colors select-none"
                     style={{
-                        paddingTop: '6px',
+                        paddingTop: '5px',
                         paddingBottom: 'max(8px, env(safe-area-inset-bottom, 8px))'
                     }}
                 >
-                    <div className={`grid ${bottomNavTabs.length === 3 ? 'grid-cols-3' : 'grid-cols-5'} items-end max-w-lg mx-auto px-1.5`}>
+                    <div className={`grid ${bottomNavTabs.length === 3 ? 'grid-cols-3' : 'grid-cols-5'} items-end max-w-lg mx-auto px-1`}>
                         {bottomNavTabs.map((tab) => {
                             const TabIcon = tab.icon;
 
@@ -1076,16 +1090,16 @@ const Sidebar = ({
                                         onClick={tab.onClick}
                                         aria-label={tab.label}
                                         title={tab.label}
-                                        className="flex flex-col items-center justify-end group relative -mt-6 pb-0.5 cursor-pointer"
+                                        className="flex flex-col items-center justify-end group relative -mt-5 pb-0.5 cursor-pointer"
                                     >
                                         <div
-                                            className={`w-[54px] h-[54px] rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 active:translate-y-0.5 ring-4 ring-white dark:ring-[#0b1322] ${
+                                            className={`w-[50px] h-[50px] rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 active:translate-y-0.5 ring-[3px] ring-white dark:ring-[#0b1322] ${
                                                 tab.isActive
-                                                    ? 'bg-emerald-500 text-white border-2 border-emerald-300/80 border-b-4 border-b-emerald-700 shadow-[0_8px_22px_rgba(16,185,129,0.5)] scale-[1.03]'
-                                                    : 'bg-emerald-500/95 hover:bg-emerald-400 text-white border-2 border-emerald-400/60 border-b-4 border-b-emerald-700 shadow-[0_6px_18px_rgba(16,185,129,0.34)]'
+                                                    ? 'bg-emerald-500 text-white border-2 border-emerald-300/80 border-b-4 border-b-emerald-700 shadow-[0_6px_20px_rgba(16,185,129,0.48)] scale-[1.03]'
+                                                    : 'bg-emerald-500/95 hover:bg-emerald-400 text-white border-2 border-emerald-400/60 border-b-4 border-b-emerald-700 shadow-[0_4px_14px_rgba(16,185,129,0.3)]'
                                             }`}
                                         >
-                                            <TabIcon className={`w-6 h-6 ${tab.isActive ? 'stroke-[2.5]' : 'stroke-[2.2]'}`} />
+                                            <TabIcon className={`w-[22px] h-[22px] ${tab.isActive ? 'stroke-[2.5]' : 'stroke-[2.1]'}`} />
                                         </div>
                                         <span
                                             className={`mt-1 w-1.5 h-1.5 rounded-full transition-opacity duration-200 ${
@@ -1101,21 +1115,21 @@ const Sidebar = ({
                                     key={tab.id}
                                     to={tab.route || '#'}
                                     onClick={tab.onClick}
-                                    className="flex flex-col items-center justify-center py-0.5 group active:scale-95 transition-transform"
+                                    className="flex flex-col items-center justify-center py-0.5 min-h-[44px] group active:scale-95 transition-transform"
                                 >
-                                    <div className={`relative w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200 ${
+                                    <div className={`relative w-12 h-7 rounded-full flex items-center justify-center transition-all duration-200 ${
                                         tab.isActive
-                                            ? 'bg-emerald-500/12 dark:bg-emerald-400/15 text-emerald-600 dark:text-emerald-400'
+                                            ? 'bg-emerald-500/14 dark:bg-emerald-400/18 text-emerald-600 dark:text-emerald-400'
                                             : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200'
                                     }`}>
-                                        <TabIcon className={`w-[19px] h-[19px] ${tab.isActive ? 'stroke-[2.3]' : 'stroke-[1.85]'}`} />
+                                        <TabIcon className={`w-[20px] h-[20px] ${tab.isActive ? 'stroke-[2.3]' : 'stroke-[1.85]'}`} />
                                         {tab.badge > 0 && (
-                                            <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-3.5 px-1 bg-rose-500 text-white text-[9px] font-mono font-black rounded-full flex items-center justify-center shadow-xs">
+                                            <span className="absolute -top-1 right-0 min-w-[16px] h-[15px] px-1 bg-rose-500 text-white text-[8.5px] font-mono font-black rounded-full flex items-center justify-center shadow-xs ring-2 ring-white dark:ring-[#0b1322] tabular-nums">
                                                 {tab.badge > 999 ? '999+' : tab.badge}
                                             </span>
                                         )}
                                     </div>
-                                    <span className={`text-[10.5px] mt-0.5 leading-tight tracking-tight whitespace-nowrap transition-colors ${
+                                    <span className={`text-[10px] mt-0.5 leading-tight tracking-tight whitespace-nowrap transition-colors ${
                                         tab.isActive
                                             ? 'font-extrabold text-emerald-600 dark:text-emerald-400'
                                             : 'font-semibold text-slate-600 dark:text-slate-400'
@@ -1169,27 +1183,27 @@ const Sidebar = ({
                         <div className="px-4 pt-2 pb-6 space-y-3.5 overflow-y-auto flex-1 overscroll-contain">
                             {/* Group 1: Study & Features */}
                             <div className="space-y-2">
-                                <div className="flex items-center gap-1.5 px-1 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider font-mono">
-                                    <span>{t('nav.studyGroupHeader', '📚 HỌC PHẦN & TÍNH NĂNG')}</span>
+                                <div className="flex items-center gap-1.5 px-1 text-[10.5px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider font-mono">
+                                    <span>HỌC TẬP &amp; TÍNH NĂNG</span>
                                 </div>
-                                <div className="grid grid-cols-2 gap-2.5">
+                                <div className="grid grid-cols-2 gap-2">
                                     {studyMenuItems.map((item) => {
                                         const ItemIcon = item.icon;
                                         const isCurrentActive = item.route ? isMenuActive({ id: item.id.toUpperCase(), route: item.route }) : false;
                                         const content = (
                                             <>
-                                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                                                <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
                                                     isCurrentActive
-                                                        ? 'bg-emerald-500 text-white shadow-xs'
-                                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 group-hover:bg-emerald-100 dark:group-hover:bg-emerald-950/60 group-hover:text-emerald-600 dark:group-hover:text-emerald-400'
+                                                        ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
+                                                        : (item.iconClass || 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300')
                                                 }`}>
-                                                    <ItemIcon className="w-4.5 h-4.5" />
+                                                    <ItemIcon className="w-[18px] h-[18px] stroke-[2.2]" />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <span className={`text-xs font-bold block truncate ${
+                                                    <span className={`text-xs font-extrabold block leading-snug line-clamp-2 ${
                                                         isCurrentActive
                                                             ? 'text-emerald-700 dark:text-emerald-400'
-                                                            : 'text-slate-800 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400'
+                                                            : 'text-slate-800 dark:text-slate-100'
                                                     }`}>
                                                         {item.label}
                                                     </span>
@@ -1202,7 +1216,7 @@ const Sidebar = ({
                                             </>
                                         );
 
-                                        const cardClass = `flex items-center gap-3 p-3 rounded-2xl border transition-all active:scale-[0.98] cursor-pointer group shadow-2xs text-left ${
+                                        const cardClass = `flex items-center gap-2.5 p-2.5 min-h-[54px] rounded-2xl border transition-all active:scale-[0.98] cursor-pointer group shadow-2xs text-left ${
                                             isCurrentActive
                                                 ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/50'
                                                 : 'bg-white dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-750 hover:border-emerald-400 dark:hover:border-emerald-500/50'
@@ -1236,28 +1250,28 @@ const Sidebar = ({
                             </div>
 
                             {/* Group 2: Tools & Utilities */}
-                            <div className="space-y-2 pt-1.5">
-                                <div className="flex items-center gap-1.5 px-1 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider font-mono">
-                                    <span>{t('nav.toolsGroupHeader', '🛠️ CÔNG CỤ & TIỆN ÍCH')}</span>
+                            <div className="space-y-2 pt-1">
+                                <div className="flex items-center gap-1.5 px-1 text-[10.5px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider font-mono">
+                                    <span>CÔNG CỤ &amp; TIỆN ÍCH</span>
                                 </div>
-                                <div className="grid grid-cols-2 gap-2.5">
+                                <div className="grid grid-cols-2 gap-2">
                                     {toolMenuItems.map((item) => {
                                         const ItemIcon = item.icon;
                                         const isCurrentActive = item.route ? isMenuActive({ id: item.id.toUpperCase(), route: item.route }) : false;
                                         const content = (
                                             <>
-                                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                                                <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
                                                     isCurrentActive
-                                                        ? 'bg-emerald-500 text-white shadow-xs'
-                                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 group-hover:bg-emerald-100 dark:group-hover:bg-emerald-950/60 group-hover:text-emerald-600 dark:group-hover:text-emerald-400'
+                                                        ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
+                                                        : (item.iconClass || 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300')
                                                 }`}>
-                                                    <ItemIcon className="w-4.5 h-4.5" />
+                                                    <ItemIcon className="w-[18px] h-[18px] stroke-[2.2]" />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <span className={`text-xs font-bold block truncate ${
+                                                    <span className={`text-xs font-extrabold block leading-snug line-clamp-2 ${
                                                         isCurrentActive
                                                             ? 'text-emerald-700 dark:text-emerald-400'
-                                                            : 'text-slate-800 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400'
+                                                            : 'text-slate-800 dark:text-slate-100'
                                                     }`}>
                                                         {item.label}
                                                     </span>
@@ -1270,7 +1284,7 @@ const Sidebar = ({
                                             </>
                                         );
 
-                                        const cardClass = `flex items-center gap-3 p-3 rounded-2xl border transition-all active:scale-[0.98] cursor-pointer group shadow-2xs text-left ${
+                                        const cardClass = `flex items-center gap-2.5 p-2.5 min-h-[54px] rounded-2xl border transition-all active:scale-[0.98] cursor-pointer group shadow-2xs text-left ${
                                             isCurrentActive
                                                 ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/50'
                                                 : 'bg-white dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-750 hover:border-emerald-400 dark:hover:border-emerald-500/50'

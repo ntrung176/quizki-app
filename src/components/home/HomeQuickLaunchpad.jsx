@@ -17,17 +17,17 @@ const HomeQuickLaunchpad = ({
     const { t } = useLanguage();
 
     return (
-        <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs">
-            <div className="flex items-center gap-2 mb-3.5">
-                <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xs">
+            <div className="flex items-center gap-2 mb-3">
+                <div className="w-7 h-7 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                     <Zap className="w-4 h-4 stroke-[2.5]" />
                 </div>
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
+                <h3 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white uppercase tracking-wider">
                     {t('home.quickLaunchpad', 'Bắt đầu nhanh')}
                 </h3>
             </div>
 
-            {/* 2x2 Clean Duolingo Action Tiles - NO verbose subtitles */}
+            {/* 2x2 Clean Native App Action Tiles */}
             <div className="grid grid-cols-2 gap-2.5">
                 {actions.map((action) => {
                     const Icon = action.icon;
@@ -37,12 +37,12 @@ const HomeQuickLaunchpad = ({
                             key={action.id}
                             type="button"
                             onClick={() => onActionClick(action)}
-                            className="group flex flex-col justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border-2 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 active:translate-y-0.5 active:border-b-2 border-b-4 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-all text-left select-none cursor-pointer"
+                            className="group flex items-center sm:flex-col sm:items-start sm:justify-between gap-2.5 sm:gap-0 p-2.5 sm:p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 sm:border-2 sm:border-b-4 hover:border-slate-300 dark:hover:border-slate-600 active:scale-[0.98] sm:active:translate-y-0.5 sm:active:border-b-2 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-all text-left select-none cursor-pointer min-h-[52px] sm:min-h-0"
                         >
-                            <div className={`w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold ${colorClass} mb-2 shadow-xs group-hover:scale-105 transition-transform`}>
+                            <div className={`w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold ${colorClass} sm:mb-2 shadow-2xs group-hover:scale-105 transition-transform shrink-0`}>
                                 <Icon className="w-4 h-4 stroke-[2.5]" />
                             </div>
-                            <span className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
+                            <span className="text-xs font-extrabold text-slate-900 dark:text-white leading-tight line-clamp-2">
                                 {action.title}
                             </span>
                         </button>

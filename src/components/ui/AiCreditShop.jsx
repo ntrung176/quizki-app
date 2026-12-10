@@ -841,7 +841,7 @@ const UpgradeScreen = ({ creditsRemaining = 0, adminConfig, userId, userName, us
                             <AlertTriangle className="w-5 h-5 flex-shrink-0 text-amber-500" />
                             <div>
                                 <p className="font-bold mb-1">CHẾ ĐỘ GIẢ LẬP GÓI CƯỚC (DÀNH CHO ADMIN):</p>
-                                <p>Admin có thể tự chuyển đổi tài khoản của mình sang các gói cước khác nhau để kiểm tra giới hạn tạo học phần (tối đa 3), từ vựng (tối đa 20/học phần) và lượt AI tương ứng. Các tài khoản người dùng khác hoàn toàn không bị ảnh hưởng.</p>
+                                <p>Admin có thể tự chuyển đổi tài khoản của mình sang các gói cước khác nhau để kiểm tra giới hạn tạo sổ tay (tối đa 3), từ vựng (tối đa 20/sổ tay) và lượt AI tương ứng. Các tài khoản người dùng khác hoàn toàn không bị ảnh hưởng.</p>
                             </div>
                         </div>
 
@@ -860,7 +860,7 @@ const UpgradeScreen = ({ creditsRemaining = 0, adminConfig, userId, userName, us
                                         className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-xl dark:text-white font-semibold focus:ring-2 focus:ring-emerald-500"
                                     >
                                         <option value="" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-white">Không giả lập (Dùng gói thực tế)</option>
-                                        <option value="free" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-white">Gói MIỄN PHÍ (Giới hạn 3 học phần, tối đa 20 từ/học phần)</option>
+                                        <option value="free" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-white">Gói MIỄN PHÍ (Giới hạn 3 sổ tay, tối đa 20 từ/sổ tay)</option>
                                         <option value="premium_1m" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-white">Gói Premium 1 Tháng (Mở khóa toàn bộ tính năng, không giới hạn AI)</option>
                                         <option value="premium_1y" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-white">Gói Premium 1 Năm (Mở khóa toàn bộ tính năng, không giới hạn AI)</option>
                                         <option value="premium_3y" className="bg-white dark:bg-slate-800 text-gray-900 dark:text-white">Gói Premium 3 Năm (Mở khóa toàn bộ tính năng, không giới hạn AI)</option>

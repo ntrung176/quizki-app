@@ -842,61 +842,104 @@ const KanjiLessonScreen = ({ awardXP, isAdmin = false, profile: propProfile = nu
             return null;
         }
         return (
-            <div className="relative w-full h-full flex flex-col justify-center">
-                <div className="w-[800px] max-w-[95vw] mx-auto my-auto flex flex-col justify-center items-center space-y-3">
-                    {/* Back button */}
-                    <div className="w-full flex justify-start mb-1">
-                        <button onClick={() => setShowKanjiFlipMode(false)}
-                            className="p-2.5 flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 shadow-md border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 transition-all hover:scale-105">
-                            <ArrowLeft className="w-5 h-5" />
-                            <span className="text-sm font-medium">{t('common.back', 'Trở lại')}</span>
-                        </button>
-                    </div>
-                    {/* Main flashcard container */}
-                    <div className="w-full rounded-2xl p-4 flex flex-col gap-3">
-                        {/* Header: Round + Counter + Progress */}
-                        <div className="flex items-center justify-between flex-shrink-0">
-                            <span className="px-2.5 py-1 bg-sky-500 text-white text-xs font-bold rounded-full">{t('kanji.roundBadge', 'Vòng {round}').replace('{round}', kanjiFlipRound)}</span>
-                            <span className="text-white font-bold text-sm">{kanjiFlipIndex + 1}/{kanjiFlipCards.length}</span>
-                        </div>
-                        <div className="flex justify-between text-[10px] text-gray-500 flex-shrink-0">
-                            <span className="text-emerald-400">{t('kanji.memorizedCount', '{count} thuộc').replace('{count}', kanjiFlipKnownSet.size)}</span>
-                            <span className="text-red-400">{t('kanji.notMemorizedCount', '{count} chưa thuộc').replace('{count}', kanjiFlipUnknownSet.size)}</span>
-                        </div>
-                        {/* Flip card - contained with explicit height */}
-                        <div className="w-full relative min-h-[380px]" style={{ perspective: '1000px' }}>
-                            <div
-                                className={`w-full h-full absolute inset-0 cursor-pointer transition-transform duration-500 ${kanjiFlipFlipped ? 'rotate-y-180' : ''}`}
-                                onClick={handleKanjiFlipCard}
-                                style={{ transformStyle: 'preserve-3d' }}
+            <div className="relative w-full h-full flex flex-col justify-center px-3 sm:px-4 py-2.5">
+                <div className="w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3">
+                    {/* Single Minimal Top Header Bar */}
+                    <div className="w-full space-y-2">
+                        <div className="w-full flex items-center justify-between gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setShowKanjiFlipMode(false)}
+                                className="w-9 h-9 sm:w-auto sm:px-3 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
                             >
-                                {/* Front: Kanji character */}
-                                <div className="absolute inset-0 w-full h-full" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
-                                    <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-inner p-6 flex flex-col items-center justify-center w-full h-full border border-gray-200 dark:border-slate-700">
-                                        <div className="text-[120px] leading-none text-emerald-500 dark:text-cyan-400 font-japanese font-bold" style={{ fontFamily: "'Noto Serif JP','Yu Mincho','Hiragino Mincho ProN',serif" }}>
-                                            {flipCard.character}
-                                        </div>
-                                        <div className="mt-6 text-gray-500 dark:text-gray-400 text-sm">{t('kanji.clickToFlip', 'Nhấn để lật')}</div>
-                                    </div>
-                                </div>
-                                {/* Back: Hán Việt + Mnemonic + Image */}
-                                <div className="absolute inset-0 w-full h-full rotate-y-180" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
-                                    <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-inner p-5 flex flex-col items-center justify-center w-full h-full border border-emerald-500/30 overflow-y-auto text-center">
-                                        {flipCard.imageBase64 && (
-                                            <img src={flipCard.imageBase64} alt={flipCard.character} className="w-24 h-24 rounded-xl object-cover border-2 border-gray-200 dark:border-slate-700 mb-3 flex-shrink-0" />
-                                        )}
-                                        <div className="text-4xl font-bold text-emerald-600 dark:text-emerald-400 mb-2">{flipCard.sinoViet || flipCard.meaning || ''}</div>
-                                        {flipCard.meaning && (
-                                            <div className="text-lg text-gray-700 dark:text-gray-300 mb-3">{flipCard.meaning}</div>
-                                        )}
-                                        {flipCard.mnemonic && (
-                                            <div className="bg-gray-50 dark:bg-slate-800/60 rounded-xl p-4 border border-gray-200 dark:border-slate-600 max-w-md w-full mx-auto text-left">
-                                                <div className="flex items-center justify-center gap-1 text-xs text-yellow-600 dark:text-yellow-400 mb-1">
-                                                    <Lightbulb className="w-3.5 h-3.5" /> {t('kanji.mnemonicHeading', 'CÁCH NHỚ')}
-                                                </div>
-                                                <div className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed text-center">{flipCard.mnemonic}</div>
+                                <ArrowLeft className="w-4 h-4" />
+                                <span className="hidden sm:inline">{t('common.back', 'Trở lại')}</span>
+                            </button>
+
+                            <div className="flex items-center gap-2.5 font-mono font-black text-sm sm:text-base tabular-nums select-none">
+                                <span className="text-amber-500 dark:text-amber-400">{kanjiFlipUnknownSet.size}</span>
+                                <span className="text-slate-400 dark:text-slate-500 text-xs">←</span>
+                                <span className="text-slate-800 dark:text-white">{kanjiFlipIndex + 1}<span className="text-slate-400 dark:text-slate-500 text-xs font-bold">/{kanjiFlipCards.length}</span></span>
+                                <span className="text-slate-400 dark:text-slate-500 text-xs">→</span>
+                                <span className="text-emerald-500 dark:text-emerald-400">{kanjiFlipKnownSet.size}</span>
+                            </div>
+
+                            <span className="px-2.5 py-1 bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-400/30 text-[11px] font-black rounded-full">
+                                {t('kanji.roundBadge', 'Vòng {round}').replace('{round}', kanjiFlipRound)}
+                            </span>
+                        </div>
+                        <div className="h-1.5 w-full bg-slate-200/70 dark:bg-slate-800/80 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out" style={{ width: `${flipProgress}%` }} />
+                        </div>
+                    </div>
+
+                    {/* Flip card — Big Square Deck Style with Slow Glitch-Free 3D Flip */}
+                    <div className="w-full flex flex-col gap-3">
+                        <div className="w-full relative pb-3.5 select-none">
+                            <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] bg-slate-100/90 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700/60 shadow-sm" />
+                            <div aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] bg-white/95 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700/80 shadow-md" />
+                            <div
+                                className="relative z-10 w-full aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]"
+                                style={{ perspective: '1600px', WebkitPerspective: '1600px' }}
+                            >
+                                <div
+                                    className="relative w-full h-full cursor-pointer"
+                                    onClick={handleKanjiFlipCard}
+                                    style={{
+                                        transformStyle: 'preserve-3d',
+                                        WebkitTransformStyle: 'preserve-3d',
+                                        transform: kanjiFlipFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                                        WebkitTransform: kanjiFlipFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                                        transition: 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)',
+                                        WebkitTransition: '-webkit-transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)',
+                                        willChange: 'transform',
+                                    }}
+                                >
+                                    {/* Front: Kanji character */}
+                                    <div
+                                        className="absolute inset-0 w-full h-full bg-white dark:bg-slate-800 rounded-[28px] sm:rounded-[32px] shadow-lg dark:shadow-black/30 border border-slate-200/90 dark:border-slate-700/90"
+                                        style={{
+                                            backfaceVisibility: 'hidden',
+                                            WebkitBackfaceVisibility: 'hidden',
+                                            transform: 'rotateY(0deg)',
+                                            WebkitTransform: 'rotateY(0deg)',
+                                            pointerEvents: kanjiFlipFlipped ? 'none' : 'auto',
+                                        }}
+                                    >
+                                        <div className="w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden p-6 flex flex-col items-center justify-center">
+                                            <div className="text-[160px] sm:text-[196px] leading-none text-emerald-600 dark:text-cyan-400 font-japanese font-bold" style={{ fontFamily: "'Noto Serif JP','Yu Mincho','Hiragino Mincho ProN',serif" }}>
+                                                {flipCard.character}
                                             </div>
-                                        )}
+                                        </div>
+                                    </div>
+                                    {/* Back: Hán Việt + Mnemonic + Image */}
+                                    <div
+                                        className="absolute inset-0 w-full h-full bg-white dark:bg-slate-800 rounded-[28px] sm:rounded-[32px] shadow-lg dark:shadow-black/30 border border-emerald-500/40"
+                                        style={{
+                                            backfaceVisibility: 'hidden',
+                                            WebkitBackfaceVisibility: 'hidden',
+                                            transform: 'rotateY(180deg)',
+                                            WebkitTransform: 'rotateY(180deg)',
+                                            pointerEvents: kanjiFlipFlipped ? 'auto' : 'none',
+                                        }}
+                                    >
+                                        <div className="w-full h-full rounded-[28px] sm:rounded-[32px] p-6 flex flex-col items-center justify-center overflow-y-auto text-center">
+                                            {flipCard.imageBase64 && (
+                                                <img src={flipCard.imageBase64} alt={flipCard.character} className="w-28 h-28 rounded-2xl object-cover border-2 border-slate-200 dark:border-slate-700 mb-3 flex-shrink-0" />
+                                            )}
+                                            <div className="text-4xl sm:text-5xl font-black text-emerald-600 dark:text-emerald-400 mb-2">{flipCard.sinoViet || flipCard.meaning || ''}</div>
+                                            {flipCard.meaning && (
+                                                <div className="text-lg sm:text-xl text-slate-700 dark:text-slate-200 font-semibold mb-4">{flipCard.meaning}</div>
+                                            )}
+                                            {flipCard.mnemonic && (
+                                                <div className="bg-slate-50 dark:bg-slate-900/60 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 max-w-md w-full mx-auto text-left">
+                                                    <div className="flex items-center justify-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 mb-1">
+                                                        <Lightbulb className="w-3.5 h-3.5" /> {t('kanji.mnemonicHeading', 'CÁCH NHỚ')}
+                                                    </div>
+                                                    <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed text-center">{flipCard.mnemonic}</div>
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1283,7 +1326,7 @@ const KanjiFlashcard = ({
         if (!vocabItem) return;
         const wordClean = (vocabItem.word || '').split('（')[0].split('(')[0].trim();
         if (!userId) {
-            showToast('Vui lòng đăng nhập để lưu từ vựng vào học phần!', 'warning');
+            showToast('Vui lòng đăng nhập để lưu từ vựng vào sổ tay!', 'warning');
             return;
         }
         try {
@@ -1296,7 +1339,7 @@ const KanjiFlashcard = ({
             };
             const cardsRef = collection(db, `artifacts/${appId}/users/${userId}/cards`);
             await addDoc(cardsRef, cardData);
-            showToast(t('kanji.vocabAddedToSet', 'Đã thêm từ vựng "{word}" vào danh sách học phần của bạn!').replace('{word}', wordClean), 'success');
+            showToast(t('kanji.vocabAddedToSet', 'Đã thêm từ vựng "{word}" vào danh sách sổ tay của bạn!').replace('{word}', wordClean), 'success');
         } catch (err) {
             console.error('Error saving vocab to user cards:', err);
             showToast(t('common.error', 'Lỗi') + ': ' + err.message, 'error');
@@ -1569,7 +1612,7 @@ const KanjiFlashcard = ({
                                         <button
                                             onClick={() => handleAddVocabToSRS(v)}
                                             className="p-2 bg-gray-50 dark:bg-slate-700 hover:bg-gray-100 dark:hover:bg-slate-600 rounded-xl text-gray-400 hover:text-sky-500 dark:hover:text-sky-400 transition-all shadow-sm cursor-pointer"
-                                            title={t('kanji.addVocabToSet', 'Thêm từ vựng vào học phần')}
+                                            title={t('kanji.addVocabToSet', 'Thêm từ vựng vào sổ tay')}
                                         >
                                             <Plus className="w-4 h-4" />
                                         </button>

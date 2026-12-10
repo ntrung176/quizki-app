@@ -656,9 +656,9 @@ const GrammarDetailScreen = ({ isAdmin, profile = null }) => {
     }
 
     return (
-        <div className="w-full pb-8">
+        <div className="w-full pb-28 sm:pb-16">
             <TopTabBar tabs={GRAMMAR_TABS} />
-            <div className="max-w-6xl mx-auto pb-16 animate-fade-in space-y-6 w-full px-4 sm:px-6 md:px-8 mt-6">
+            <div className="max-w-6xl mx-auto pb-6 sm:pb-16 animate-fade-in space-y-4 sm:space-y-6 w-full px-3 sm:px-6 md:px-8 mt-2.5 sm:mt-6">
 
             {/* Header controls when editing */}
             {isEditing && (
@@ -781,24 +781,24 @@ const GrammarDetailScreen = ({ isAdmin, profile = null }) => {
             ) : (
 
                 /* Mazii Form Reading/Study Layout */
-                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-xs space-y-6 w-full">
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 shadow-xs space-y-4 sm:space-y-6 w-full">
                     {/* Header: Back button, Pattern Title, Meaning in corner brackets, JLPT badge, Audio button, Admin actions */}
-                    <div className="flex items-start justify-between gap-4 w-full">
-                        <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 w-full">
+                        <div className="flex items-start gap-2.5 sm:gap-3.5 flex-1 min-w-0">
                             {/* Back Button */}
                             <button
                                 onClick={() => navigate(backUrl)}
-                                className="flex items-center justify-center w-10 h-10 rounded-2xl bg-slate-50 dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-400 active:translate-y-0.5 active:border-b-2 transition-all shadow-xs shrink-0 mt-0.5 cursor-pointer"
+                                className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800 border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-400 active:translate-y-0.5 active:border-b-2 transition-all shadow-xs shrink-0 mt-0.5 cursor-pointer"
                                 title="Quay lại"
                             >
                                 <ChevronLeft className="w-4 h-4" />
                             </button>
 
                             {/* Main Title & Description */}
-                            <div className="flex flex-col gap-1.5 flex-1 min-w-0">
+                            <div className="flex flex-col gap-1 sm:gap-1.5 flex-1 min-w-0">
                                 {/* Pattern Title in Mazii Blue */}
-                                <div className="flex items-center gap-2.5 flex-wrap">
-                                    <h1 className="text-2xl md:text-3xl font-bold text-[#1d70b8] dark:text-sky-400 font-japanese tracking-normal">
+                                <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[#1d70b8] dark:text-sky-400 font-japanese tracking-normal break-words">
                                         {gp.pattern}
                                     </h1>
 

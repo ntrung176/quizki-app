@@ -242,7 +242,7 @@ const BatchAiModal = ({
         onClose();
 
         if (skippedCount > 0) {
-            showToast(`Đã tạo ${generatedCards.length} thẻ. (Bỏ qua ${skippedCount} từ đã có trong học phần)`, 'warning');
+            showToast(`Đã tạo ${generatedCards.length} thẻ. (Bỏ qua ${skippedCount} từ đã có trong sổ tay)`, 'warning');
         } else {
             showToast(`Đã tạo thành công ${generatedCards.length} thẻ bằng AI! 🎉`, 'success');
         }

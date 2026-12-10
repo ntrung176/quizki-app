@@ -18,6 +18,8 @@ import EditCardModal from '../cards/EditCardModal';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
 import VocabCardSettingsModal from '../srs/VocabCardSettingsModal';
+import { loadVocabCardSettings, saveVocabCardSettings } from '../../utils/vocabCardSettings';
+import VocabGamesSection from '../vocabGames/VocabGamesSection';
 import { POS_TYPES, getPosLabel } from '../../config/constants';
 import { formatIPA, isEnglishCard as checkIsEnglishCard, shouldRunJapaneseFeatures } from '../../utils/englishVocab';
 import { isKoreanCard as checkIsKoreanCard } from '../../languages/ko/hangul';
@@ -242,16 +244,16 @@ const FlashcardPlayerSection = ({
     if (!setCards || setCards.length === 0) return null;
 
     return (
-        <div className="w-full max-w-3xl mx-auto relative">
+        <div className="w-full max-w-[600px] mx-auto relative">
             <div
-                className={`w-full relative card-slide ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
+                className={`w-full relative ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
                 onTouchStart={onTouchStart}
                 onTouchMove={onTouchMove}
                 onTouchEnd={onTouchEnd}
                 style={{
                     width: '100%',
                     transform: swipeOffset ? `translateX(${swipeOffset}px)` : undefined,
-                    transition: swipeOffset ? 'none' : (slideDirection ? 'transform 0.12s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.12s ease' : 'transform 0.4s cubic-bezier(0.4, 0.0, 0.2, 1)'),
+                    transition: swipeOffset ? 'none' : (slideDirection ? 'transform 0.16s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.16s ease' : undefined),
                     touchAction: 'pan-y',
                 }}
             >
@@ -280,33 +282,10 @@ const FlashcardPlayerSection = ({
                     }}
                     transitionEnabled={isAnimatingFlip}
                 />
-
-                {/* Top Right Action Buttons Header (Speaker, Settings) */}
-                <div className="absolute top-3.5 right-3.5 flex items-center gap-1.5 z-30">
-                    {cardSettings.audioEnabled !== false && activeCard && (
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                speakJapanese(activeCard, null, onSaveCardAudio ? (b64, vid) => onSaveCardAudio(activeCard.id, b64, vid) : null);
-                            }}
-                            className="p-2 bg-white/90 dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-full transition-all hover:scale-105 active:scale-95 shadow-sm border border-slate-200 dark:border-slate-700"
-                            title={t('common.pronounce')}
-                        >
-                            <Volume2 className="w-4 h-4" />
-                        </button>
-                    )}
-                    <button
-                        onClick={(e) => { e.stopPropagation(); setShowSettingsMenu(true); }}
-                        className="p-2 bg-white/90 dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-full transition-all hover:scale-105 active:scale-95 shadow-sm border border-slate-200 dark:border-slate-700"
-                        title={t('common.cardSettings')}
-                    >
-                        <Settings className="w-4 h-4" />
-                    </button>
-                </div>
             </div>
 
-            {/* Navigation */}
-            <div className="flex items-center justify-center gap-3.5 mt-3.5">
+            {/* Navigation + Settings */}
+            <div className="flex items-center justify-center gap-3 mt-3">
                 <button
                     onClick={prevCard}
                     disabled={currentCardIndex === 0}
@@ -318,6 +297,15 @@ const FlashcardPlayerSection = ({
                 <span className="text-xs font-black text-slate-500 dark:text-slate-400 tracking-wider px-3.5 py-2 bg-white dark:bg-slate-900 rounded-2xl border-2 border-b-4 border-slate-200 dark:border-slate-800 shadow-xs">
                     {currentCardIndex + 1} / {activeCardsList.length}
                 </span>
+
+                <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setShowSettingsMenu(true); }}
+                    className="w-10 h-10 rounded-2xl bg-white dark:bg-slate-900 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer"
+                    title={t('common.cardSettings')}
+                >
+                    <Settings className="w-4 h-4" />
+                </button>
 
                 <button
                     onClick={nextCard}
@@ -388,7 +376,7 @@ const StudySetDetail = ({
             });
 
             if (kanjiChars.size === 0) {
-                showToast(language === 'vi' ? 'Học phần này không chứa chữ Kanji nào!' : 'This set does not contain any Kanji characters!', 'warning');
+                showToast(language === 'vi' ? 'Sổ tay này không chứa chữ Kanji nào!' : 'This set does not contain any Kanji characters!', 'warning');
                 setIsAddingKanji(false);
                 return;
             }
@@ -427,7 +415,7 @@ const StudySetDetail = ({
             const newKanjiToInitialize = matchingKanji.filter(k => !existingKanjiIds.has(k.id));
 
             if (newKanjiToInitialize.length === 0) {
-                showToast(language === 'vi' ? 'Tất cả Kanji trong học phần này đã có trong danh sách học của bạn rồi!' : 'All Kanji in this set are already in your study list!', 'info');
+                showToast(language === 'vi' ? 'Tất cả Kanji trong sổ tay này đã có trong danh sách học của bạn rồi!' : 'All Kanji in this set are already in your study list!', 'info');
                 setIsAddingKanji(false);
                 return;
             }
@@ -482,8 +470,8 @@ const StudySetDetail = ({
             // Log activity
             await logKanjiActivity(userId, {
                 type: 'save',
-                title: language === 'vi' ? `Thêm ${selectedKanji.length} Kanji từ học phần` : `Added ${selectedKanji.length} Kanji from study set`,
-                details: (language === 'vi' ? 'Thêm từ học phần: ' : 'Added from set: ') + (folder.name || t('vocab.unfiled'))
+                title: language === 'vi' ? `Thêm ${selectedKanji.length} Kanji từ sổ tay` : `Added ${selectedKanji.length} Kanji from study set`,
+                details: (language === 'vi' ? 'Thêm từ sổ tay: ' : 'Added from set: ') + (folder.name || t('vocab.unfiled'))
             });
 
             showToast(language === 'vi' ? `Đã thêm thành công ${selectedKanji.length} chữ Kanji mới vào danh sách học!` : `Successfully added ${selectedKanji.length} new Kanji characters to study list!`, 'success');
@@ -521,55 +509,13 @@ const StudySetDetail = ({
     };
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-    // Card Settings State (stored in localStorage with v2 version to apply new defaults)
-    const [cardSettings, setCardSettings] = useState(() => {
-        const defaultSettings = {
-            front: {
-                word: true,
-                furigana: false,
-                hanviet: false,
-                example: false
-            },
-            back: {
-                meaning: true,
-                hanviet: true,
-                synonym: false,
-                example: false,
-                image: true,
-                word: false,
-                furigana: false,
-                reading: false,
-                exampleFurigana: true,
-                exampleMeaning: true,
-                synonymFurigana: true,
-                pitchAccent: true
-            },
-            swapSides: false,
-            autoPlayAudio: true,
-            audioEnabled: true
-        };
-        try {
-            const saved = localStorage.getItem('quizki_flashcard_settings_v2');
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                return {
-                    ...defaultSettings,
-                    ...parsed,
-                    front: { ...defaultSettings.front, ...parsed.front },
-                    back: { ...defaultSettings.back, ...parsed.back },
-                    autoPlayAudio: parsed.autoPlayAudio !== undefined ? parsed.autoPlayAudio : true,
-                    audioEnabled: parsed.audioEnabled !== undefined ? parsed.audioEnabled : true
-                };
-            }
-        } catch (e) { }
-        return defaultSettings;
-    });
+    // Card Settings State (v3 defaults: front JP example + back VI-only highlighted translation)
+    const [cardSettings, setCardSettings] = useState(() => loadVocabCardSettings());
 
     const [showSettingsMenu, setShowSettingsMenu] = useState(false);
 
-
     useEffect(() => {
-        localStorage.setItem('quizki_flashcard_settings_v2', JSON.stringify(cardSettings));
+        saveVocabCardSettings(cardSettings);
     }, [cardSettings]);
 
     const [visibleCount, setVisibleCount] = useState(30);
@@ -771,7 +717,7 @@ const StudySetDetail = ({
             }
 
             await batch.commit();
-            showToast(language === 'vi' ? `🎉 Đã đồng bộ thành công ${count} từ vựng từ sách vào học phần!` : `🎉 Successfully synced ${count} vocabulary words from book into set!`, 'success');
+            showToast(language === 'vi' ? `🎉 Đã đồng bộ thành công ${count} từ vựng từ sách vào sổ tay!` : `🎉 Successfully synced ${count} vocabulary words from book into set!`, 'success');
         } catch (err) {
             console.error('Lỗi đồng bộ từ sách:', err);
             showToast(language === 'vi' ? 'Lỗi khi đồng bộ từ sách' : 'Error syncing from book', 'error');
@@ -1091,13 +1037,13 @@ const StudySetDetail = ({
 
     return (
         <>
-            <div className="w-full pb-20 min-h-screen bg-transparent animate-fade-in">
+            <div className="w-full pb-28 sm:pb-16 min-h-screen bg-transparent animate-fade-in">
                 {/* Header */}
-                <div className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b-2 border-slate-200 dark:border-slate-800 shadow-xs">
-                    <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-8 min-h-14 sm:h-16 py-2 flex items-center justify-between gap-2">
+                <div className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b sm:border-b-2 border-slate-200 dark:border-slate-800 shadow-xs">
+                    <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-8 min-h-13 sm:h-16 py-2 flex items-center justify-between gap-2">
                         <button
                             onClick={onBack}
-                            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-750 dark:text-slate-200 font-black text-xs uppercase tracking-wider rounded-2xl border-2 border-b-3 border-slate-300 dark:border-slate-700 active:translate-y-0.5 active:border-b-1 transition-all cursor-pointer select-none shrink-0"
+                            className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 min-h-[38px] sm:min-h-0 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-750 dark:text-slate-200 font-black text-xs uppercase tracking-wider rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 border-slate-300 dark:border-slate-700 active:translate-y-0.5 active:border-b-1 transition-all cursor-pointer select-none shrink-0"
                         >
                             <ChevronLeft className="w-4 h-4 stroke-[3]" />
                             <span className="hidden sm:inline">{t('library.backToLibrary')}</span>
@@ -1108,7 +1054,7 @@ const StudySetDetail = ({
                                 <button
                                     onClick={handleAddKanjiToSrs}
                                     disabled={isAddingKanji}
-                                    className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 rounded-2xl border-2 border-b-3 border-sky-300 dark:border-sky-800 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none disabled:opacity-50 shrink-0 shadow-2xs"
+                                    className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 min-h-[38px] sm:min-h-0 py-1.5 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 border-sky-300 dark:border-sky-800 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none disabled:opacity-50 shrink-0 shadow-2xs"
                                     title={t('studyModes.addKanjiTooltip')}
                                 >
                                     <BookOpen className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -1118,7 +1064,7 @@ const StudySetDetail = ({
                             )}
                             <button
                                 onClick={() => onEditSet && onEditSet(folderId, 'add')}
-                                className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl border-b-3 border-emerald-700 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none shadow-2xs shrink-0"
+                                className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 min-h-[38px] sm:min-h-0 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl sm:rounded-2xl border-b-3 border-emerald-700 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none shadow-2xs shrink-0"
                             >
                                 <Plus className="w-3.5 h-3.5 stroke-[3]" />
                                 <span className="hidden sm:inline">{t('vocab.addVocab')}</span>
@@ -1129,7 +1075,7 @@ const StudySetDetail = ({
                                 onDeleteCards && setCards.length > 0 && (
                                     <button
                                         onClick={() => setShowDeleteConfirm(true)}
-                                        className="flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-2xl border-2 border-b-3 border-rose-200 dark:border-rose-900 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none shrink-0"
+                                        className="flex items-center gap-1 px-2.5 min-h-[38px] sm:min-h-0 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 border-rose-200 dark:border-rose-900 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none shrink-0"
                                         title={t('vocab.deleteAllUnfiled')}
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -1140,7 +1086,7 @@ const StudySetDetail = ({
                                 onDeleteFolder && (
                                     <button
                                         onClick={() => setShowDeleteConfirm(true)}
-                                        className="flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-2xl border-2 border-b-3 border-rose-200 dark:border-rose-900 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none shrink-0"
+                                        className="flex items-center gap-1 px-2.5 min-h-[38px] sm:min-h-0 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 border-rose-200 dark:border-rose-900 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none shrink-0"
                                         title={t('library.deleteSet')}
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -1152,7 +1098,7 @@ const StudySetDetail = ({
                     </div>
                 </div>
 
-                <div className="max-w-6xl mx-auto px-4 md:px-8 mt-6 space-y-6 sm:space-y-8">
+                <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-8 mt-3.5 sm:mt-6 space-y-4 sm:space-y-7">
                     {setCards.length > 0 ? (
                         <>
                             <FlashcardPlayerSection
@@ -1164,8 +1110,8 @@ const StudySetDetail = ({
                                 onSaveChanges={onSaveChanges}
                             />
                             {/* Bảng trạng thái ghi nhớ (Mastery Status) - Compact Duolingo Style */}
-                            <div className="bg-white dark:bg-slate-900 rounded-3xl p-3.5 sm:p-4 border-2 border-b-4 border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3 sm:p-4 border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 sm:space-y-3">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5">
                                     <div className="flex items-center gap-2">
                                         <h3 className="text-xs sm:text-sm font-black text-slate-850 dark:text-white uppercase tracking-wider">
                                             {t('vocab.vocabStatus')}
@@ -1176,7 +1122,7 @@ const StudySetDetail = ({
                                     </div>
                                     {/* Consolidated multi-segment progress bar */}
                                     <div className="flex items-center gap-2 w-full sm:w-auto">
-                                        <div className="flex-1 sm:w-56 bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden flex border border-slate-200 dark:border-slate-700 shadow-inner">
+                                        <div className="flex-1 sm:w-56 bg-slate-100 dark:bg-slate-800 h-2 sm:h-2.5 rounded-full overflow-hidden flex border border-slate-200 dark:border-slate-700 shadow-inner">
                                             <div
                                                 style={{ width: `${masteryStats.memorizedPct}%` }}
                                                 className="h-full bg-emerald-500 transition-all duration-500"
@@ -1193,80 +1139,80 @@ const StudySetDetail = ({
                                                 title={`${t('vocab.notLearned')}: ${masteryStats.notLearnedPct}%`}
                                             />
                                         </div>
-                                        <span className="text-[10px] font-black text-slate-400 whitespace-nowrap">
+                                        <span className="text-[10px] font-black text-slate-400 whitespace-nowrap tabular-nums">
                                             {masteryStats.memorizedPct}% {t('vocab.memorized')}
                                         </span>
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                                <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
                                     {/* Chưa học */}
-                                    <div className="p-2 sm:p-2.5 bg-slate-50 dark:bg-slate-850 rounded-2xl border-2 border-b-3 border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-2xs">
-                                        <div className="min-w-0 pr-1">
-                                            <div className="flex items-center gap-1.5">
-                                                <span className="w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0" />
-                                                <span className="text-[11px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-tight truncate">{t('vocab.notLearned')}</span>
+                                    <div className="p-2 sm:p-2.5 bg-slate-50 dark:bg-slate-850 rounded-xl sm:rounded-2xl border sm:border-2 border-b-2 sm:border-b-3 border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1 shadow-2xs">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1">
+                                                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0" />
+                                                <span className="text-[10px] sm:text-[11px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-tight truncate">{t('vocab.notLearned')}</span>
                                             </div>
-                                            <p className="text-base sm:text-lg font-black text-slate-850 dark:text-white leading-none mt-1">
-                                                {masteryStats.notLearned} <span className="text-[10px] font-bold text-slate-400">{t('common.wordsUnit')}</span>
+                                            <p className="text-sm sm:text-lg font-black text-slate-850 dark:text-white leading-none mt-1 tabular-nums">
+                                                {masteryStats.notLearned} <span className="hidden sm:inline text-[10px] font-bold text-slate-400">{t('common.wordsUnit')}</span>
                                             </p>
                                         </div>
                                         <button
                                             disabled={masteryStats.notLearned === 0}
                                             onClick={() => openMasteryTest('not_learned', notLearnedCards)}
-                                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 hover:border-sky-300 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer shrink-0 shadow-2xs"
+                                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white dark:bg-slate-800 border sm:border-2 border-b-2 sm:border-b-3 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 hover:border-sky-300 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer shrink-0 shadow-2xs"
                                             title={t('studyModes.reviewUnlearnedGroup', { defaultValue: 'Review unlearned cards' })}
                                         >
-                                            <PlayCircle className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                                            <PlayCircle className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
                                         </button>
                                     </div>
 
                                     {/* Đang học */}
-                                    <div className="p-2 sm:p-2.5 bg-amber-50/50 dark:bg-amber-950/20 rounded-2xl border-2 border-b-3 border-amber-200 dark:border-amber-900/50 flex items-center justify-between shadow-2xs">
-                                        <div className="min-w-0 pr-1">
-                                            <div className="flex items-center gap-1.5">
-                                                <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-                                                <span className="text-[11px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-tight truncate">{t('vocab.learning')}</span>
+                                    <div className="p-2 sm:p-2.5 bg-amber-50/50 dark:bg-amber-950/20 rounded-xl sm:rounded-2xl border sm:border-2 border-b-2 sm:border-b-3 border-amber-200 dark:border-amber-900/50 flex items-center justify-between gap-1 shadow-2xs">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1">
+                                                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 shrink-0" />
+                                                <span className="text-[10px] sm:text-[11px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-tight truncate">{t('vocab.learning')}</span>
                                             </div>
-                                            <p className="text-base sm:text-lg font-black text-amber-600 dark:text-amber-400 leading-none mt-1">
-                                                {masteryStats.learning} <span className="text-[10px] font-bold text-slate-400">{t('common.wordsUnit')}</span>
+                                            <p className="text-sm sm:text-lg font-black text-amber-600 dark:text-amber-400 leading-none mt-1 tabular-nums">
+                                                {masteryStats.learning} <span className="hidden sm:inline text-[10px] font-bold text-slate-400">{t('common.wordsUnit')}</span>
                                             </p>
                                         </div>
                                         <button
                                             disabled={masteryStats.learning === 0}
                                             onClick={() => openMasteryTest('learning', learningCards)}
-                                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-amber-300 dark:border-amber-800/80 text-amber-500 hover:text-amber-600 hover:border-amber-400 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer shrink-0 shadow-2xs"
+                                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white dark:bg-slate-800 border sm:border-2 border-b-2 sm:border-b-3 border-amber-300 dark:border-amber-800/80 text-amber-500 hover:text-amber-600 hover:border-amber-400 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer shrink-0 shadow-2xs"
                                             title={t('studyModes.reviewLearningGroup', { defaultValue: 'Review learning cards' })}
                                         >
-                                            <PlayCircle className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                                            <PlayCircle className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
                                         </button>
                                     </div>
 
                                     {/* Đã nhớ */}
-                                    <div className="p-2 sm:p-2.5 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-2xl border-2 border-b-3 border-emerald-200 dark:border-emerald-900/50 flex items-center justify-between shadow-2xs">
-                                        <div className="min-w-0 pr-1">
-                                            <div className="flex items-center gap-1.5">
-                                                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                                                <span className="text-[11px] font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-tight truncate">{t('vocab.memorized')}</span>
+                                    <div className="p-2 sm:p-2.5 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-xl sm:rounded-2xl border sm:border-2 border-b-2 sm:border-b-3 border-emerald-200 dark:border-emerald-900/50 flex items-center justify-between gap-1 shadow-2xs">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1">
+                                                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 shrink-0" />
+                                                <span className="text-[10px] sm:text-[11px] font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-tight truncate">{t('vocab.memorized')}</span>
                                             </div>
-                                            <p className="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400 leading-none mt-1">
-                                                {masteryStats.memorized} <span className="text-[10px] font-bold text-slate-400">{t('common.wordsUnit')}</span>
+                                            <p className="text-sm sm:text-lg font-black text-emerald-600 dark:text-emerald-400 leading-none mt-1 tabular-nums">
+                                                {masteryStats.memorized} <span className="hidden sm:inline text-[10px] font-bold text-slate-400">{t('common.wordsUnit')}</span>
                                             </p>
                                         </div>
                                         <button
                                             disabled={masteryStats.memorized === 0}
                                             onClick={() => openMasteryTest('memorized', memorizedCards)}
-                                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-emerald-300 dark:border-emerald-800/80 text-emerald-500 hover:text-emerald-600 hover:border-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer shrink-0 shadow-2xs"
+                                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white dark:bg-slate-800 border sm:border-2 border-b-2 sm:border-b-3 border-emerald-300 dark:border-emerald-800/80 text-emerald-500 hover:text-emerald-600 hover:border-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer shrink-0 shadow-2xs"
                                             title={t('studyModes.reviewMasteredGroup', { defaultValue: 'Review mastered cards' })}
                                         >
-                                            <PlayCircle className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                                            <PlayCircle className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
                                         </button>
                                     </div>
                                 </div>
                             </div>
 
                             {/* Action Buttons - Compact Duolingo Study Modes */}
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+                            <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
                                 {/* Chế độ 1: Thẻ ghi nhớ */}
                                 {completedStates.flashcard ? (
                                     <div className="flex flex-col items-center justify-center p-2.5 sm:p-3 bg-slate-50 dark:bg-slate-900/60 rounded-2xl border-2 border-b-4 border-slate-200 dark:border-slate-800 shadow-2xs relative overflow-hidden group select-none min-h-[96px]">
@@ -1472,6 +1418,13 @@ const StudySetDetail = ({
                                 )}
                             </div>
 
+                            {/* Compact Collapsible Vocabulary Games Arcade (10 Mini-Games) */}
+                            <VocabGamesSection
+                                cards={setCards}
+                                folderId={folderId}
+                                folderName={folder?.name}
+                            />
+
                             {/* Term List - Inline Editable */}
                             <div className="pt-2">
                                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
@@ -1491,9 +1444,18 @@ const StudySetDetail = ({
                                                 placeholder={t('common.searchVocabPlaceholder')}
                                                 value={searchQuery}
                                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                                className="w-full bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-2xl pl-9 pr-4 py-2 text-xs sm:text-sm font-bold outline-none focus:border-sky-500 text-slate-850 dark:text-white transition-all shadow-xs"
+                                                className="w-full bg-white/95 dark:bg-slate-900/95 border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 rounded-2xl pl-9 pr-9 py-2.5 sm:py-2 text-[15px] sm:text-sm font-bold outline-none focus:border-sky-500 text-slate-850 dark:text-white transition-all shadow-xs"
                                             />
-                                            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                            {searchQuery && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSearchQuery('')}
+                                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                                >
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                            )}
                                         </div>
                                     )}
                                 </div>
@@ -1506,7 +1468,7 @@ const StudySetDetail = ({
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="space-y-3">
+                                    <div className="space-y-2.5 sm:space-y-3">
                                         {visibleCards.map((card, idx) => {
                                             const isExpanded = expandedCardIds.has(card.id);
                                             const cardIsKo = checkIsKoreanCard(card, isKoreanMode);
@@ -1515,7 +1477,7 @@ const StudySetDetail = ({
                                                 <div
                                                     key={card.id ? `${card.id}-${idx}` : idx}
                                                     onClick={() => toggleCardExpanded(card.id)}
-                                                    className="flex flex-col bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 gap-3 hover:border-sky-400 dark:hover:border-sky-500 shadow-xs transition-all cursor-pointer"
+                                                    className="flex flex-col bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3 sm:p-4 rounded-2xl sm:rounded-3xl border sm:border-2 border-b-3 sm:border-b-4 border-slate-200 dark:border-slate-800 gap-2.5 sm:gap-3 hover:border-sky-400 dark:hover:border-sky-500 shadow-xs transition-all cursor-pointer"
                                                 >
                                                     <div className="flex flex-col md:flex-row gap-4 md:gap-6 items-stretch">
                                                         <div className="flex-1 md:w-1/2 flex flex-col justify-center md:border-r-2 border-slate-100 dark:border-slate-800 md:pr-6">
@@ -1775,7 +1737,7 @@ const StudySetDetail = ({
                         <div className="grid grid-cols-2 gap-3">
                             <button
                                 onClick={() => setSelectedMasteryMode('flashcard')}
-                                className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all gap-1.5 ${selectedMasteryMode === 'flashcard' ? 'border-blue-500 bg-blue-50/40 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400' : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600 text-gray-700 dark:text-gray-300'}`}
+                                className={`flex flex-col items-center justify-center p-3.5 sm:p-4 rounded-2xl border-2 transition-all gap-1.5 cursor-pointer ${selectedMasteryMode === 'flashcard' ? 'border-sky-500 bg-sky-50/60 dark:bg-sky-950/30 text-sky-600 dark:text-sky-400' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300'}`}
                             >
                                 <Layers className="w-6 h-6" />
                                 <span className="font-bold text-xs">{t('studyModes.flashcards')}</span>
@@ -1783,7 +1745,7 @@ const StudySetDetail = ({
 
                             <button
                                 onClick={() => setSelectedMasteryMode('study')}
-                                className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all gap-1.5 ${selectedMasteryMode === 'study' ? 'border-blue-500 bg-blue-50/40 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400' : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600 text-gray-700 dark:text-gray-300'}`}
+                                className={`flex flex-col items-center justify-center p-3.5 sm:p-4 rounded-2xl border-2 transition-all gap-1.5 cursor-pointer ${selectedMasteryMode === 'study' ? 'border-sky-500 bg-sky-50/60 dark:bg-sky-950/30 text-sky-600 dark:text-sky-400' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300'}`}
                             >
                                 <BookOpen className="w-6 h-6" />
                                 <span className="font-bold text-xs">{t('studyModes.learn')}</span>
@@ -1791,7 +1753,7 @@ const StudySetDetail = ({
 
                             <button
                                 onClick={() => setSelectedMasteryMode('meaning')}
-                                className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all gap-1.5 ${selectedMasteryMode === 'meaning' ? 'border-blue-500 bg-blue-50/40 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400' : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600 text-gray-700 dark:text-gray-300'}`}
+                                className={`flex flex-col items-center justify-center p-3.5 sm:p-4 rounded-2xl border-2 transition-all gap-1.5 cursor-pointer ${selectedMasteryMode === 'meaning' ? 'border-sky-500 bg-sky-50/60 dark:bg-sky-950/30 text-sky-600 dark:text-sky-400' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300'}`}
                             >
                                 <Edit2 className="w-6 h-6" />
                                 <span className="font-bold text-xs">{t('studyModes.meaning')}</span>
@@ -1799,7 +1761,7 @@ const StudySetDetail = ({
 
                             <button
                                 onClick={() => setSelectedMasteryMode('dictation')}
-                                className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all gap-1.5 ${selectedMasteryMode === 'dictation' ? 'border-blue-500 bg-blue-50/40 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400' : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600 text-gray-700 dark:text-gray-300'}`}
+                                className={`flex flex-col items-center justify-center p-3.5 sm:p-4 rounded-2xl border-2 transition-all gap-1.5 cursor-pointer ${selectedMasteryMode === 'dictation' ? 'border-sky-500 bg-sky-50/60 dark:bg-sky-950/30 text-sky-600 dark:text-sky-400' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300'}`}
                             >
                                 <Headphones className="w-6 h-6" />
                                 <span className="font-bold text-xs">{t('studyModes.dictation')}</span>
@@ -1809,13 +1771,13 @@ const StudySetDetail = ({
                         <div className="flex gap-3 pt-2">
                             <button
                                 onClick={() => setShowMasteryModal(prev => ({ ...prev, isOpen: false }))}
-                                className="flex-1 py-2.5 bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors text-sm cursor-pointer"
+                                className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-black rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-xs uppercase tracking-wider cursor-pointer"
                             >
                                 {t('common.cancel')}
                             </button>
                             <button
                                 onClick={handleStartMasteryTest}
-                                className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-colors text-sm shadow-md cursor-pointer"
+                                className="flex-1 py-2.5 bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-2 text-white font-black rounded-2xl transition-all text-xs uppercase tracking-wider shadow-sm cursor-pointer"
                             >
                                 {t('studyModes.startReview')}
                             </button>
@@ -1841,7 +1803,7 @@ const StudySetDetail = ({
                         <p className="text-gray-600 dark:text-gray-300">
                             {folderId === 'unfiled'
                                 ? (language === 'vi' ? <>Xoá vĩnh viễn <strong className="text-red-500">{setCards.length} từ vựng lẻ</strong>? Thao tác này không thể hoàn tác.</> : <>Permanently delete <strong className="text-red-500">{setCards.length} unfiled cards</strong>? This cannot be undone.</>)
-                                : (language === 'vi' ? <>Xoá <strong>"{folder.name}"</strong>? Toàn bộ từ vựng trong học phần này cũng sẽ bị xoá vĩnh viễn.</> : <>Delete <strong>"{folder.name}"</strong>? All cards in this set will be permanently removed.</>)
+                                : (language === 'vi' ? <>Xoá <strong>"{folder.name}"</strong>? Toàn bộ từ vựng trong sổ tay này cũng sẽ bị xoá vĩnh viễn.</> : <>Delete <strong>"{folder.name}"</strong>? All cards in this set will be permanently removed.</>)
                             }
                         </p>
                         <div className="flex gap-3">
@@ -1869,7 +1831,7 @@ const StudySetDetail = ({
                             </div>
                         </div>
                         <p className="text-gray-600 dark:text-gray-300">
-                            {language === 'vi' ? <>Bạn có chắc chắn muốn xoá từ vựng <strong className="text-red-500">"{cardToDelete.front}"</strong> khỏi học phần này?</> : <>Are you sure you want to delete <strong className="text-red-500">"{cardToDelete.front}"</strong> from this set?</>}
+                            {language === 'vi' ? <>Bạn có chắc chắn muốn xoá từ vựng <strong className="text-red-500">"{cardToDelete.front}"</strong> khỏi sổ tay này?</> : <>Are you sure you want to delete <strong className="text-red-500">"{cardToDelete.front}"</strong> from this set?</>}
                         </p>
                         <div className="flex gap-3">
                             <button onClick={() => setCardToDelete(null)} className="flex-1 py-2.5 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-300 font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-slate-600 transition-colors">{t('common.cancel')}</button>

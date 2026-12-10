@@ -6,6 +6,7 @@ import SrsTypingInput from '../srs/SrsTypingInput';
 import SrsMultipleChoicePanel from '../srs/SrsMultipleChoicePanel';
 import SrsModeSelectModal from '../srs/SrsModeSelectModal';
 import VocabCardSettingsModal from '../srs/VocabCardSettingsModal';
+import { loadVocabCardSettings, saveVocabCardSettings } from '../../utils/vocabCardSettings';
 import { VOCAB_TABS } from '../../config/tabs';
 import { useNavigate, useLocation } from 'react-router-dom';
 import useMenuTransition from '../../hooks/useMenuTransition';
@@ -173,7 +174,7 @@ const SRSVocabScreen = ({
             if (lang !== targetLanguage) return false;
 
             const fId = cardFolders[c.id] || c.folderId || 'unfiled';
-            // Không hiển thị từ vựng thuộc học phần đã bị xóa
+            // Không hiển thị từ vựng thuộc sổ tay đã bị xóa
             if (fId !== 'unfiled' && !existingFolderIds.has(fId)) {
                 return false;
             }
@@ -272,70 +273,21 @@ const SRSVocabScreen = ({
     // Load recently studied sets
     const [recentSets, setRecentSets] = useState([]);
 
-    // Card Settings State (stored in localStorage with v2 version to apply new defaults)
-    const [cardSettings, setCardSettings] = useState(() => {
-        const defaultSettings = {
-            front: {
-                word: true,
-                furigana: false,
-                hanviet: false,
-                example: false
-            },
-            back: {
-                meaning: true,
-                hanviet: true,
-                synonym: false,
-                example: false,
-                word: false,
-                furigana: false,
-                reading: false,
-                exampleFurigana: true,
-                exampleMeaning: true,
-                synonymFurigana: true,
-                nuance: false
-            },
-            swapSides: false,
-            autoPlayAudio: true,
-            audioEnabled: true,
-            reviewType: 'flashcard' // 'flashcard' | 'typing'
-        };
-        try {
-            const saved = localStorage.getItem('quizki_flashcard_settings_v2');
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                return {
-                    ...defaultSettings,
-                    ...parsed,
-                    front: { ...defaultSettings.front, ...parsed.front },
-                    back: { ...defaultSettings.back, ...parsed.back },
-                    autoPlayAudio: parsed.autoPlayAudio !== undefined ? parsed.autoPlayAudio : true,
-                    audioEnabled: parsed.audioEnabled !== undefined ? parsed.audioEnabled : true,
-                    reviewType: parsed.reviewType || 'flashcard'
-                };
-            }
-        } catch (e) { }
-        return defaultSettings;
-    });
+    // Card Settings State (v3 defaults: front JP example + back VI-only highlighted translation)
+    const [cardSettings, setCardSettings] = useState(() => loadVocabCardSettings({ reviewType: 'flashcard' }));
 
     useEffect(() => {
-        localStorage.setItem('quizki_flashcard_settings_v2', JSON.stringify(cardSettings));
+        saveVocabCardSettings(cardSettings);
     }, [cardSettings]);
 
     // Đồng bộ lập tức chế độ ôn tập (Flashcard vs Typing) vào state và localStorage
     const applyReviewType = useCallback((mode) => {
         if (!mode) return;
-        try {
-            const saved = localStorage.getItem('quizki_flashcard_settings_v2');
-            const parsed = saved ? JSON.parse(saved) : {};
-            localStorage.setItem('quizki_flashcard_settings_v2', JSON.stringify({
-                ...parsed,
-                reviewType: mode
-            }));
-        } catch (_) { }
-        setCardSettings(prev => ({
-            ...prev,
-            reviewType: mode
-        }));
+        setCardSettings(prev => {
+            const next = { ...prev, reviewType: mode };
+            saveVocabCardSettings(next);
+            return next;
+        });
     }, []);
 
     const [showSettingsMenu, setShowSettingsMenu] = useState(false);
@@ -548,7 +500,7 @@ const SRSVocabScreen = ({
                 };
             })
             .sort((a, b) => {
-                // Ưu tiên hiển thị các học phần có từ vựng ôn tập (dueCards.length > 0)
+                // Ưu tiên hiển thị các sổ tay có từ vựng ôn tập (dueCards.length > 0)
                 const hasDueA = a.dueCards.length > 0 ? 1 : 0;
                 const hasDueB = b.dueCards.length > 0 ? 1 : 0;
                 if (hasDueB !== hasDueA) {
@@ -636,23 +588,14 @@ const SRSVocabScreen = ({
 
         // Re-sync freshest card settings from localStorage so Card #1 always applies latest user settings
         try {
-            const saved = localStorage.getItem('quizki_flashcard_settings_v2');
-            const parsed = saved ? JSON.parse(saved) : {};
-            const resolvedReviewType = explicitReviewType || parsed.reviewType || cardSettings?.reviewType || 'flashcard';
-
+            const loaded = loadVocabCardSettings();
+            const resolvedReviewType = explicitReviewType || loaded.reviewType || cardSettings?.reviewType || 'flashcard';
             const mergedSettings = {
-                ...parsed,
-                reviewType: resolvedReviewType
-            };
-            localStorage.setItem('quizki_flashcard_settings_v2', JSON.stringify(mergedSettings));
-
-            setCardSettings(prev => ({
-                ...prev,
-                ...mergedSettings,
+                ...loaded,
                 reviewType: resolvedReviewType,
-                front: { ...prev.front, ...parsed.front },
-                back: { ...prev.back, ...parsed.back }
-            }));
+            };
+            saveVocabCardSettings(mergedSettings);
+            setCardSettings(mergedSettings);
         } catch (_) { }
 
         // Pre-calculate preview intervals & fuzz factors for all queue cards during prewarming screen
@@ -698,8 +641,8 @@ const SRSVocabScreen = ({
             case 'due': {
                 const folderObj = folders.find(f => f.id === folderId);
                 const folderTitle = folderObj
-                    ? (t('vocab.reviewStudySetTitle', 'Ôn tập học phần: {name}') || '').replace('{name}', folderObj.name)
-                    : t('vocab.dueSetsTitle', 'Ôn tập học phần');
+                    ? (t('vocab.reviewStudySetTitle', 'Ôn tập sổ tay: {name}') || '').replace('{name}', folderObj.name)
+                    : t('vocab.dueSetsTitle', 'Ôn tập sổ tay');
                 requestStartReview(cards, folderId || 'unfiled', folderTitle);
                 break;
             }
@@ -792,7 +735,7 @@ const SRSVocabScreen = ({
             }
         });
 
-        // 2. Thẻ trong phạm vi học phần đang ôn (active scope) sắp đến hạn trong vòng Learn Ahead Limit
+        // 2. Thẻ trong phạm vi sổ tay đang ôn (active scope) sắp đến hạn trong vòng Learn Ahead Limit
         const fId = activeFolderIdRef.current;
         const candidateCards = (!fId || fId === 'global')
             ? (filteredCards || [])
@@ -1440,157 +1383,142 @@ const SRSVocabScreen = ({
 
         const progress = reviewQueue.length > 0 ? Math.min(100, Math.round((currentReviewIndex / reviewQueue.length) * 100)) : 100;
         return (
-            <div className="w-full flex-1 min-h-0 flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-3.5 bg-transparent animate-fade-in overflow-y-auto">
-                <div className="w-[800px] max-w-[95vw] mx-auto my-auto flex flex-col justify-center items-center space-y-3 sm:space-y-4 md:space-y-4.5 transition-all duration-300">
-                    {/* Header with Exit */}
-                    <div className="w-full flex justify-between items-center gap-2">
-                        <button
-                            onClick={(e) => { e.stopPropagation(); exitReview(true); }}
-                            className="flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-2xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer select-none"
-                        >
-                            <ChevronLeft className="w-4 h-4" /> {t('vocab.exitReview', 'Thoát ôn tập')}
-                        </button>
-                        {reviewHistory.length > 0 ? (
-                            <button
-                                onClick={handleUndo}
-                                className="flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-2xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer select-none"
-                            >
-                                <RotateCcw className="w-4 h-4" /> {t('vocab.previousCard', 'Quay lại thẻ trước')}
-                            </button>
-                        ) : (
-                            <span className="text-[10px] sm:text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('vocab.srsTitleBanner', 'ÔN TẬP TỪ VỰNG NGẮT QUÃNG')}</span>
-                        )}
-                    </div>
-
-                    {/* Progress Header with Action Buttons OUTSIDE Flashcard */}
+            <div className="w-full flex-1 min-h-0 flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-3 bg-transparent animate-fade-in overflow-y-auto">
+                <div className="w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300">
+                    {/* Single Minimal Dungmori-style Top Header Bar */}
                     <div className="w-full space-y-2">
-                        <div className="flex justify-between items-center text-xs font-bold text-slate-500 dark:text-slate-400">
-                            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wide">
-                                <Target className="w-3.5 h-3.5" /> {t('vocab.progress', 'Tiến độ')}
-                            </span>
-                            <div className="flex items-center gap-3">
-                                <span className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-full font-mono font-black text-xs">
-                                    {Math.min(currentReviewIndex + 1, reviewQueue.length)} / {reviewQueue.length}
-                                </span>
-
-                                {/* Action Buttons Toolbar OUTSIDE Flashcard */}
-                                <div className="flex items-center gap-1.5 z-30">
+                        <div className="w-full flex items-center justify-between gap-2">
+                            {/* Left: Compact Exit + optional Undo */}
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); exitReview(true); }}
+                                    className="w-9 h-9 sm:w-auto sm:px-3 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+                                    title={t('vocab.exitReview', 'Thoát ôn tập')}
+                                    aria-label={t('vocab.exitReview', 'Thoát ôn tập')}
+                                >
+                                    <ChevronLeft className="w-4 h-4" />
+                                    <span className="hidden sm:inline">{t('common.exit', 'Thoát')}</span>
+                                </button>
+                                {reviewHistory.length > 0 && (
                                     <button
+                                        type="button"
+                                        onClick={handleUndo}
+                                        className="w-9 h-9 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-2xs"
+                                        title={t('vocab.previousCard', 'Quay lại thẻ trước')}
+                                        aria-label={t('vocab.previousCard', 'Quay lại thẻ trước')}
+                                    >
+                                        <RotateCcw className="w-4 h-4" />
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Center: Clean Counter (Dungmori-inspired) */}
+                            <div className="flex items-center gap-1.5 font-mono font-black text-sm sm:text-base tabular-nums text-slate-800 dark:text-white select-none">
+                                <span className="text-emerald-600 dark:text-emerald-400">{Math.min(currentReviewIndex + 1, reviewQueue.length)}</span>
+                                <span className="text-slate-400 dark:text-slate-500 text-xs font-bold">/</span>
+                                <span className="text-slate-500 dark:text-slate-400 text-sm">{reviewQueue.length}</span>
+                            </div>
+
+                            {/* Right: Minimal Icon Tools (Nuance, Swap, Settings) */}
+                            <div className="flex items-center gap-1.5 z-30">
+                                {currentCard.nuance && (
+                                    <button
+                                        type="button"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setShowNuancePopup(prev => !prev);
                                         }}
-                                        className={`p-2 min-h-[40px] min-w-[40px] rounded-2xl flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-2 shadow-xs border-2 border-b-4 ${currentCard.nuance
-                                            ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300'
-                                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
-                                            }`}
+                                        className="w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 bg-amber-100/90 dark:bg-amber-950/70 border border-amber-300/80 dark:border-amber-700/70 text-amber-600 dark:text-amber-300 cursor-pointer shadow-2xs"
                                         title={t('vocab.nuanceTitle', 'Sắc thái từ vựng')}
                                     >
                                         <Lightbulb className="w-4 h-4" />
                                     </button>
-                                    {cardSettings.audioEnabled !== false && (
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                if (currentCard) {
-                                                    speakJapanese(
-                                                        currentCard,
-                                                        null,
-                                                        onSaveCardAudio ? (b64, vid) => onSaveCardAudio(currentCard.id, b64, vid) : null
-                                                    );
-                                                }
-                                            }}
-                                            data-tour-id="FLASHCARD_SPEAKER"
-                                            className="p-2 min-h-[40px] min-w-[40px] bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-2xl flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-2 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-700 cursor-pointer"
-                                            title={t('vocab.pronounce', 'Phát âm')}
-                                        >
-                                            <Volume2 className="w-4 h-4" />
-                                        </button>
-                                    )}
-                                    {/* Quick Swap Sides Button */}
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setCardSettings(prev => ({
-                                                ...prev,
-                                                swapSides: !prev.swapSides
-                                            }));
-                                        }}
-                                        className={`p-2 min-h-[40px] min-w-[40px] rounded-2xl flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-2 shadow-xs border-2 border-b-4 cursor-pointer ${cardSettings.swapSides
-                                            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-400 dark:border-amber-600'
-                                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
-                                            }`}
-                                        title={cardSettings.swapSides ? t('vocab.swapSidesPromptToBack', 'Đang hiện Nghĩa tiếng Việt trước. Nhấn để đổi sang hiện Tiếng Nhật trước') : t('vocab.swapSidesPromptToFront', 'Đang hiện Tiếng Nhật trước. Nhấn để đổi sang hiện Nghĩa tiếng Việt trước')}
-                                    >
-                                        <RotateCw className="w-4 h-4" />
-                                    </button>
-                                    <button
-                                        onClick={(e) => { e.stopPropagation(); setShowSettingsMenu(true); }}
-                                        className="p-2 min-h-[40px] min-w-[40px] bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-2xl flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-2 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-700 cursor-pointer"
-                                        title={t('vocab.cardSettingsBtn', 'Cấu hình hiển thị')}
-                                    >
-                                        <Settings className="w-4 h-4" />
-                                    </button>
-                                </div>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setCardSettings(prev => ({
+                                            ...prev,
+                                            swapSides: !prev.swapSides
+                                        }));
+                                    }}
+                                    className={`w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 border cursor-pointer shadow-2xs ${cardSettings.swapSides
+                                        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-400/80 dark:border-amber-600'
+                                        : 'bg-white/90 dark:bg-slate-800/90 border-slate-200/80 dark:border-slate-700/80 text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                        }`}
+                                    title={cardSettings.swapSides ? t('vocab.swapSidesPromptToBack', 'Đang hiện Nghĩa trước — nhấn để đổi') : t('vocab.swapSidesPromptToFront', 'Đổi mặt trước / sau')}
+                                >
+                                    <RotateCw className="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); setShowSettingsMenu(true); }}
+                                    className="w-9 h-9 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-slate-500 dark:text-slate-300 flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-2xs"
+                                    title={t('vocab.cardSettingsBtn', 'Cấu hình hiển thị')}
+                                >
+                                    <Settings className="w-4 h-4" />
+                                </button>
                             </div>
                         </div>
-                        <div className="h-3.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-300/40 dark:border-slate-700">
-                            <div className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out shadow-xs" style={{ width: `${progress}%` }}></div>
+
+                        {/* Sleek Hairline Progress Bar */}
+                        <div className="h-1.5 w-full bg-slate-200/70 dark:bg-slate-800/80 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out" style={{ width: `${progress}%` }} />
                         </div>
                     </div>
 
                     {/* Flashcard Container Wrapper */}
-                    <div className="w-full relative group perspective flex-shrink-0" data-tour-id="FLASHCARD_CONTAINER">
-                        <div className="perspective-1000 w-full mx-auto relative">
-                            <div
-                                className={`cursor-pointer relative card-slide ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
-                                style={{
-                                    width: '100%',
-                                    transition: slideDirection ? 'transform 0.12s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.12s ease' : 'transform 0.4s cubic-bezier(0.4, 0.0, 0.2, 1)',
+                    <div className="w-full relative flex-shrink-0" data-tour-id="FLASHCARD_CONTAINER">
+                        <div
+                            className={`w-full relative ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
+                            style={{
+                                transition: slideDirection ? 'transform 0.16s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.16s ease' : undefined,
+                            }}
+                        >
+                            <Flashcard
+                                key={`${currentCard.id}_${currentReviewIndex}_${cardSettings.reviewType}_${cardSettings.swapSides ? 'rev' : 'fwd'}`}
+                                card={currentCard}
+                                cardSettings={cardSettings}
+                                isFlipped={isFlipped}
+                                hasCheckedTyping={hasCheckedTyping}
+                                onFlip={() => {
+                                    setIsAnimatingFlip(true);
+                                    setIsFlipped(!isFlipped);
+                                    playFlipSound();
                                 }}
-                            >
-                                <Flashcard
-                                    key={`${currentCard.id}_${currentReviewIndex}_${cardSettings.reviewType}_${cardSettings.swapSides ? 'rev' : 'fwd'}`}
-                                    card={currentCard}
-                                    cardSettings={cardSettings}
-                                    isFlipped={isFlipped}
-                                    hasCheckedTyping={hasCheckedTyping}
-                                    onFlip={() => {
-                                        setIsAnimatingFlip(true);
-                                        setIsFlipped(!isFlipped);
-                                        playFlipSound();
-                                    }}
-                                    onEditMnemonic={(card) => setEditingMnemonicCard(card)}
-                                    onSaveMnemonic={(card, newText) => handleSaveCardMnemonic(card, newText)}
-                                    variant="default"
-                                    transitionEnabled={isAnimatingFlip}
-                                />
-                            </div>
-
-                            {/* Nuance Text Box */}
-                            {showNuancePopup && (
-                                <div
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="absolute top-16 right-4 left-4 z-40 bg-amber-50/95 dark:bg-amber-950/95 border-2 border-amber-200 dark:border-amber-900/60 rounded-2xl p-4 shadow-xl animate-fade-in text-slate-850 dark:text-slate-200"
-                                >
-                                    <div className="flex items-center justify-between border-b border-amber-200/50 dark:border-amber-900/40 pb-2 mb-2">
-                                        <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-extrabold text-sm">
-                                            <Lightbulb className="w-4 h-4 fill-amber-300 animate-pulse" />
-                                            <span>{t('vocab.nuanceTitle', 'Sắc thái từ vựng')}</span>
-                                        </div>
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); setShowNuancePopup(false); }}
-                                            className="text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300 text-xs font-bold px-2.5 py-1.5 hover:bg-amber-100/50 dark:hover:bg-amber-900/30 rounded-lg transition-colors cursor-pointer min-h-[44px]"
-                                        >
-                                            {t('common.close', 'Đóng')}
-                                        </button>
-                                    </div>
-                                    <p className="text-xs md:text-sm leading-relaxed whitespace-pre-wrap font-semibold">
-                                        {currentCard.nuance || t('vocab.noNuance', 'Chưa có thông tin sắc thái cho từ vựng này.')}
-                                    </p>
-                                </div>
-                            )}
+                                onSaveCardAudio={onSaveCardAudio}
+                                onEditMnemonic={(card) => setEditingMnemonicCard(card)}
+                                onSaveMnemonic={(card, newText) => handleSaveCardMnemonic(card, newText)}
+                                variant="default"
+                                transitionEnabled={isAnimatingFlip}
+                            />
                         </div>
+
+                        {/* Nuance Text Box */}
+                        {showNuancePopup && (
+                            <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="absolute top-14 right-4 left-4 z-40 bg-amber-50/95 dark:bg-amber-950/95 border-2 border-amber-200 dark:border-amber-900/60 rounded-2xl p-4 shadow-xl animate-fade-in text-slate-850 dark:text-slate-200"
+                            >
+                                <div className="flex items-center justify-between border-b border-amber-200/50 dark:border-amber-900/40 pb-2 mb-2">
+                                    <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-extrabold text-sm">
+                                        <Lightbulb className="w-4 h-4 fill-amber-300 animate-pulse" />
+                                        <span>{t('vocab.nuanceTitle', 'Sắc thái từ vựng')}</span>
+                                    </div>
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); setShowNuancePopup(false); }}
+                                        className="text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300 text-xs font-bold px-2.5 py-1.5 hover:bg-amber-100/50 dark:hover:bg-amber-900/30 rounded-lg transition-colors cursor-pointer"
+                                    >
+                                        {t('common.close', 'Đóng')}
+                                    </button>
+                                </div>
+                                <p className="text-xs md:text-sm leading-relaxed whitespace-pre-wrap font-semibold">
+                                    {currentCard.nuance || t('vocab.noNuance', 'Chưa có thông tin sắc thái cho từ vựng này.')}
+                                </p>
+                            </div>
+                        )}
                     </div>
 
                     {/* Typing Input Component */}
@@ -1642,29 +1570,29 @@ const SRSVocabScreen = ({
 
                     {/* SRS Rating Buttons: Hidden in typing / multiple_choice mode until user checks answer */}
                     {((cardSettings.reviewType !== 'typing' && cardSettings.reviewType !== 'multiple_choice') || hasCheckedTyping) && (
-                        <div className="w-full space-y-2 sm:space-y-3 animate-fade-in mt-2 sm:mt-3.5">
-                            <div className="grid grid-cols-4 gap-1.5 sm:gap-3.5 w-full" data-tour-id="RATING_PANEL">
+                        <div className="w-full space-y-1.5 animate-fade-in">
+                            <div className="grid grid-cols-4 gap-2 sm:gap-3 w-full" data-tour-id="RATING_PANEL">
                                 {[
-                                    { key: 'again', num: '1', label: t('studyModes.again', 'Quên rồi'), interval: intervals.again, bg: 'bg-rose-50 hover:bg-rose-100 dark:bg-rose-950 dark:hover:bg-rose-900 text-rose-600 dark:text-rose-300 border-2 border-b-4 border-rose-300 dark:border-rose-700 shadow-sm' },
-                                    { key: 'hard', num: '2', label: t('studyModes.hard', 'Khó'), interval: intervals.hard, bg: 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950 dark:hover:bg-amber-900 text-amber-600 dark:text-amber-300 border-2 border-b-4 border-amber-300 dark:border-amber-700 shadow-sm' },
-                                    { key: 'good', num: '3', label: t('studyModes.good', 'Tốt'), interval: intervals.good, bg: 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950 dark:hover:bg-emerald-900 text-emerald-600 dark:text-emerald-300 border-2 border-b-4 border-emerald-400 dark:border-emerald-600 shadow-sm' },
-                                    { key: 'easy', num: '4', label: t('studyModes.easy', 'Dễ'), interval: intervals.easy, bg: 'bg-sky-50 hover:bg-sky-100 dark:bg-sky-950 dark:hover:bg-sky-900 text-sky-600 dark:text-sky-300 border-2 border-b-4 border-sky-300 dark:border-sky-600 shadow-sm' },
+                                    { key: 'again', num: '1', label: t('studyModes.again', 'Quên rồi'), interval: intervals.again, bg: 'bg-rose-500 hover:bg-rose-400 active:bg-rose-600 text-white border-b-4 border-rose-700 shadow-md shadow-rose-500/25' },
+                                    { key: 'hard', num: '2', label: t('studyModes.hard', 'Khó'), interval: intervals.hard, bg: 'bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-white border-b-4 border-amber-700 shadow-md shadow-amber-500/25' },
+                                    { key: 'good', num: '3', label: t('studyModes.good', 'Tốt'), interval: intervals.good, bg: 'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-white border-b-4 border-emerald-700 shadow-md shadow-emerald-500/25' },
+                                    { key: 'easy', num: '4', label: t('studyModes.easy', 'Dễ'), interval: intervals.easy, bg: 'bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-white border-b-4 border-sky-700 shadow-md shadow-sky-500/25' },
                                 ].map(btn => (
                                     <button key={btn.key} onClick={(e) => { e.stopPropagation(); handleRating(btn.key); }}
-                                        className={`relative flex flex-col justify-center items-center py-2 sm:py-3 px-1.5 sm:px-2 min-h-[50px] sm:min-h-[58px] rounded-2xl ${btn.bg} text-center transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none`}>
-                                        <span className="absolute top-1 sm:top-1.5 right-1.5 sm:right-2 px-1 py-0.2 rounded-md bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 text-[8px] sm:text-[9px] font-mono font-bold hidden sm:block">
+                                        className={`relative flex flex-col justify-center items-center py-2.5 sm:py-3 px-1.5 sm:px-2 min-h-[52px] sm:min-h-[58px] rounded-2xl ${btn.bg} text-center transition-all active:translate-y-0.5 active:border-b-0 cursor-pointer select-none`}>
+                                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.2 rounded-md bg-black/20 text-white/95 text-[9px] font-mono font-bold hidden sm:block">
                                             {btn.num}
                                         </span>
-                                        <div className="font-black text-[11px] sm:text-sm md:text-base leading-tight">{btn.label}</div>
-                                        <div className="text-[9px] sm:text-[10px] md:text-xs font-semibold opacity-80 mt-0.5 leading-none font-mono">{btn.interval}</div>
+                                        <div className="font-black text-[11px] sm:text-sm md:text-base leading-tight drop-shadow-2xs">{btn.label}</div>
+                                        <div className="text-[9.5px] sm:text-[10.5px] md:text-xs font-bold text-white/90 mt-0.5 leading-none font-mono">{btn.interval}</div>
                                     </button>
                                 ))}
                             </div>
 
-                            {/* Keyboard Hint */}
-                            <div className="text-center text-[10px] text-gray-400 dark:text-gray-500">
-                                <kbd className="px-1.5 py-0.5 bg-gray-100 dark:bg-slate-800 rounded text-[10px] mx-0.5">Space</kbd> {t('studyModes.spaceFlipHint', 'lật thẻ')} •
-                                <kbd className="px-1.5 py-0.5 bg-gray-100 dark:bg-slate-800 rounded text-[10px] mx-0.5">1-4</kbd> {t('studyModes.numberRateHint', 'đánh giá')}
+                            {/* Subtle Desktop Keyboard Hint (no duplicate key prefix) */}
+                            <div className="hidden sm:block text-center text-[10px] text-slate-400/80 dark:text-slate-500/80">
+                                <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800/80 rounded text-[10px] mx-0.5 font-mono">Space</kbd> lật thẻ •
+                                <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800/80 rounded text-[10px] mx-0.5 font-mono">1-4</kbd> đánh giá
                             </div>
                         </div>
                     )}
@@ -1818,74 +1746,76 @@ const SRSVocabScreen = ({
     }
 
     return (
-        <div className="min-h-screen pb-24 bg-transparent">
+        <div className="min-h-screen pb-28 sm:pb-24 bg-transparent">
             <TopTabBar tabs={VOCAB_TABS} />
-            <div className="max-w-4xl mx-auto space-y-6 px-4 md:px-8 mt-6 animate-fade-in">
+            <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 px-3 sm:px-4 md:px-8 mt-2.5 sm:mt-5 animate-fade-in">
 
-
-
-                {/* Unified Hero Banner */}
-                <div className="relative overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 p-5 sm:p-6 text-slate-800 dark:text-slate-100 shadow-sm group">
-                    <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
-                        <div className="space-y-1.5 text-center md:text-left max-w-lg flex-1">
-                            <div className="flex items-center justify-center md:justify-start gap-2.5">
-                                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                {/* Unified Hero Review Card (Single sleek native surface on mobile, classic 2-pane on desktop) */}
+                <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 p-4 sm:p-6 text-slate-800 dark:text-slate-100 shadow-xs group">
+                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-6">
+                        <div className="space-y-1 text-left max-w-lg flex-1">
+                            <div className="flex items-center justify-between md:justify-start gap-2">
+                                <h1 className="text-lg sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                                     {t('vocab.title', 'Ôn tập Từ vựng')}
                                 </h1>
                                 {leechVocabCards.length > 0 && (
                                     <button
+                                        type="button"
                                         onClick={() => setShowLeechManager(true)}
-                                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors cursor-pointer"
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-500/12 border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 active:scale-95 transition-all cursor-pointer shrink-0 tabular-nums"
                                     >
                                         <span>{t('vocab.leechCards', 'Thẻ Khó')} ({leechVocabCards.length})</span>
                                     </button>
                                 )}
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+                            <p className="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
                                 {t('vocab.subtitle', 'Củng cố trí nhớ dài hạn bằng phương pháp lặp lại ngắt quãng thông minh.')}
                             </p>
                         </div>
 
-                        <div className="flex flex-row md:flex-col items-center justify-between bg-slate-50 dark:bg-slate-950/80 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 text-center w-full md:w-64 shrink-0 gap-3">
-                            <div className="flex flex-col items-start md:items-center text-left md:text-center">
+                        <div className="flex flex-row md:flex-col items-center justify-between pt-3 md:pt-4 md:p-4 border-t border-slate-100 dark:border-slate-800/80 md:border md:border-slate-200 md:dark:border-slate-800 md:bg-slate-50 md:dark:bg-slate-950/80 md:rounded-2xl text-center w-full md:w-64 shrink-0 gap-3">
+                            <div className="flex flex-col items-start md:items-center text-left md:text-center min-w-0">
                                 {isLoading && allCards.length === 0 ? (
-                                    <div className="h-9 w-16 bg-slate-200 dark:bg-slate-800 rounded-xl animate-pulse" />
+                                    <div className="h-8 w-16 bg-slate-200 dark:bg-slate-800 rounded-xl animate-pulse" />
                                 ) : (
-                                    <span className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight font-mono leading-none">
-                                        {savedSessionInfo ? savedSessionInfo.remaining : globalStats.due}
+                                    <span className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight font-mono tabular-nums leading-none">
+                                        {(savedSessionInfo ? savedSessionInfo.remaining : globalStats.due).toLocaleString()}
                                     </span>
                                 )}
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">{t('vocab.dueWordsLabel', 'TỪ VỰNG ĐẾN HẠN ÔN')}</span>
+                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">{t('vocab.dueWordsLabel', 'Từ vựng đến hạn ôn')}</span>
                             </div>
                             {isLoading && allCards.length === 0 ? (
-                                <div className="md:mt-2 px-4 py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase bg-sky-500/10 border-2 border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center gap-2 shrink-0 min-h-[44px] select-none">
+                                <div className="md:mt-2 px-4 py-2.5 md:w-full rounded-xl sm:rounded-2xl text-xs font-black tracking-wider uppercase bg-sky-500/10 border-2 border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center gap-2 shrink-0 min-h-[44px] select-none">
                                     <span className="w-2 h-2 rounded-full bg-sky-500 animate-ping shrink-0" />
                                     <span>{t('common.syncingShort', 'ĐANG ĐỒNG BỘ...')}</span>
                                 </div>
                             ) : savedSessionInfo ? (
                                 <button
+                                    type="button"
                                     onClick={handleResumeSavedSession}
-                                    className="md:mt-2 px-5 py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-amber-500 hover:bg-amber-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-amber-700 text-white flex items-center justify-center gap-2 cursor-pointer shrink-0 min-h-[44px] select-none shadow-sm"
+                                    className="md:mt-2 px-4 sm:px-5 py-2.5 sm:py-3 md:w-full rounded-xl sm:rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-amber-500 hover:bg-amber-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-amber-700 text-white flex items-center justify-center gap-1.5 cursor-pointer shrink-0 min-h-[44px] select-none shadow-sm"
                                 >
-                                    <Play className="w-4 h-4 fill-white text-white ml-0.5 shrink-0" />
-                                    <span>{t('vocab.resumeReviewBtn', 'TIẾP TỤC ÔN TẬP')}</span>
+                                    <Play className="w-4 h-4 fill-white text-white shrink-0" />
+                                    <span>{t('vocab.resumeReviewBtn', 'Tiếp tục ôn')}</span>
                                 </button>
                             ) : globalStats.due > 0 ? (
                                 <button
+                                    type="button"
                                     onClick={handleResumeGlobal}
-                                    className="md:mt-2 px-5 py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-sky-500 hover:bg-sky-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-sky-700 text-white flex items-center justify-center gap-2 cursor-pointer shrink-0 min-h-[44px] select-none shadow-sm"
+                                    className="md:mt-2 px-4 sm:px-5 py-2.5 sm:py-3 md:w-full rounded-xl sm:rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-sky-500 hover:bg-sky-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-sky-700 text-white flex items-center justify-center gap-1.5 cursor-pointer shrink-0 min-h-[44px] select-none shadow-sm"
                                 >
-                                    <Play className="w-4 h-4 fill-white text-white ml-0.5 shrink-0" />
-                                    <span>{t('vocab.startReviewBtn', 'BẮT ĐẦU ÔN TẬP')}</span>
+                                    <Play className="w-4 h-4 fill-white text-white shrink-0" />
+                                    <span>{t('vocab.startReviewBtn', 'Bắt đầu ôn tập')}</span>
                                 </button>
                             ) : nextDueVocabInfo > 0 ? (
                                 <SrsCountdownTimer targetMs={nextDueVocabInfo} onExpire={() => setDashboardTick(Date.now())} />
                             ) : (
                                 <button
+                                    type="button"
                                     disabled
-                                    className="md:mt-2 px-5 py-3 md:w-full rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-slate-100 dark:bg-slate-800 border-b-4 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed flex items-center justify-center gap-2 shrink-0 min-h-[44px] select-none"
+                                    className="md:mt-2 px-4 sm:px-5 py-2.5 sm:py-3 md:w-full rounded-xl sm:rounded-2xl text-xs font-black tracking-wider uppercase transition-all bg-slate-100 dark:bg-slate-800 border-b-4 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed flex items-center justify-center gap-2 shrink-0 min-h-[44px] select-none"
                                 >
-                                    <span>{t('vocab.allReviewed', 'HẾT THẺ ÔN TẬP')}</span>
+                                    <span>{t('vocab.allReviewed', 'Hết thẻ ôn tập')}</span>
                                 </button>
                             )}
                         </div>
@@ -1901,20 +1831,20 @@ const SRSVocabScreen = ({
                 )}
 
                 {/* Vocabulary Sets Section */}
-                <div className="space-y-4">
+                <div className="space-y-3 sm:space-y-4">
                     <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                            <h2 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 dark:text-white tracking-tight">{t('vocab.dueSetsTitle', 'Học phần cần ôn')}</h2>
-                            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">{t('vocab.dueSetsSub', 'Các học phần có từ vựng đã đến hạn ôn tập.')}</p>
+                            <h2 className="text-base sm:text-xl md:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">{t('vocab.dueSetsTitle', 'Sổ tay cần ôn')}</h2>
+                            <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">{t('vocab.dueSetsSub', 'Các sổ tay có từ vựng đã đến hạn ôn tập.')}</p>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                             {folderStats.length > 3 && (
-                                <div className="flex sm:hidden items-center gap-1.5">
+                                <div className="flex sm:hidden items-center gap-1">
                                     <button
                                         type="button"
                                         disabled={vocabSetStartIndex === 0}
                                         onClick={handlePrev}
-                                        className="w-8 h-8 rounded-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer transition-all"
+                                        className="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer transition-all"
                                         title={t('vocab.prevPage', 'Trang trước')}
                                         aria-label={t('vocab.prevPage', 'Trang trước')}
                                     >
@@ -1924,7 +1854,7 @@ const SRSVocabScreen = ({
                                         type="button"
                                         disabled={vocabSetStartIndex + 3 >= folderStats.length}
                                         onClick={handleNext}
-                                        className="w-8 h-8 rounded-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer transition-all"
+                                        className="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer transition-all"
                                         title={t('vocab.nextPage', 'Trang sau')}
                                         aria-label={t('vocab.nextPage', 'Trang sau')}
                                     >
@@ -1933,10 +1863,12 @@ const SRSVocabScreen = ({
                                 </div>
                             )}
                             <button
+                                type="button"
                                 onClick={() => navigate(ROUTES.VOCAB_LIST)}
-                                className="text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer font-mono whitespace-nowrap"
+                                className="text-xs font-extrabold text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
                             >
-                                {t('common.viewAll', 'Xem tất cả')} <ArrowRight className="w-3.5 h-3.5" />
+                                <span>{t('common.viewAll', 'Xem tất cả')}</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
                             </button>
                         </div>
                     </div>
@@ -2014,34 +1946,44 @@ const SRSVocabScreen = ({
                                     <div
                                         key={folder.id}
                                         onClick={() => navigate(`/vocab/set/${folder.id}`)}
-                                        className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between space-y-3 sm:space-y-4 cursor-pointer hover:border-cyan-400 dark:hover:border-cyan-500/50"
+                                        className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-200 flex flex-col justify-between gap-2.5 sm:gap-4 cursor-pointer hover:border-sky-400 dark:hover:border-sky-500/60"
                                     >
-                                        <div className="space-y-2 sm:space-y-3">
-                                            <div className="flex justify-between items-start gap-2 w-full">
+                                        <div className="space-y-2">
+                                            <div className="flex justify-between items-start gap-1.5 w-full">
                                                 <div className="flex-1 min-w-0">
-                                                    <h3 className="font-extrabold text-xs sm:text-lg text-slate-900 dark:text-white leading-tight line-clamp-1">{folder.name}</h3>
-                                                    <p className="text-[9px] sm:text-[11px] text-slate-400 dark:text-slate-500 font-mono font-bold mt-0.5 sm:mt-1 uppercase tracking-wide">
-                                                        {folder.masteredPct === 0 ? t('vocab.notLearned', 'CHƯA HỌC') : `${t('vocab.masteredPrefix', 'Đã thuộc')} ${folder.masteredPct}%`}
+                                                    <h3 className="font-black text-[13px] sm:text-base text-slate-900 dark:text-white leading-tight line-clamp-1">{folder.name}</h3>
+                                                    <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 font-mono font-bold mt-0.5 uppercase tracking-wide tabular-nums">
+                                                        {folder.masteredPct === 0 ? t('vocab.notLearned', 'CHƯA HỌC') : `${t('vocab.masteredPrefix', 'Thuộc')} ${folder.masteredPct}%`}
                                                     </p>
                                                 </div>
-                                                <span className="text-[9px] sm:text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-full font-bold shrink-0 mt-0.5">{folder.total} {t('vocab.cardsUnit', 'Thẻ')}</span>
+                                                <span className="text-[10px] font-mono tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded-lg font-bold shrink-0">{folder.total}</span>
+                                            </div>
+                                            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                                <div
+                                                    className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                                                    style={{ width: `${Math.min(100, Math.max(0, folder.masteredPct))}%` }}
+                                                />
                                             </div>
                                         </div>
 
                                         {/* Action Button inside Card */}
-                                        <div className="space-y-2 pt-1 sm:pt-2">
+                                        <div>
                                             <button
+                                                type="button"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    requestStartReview(folder.dueCards, folder.id, `${t('vocab.dueSetsTitle', 'Ôn tập học phần')}: ${folder.name}`);
+                                                    requestStartReview(folder.dueCards, folder.id, `${t('vocab.dueSetsTitle', 'Ôn tập sổ tay')}: ${folder.name}`);
                                                 }}
-                                                className="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 border-b-4 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 transition-all cursor-pointer min-h-[44px] select-none"
+                                                className="w-full flex items-center justify-between px-2.5 sm:px-3 py-2 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 border-b-4 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 transition-all cursor-pointer min-h-[40px] sm:min-h-[44px] select-none"
                                             >
-                                                <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                                                <div className="flex items-center gap-1.5 min-w-0">
                                                     <RotateCw className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-                                                    <span className="font-bold text-xs truncate">{t('vocab.srsReviewBtn', 'Ôn ngắt quãng')}</span>
+                                                    <span className="font-extrabold text-[11px] sm:text-xs truncate">
+                                                        <span className="sm:hidden">Ôn ngay</span>
+                                                        <span className="hidden sm:inline">{t('vocab.srsReviewBtn', 'Ôn ngắt quãng')}</span>
+                                                    </span>
                                                 </div>
-                                                <span className="bg-sky-500 text-white px-2 py-0.5 rounded-full text-[10px] font-black font-mono shrink-0">{folder.dueCards.length}</span>
+                                                <span className="bg-sky-500 text-white px-2 py-0.5 rounded-full text-[10px] font-black font-mono tabular-nums shrink-0">{folder.dueCards.length}</span>
                                             </button>
                                         </div>
                                     </div>
@@ -2066,53 +2008,56 @@ const SRSVocabScreen = ({
 
 
                 {/* Last Studied Section */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-md space-y-4">
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-2.5 sm:space-y-4">
                     <div className="flex items-center gap-2">
-                        <Calendar className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                        <h3 className="font-bold text-slate-900 dark:text-white text-base">{t('vocab.recentLearningTitle', 'Học gần đây')}</h3>
+                        <div className="w-7 h-7 rounded-xl bg-cyan-50 dark:bg-cyan-950/60 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
+                            <Calendar className="w-4 h-4" />
+                        </div>
+                        <h3 className="font-black text-slate-900 dark:text-white text-sm sm:text-base">{t('vocab.recentLearningTitle', 'Học gần đây')}</h3>
                     </div>
                     <div className="divide-y divide-slate-100 dark:divide-slate-800">
                         {recentSets.length === 0 ? (
                             <p className="text-xs text-slate-400 dark:text-slate-500 py-2 italic">
-                                {t('vocab.noRecentSets', 'Chưa có học phần nào được học gần đây.')}
+                                {t('vocab.noRecentSets', 'Chưa có sổ tay nào được học gần đây.')}
                             </p>
                         ) : (
                             recentSets.map(set => (
                                 <div
                                     key={set.id}
                                     onClick={() => navigate(`/vocab/set/${set.id}`)}
-                                    className="flex items-center justify-between py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 px-2 rounded-xl transition-colors cursor-pointer group"
+                                    className="flex items-center justify-between py-2.5 sm:py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 active:bg-slate-100 dark:active:bg-slate-800 px-1.5 sm:px-2 rounded-xl transition-colors cursor-pointer group gap-2"
                                 >
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-9 h-9 rounded-xl bg-cyan-50 dark:bg-cyan-950/50 border border-cyan-200 dark:border-cyan-800/40 flex items-center justify-center text-cyan-600 dark:text-cyan-400 group-hover:scale-105 transition-transform">
+                                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                                        <div className="w-9 h-9 rounded-xl bg-cyan-50 dark:bg-cyan-950/50 border border-cyan-200 dark:border-cyan-800/40 flex items-center justify-center text-cyan-600 dark:text-cyan-400 group-hover:scale-105 transition-transform shrink-0">
                                             <BookOpen className="w-4 h-4" />
                                         </div>
-                                        <div>
-                                            <p className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
+                                        <div className="min-w-0">
+                                            <p className="font-extrabold text-[13px] sm:text-sm text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors truncate">
                                                 {set.name}
                                             </p>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                                                {t('vocab.setUnit', 'Học phần')} • {set.count} {t('vocab.cardsUnit', 'từ vựng')}
+                                            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                                                {set.count} {t('vocab.cardsUnit', 'từ vựng')}
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-1.5 shrink-0">
                                         {set.id !== 'unfiled' && (
                                             <button
+                                                type="button"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     navigate(`/vocab/edit-set/${set.id}`);
                                                 }}
-                                                className="p-1.5 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-950/50 text-slate-400 hover:text-cyan-600 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0"
-                                                title={t('vocab.quickAddWordsToSet', 'Thêm từ vựng nhanh vào học phần này')}
+                                                className="hidden sm:flex p-1.5 rounded-lg hover:bg-cyan-50 dark:hover:bg-cyan-950/50 text-slate-400 hover:text-cyan-600 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0"
+                                                title={t('vocab.quickAddWordsToSet', 'Thêm từ vựng nhanh vào sổ tay này')}
                                             >
                                                 <Plus className="w-4 h-4" />
                                             </button>
                                         )}
-                                        <span className="text-xs font-bold font-mono text-slate-400 dark:text-slate-500">
+                                        <span className="text-[11px] sm:text-xs font-bold font-mono text-slate-400 dark:text-slate-500 whitespace-nowrap">
                                             {formatTimeAgo(set.timestamp)}
                                         </span>
-                                        <ArrowRight className="w-4 h-4 text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                        <ArrowRight className="w-4 h-4 text-slate-400 opacity-60 sm:opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                                     </div>
                                 </div>
                             ))

@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
     BookOpen, Languages, FolderPlus, MessageSquare, FileCheck
 } from 'lucide-react';
@@ -8,6 +8,7 @@ import { appId } from '../../config/firebase';
 import BookVocabSyncChecker from '../ui/BookVocabSyncChecker';
 import StreakCelebration from '../ui/StreakCelebration';
 import SrsModeSelectModal from '../srs/SrsModeSelectModal';
+import { loadVocabCardSettings, saveVocabCardSettings } from '../../utils/vocabCardSettings';
 import { isVocabCardDue, isKanjiMastered, isVocabCardMastered, getLearnAheadLimitMs, parseNextReviewMs } from '../../utils/srs';
 import { subscribeKanjiSrs, computeKanjiSrsStats } from '../../utils/kanjiService';
 import { subscribeGrammarSrs, computeGrammarSrsStats } from '../../utils/grammarService';
@@ -19,7 +20,7 @@ import { isKoreanCard } from '../../languages/ko';
 // Modular Home Screen Components
 import HomeUnifiedSearchBar from '../home/HomeUnifiedSearchBar';
 import HomeSrsBentoGrid from '../home/HomeSrsBentoGrid';
-import HomeLearningRoadmap from '../home/HomeLearningRoadmap';
+import HomeStudyHub from '../home/HomeStudyHub';
 import HomeDailyQuests from '../home/HomeDailyQuests';
 import HomeQuickLaunchpad from '../home/HomeQuickLaunchpad';
 import HomeAddVocabModal from '../home/HomeAddVocabModal';
@@ -68,23 +69,6 @@ const HomeScreen = ({
     const { t, language } = useLanguage();
     const { isJapaneseMode, isEnglishMode, isKoreanMode, targetLanguage } = useTargetLanguage();
     const navigate = useNavigate();
-    const location = useLocation();
-    const [isRoadmapHighlighted, setIsRoadmapHighlighted] = useState(false);
-
-    // Auto-scroll and highlight roadmap if arriving with focusRoadmap state
-    useEffect(() => {
-        if (location.state?.focusRoadmap) {
-            setIsRoadmapHighlighted(true);
-            setTimeout(() => {
-                const el = document.getElementById('home-learning-roadmap');
-                if (el) {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-            }, 300);
-            const timer = setTimeout(() => setIsRoadmapHighlighted(false), 3500);
-            return () => clearTimeout(timer);
-        }
-    }, [location.state]);
 
     // 1. Instant Summary Cache for Kanji Stats (0ms first paint)
     const [kanjiSrsStats, setKanjiSrsStats] = useState(() => {
@@ -405,12 +389,11 @@ const HomeScreen = ({
 
         if (type === 'vocab') {
             try {
-                const saved = localStorage.getItem('quizki_flashcard_settings_v2');
-                const parsed = saved ? JSON.parse(saved) : {};
-                localStorage.setItem('quizki_flashcard_settings_v2', JSON.stringify({
-                    ...parsed,
+                const current = loadVocabCardSettings();
+                saveVocabCardSettings({
+                    ...current,
                     reviewType: mode
-                }));
+                });
             } catch (_) { }
         } else if (type === 'kanji') {
             try {
@@ -524,7 +507,7 @@ const HomeScreen = ({
             {
                 id: 'add',
                 title: t('home.addVocabTitle', 'Thêm Từ Vựng'),
-                subtitle: t('home.addVocabSub', 'Tạo học phần mới hoặc nhập nhanh danh sách từ vựng'),
+                subtitle: t('home.addVocabSub', 'Tạo sổ tay mới hoặc nhập nhanh danh sách từ vựng'),
                 badge: t('home.addVocabBadge', 'Mở rộng kho từ'),
                 badgeClass: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20',
                 icon: FolderPlus,
@@ -587,16 +570,8 @@ const HomeScreen = ({
         }
     };
 
-    // If user is not signed in and has not entered guest mode, show the public showcase landing page
-    const isGuest = !userId && (
-        location.state?.isGuest ||
-        (typeof window !== 'undefined' && (
-            localStorage.getItem('quizki_guest_mode') === 'true' ||
-            !!localStorage.getItem('quizki_user_roadmap')
-        ))
-    );
-
-    if (!userId && !isGuest) {
+    // Show full public LandingScreen whenever user is not authenticated (Auth-only flow, no survey/guest mode)
+    if (!userId) {
         return <LandingScreen />;
     }
 
@@ -604,11 +579,11 @@ const HomeScreen = ({
     const isCloudSyncing = Boolean(userId) && (isProfileLoading || isVocabLoading || kanjiSrsStats?.isInitialLoading || grammarSrsStats?.isInitialLoading);
 
     return (
-        <div className="flex flex-col w-full min-w-0 max-w-7xl mx-auto gap-6 p-3 sm:p-5 md:p-8 animate-fade-in relative z-10 font-sans selection:bg-emerald-500/20 overflow-x-clip">
+        <div className="flex flex-col w-full min-w-0 max-w-7xl mx-auto gap-3.5 sm:gap-5 lg:gap-6 px-3 pt-2.5 pb-6 sm:p-5 md:p-8 animate-fade-in relative z-10 font-sans selection:bg-emerald-500/20 overflow-x-clip">
             {isCloudSyncing && (
-                <div className="w-full max-w-full min-w-0 overflow-hidden flex items-center justify-between gap-2.5 px-3.5 sm:px-4 py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 text-sky-700 dark:text-sky-300 text-xs font-bold shadow-xs animate-fade-in">
-                    <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                        <span className="w-2.5 h-2.5 rounded-full bg-sky-500 animate-ping shrink-0" />
+                <div className="w-full max-w-full min-w-0 overflow-hidden flex items-center justify-between gap-2.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 text-sky-700 dark:text-sky-300 text-xs font-bold shadow-xs animate-fade-in">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-sky-500 animate-ping shrink-0" />
                         <span className="block truncate">
                             {t('home.cloudSyncing', 'Đang đồng bộ tài khoản, từ vựng & tiến trình ôn tập từ đám mây...')}
                         </span>
@@ -618,40 +593,16 @@ const HomeScreen = ({
                     </span>
                 </div>
             )}
-            {/* Duolingo-styled Guest Conversion Banner */}
-            {!userId && (
-                <div className="p-4 sm:p-5 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-400 dark:border-emerald-700 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center font-black text-xl shrink-0 shadow-xs">
-                            💡
-                        </div>
-                        <div className="min-w-0">
-                            <h4 className="font-black text-sm sm:text-base text-slate-900 dark:text-white">
-                                Bạn đang học ở chế độ Khách (Guest)
-                            </h4>
-                            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                                Tạo hồ sơ hoặc đăng nhập để lưu vĩnh viễn tiến trình học tập và bảng xếp hạng!
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
-                        <button
-                            type="button"
-                            onClick={() => navigate(`${ROUTES.LOGIN}?mode=login`)}
-                            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer select-none active:translate-y-0.5"
-                        >
-                            Đăng nhập
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => navigate(`${ROUTES.LOGIN}?mode=register`)}
-                            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-white bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 transition-all cursor-pointer shadow-md select-none"
-                        >
-                            Tạo hồ sơ
-                        </button>
-                    </div>
-                </div>
-            )}
+
+            {/* Mobile Top Native Telemetry Strip (Language · Streak · Mastered · AI Credits) */}
+            <div className="lg:hidden">
+                <HomeTelemetryBar
+                    streak={stats.streak ?? 0}
+                    totalMastered={totalMastered}
+                    aiCreditsRemaining={aiCreditsRemaining}
+                    targetLanguage={targetLanguage}
+                />
+            </div>
 
             {/* Book Vocab Sync Notification */}
             <BookVocabSyncChecker
@@ -662,9 +613,9 @@ const HomeScreen = ({
             />
 
             {/* Duolingo-styled 2-Column Responsive Layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 relative min-w-0 w-full">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 lg:gap-6 relative min-w-0 w-full">
                 {/* LEFT / CENTER COLUMN: Primary Focus & Study Pillars (8 cols) */}
-                <div className="lg:col-span-8 min-w-0 space-y-6">
+                <div className="lg:col-span-8 min-w-0 space-y-3.5 sm:space-y-5 lg:space-y-6">
                     {/* Unified Multi-Pillar Search Bar (Vocab, Kanji, Grammar) */}
                     {isJapaneseMode && (
                         <HomeUnifiedSearchBar
@@ -688,27 +639,23 @@ const HomeScreen = ({
                         onTriggerReview={handleTriggerReview}
                     />
 
-                    {/* 3. Personalized Learning Roadmap */}
-                    <HomeLearningRoadmap
-                        isHighlighted={isRoadmapHighlighted}
-                        awardXP={awardXP}
-                        userId={userId}
-                        allCards={allCards}
-                        folders={folders}
-                    />
+                    {/* 3. Native Study Space Hub (Books, Kanji, Grammar, Shadowing, JLPT, Kaiwa AI) */}
+                    <HomeStudyHub isJapaneseMode={isJapaneseMode} />
                 </div>
 
-                {/* RIGHT COLUMN: Telemetry, Habit Loop & Shortcuts (4 cols - Fixed & Sticky like Duolingo) */}
-                <div className="lg:col-span-4 min-w-0 space-y-5 lg:sticky lg:top-4 self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto custom-scrollbar">
-                    {/* 1. Telemetry Bar (Flame Streak, Mastered Cards, AI Credits, Target Language) */}
-                    <HomeTelemetryBar
-                        streak={stats.streak ?? 0}
-                        totalMastered={totalMastered}
-                        aiCreditsRemaining={aiCreditsRemaining}
-                        targetLanguage={targetLanguage}
-                    />
+                {/* RIGHT COLUMN: Telemetry, Habit Loop & Shortcuts (4 cols - Fixed & Sticky on Desktop) */}
+                <div className="lg:col-span-4 min-w-0 space-y-3.5 sm:space-y-5 lg:sticky lg:top-4 self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto custom-scrollbar">
+                    {/* 1. Telemetry Bar (Desktop Sticky Right Column) */}
+                    <div className="hidden lg:block">
+                        <HomeTelemetryBar
+                            streak={stats.streak ?? 0}
+                            totalMastered={totalMastered}
+                            aiCreditsRemaining={aiCreditsRemaining}
+                            targetLanguage={targetLanguage}
+                        />
+                    </div>
 
-                    {/* 2. Daily Quests (Duolingo Right Sidebar Style) */}
+                    {/* 2. Daily Quests */}
                     <HomeDailyQuests
                         userId={userId}
                         totalDue={totalDue}

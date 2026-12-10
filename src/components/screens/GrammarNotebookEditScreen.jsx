@@ -301,27 +301,27 @@ export const GrammarNotebookEditScreen = () => {
         <div className="w-full pb-32 bg-transparent min-h-screen">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
-            <div className="max-w-4xl mx-auto px-4 lg:px-8 mt-4 sm:mt-5 space-y-4 sm:space-y-4.5 animate-fade-in">
+            <div className="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 mt-2.5 sm:mt-5 space-y-3.5 sm:space-y-4.5 animate-fade-in">
                 {/* Header Section: Matches Vocab Study Set */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
                     <div className="space-y-1">
                         <button
                             type="button"
                             onClick={() => navigate('/grammar/notebook')}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400 transition-colors cursor-pointer"
                         >
                             <ChevronLeft className="w-4 h-4" />
                             <span>Sổ tay ngữ pháp</span>
                         </button>
-                        <div className="flex items-center gap-2.5">
-                            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h2 className="text-xl sm:text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">
                                 {notebookId ? 'Chỉnh sửa sổ tay' : 'Thêm sổ tay mới'}
                             </h2>
-                            <span className="text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2.5 py-0.5 rounded-xl">
+                            <span className="text-[11px] sm:text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2.5 py-0.5 rounded-xl tabular-nums">
                                 {validCount} mẫu hợp lệ
                             </span>
                         </div>
-                        <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm">
+                        <p className="hidden sm:block text-slate-500 dark:text-slate-400 text-xs sm:text-sm">
                             {notebookId
                                 ? 'Cập nhật chi tiết và quản lý các mẫu ngữ pháp trong sổ tay này.'
                                 : 'Tạo lộ trình học tập của bạn với bộ sưu tập ngữ pháp tập trung.'}
@@ -329,11 +329,11 @@ export const GrammarNotebookEditScreen = () => {
                     </div>
 
                     {/* Top Action Buttons (HỦY + TẠO/LƯU SỔ TAY) */}
-                    <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0 w-full md:w-auto">
                         <button
                             type="button"
                             onClick={() => navigate('/grammar/notebook')}
-                            className="px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-2xl text-slate-700 bg-slate-100 hover:bg-slate-200 border-b-4 border-slate-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer min-h-[42px] select-none"
+                            className="flex-1 md:flex-none justify-center px-4 sm:px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl sm:rounded-2xl text-slate-700 bg-slate-100 hover:bg-slate-200 border-b-3 sm:border-b-4 border-slate-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer min-h-[42px] select-none"
                         >
                             HỦY
                         </button>
@@ -341,7 +341,7 @@ export const GrammarNotebookEditScreen = () => {
                             type="button"
                             onClick={handleSave}
                             disabled={saving}
-                            className="px-6 py-2.5 text-xs font-black uppercase tracking-wider rounded-2xl text-white bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 shadow-sm transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer min-h-[42px] select-none"
+                            className="flex-1 md:flex-none justify-center px-5 sm:px-6 py-2.5 text-xs font-black uppercase tracking-wider rounded-xl sm:rounded-2xl text-white bg-sky-500 hover:bg-sky-400 border-b-3 sm:border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 shadow-sm transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer min-h-[42px] select-none"
                         >
                             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                             <span>{saving ? 'ĐANG LƯU...' : (notebookId ? 'LƯU SỔ TAY' : 'TẠO SỔ TAY')}</span>
@@ -350,22 +350,22 @@ export const GrammarNotebookEditScreen = () => {
                 </div>
 
                 {/* Metadata Card: Matches Vocab Title & Description */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 md:p-7 shadow-sm border-2 border-slate-200 dark:border-slate-800">
-                    <div className="space-y-4 sm:space-y-5">
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 shadow-sm border sm:border-2 border-slate-200 dark:border-slate-800">
+                    <div className="space-y-3.5 sm:space-y-5">
                         <div>
-                            <label className="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5">
+                            <label className="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">
                                 TIÊU ĐỀ SỔ TAY <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
-                                placeholder="VD: Tổng hợp ngữ pháp N3, Mẫu câu chỉ mục đích, v.v..."
-                                className="w-full px-0 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-slate-700 focus:border-sky-500 dark:focus:border-sky-400 text-2xl font-bold text-slate-800 dark:text-white outline-none placeholder-slate-400 transition-colors"
+                                placeholder="VD: Tổng hợp ngữ pháp N3..."
+                                className="w-full px-0 py-2 bg-transparent border-b-2 border-slate-200 dark:border-slate-700 focus:border-sky-500 dark:focus:border-sky-400 text-lg sm:text-2xl font-bold text-slate-800 dark:text-white outline-none placeholder-slate-400 transition-colors"
                             />
                         </div>
                         <div>
-                            <label className="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5">
+                            <label className="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">
                                 THÊM MÔ TẢ
                             </label>
                             <input
@@ -373,37 +373,37 @@ export const GrammarNotebookEditScreen = () => {
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="Mô tả mục tiêu của bộ ngữ pháp này..."
-                                className="w-full px-0 py-2 bg-transparent border-b-2 border-slate-200 dark:border-slate-700 focus:border-sky-500 dark:focus:border-sky-400 text-base text-slate-600 dark:text-slate-200 outline-none placeholder-slate-400 transition-colors"
+                                className="w-full px-0 py-1.5 sm:py-2 bg-transparent border-b-2 border-slate-200 dark:border-slate-700 focus:border-sky-500 dark:focus:border-sky-400 text-[15px] sm:text-base text-slate-600 dark:text-slate-200 outline-none placeholder-slate-400 transition-colors"
                             />
                         </div>
                     </div>
                 </div>
 
-                {/* Tools Menu Row - Equal Symmetrical Spacing & Distinct Color */}
-                <div className="flex items-center justify-between relative z-20">
+                {/* Tools Menu Row - Responsive wrap on mobile */}
+                <div className="flex flex-wrap items-center justify-between gap-2 relative z-20">
                     <button
                         type="button"
                         onClick={handleAddItem}
-                        className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-2xl text-white bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer shadow-xs select-none"
+                        className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs font-bold rounded-xl sm:rounded-2xl text-white bg-sky-500 hover:bg-sky-400 border-b-3 sm:border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer shadow-xs select-none"
                     >
                         <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                        <span>Thêm ngữ pháp</span>
+                        <span>Thêm mẫu</span>
                     </button>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 sm:gap-2">
                         <button
                             type="button"
                             onClick={() => setJsonModalOpen(true)}
-                            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-2xl text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-b-4 border-slate-300 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer select-none"
+                            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold rounded-xl sm:rounded-2xl text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-b-3 sm:border-b-4 border-slate-300 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer select-none"
                         >
                             <FileJson className="w-3.5 h-3.5 text-sky-500" />
-                            <span>Nhập JSON</span>
+                            <span>JSON</span>
                         </button>
 
                         <button
                             type="button"
                             onClick={() => setBatchModalOpen(true)}
-                            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-2xl text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-b-4 border-slate-300 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer select-none"
+                            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold rounded-xl sm:rounded-2xl text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-b-3 sm:border-b-4 border-slate-300 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer select-none"
                         >
                             <Wrench className="w-3.5 h-3.5 text-sky-500" />
                             <span>AI & Dán thô</span>

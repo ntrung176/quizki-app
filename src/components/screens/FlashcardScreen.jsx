@@ -10,6 +10,7 @@ import Flashcard from '../ui/Flashcard';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
 import VocabCardSettingsModal from '../srs/VocabCardSettingsModal';
+import { loadVocabCardSettings, saveVocabCardSettings } from '../../utils/vocabCardSettings';
 import UnifiedStudyCompleteModal from '../review/UnifiedStudyCompleteModal';
 const FlashcardScreen = ({ cards: initialCards, setId, isCustomSubset = false, onComplete, onUpdateCard, onSaveCardAudio, onBack }) => {
     const { isEnglishMode, isKoreanMode } = useTargetLanguage();
@@ -39,7 +40,7 @@ const FlashcardScreen = ({ cards: initialCards, setId, isCustomSubset = false, o
     const savedProgress = getSavedProgress();
     const [allCards, setAllCards] = useState(initialCards);
 
-    // Xác định các thẻ mới được thêm vào học phần (chưa có trong tiến độ cũ)
+    // Xác định các thẻ mới được thêm vào sổ tay (chưa có trong tiến độ cũ)
     const trackedCardIds = new Set([
         ...(savedProgress?.knownCardIds || []),
         ...(savedProgress?.unknownCardIds || []),
@@ -109,52 +110,12 @@ const FlashcardScreen = ({ cards: initialCards, setId, isCustomSubset = false, o
         document.addEventListener('fullscreenchange', handleFSChange);
         return () => document.removeEventListener('fullscreenchange', handleFSChange);
     }, []);
-    // Card Settings State (stored in localStorage with v2 version to apply new defaults)
-    const [cardSettings, setCardSettings] = useState(() => {
-        const defaultSettings = {
-            front: {
-                word: true,
-                furigana: false,
-                hanviet: false,
-                example: false
-            },
-            back: {
-                meaning: true,
-                hanviet: true,
-                synonym: false,
-                example: false,
-                word: false,
-                furigana: false,
-                reading: false,
-                exampleFurigana: true,
-                exampleMeaning: true,
-                synonymFurigana: true,
-                image: true
-            },
-            swapSides: false,
-            autoPlayAudio: true,
-            audioEnabled: true
-        };
-        try {
-            const saved = localStorage.getItem('quizki_flashcard_settings_v2');
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                return {
-                    ...defaultSettings,
-                    ...parsed,
-                    front: { ...defaultSettings.front, ...parsed.front },
-                    back: { ...defaultSettings.back, ...parsed.back },
-                    autoPlayAudio: parsed.autoPlayAudio !== undefined ? parsed.autoPlayAudio : true,
-                    audioEnabled: parsed.audioEnabled !== undefined ? parsed.audioEnabled : true
-                };
-            }
-        } catch (e) { }
-        return defaultSettings;
-    });
+    // Card Settings State (v3 defaults: front JP example + back VI-only highlighted translation)
+    const [cardSettings, setCardSettings] = useState(() => loadVocabCardSettings());
     const [showSettingsMenu, setShowSettingsMenu] = useState(false);
     const [showNuancePopup, setShowNuancePopup] = useState(false);
     useEffect(() => {
-        localStorage.setItem('quizki_flashcard_settings_v2', JSON.stringify(cardSettings));
+        saveVocabCardSettings(cardSettings);
     }, [cardSettings]);
     const [touchStart, setTouchStart] = useState(null);
     const [touchEnd, setTouchEnd] = useState(null);
@@ -582,111 +543,101 @@ const FlashcardScreen = ({ cards: initialCards, setId, isCustomSubset = false, o
     return (
         <div className={isFullscreen
             ? "fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto w-screen h-screen"
-            : "relative w-full flex-1 min-h-0 flex flex-col items-center justify-center px-3 sm:px-4 py-2 sm:py-3.5 overflow-y-auto"
+            : "relative w-full flex-1 min-h-0 flex flex-col items-center justify-center px-3 sm:px-4 py-2 sm:py-3 overflow-y-auto"
         }>
-            <div className="w-full max-w-3xl mx-auto my-auto flex flex-col justify-center items-center space-y-3 sm:space-y-4">
-                {/* Back Button - outside frame */}
-                {onBack && (
-                    <div className="w-full flex justify-start mb-1">
-                        <button
-                            onClick={onBack}
-                            className="px-3.5 py-2 flex items-center gap-1.5 justify-center rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-xs border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 font-bold transition-all cursor-pointer select-none"
-                            title={t('common.back')}
-                        >
-                            <ArrowLeft className="w-4 h-4" />
-                            <span className="text-xs sm:text-sm font-bold">{t('common.back')}</span>
-                        </button>
-                    </div>
-                )}
-                <div className="w-full flex flex-col justify-center items-center space-y-4">
-                    {/* Progress bar */}
-                    <div className="w-full space-y-2 flex-shrink-0">
-                        <div className="flex justify-between items-center text-xs font-bold text-slate-600 dark:text-slate-400">
-                            <span className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-full font-mono font-black text-xs">{t('studyModes.round', { round })}</span>
-                            <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-2.5 py-0.5 rounded-full font-mono font-black text-xs">{currentIndex + 1} / {currentDeck.length}</span>
-                        </div>
-                        <div className="h-3.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-300/40 dark:border-slate-700">
-                            <div className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out shadow-xs" style={{ width: `${progress}%` }}></div>
-                        </div>
-                        <div className="flex justify-between items-center text-[11px] font-bold mt-1">
-                            <div className="flex gap-1.5">
-                                <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-full">{knownCards.length} {t('studyModes.mastered')}</span>
-                                <span className="px-2.5 py-0.5 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800 rounded-full">{unknownCards.length} {t('studyModes.stillLearning')}</span>
-                            </div>
-
-                            {/* Top Right Action Buttons Header OUTSIDE Flashcard (Nuance, Speaker, Settings, Fullscreen) */}
-                            <div className="flex items-center gap-1.5 z-30">
+            <div className="w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3">
+                {/* Single Minimal Dungmori-style Top Header Bar */}
+                <div className="w-full space-y-2 flex-shrink-0">
+                    <div className="w-full flex items-center justify-between gap-2">
+                        {/* Left: Back icon button */}
+                        <div className="flex items-center gap-1.5">
+                            {onBack && (
                                 <button
                                     type="button"
-                                    onClick={toggleFullscreen}
-                                    className="p-1.5 bg-white/90 dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-full transition-all hover:scale-105 active:scale-95 shadow-sm border border-slate-200 dark:border-slate-700 cursor-pointer"
-                                    title={isFullscreen ? t('common.exitFullscreen') : t('common.fullscreen')}
+                                    onClick={onBack}
+                                    className="w-9 h-9 sm:w-auto sm:px-3 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+                                    title={t('common.back')}
                                 >
-                                    {isFullscreen ? <Minimize2 className="w-4 h-4 text-blue-400" /> : <Maximize2 className="w-4 h-4" />}
+                                    <ArrowLeft className="w-4 h-4" />
+                                    <span className="hidden sm:inline">{t('common.back')}</span>
                                 </button>
+                            )}
+                        </div>
+
+                        {/* Center: Dungmori-style Unknown ← Current / Total → Known */}
+                        <div className="flex items-center gap-2.5 font-mono font-black text-sm sm:text-base tabular-nums select-none">
+                            <span className="text-amber-500 dark:text-amber-400" title={t('studyModes.stillLearning')}>{unknownCards.length}</span>
+                            <span className="text-slate-400 dark:text-slate-500 text-xs">←</span>
+                            <span className="text-slate-800 dark:text-white">{currentIndex + 1}<span className="text-slate-400 dark:text-slate-500 text-xs font-bold">/{currentDeck.length}</span></span>
+                            <span className="text-slate-400 dark:text-slate-500 text-xs">→</span>
+                            <span className="text-emerald-500 dark:text-emerald-400" title={t('studyModes.mastered')}>{knownCards.length}</span>
+                        </div>
+
+                        {/* Right: Minimal Icon Tools */}
+                        <div className="flex items-center gap-1.5 z-30">
+                            {currentCard.nuance && (
                                 <button
+                                    type="button"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         setShowNuancePopup(prev => !prev);
                                     }}
-                                    className={`p-1.5 rounded-full transition-all hover:scale-105 active:scale-95 shadow-sm border ${currentCard.nuance
-                                            ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300'
-                                            : 'bg-white/90 dark:bg-slate-800/90 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
-                                        }`}
+                                    className="w-9 h-9 rounded-full bg-amber-100/90 dark:bg-amber-950/70 border border-amber-300/80 dark:border-amber-700/70 text-amber-600 dark:text-amber-300 flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-2xs"
                                     title={t('vocab.nuance')}
                                 >
                                     <Lightbulb className="w-4 h-4" />
                                 </button>
-                                {cardSettings.audioEnabled !== false && (
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            speakJapanese(currentCard, null, onSaveCardAudio ? (b64, vid) => onSaveCardAudio(currentCard.id, b64, vid) : null);
-                                        }}
-                                        className="p-1.5 bg-white/90 dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-full transition-all hover:scale-105 active:scale-95 shadow-sm border border-slate-200 dark:border-slate-700"
-                                        title={t('common.pronounce')}
-                                    >
-                                        <Volume2 className="w-4 h-4" />
-                                    </button>
-                                )}
-                                <button
-                                    onClick={(e) => { e.stopPropagation(); setShowSettingsMenu(true); }}
-                                    className="p-1.5 bg-white/90 dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-full transition-all hover:scale-105 active:scale-95 shadow-sm border border-slate-200 dark:border-slate-700"
-                                    title={t('common.cardSettings')}
-                                >
-                                    <Settings className="w-4 h-4" />
-                                </button>
-                            </div>
+                            )}
+                            <button
+                                type="button"
+                                onClick={toggleFullscreen}
+                                className="hidden sm:flex w-9 h-9 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 items-center justify-center transition-all active:scale-95 shadow-2xs border border-slate-200/80 dark:border-slate-700/80 cursor-pointer"
+                                title={isFullscreen ? t('common.exitFullscreen') : t('common.fullscreen')}
+                            >
+                                {isFullscreen ? <Minimize2 className="w-4 h-4 text-sky-500" /> : <Maximize2 className="w-4 h-4" />}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setShowSettingsMenu(true); }}
+                                className="w-9 h-9 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center transition-all active:scale-95 shadow-2xs border border-slate-200/80 dark:border-slate-700/80 cursor-pointer"
+                                title={t('common.cardSettings')}
+                            >
+                                <Settings className="w-4 h-4" />
+                            </button>
                         </div>
                     </div>
-                    {/* Flashcard Area */}
-                    <div className="w-full relative group perspective flex-shrink-0">
-                        <div className="perspective-1000 w-full mx-auto relative">
-                            <div
-                                className={`cursor-pointer relative card-slide ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
-                                onClick={() => {
-                                    if (Math.abs(swipeOffset) < 10) {
-                                        handleFlip();
-                                    }
-                                }}
-                                onTouchStart={onTouchStart}
-                                onTouchMove={onTouchMove}
-                                onTouchEnd={onTouchEnd}
-                                style={{
-                                    width: '100%',
-                                    transform: swipeOffset ? `translateX(${swipeOffset}px)` : undefined,
-                                    transition: swipeOffset ? 'none' : (slideDirection ? 'transform 0.12s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.12s ease' : 'transform 0.4s cubic-bezier(0.4, 0.0, 0.2, 1)'),
-                                    touchAction: 'pan-y',
-                                }}
-                            >
-                                <Flashcard
-                                    key={currentCard.id}
-                                    card={currentCard}
-                                    cardSettings={{ ...cardSettings, reviewType: 'flashcard' }}
-                                    isFlipped={isFlipped}
-                                    onFlip={handleFlip}
-                                    onSaveCardAudio={onSaveCardAudio}
-                                    onSaveMnemonic={async (c, newText) => {
+
+                    {/* Sleek Hairline Progress Bar */}
+                    <div className="h-1.5 w-full bg-slate-200/70 dark:bg-slate-800/80 rounded-full overflow-hidden">
+                        <div className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out" style={{ width: `${progress}%` }} />
+                    </div>
+                </div>
+
+                {/* Flashcard Area */}
+                <div className="w-full relative flex-shrink-0">
+                    <div
+                        className={`w-full relative ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
+                        onTouchStart={onTouchStart}
+                        onTouchMove={onTouchMove}
+                        onTouchEnd={onTouchEnd}
+                        style={{
+                            transform: swipeOffset ? `translateX(${swipeOffset}px)` : undefined,
+                            transition: swipeOffset ? 'none' : (slideDirection ? 'transform 0.16s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.16s ease' : undefined),
+                            touchAction: 'pan-y',
+                        }}
+                    >
+                        <Flashcard
+                            key={currentCard.id}
+                            card={currentCard}
+                            cardSettings={{ ...cardSettings, reviewType: 'flashcard' }}
+                            isFlipped={isFlipped}
+                            onFlip={() => {
+                                if (Math.abs(swipeOffset) < 10) {
+                                    handleFlip();
+                                }
+                            }}
+                            onSaveCardAudio={onSaveCardAudio}
+                            onSaveMnemonic={async (c, newText) => {
                                         if (onUpdateCard && c) {
                                             await onUpdateCard(c.id, { userMnemonic: newText, mnemonic: newText, customMnemonic: newText });
                                         }
@@ -713,13 +664,12 @@ const FlashcardScreen = ({ cards: initialCards, setId, isCustomSubset = false, o
                                             {t('common.close')}
                                         </button>
                                     </div>
-                                    <p className="text-xs md:text-sm leading-relaxed whitespace-pre-wrap font-semibold">
-                                        {currentCard.nuance || t('vocab.noNuanceInfo')}
-                                    </p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                                <p className="text-xs md:text-sm leading-relaxed whitespace-pre-wrap font-semibold">
+                                    {currentCard.nuance || t('vocab.noNuanceInfo')}
+                                </p>
+                            </div>
+                        )}
+                </div>
 
                     {/* Action buttons - Know / Don't Know / Undo */}
                     <div className="flex items-center justify-center gap-2.5 sm:gap-3 w-full mt-2 sm:mt-3">
@@ -764,11 +714,10 @@ const FlashcardScreen = ({ cards: initialCards, setId, isCustomSubset = false, o
                             <Undo2 className="w-4 h-4 sm:w-5 sm:h-5" />
                         </button>
                     </div>
-                    {/* Keyboard hint */}
-                    <p className="text-center text-[10px] md:text-xs text-gray-500 mt-1 flex items-center justify-center gap-1">
+                    {/* Subtle Desktop Keyboard Hint */}
+                    <p className="hidden sm:flex text-center text-[10px] text-slate-400/80 dark:text-slate-500/80 items-center justify-center gap-1">
                         {t('studyModes.shortcutsHelp')}
                     </p>
-                </div>
             </div>
             {/* Flashcard Settings Modal */}
             <VocabCardSettingsModal

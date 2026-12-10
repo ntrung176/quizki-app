@@ -713,7 +713,7 @@ const KanjiFormModal = ({
                     <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-150" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/80">
                             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                                <Folder className="w-4 h-4 text-sky-500" /> Chọn học phần để lưu
+                                <Folder className="w-4 h-4 text-sky-500" /> Chọn sổ tay để lưu
                             </h3>
                             <button onClick={() => setShowFolderSelectModal(false)} className="p-1.5 hover:bg-slate-200/60 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white rounded-lg transition-all cursor-pointer"><X className="w-5 h-5" /></button>
                         </div>
@@ -722,7 +722,7 @@ const KanjiFormModal = ({
                                 onClick={() => handleConfirmSaveVocab('unfiled')}
                                 className="w-full py-2.5 px-4 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between transition-all cursor-pointer"
                             >
-                                <span>Chưa phân loại (Không chọn học phần)</span>
+                                <span>Chưa phân loại (Không chọn sổ tay)</span>
                                 <Folder className="w-4 h-4 opacity-50" />
                             </button>
                             {folders && folders.filter(f => f.type !== 'folder').map(f => (

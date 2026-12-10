@@ -13,11 +13,11 @@ import JLPTYearlyExamsTab from './JLPTYearlyExamsTab';
 import JLPTMondaiListeningTab from './JLPTMondaiListeningTab';
 
 const MAIN_TABS = [
-    { id: 'books', label: 'Kho Sách Luyện Thi', icon: BookOpen, desc: 'Tuyển tập giáo trình & luyện theo kỹ năng' },
-    { id: 'yearly', label: 'Đề JLPT', icon: Calendar, desc: 'Đề thi chính thức các năm & Đề thi thử' },
-    { id: 'listening_mondai', label: 'Nghe Theo Mondai', icon: Headphones, desc: 'Luyện nghe theo từng Mondai của mỗi đề' },
-    { id: 'drills', label: 'Ôn Tập Phản Xạ', icon: Repeat, desc: 'Drills phản xạ ngữ pháp' },
-    { id: 'wrong', label: 'Sổ Tay Câu Sai', icon: AlertCircle, desc: 'Ôn luyện lại các câu làm sai' },
+    { id: 'books', label: 'Kho Sách Luyện Thi', shortLabel: 'Kho sách', icon: BookOpen, desc: 'Tuyển tập giáo trình & luyện theo kỹ năng' },
+    { id: 'yearly', label: 'Đề JLPT', shortLabel: 'Đề JLPT', icon: Calendar, desc: 'Đề thi chính thức các năm & Đề thi thử' },
+    { id: 'listening_mondai', label: 'Nghe Theo Mondai', shortLabel: 'Nghe', icon: Headphones, desc: 'Luyện nghe theo từng Mondai của mỗi đề' },
+    { id: 'drills', label: 'Ôn Tập Phản Xạ', shortLabel: 'Phản xạ', icon: Repeat, desc: 'Drills phản xạ ngữ pháp' },
+    { id: 'wrong', label: 'Sổ Tay Câu Sai', shortLabel: 'Câu sai', icon: AlertCircle, desc: 'Ôn luyện lại các câu làm sai' },
 ];
 
 const JLPTTestDashboard = ({
@@ -76,56 +76,57 @@ const JLPTTestDashboard = ({
     })();
 
     return (
-        <div className="jlpt-screen min-h-screen bg-[#FAFBFD] dark:bg-slate-950 p-3.5 sm:p-5 md:p-8 font-sans animate-fade-in text-slate-900 dark:text-slate-100">
+        <div className="jlpt-screen min-h-screen bg-transparent px-3 pt-3 pb-28 sm:p-5 sm:pb-16 md:p-8 font-sans animate-fade-in text-slate-900 dark:text-slate-100">
             {notification && (
-                <div className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-50 bg-slate-900/95 dark:bg-slate-800/95 text-white px-5 py-3 rounded-2xl shadow-2xl border-2 border-slate-700/60 flex items-center gap-2 text-xs font-bold backdrop-blur-md animate-fade-in pointer-events-none">
+                <div className="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-50 bg-slate-900/95 dark:bg-slate-800/95 text-white px-4 sm:px-5 py-3 rounded-2xl shadow-2xl border-2 border-slate-700/60 flex items-center gap-2 text-xs font-bold backdrop-blur-md animate-fade-in pointer-events-none">
                     <span>{notification}</span>
                 </div>
             )}
 
-            <div className="max-w-6xl mx-auto space-y-4 sm:space-y-5">
+            <div className="max-w-6xl mx-auto space-y-3.5 sm:space-y-5">
                 {/* 1. Compact Header + Countdown Badge + Admin Actions */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-                            Trung Tâm Luyện Thi JLPT
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
+                    <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
+                        <h1 className="text-xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+                            Luyện Thi JLPT
                         </h1>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 border-2 border-rose-200 dark:border-rose-800 border-b-4 border-b-rose-300 dark:border-b-rose-950 text-xs font-black">
-                            <Clock className="w-3.5 h-3.5" />
-                            <span>Kỳ thi JLPT: Còn {jlptCountdown} ngày</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 border sm:border-2 border-rose-200 dark:border-rose-800 border-b-3 sm:border-b-4 border-b-rose-300 dark:border-b-rose-950 text-[11px] sm:text-xs font-black tabular-nums">
+                            <Clock className="w-3.5 h-3.5 shrink-0" />
+                            <span className="sm:hidden">Còn {jlptCountdown} ngày</span>
+                            <span className="hidden sm:inline">Kỳ thi JLPT: Còn {jlptCountdown} ngày</span>
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-2.5 self-start md:self-center flex-wrap">
+                    <div className="flex items-center gap-2 self-start md:self-center flex-wrap">
                         {canEdit && (
                             <>
                                 <button
                                     type="button"
                                     onClick={onOpenQuestionSearch}
-                                    className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 border-2 border-emerald-600 border-b-4 border-b-emerald-700 active:border-b-2 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 shadow-xs cursor-pointer select-none"
+                                    className="px-3.5 sm:px-4 py-2 sm:py-2.5 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 border sm:border-2 border-emerald-600 border-b-3 sm:border-b-4 border-b-emerald-700 active:border-b-2 text-white rounded-xl sm:rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 shadow-xs cursor-pointer select-none"
                                     title="Tìm kiếm và sửa nhanh câu hỏi trên toàn bộ đề thi (Ctrl + K)"
                                 >
-                                    <Search className="w-4 h-4 stroke-[2.5]" />
-                                    <span>Tìm & Sửa câu hỏi</span>
+                                    <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+                                    <span>Tìm & Sửa</span>
                                     <span className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] bg-emerald-700/80 rounded-lg font-mono">
                                         Ctrl+K
                                     </span>
                                 </button>
                                 <Link 
                                     to={`${ROUTES.JLPT_ADMIN}?mode=studio`}
-                                    className="px-4 py-2.5 bg-sky-500 hover:bg-sky-400 active:translate-y-0.5 border-2 border-sky-600 border-b-4 border-b-sky-700 active:border-b-2 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 shadow-xs cursor-pointer select-none"
+                                    className="px-3.5 sm:px-4 py-2 sm:py-2.5 bg-sky-500 hover:bg-sky-400 active:translate-y-0.5 border sm:border-2 border-sky-600 border-b-3 sm:border-b-4 border-b-sky-700 active:border-b-2 text-white rounded-xl sm:rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 shadow-xs cursor-pointer select-none"
                                 >
-                                    <Sparkles className="w-4 h-4" />
-                                    <span>Studio Soạn Đề &amp; Nghe</span>
+                                    <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                    <span>Studio Soạn Đề</span>
                                 </Link>
                             </>
                         )}
                     </div>
                 </div>
 
-                {/* 2. Duolingo Control Bar: N5–N1 Level Selector + Search */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                {/* 2. Duolingo Control Bar: N5–N1 5-col Level Strip + Search */}
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-slate-200 dark:border-slate-800 border-b-3 sm:border-b-4 border-b-slate-300 dark:border-b-slate-950 p-2.5 sm:p-3 shadow-xs flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
+                    <div className="grid grid-cols-5 sm:flex sm:flex-wrap items-center gap-1.5">
                         {['N5', 'N4', 'N3', 'N2', 'N1'].map(lvl => {
                             const isActive = selectedLevel === lvl;
                             return (
@@ -133,7 +134,7 @@ const JLPTTestDashboard = ({
                                     key={lvl}
                                     type="button"
                                     onClick={() => setSelectedLevel(lvl)}
-                                    className={`px-4 py-2 text-xs sm:text-sm font-black uppercase tracking-wider rounded-2xl border-2 border-b-4 transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none ${
+                                    className={`px-2 sm:px-4 py-2 text-xs sm:text-sm font-black uppercase tracking-wider rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none text-center ${
                                         isActive
                                             ? 'bg-emerald-500 hover:bg-emerald-400 border-emerald-600 border-b-emerald-700 text-white shadow-xs'
                                             : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300'
@@ -145,29 +146,29 @@ const JLPTTestDashboard = ({
                         })}
                     </div>
 
-                    <div className="relative flex-1 min-w-[220px] sm:max-w-xs">
+                    <div className="relative flex-1 sm:max-w-xs">
                         <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Tìm kiếm sách, đề thi..."
-                            className="w-full bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-2xl pl-9 pr-8 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 transition-colors"
+                            className="w-full bg-slate-50 dark:bg-slate-950 border sm:border-2 border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl pl-9 pr-9 py-2 text-[15px] sm:text-sm font-bold text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 transition-colors"
                         />
                         {searchQuery && (
                             <button 
                                 type="button"
                                 onClick={() => setSearchQuery('')}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
                             >
-                                <X className="w-3.5 h-3.5" />
+                                <X className="w-4 h-4" />
                             </button>
                         )}
                     </div>
                 </div>
 
-                {/* 3. Duolingo Tab Navigation Switcher (5 Core Tabs) */}
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                {/* 3. Duolingo Tab Navigation Switcher (5 Core Tabs - Compact & No Cutoff) */}
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1">
                     {MAIN_TABS.map(tab => {
                         const Icon = tab.icon;
                         const isSelected = activeMainTab === tab.id;
@@ -178,16 +179,17 @@ const JLPTTestDashboard = ({
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setActiveMainTab(tab.id)}
-                                className={`flex-1 min-w-fit py-2.5 px-3.5 sm:px-4 rounded-2xl border-2 border-b-4 transition-all duration-150 cursor-pointer flex items-center justify-center gap-2 shrink-0 active:translate-y-0.5 active:border-b-2 select-none text-xs sm:text-sm font-black ${
+                                className={`flex-1 min-w-fit py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 active:translate-y-0.5 active:border-b-2 select-none text-xs sm:text-sm font-black leading-snug ${
                                     isSelected
                                         ? 'bg-sky-500 hover:bg-sky-400 border-sky-600 border-b-sky-700 text-white shadow-xs'
-                                        : 'bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300 hover:border-sky-300 dark:hover:border-sky-700'
+                                        : 'bg-white/95 hover:bg-slate-50 dark:bg-slate-900/95 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300 hover:border-sky-300 dark:hover:border-sky-700'
                                 }`}
                             >
-                                <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-sky-500'}`} />
-                                <span className="whitespace-nowrap">{tab.label}</span>
+                                <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${isSelected ? 'text-white' : 'text-sky-500'}`} />
+                                <span className="sm:hidden whitespace-nowrap">{tab.shortLabel}</span>
+                                <span className="hidden sm:inline whitespace-nowrap">{tab.label}</span>
                                 {wrongCount > 0 && (
-                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
+                                    <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 tabular-nums ${
                                         isSelected
                                             ? 'bg-white text-rose-600'
                                             : 'bg-rose-500 text-white'

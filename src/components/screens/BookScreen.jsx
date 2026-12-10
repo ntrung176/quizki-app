@@ -252,9 +252,9 @@ const BookScreen = ({
     };
 
     return (
-        <div className="w-full pb-8">
+        <div className="w-full pb-24 sm:pb-12">
             <TopTabBar tabs={VOCAB_TABS} />
-            <div className="w-full max-w-[1440px] mx-auto space-y-4 px-3 sm:px-6 lg:px-8 mt-3 animate-fade-in">
+            <div className="w-full max-w-[1440px] mx-auto space-y-3.5 sm:space-y-4 px-3 sm:px-6 lg:px-8 mt-2.5 sm:mt-3 animate-fade-in">
                 {(groupId || bookId || chapterId || lessonId) && (
                     <BookNavHeader
                         currentGroup={currentGroup}

@@ -43,10 +43,10 @@ const HomeAddVocabModal = ({ isOpen, onClose }) => {
                         </div>
                         <div className="flex-1 min-w-0">
                             <h4 className="font-bold text-slate-800 dark:text-slate-100 text-sm group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
-                                {t('home.createFolderTitle', 'Tạo học phần mới')}
+                                {t('home.createFolderTitle', 'Tạo sổ tay mới')}
                             </h4>
                             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5 leading-snug">
-                                {t('home.createFolderSub', 'Tạo học phần hoàn chỉnh với tên và từ vựng.')}
+                                {t('home.createFolderSub', 'Tạo sổ tay hoàn chỉnh với tên và từ vựng.')}
                             </p>
                         </div>
                     </button>

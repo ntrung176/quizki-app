@@ -468,32 +468,42 @@ const BookThumbnail = ({
 
     // Dynamic Title Font Size based on text length to prevent overflow
     const getTitleSizeClass = (text = '') => {
-        if (text.length >= 16) return 'text-lg sm:text-xl font-black leading-tight';
-        if (text.length >= 11) return 'text-xl sm:text-2xl font-black leading-tight';
-        if (text.length >= 7) return 'text-2xl sm:text-3xl font-black leading-tight';
-        return 'text-3xl sm:text-4xl font-black leading-tight';
+        if (text.length >= 16) return 'text-base sm:text-xl font-black leading-tight';
+        if (text.length >= 11) return 'text-lg sm:text-2xl font-black leading-tight';
+        if (text.length >= 7) return 'text-xl sm:text-3xl font-black leading-tight';
+        return 'text-2xl sm:text-4xl font-black leading-tight';
     };
+
+    const safeProgress = Math.min(100, Math.max(0, Number(progress) || 0));
 
     return (
         <div className={`w-full flex flex-col justify-between overflow-hidden select-none relative ${className}`}>
             {/* Top section: Subtitle + Big Bold Title */}
-            <div className={`flex-[1.15] flex flex-col justify-center items-center px-4 py-3 sm:py-4 text-center transition-colors ${meta.topBg} ${meta.topText}`}>
-                <span className="text-[11px] sm:text-xs font-semibold opacity-90 line-clamp-1 max-w-full px-2 tracking-wide">
+            <div className={`flex-[1.1] flex flex-col justify-center items-center px-3.5 sm:px-4 py-2 sm:py-4 text-center transition-colors ${meta.topBg} ${meta.topText}`}>
+                <span className="text-[10.5px] sm:text-xs font-semibold opacity-90 line-clamp-1 max-w-full px-2 tracking-wide">
                     {meta.topSub}
                 </span>
-                <span className={`tracking-tight mt-1 px-2 text-center max-w-full break-words ${getTitleSizeClass(meta.mainTitle)}`}>
+                <span className={`tracking-tight mt-0.5 sm:mt-1 px-2 text-center max-w-full break-words ${getTitleSizeClass(meta.mainTitle)}`}>
                     {meta.mainTitle}
                 </span>
             </div>
 
-            {/* Bottom section: Lesson count / subtitle bar */}
-            <div className={`flex-1 flex flex-col justify-center items-center px-4 py-2.5 sm:py-3 text-center transition-colors ${meta.bottomBg} ${meta.bottomText}`}>
-                <span className="text-xs sm:text-sm font-bold line-clamp-1 max-w-full leading-snug">
+            {/* Bottom section: Lesson count / subtitle bar + visual progress bar */}
+            <div className={`flex-1 flex flex-col justify-center items-center px-3.5 sm:px-4 py-2 sm:py-3 text-center transition-colors relative ${meta.bottomBg} ${meta.bottomText}`}>
+                <span className="text-xs sm:text-sm font-extrabold line-clamp-1 max-w-full leading-snug">
                     {meta.bottomTitle}
                 </span>
-                <span className="text-[10px] sm:text-xs opacity-90 line-clamp-1 max-w-full mt-0.5">
+                <span className="text-[10.5px] sm:text-xs opacity-90 line-clamp-1 max-w-full mt-0.5 tabular-nums">
                     {meta.bottomSub}
                 </span>
+                {safeProgress > 0 && (
+                    <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/20">
+                        <div
+                            className="h-full bg-white/85 transition-all duration-500"
+                            style={{ width: `${safeProgress}%` }}
+                        />
+                    </div>
+                )}
             </div>
         </div>
     );

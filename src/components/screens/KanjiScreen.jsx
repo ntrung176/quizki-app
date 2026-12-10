@@ -193,9 +193,9 @@ const KanjiScreen = ({
     }
 
     return (
-        <div className="min-h-screen bg-transparent text-slate-900 dark:text-white pb-12 transition-colors duration-300">
+        <div className="min-h-screen bg-transparent text-slate-900 dark:text-white pb-28 sm:pb-16 transition-colors duration-300">
             <TopTabBar tabs={KANJI_TABS} />
-            <div className="max-w-6xl mx-auto px-4 md:px-8 space-y-6 mt-6 animate-fade-in">
+            <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-8 space-y-3.5 sm:space-y-6 mt-2.5 sm:mt-5 animate-fade-in">
                 {/* Header & Controls */}
                 <KanjiNavHeader
                     searchQuery={searchQuery}

@@ -158,7 +158,7 @@ const DictionaryModal = ({
             await onSaveCard(cardData);
             setSavedWords(prev => new Set([...prev, entry.w || entry.r]));
             const targetFolder = (folders || []).find(f => f.id === folderId);
-            const folderName = targetFolder ? (targetFolder.name || targetFolder.title) : (folderId === 'unfiled' ? t('dictionary.uncategorized', 'Chưa phân loại') : t('dictionary.defaultStudySet', 'học phần'));
+            const folderName = targetFolder ? (targetFolder.name || targetFolder.title) : (folderId === 'unfiled' ? t('dictionary.uncategorized', 'Chưa phân loại') : t('dictionary.defaultStudySet', 'sổ tay'));
             showToast(t('dictionary.savedToFolder', 'Đã lưu "{word}" vào {folder}!').replace('{word}', front.split('（')[0]).replace('{folder}', folderName), 'success');
         } catch (err) {
             console.error('Error saving quick card:', err);
@@ -227,7 +227,7 @@ const DictionaryModal = ({
             await onSaveCard(cardToSave);
             setSavedWords(prev => new Set([...prev, entry.w || entry.r]));
             const targetFolder = (folders || []).find(f => f.id === folderId);
-            const folderName = targetFolder ? (targetFolder.name || targetFolder.title) : (folderId === 'unfiled' ? t('dictionary.uncategorized', 'Chưa phân loại') : t('dictionary.defaultStudySet', 'học phần'));
+            const folderName = targetFolder ? (targetFolder.name || targetFolder.title) : (folderId === 'unfiled' ? t('dictionary.uncategorized', 'Chưa phân loại') : t('dictionary.defaultStudySet', 'sổ tay'));
             showToast(t('dictionary.aiSavedToFolder', 'Đã dùng AI tạo và lưu "{word}" vào {folder}!').replace('{word}', front.split('（')[0]).replace('{folder}', folderName), 'success');
         } catch (err) {
             console.error('AI Card creation error:', err);
@@ -343,7 +343,7 @@ const DictionaryModal = ({
         if (!selectedFolderId) return '';
         if (selectedFolderId === 'unfiled') return t('dictionary.uncategorized', 'Chưa phân loại');
         const found = resolvedStudySets.find(f => f.id === selectedFolderId) || (folders || []).find(f => f.id === selectedFolderId);
-        return found ? (found.name || found.title || t('dictionary.defaultStudySet', 'Học phần')) : t('dictionary.uncategorized', 'Chưa phân loại');
+        return found ? (found.name || found.title || t('dictionary.defaultStudySet', 'Sổ tay')) : t('dictionary.uncategorized', 'Chưa phân loại');
     }, [resolvedStudySets, folders, selectedFolderId]);
 
     // Helper to get parent folder name
@@ -502,7 +502,7 @@ const DictionaryModal = ({
                 </div>
             </div>
 
-            {/* POP-UP CHỌN HỌC PHẦN (HIỆN THƯ MỤC TRƯỚC -> CHỌN THƯ MỤC RA HỌC PHẦN) */}
+            {/* POP-UP CHỌN SỔ TAY (HIỆN THƯ MỤC TRƯỚC -> CHỌN THƯ MỤC RA SỔ TAY) */}
             {saveTarget && (
                 <div 
                     className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-xs animate-fade-in"
@@ -521,17 +521,17 @@ const DictionaryModal = ({
                                 <div className="min-w-0">
                                     <h3 className="text-base font-black text-slate-900 dark:text-white leading-tight truncate">
                                         {folderSearchQuery.trim()
-                                            ? t('dictionary.picker.searchSetsTitle', 'Tìm kiếm học phần')
+                                            ? t('dictionary.picker.searchSetsTitle', 'Tìm kiếm sổ tay')
                                             : (selectedModalFolderId 
                                                 ? t('dictionary.picker.folderTitle', 'Thư mục: {name}').replace('{name}', activeFolder?.name || activeFolder?.title || t('dictionary.defaultFolder', 'Thư mục')) 
                                                 : t('dictionary.picker.chooseFolderTitle', 'Chọn thư mục lưu từ vựng'))}
                                     </h3>
                                     <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                                         {folderSearchQuery.trim()
-                                            ? t('dictionary.picker.searchSetsSub', 'Tìm thấy {count} học phần phù hợp').replace('{count}', searchedStudySets.length)
+                                            ? t('dictionary.picker.searchSetsSub', 'Tìm thấy {count} sổ tay phù hợp').replace('{count}', searchedStudySets.length)
                                             : (selectedModalFolderId 
-                                                ? t('dictionary.picker.folderSub', 'Chọn một học phần bên trong thư mục này để lưu') 
-                                                : t('dictionary.picker.rootSub', 'Nhấp vào một thư mục để xem các học phần bên trong'))}
+                                                ? t('dictionary.picker.folderSub', 'Chọn một sổ tay bên trong thư mục này để lưu') 
+                                                : t('dictionary.picker.rootSub', 'Nhấp vào một thư mục để xem các sổ tay bên trong'))}
                                     </p>
                                 </div>
                             </div>
@@ -570,7 +570,7 @@ const DictionaryModal = ({
                                 type="text"
                                 value={folderSearchQuery}
                                 onChange={(e) => setFolderSearchQuery(e.target.value)}
-                                placeholder={t('dictionary.picker.searchPlaceholder', 'Tìm nhanh học phần theo tên...')}
+                                placeholder={t('dictionary.picker.searchPlaceholder', 'Tìm nhanh sổ tay theo tên...')}
                                 className="w-full pl-10 pr-8 py-2.5 text-xs font-bold bg-slate-50 dark:bg-slate-800/80 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-500 transition-all"
                             />
                             {folderSearchQuery && (
@@ -590,7 +590,7 @@ const DictionaryModal = ({
                             {folderSearchQuery.trim() ? (
                                 searchedStudySets.length === 0 ? (
                                     <p className="text-center text-xs font-bold text-slate-400 py-8">
-                                        {t('dictionary.picker.noSetsFound', 'Không tìm thấy học phần nào khớp với từ khóa "{query}".').replace('{query}', folderSearchQuery)}
+                                        {t('dictionary.picker.noSetsFound', 'Không tìm thấy sổ tay nào khớp với từ khóa "{query}".').replace('{query}', folderSearchQuery)}
                                     </p>
                                 ) : (
                                     searchedStudySets.map((item) => {
@@ -625,7 +625,7 @@ const DictionaryModal = ({
                                                     </span>
                                                     <div className="min-w-0">
                                                         <div className="text-xs font-black text-slate-900 dark:text-white truncate">
-                                                            {item.name || item.title || t('dictionary.defaultStudySet', 'Học phần')}
+                                                            {item.name || item.title || t('dictionary.defaultStudySet', 'Sổ tay')}
                                                         </div>
                                                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                                                             <span className="text-[10px] font-bold text-slate-400">
@@ -652,7 +652,7 @@ const DictionaryModal = ({
                                     })
                                 )
                             ) : selectedModalFolderId ? (
-                                /* CASE 2: INSIDE A FOLDER -> SHOW STUDY SETS (HỌC PHẦN) */
+                                /* CASE 2: INSIDE A FOLDER -> SHOW STUDY SETS (SỔ TAY) */
                                 <div className="space-y-2">
                                     {/* Back to folders button */}
                                     <button
@@ -668,7 +668,7 @@ const DictionaryModal = ({
                                     </button>
 
                                     <div className="text-[11px] font-black text-slate-400 uppercase tracking-wider px-1 pt-1 mb-1.5 flex items-center justify-between">
-                                        <span>{t('dictionary.picker.setsInFolder', 'Học phần trong thư mục ({count})').replace('{count}', studySetsInActiveFolder.length)}</span>
+                                        <span>{t('dictionary.picker.setsInFolder', 'Sổ tay trong thư mục ({count})').replace('{count}', studySetsInActiveFolder.length)}</span>
                                         <span className="text-[10px] text-slate-400 font-bold">{t('dictionary.picker.clickToSelect', 'Nhấp để chọn')}</span>
                                     </div>
 
@@ -676,7 +676,7 @@ const DictionaryModal = ({
                                         <div className="p-6 text-center bg-slate-50 dark:bg-slate-800/40 rounded-2xl border-2 border-slate-200/80 dark:border-slate-800 my-2">
                                             <BookOpen className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto mb-1.5 stroke-[2px]" />
                                             <p className="text-xs font-black text-slate-600 dark:text-slate-300">
-                                                {t('dictionary.picker.emptyFolder', 'Thư mục này chưa có học phần nào')}
+                                                {t('dictionary.picker.emptyFolder', 'Thư mục này chưa có sổ tay nào')}
                                             </p>
                                             <p className="text-[10px] font-bold text-slate-400 mt-0.5">
                                                 {t('dictionary.picker.emptyFolderTip', 'Bạn có thể quay lại để chọn thư mục khác.')}
@@ -714,7 +714,7 @@ const DictionaryModal = ({
                                                         </span>
                                                         <div className="min-w-0">
                                                             <div className="text-xs font-black text-slate-900 dark:text-white truncate">
-                                                                {item.name || item.title || t('dictionary.defaultStudySet', 'Học phần')}
+                                                                {item.name || item.title || t('dictionary.defaultStudySet', 'Sổ tay')}
                                                             </div>
                                                             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                                                                 <span className="text-[10px] font-bold text-slate-400">
@@ -749,7 +749,7 @@ const DictionaryModal = ({
 
                                         {resolvedParentFolders.length === 0 ? (
                                             <p className="text-xs font-bold text-slate-400 italic py-2 px-1">
-                                                {t('dictionary.picker.noFolders', 'Chưa có thư mục nào. Bạn có thể chọn học phần bên dưới hoặc tạo thư mục trong Thư viện.')}
+                                                {t('dictionary.picker.noFolders', 'Chưa có thư mục nào. Bạn có thể chọn sổ tay bên dưới hoặc tạo thư mục trong Thư viện.')}
                                             </p>
                                         ) : (
                                             <div className="space-y-2">
@@ -782,11 +782,11 @@ const DictionaryModal = ({
                                                                     </div>
                                                                     <div className="flex items-center gap-2 mt-0.5">
                                                                         <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                                                                            {t('dictionary.picker.setsInside', '{count} học phần bên trong').replace('{count}', setsInFolder.length)}
+                                                                            {t('dictionary.picker.setsInside', '{count} sổ tay bên trong').replace('{count}', setsInFolder.length)}
                                                                         </span>
                                                                         {hasDupInFolder && (
                                                                             <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
-                                                                                {t('dictionary.picker.hasDuplicate', 'Có học phần trùng từ này')}
+                                                                                {t('dictionary.picker.hasDuplicate', 'Có sổ tay trùng từ này')}
                                                                             </span>
                                                                         )}
                                                                     </div>
@@ -807,7 +807,7 @@ const DictionaryModal = ({
                                     {rootStudySets.length > 0 && (
                                         <div className="pt-2 border-t-2 border-slate-100 dark:border-slate-800">
                                             <div className="text-[11px] font-black text-slate-400 uppercase tracking-wider px-1 mb-2">
-                                                {t('dictionary.picker.rootSets', '📚 Học phần chưa phân thư mục ({count})').replace('{count}', rootStudySets.length)}
+                                                {t('dictionary.picker.rootSets', '📚 Sổ tay chưa phân thư mục ({count})').replace('{count}', rootStudySets.length)}
                                             </div>
                                             <div className="space-y-2">
                                                 {rootStudySets.map((item) => {
@@ -841,7 +841,7 @@ const DictionaryModal = ({
                                                                 </span>
                                                                 <div className="min-w-0">
                                                                     <div className="text-xs font-black text-slate-900 dark:text-white truncate">
-                                                                        {item.name || item.title || t('dictionary.defaultStudySet', 'Học phần')}
+                                                                        {item.name || item.title || t('dictionary.defaultStudySet', 'Sổ tay')}
                                                                     </div>
                                                                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                                                                         <span className="text-[10px] font-bold text-slate-400">
@@ -874,7 +874,7 @@ const DictionaryModal = ({
                             <div className="mt-3 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-200 dark:border-amber-800 flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-200 shrink-0">
                                 <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 stroke-[2.5px]" />
                                 <div className="min-w-0">
-                                    <span className="font-black">{t('dictionary.picker.alreadyInSetBanner', 'Từ này đã có trong học phần "{name}"!').replace('{name}', selectedFolderName)}</span>
+                                    <span className="font-black">{t('dictionary.picker.alreadyInSetBanner', 'Từ này đã có trong sổ tay "{name}"!').replace('{name}', selectedFolderName)}</span>
                                     <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5">
                                         {t('dictionary.picker.alreadyInSetDesc', 'Nếu tiếp tục, hệ thống sẽ tạo thêm một thẻ trùng cho từ này.')}
                                     </p>
@@ -907,7 +907,7 @@ const DictionaryModal = ({
                                         <span>{t('dictionary.picker.saving', 'Đang lưu...')}</span>
                                     </>
                                 ) : !selectedFolderId ? (
-                                    <span>{t('dictionary.picker.selectSetPrompt', 'Chọn học phần để lưu')}</span>
+                                    <span>{t('dictionary.picker.selectSetPrompt', 'Chọn sổ tay để lưu')}</span>
                                 ) : isDuplicateInSelectedFolder ? (
                                     <span>{t('dictionary.picker.saveDuplicate', 'Vẫn lưu (Thêm thẻ trùng)')}</span>
                                 ) : saveTarget.isAiAction ? (
@@ -918,7 +918,7 @@ const DictionaryModal = ({
                                 ) : (
                                     <>
                                         <Check className="w-3.5 h-3.5 stroke-[3px]" />
-                                        <span>{t('dictionary.picker.saveBtn', 'Lưu vào học phần')}</span>
+                                        <span>{t('dictionary.picker.saveBtn', 'Lưu vào sổ tay')}</span>
                                     </>
                                 )}
                             </button>
