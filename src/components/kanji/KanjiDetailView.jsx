@@ -1050,7 +1050,7 @@ const KanjiDetailView = ({
 
     if (isFullPage) {
         return (
-            <div className="w-full min-h-screen pt-[calc(3.75rem+env(safe-area-inset-top,0px))] p-3 sm:p-6 lg:p-8 bg-gradient-to-br from-emerald-50/95 via-white/95 to-sky-50/95 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 flex items-center justify-center">
+            <div className="w-full flex-1 p-3 sm:p-6 lg:p-8 bg-gradient-to-br from-emerald-50/95 via-white/95 to-sky-50/95 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 flex items-center justify-center">
                 <div className="w-full max-w-[1400px]">
                     {content}
                     {saveModalPortal}

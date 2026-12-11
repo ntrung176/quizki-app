@@ -222,7 +222,7 @@ const KanjiStudyScreen = ({ profile = null, isAdmin = false }) => {
         );
     }
     return (
-        <div className="w-full pb-28 sm:pb-16 transition-colors duration-300">
+        <div className="w-full pb-2 transition-colors duration-300">
             <TopTabBar tabs={KANJI_TABS} />
             <div className="max-w-4xl mx-auto px-3 sm:px-4 md:px-8 space-y-3 sm:space-y-4 mt-2.5 sm:mt-4 animate-fade-in">
                 {/* 1. Level Progression Tabs (Compact 5-col segmented bar right on top) */}

@@ -92,7 +92,7 @@ const GrammarTopicDetailScreen = ({ isAdmin = false, profile = null }) => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-transparent font-sans flex flex-col">
+            <div className="w-full flex-1 bg-transparent font-sans flex flex-col">
                 <TopTabBar tabs={GRAMMAR_TABS} activeTab="grammar-curriculum" />
                 <div className="flex-1 flex items-center justify-center">
                     <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
@@ -103,7 +103,7 @@ const GrammarTopicDetailScreen = ({ isAdmin = false, profile = null }) => {
 
     if (!topic) {
         return (
-            <div className="min-h-screen bg-transparent font-sans text-slate-900 dark:text-white flex flex-col">
+            <div className="w-full flex-1 bg-transparent font-sans text-slate-900 dark:text-white flex flex-col">
                 <TopTabBar tabs={GRAMMAR_TABS} activeTab="grammar-curriculum" />
                 <div className="flex-1 flex flex-col items-center justify-center p-4">
                     <div className="w-16 h-16 rounded-3xl bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 flex items-center justify-center mb-4">
@@ -122,7 +122,7 @@ const GrammarTopicDetailScreen = ({ isAdmin = false, profile = null }) => {
     }
 
     return (
-        <div className="min-h-screen bg-transparent font-sans text-slate-900 dark:text-white pb-28 sm:pb-16">
+        <div className="w-full bg-transparent font-sans text-slate-900 dark:text-white pb-2">
             {/* Top Bar Tabs */}
             <TopTabBar tabs={GRAMMAR_TABS} activeTab="grammar-curriculum" />
 

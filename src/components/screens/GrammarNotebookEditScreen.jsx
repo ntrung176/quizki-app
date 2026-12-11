@@ -288,7 +288,7 @@ export const GrammarNotebookEditScreen = () => {
 
     if (loading) {
         return (
-            <div className="w-full min-h-screen pb-16">
+            <div className="w-full flex-1 pb-2">
                 <TopTabBar tabs={GRAMMAR_TABS} />
                 <div className="py-20 text-center text-slate-400 font-medium animate-pulse">
                     Đang nạp dữ liệu sổ tay...
@@ -298,7 +298,7 @@ export const GrammarNotebookEditScreen = () => {
     }
 
     return (
-        <div className="w-full pb-32 bg-transparent min-h-screen">
+        <div className="w-full pb-20 md:pb-2 bg-transparent">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
             <div className="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 mt-2.5 sm:mt-5 space-y-3.5 sm:space-y-4.5 animate-fade-in">

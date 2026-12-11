@@ -1037,7 +1037,7 @@ const StudySetDetail = ({
 
     return (
         <>
-            <div className="w-full pb-28 sm:pb-16 min-h-screen bg-transparent animate-fade-in">
+            <div className="w-full pb-2 bg-transparent animate-fade-in">
                 {/* Header */}
                 <div className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b sm:border-b-2 border-slate-200 dark:border-slate-800 shadow-xs">
                     <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-8 min-h-13 sm:h-16 py-2 flex items-center justify-between gap-2">

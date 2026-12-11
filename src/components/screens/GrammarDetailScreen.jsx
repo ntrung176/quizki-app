@@ -656,9 +656,9 @@ const GrammarDetailScreen = ({ isAdmin, profile = null }) => {
     }
 
     return (
-        <div className="w-full pb-28 sm:pb-16">
+        <div className="w-full pb-2">
             <TopTabBar tabs={GRAMMAR_TABS} />
-            <div className="max-w-6xl mx-auto pb-6 sm:pb-16 animate-fade-in space-y-4 sm:space-y-6 w-full px-3 sm:px-6 md:px-8 mt-2.5 sm:mt-6">
+            <div className="max-w-6xl mx-auto pb-2 animate-fade-in space-y-4 sm:space-y-6 w-full px-3 sm:px-6 md:px-8 mt-2.5 sm:mt-6">
 
             {/* Header controls when editing */}
             {isEditing && (

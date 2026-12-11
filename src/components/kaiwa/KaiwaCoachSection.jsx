@@ -81,7 +81,7 @@ const KaiwaCoachSection = ({ onStartCoachChat }) => {
             </div>
 
             {/* Lesson Grid - Natural full page scroll */}
-            <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 pb-16 sm:pb-24">
+            <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 pb-2">
                 {filteredLessons.map(lesson => {
                     const totalSteps = lesson.steps?.length || 0;
                     const totalPersonas = (lesson.steps || []).reduce((sum, s) => sum + (s.personas?.length || 0), 0);

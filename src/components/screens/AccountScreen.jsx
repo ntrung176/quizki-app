@@ -191,7 +191,7 @@ const AccountScreen = ({ profile, awardXP, onUpdateProfileName, onChangePassword
     };
 
     return (
-        <div className="space-y-8 pb-12">
+        <div className="space-y-8 pb-2">
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-700">
                 <div>
                     <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100">{t('account.title', 'Tài khoản của bạn')}</h2>

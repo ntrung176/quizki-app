@@ -582,7 +582,7 @@ const HomeScreen = ({
     const isCloudSyncing = Boolean(userId) && (isProfileLoading || isVocabLoading || kanjiSrsStats?.isInitialLoading || grammarSrsStats?.isInitialLoading);
 
     return (
-        <div className="flex flex-col w-full min-w-0 max-w-7xl mx-auto gap-3.5 sm:gap-5 lg:gap-6 px-3 pt-2.5 pb-6 sm:p-5 md:p-8 animate-fade-in relative z-10 font-sans selection:bg-emerald-500/20 overflow-x-clip">
+        <div className="flex flex-col w-full min-w-0 max-w-7xl mx-auto gap-3.5 sm:gap-5 lg:gap-6 px-3 pt-2.5 pb-2 sm:px-5 sm:pt-5 sm:pb-2 md:px-8 md:pt-6 md:pb-2 animate-fade-in relative z-10 font-sans selection:bg-emerald-500/20 overflow-x-clip">
             {isCloudSyncing && (
                 <div className="w-full max-w-full min-w-0 overflow-hidden flex items-center justify-between gap-2.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 text-sky-700 dark:text-sky-300 text-xs font-bold shadow-xs animate-fade-in">
                     <div className="flex items-center gap-2 flex-1 min-w-0">

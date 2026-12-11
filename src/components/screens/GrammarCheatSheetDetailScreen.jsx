@@ -49,7 +49,7 @@ const GrammarCheatSheetDetailScreen = ({ isAdmin = false, profile = null }) => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-transparent flex items-center justify-center">
+            <div className="w-full flex-1 bg-transparent flex items-center justify-center">
                 <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
             </div>
         );
@@ -57,7 +57,7 @@ const GrammarCheatSheetDetailScreen = ({ isAdmin = false, profile = null }) => {
 
     if (!sheet) {
         return (
-            <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center p-4">
+            <div className="w-full flex-1 bg-transparent text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center p-4">
                 <Bookmark className="w-16 h-16 text-slate-400 mb-4" />
                 <h2 className="text-xl font-bold mb-2">Không tìm thấy sổ tay tra cứu</h2>
                 <button
@@ -71,7 +71,7 @@ const GrammarCheatSheetDetailScreen = ({ isAdmin = false, profile = null }) => {
     }
 
     return (
-        <div className="min-h-screen bg-transparent font-sans text-slate-900 dark:text-slate-100 pb-28 sm:pb-16">
+        <div className="w-full bg-transparent font-sans text-slate-900 dark:text-slate-100 pb-2">
             {/* Top Navigation Bar */}
             <div className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b sm:border-b-2 border-slate-200 dark:border-slate-800 px-3 sm:px-4 py-2.5 sm:py-3">
                 <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-4">

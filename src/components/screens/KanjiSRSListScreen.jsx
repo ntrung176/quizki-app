@@ -827,7 +827,7 @@ const KanjiSRSListScreen = () => {
     }
 
     return (
-        <div className="w-full pb-28 sm:pb-16 bg-transparent min-h-screen">
+        <div className="w-full pb-2 bg-transparent">
             <TopTabBar tabs={KANJI_TABS} />
 
             <div className="max-w-6xl mx-auto space-y-3.5 sm:space-y-6 px-3 sm:px-4 md:px-8 mt-2.5 sm:mt-5 animate-fade-in">

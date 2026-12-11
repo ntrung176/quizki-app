@@ -369,7 +369,7 @@ const TestScreen = ({ allCards, onBack }) => {
     if (testMode && questions.length > 0) {
         const currentQuestion = questions[currentQuestionIndex];
         return (
-            <div className="relative min-h-screen bg-transparent p-4 md:p-8">
+            <div className="relative w-full flex-1 bg-transparent p-4 md:p-6">
                 {onBack && (
                     <button
                         onClick={onBack}
@@ -481,7 +481,7 @@ const TestScreen = ({ allCards, onBack }) => {
     // Render config screen
     if (showConfig) {
         return (
-            <div className="min-h-screen bg-transparent p-4 md:p-8">
+            <div className="w-full flex-1 bg-transparent p-4 md:p-6">
                 <div className="max-w-2xl mx-auto">
                     <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-xl p-6 md:p-8 border-2 border-slate-200 dark:border-slate-800">
                         <div className="flex items-center justify-between mb-8">
@@ -544,7 +544,7 @@ const TestScreen = ({ allCards, onBack }) => {
     }
     // Render menu screen (initial)
     return (
-        <div className="relative min-h-screen bg-transparent p-4 md:p-8">
+        <div className="relative w-full flex-1 bg-transparent p-4 md:p-6">
             {onBack && (
                 <button
                     onClick={onBack}

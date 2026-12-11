@@ -116,7 +116,7 @@ const GrammarNuancesScreen = ({ isAdmin = false, profile = null }) => {
     };
 
     return (
-        <div className="grammar-nuances-screen min-h-screen bg-transparent font-sans text-slate-900 dark:text-slate-100 pb-28 sm:pb-16">
+        <div className="grammar-nuances-screen w-full bg-transparent font-sans text-slate-900 dark:text-slate-100 pb-2">
             {/* 1. Navigation Top Bar */}
             <TopTabBar tabs={GRAMMAR_TABS} />
 

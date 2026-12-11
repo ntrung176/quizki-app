@@ -156,9 +156,10 @@ html.dark body {
   background-color: #090d16;
 }
 
-/* Ensure main has visible pattern area */
+/* Ensure main fills viewport cleanly without overflowing mobile 100dvh */
 main {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Hide scrollbar in review mode */

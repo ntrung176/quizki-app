@@ -722,7 +722,7 @@ const JLPTTestResultView = ({
                         style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
                         id="jlpt-review-right-scroll-container"
                     >
-                        <div className="max-w-4xl mx-auto space-y-5 pb-36 sm:pb-28">
+                        <div className="max-w-4xl mx-auto space-y-5 pb-20 lg:pb-6">
                             
                             {/* 1. SECTION TABS & ACTION BAR */}
                             <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-4.5 shadow-xs space-y-3">

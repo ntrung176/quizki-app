@@ -131,7 +131,7 @@ const JLPTAdminScreen = () => {
     }
 
     return (
-        <div className="jlpt-screen min-h-screen bg-[#FAFBFD] dark:bg-slate-900 p-4 md:p-8 font-sans">
+        <div className="jlpt-screen w-full flex-1 bg-[#FAFBFD] dark:bg-slate-900 p-4 md:p-6 font-sans">
             <div className="max-w-6xl mx-auto space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">

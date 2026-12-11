@@ -75,13 +75,13 @@ const KanjiScreen = ({
     if (loading) {
         if (location.state?.fromLesson) {
             return (
-                <div className="min-h-screen bg-transparent flex items-center justify-center">
+                <div className="w-full flex-1 bg-transparent flex items-center justify-center">
                     <LoadingIndicator text={t('kanji.loadingKanjiDetails', 'Đang tải chi tiết Kanji...')} />
                 </div>
             );
         }
         return (
-            <div className="min-h-screen bg-transparent text-slate-900 dark:text-white pb-8">
+            <div className="w-full flex-1 bg-transparent text-slate-900 dark:text-white pb-2">
                 <TopTabBar tabs={KANJI_TABS} />
                 <div className="animate-fade-in">
                     <LoadingIndicator text={t('kanji.loadingKanjiData', 'Đang tải dữ liệu Kanji...')} />
@@ -94,7 +94,7 @@ const KanjiScreen = ({
     if (location.state?.fromLesson) {
         if (!selectedKanji) {
             return (
-                <div className="min-h-screen bg-transparent flex items-center justify-center">
+                <div className="w-full flex-1 bg-transparent flex items-center justify-center">
                     <div className="flex flex-col items-center gap-4 animate-pulse">
                         <div className="w-24 h-24 rounded-2xl bg-slate-200 dark:bg-slate-700" />
                         <div className="h-4 w-40 rounded-lg bg-slate-200 dark:bg-slate-700" />
@@ -104,7 +104,7 @@ const KanjiScreen = ({
             );
         }
         return (
-            <div className="min-h-screen bg-transparent text-slate-900 dark:text-white animate-fade-in">
+            <div className="w-full flex-1 bg-transparent text-slate-900 dark:text-white animate-fade-in">
                 <KanjiDetailView
                     selectedKanji={selectedKanji}
                     setSelectedKanji={setSelectedKanji}
@@ -193,7 +193,7 @@ const KanjiScreen = ({
     }
 
     return (
-        <div className="min-h-screen bg-transparent text-slate-900 dark:text-white pb-28 sm:pb-16 transition-colors duration-300">
+        <div className="w-full bg-transparent text-slate-900 dark:text-white pb-2 transition-colors duration-300">
             <TopTabBar tabs={KANJI_TABS} />
             <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-8 space-y-3.5 sm:space-y-6 mt-2.5 sm:mt-5 animate-fade-in">
                 {/* Header & Controls */}

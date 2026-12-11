@@ -368,7 +368,7 @@ const GrammarSavedScreen = () => {
     }
 
     return (
-        <div className="w-full pb-28 sm:pb-16">
+        <div className="w-full pb-2">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
             <div className="max-w-7xl mx-auto px-3 sm:px-4 mt-2.5 sm:mt-6 animate-fade-in">

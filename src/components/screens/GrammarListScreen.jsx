@@ -484,7 +484,7 @@ const GrammarListScreen = ({ isAdmin = false, profile = null }) => {
     }
 
     return (
-        <div className="w-full pb-28 sm:pb-16">
+        <div className="w-full pb-2">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
             <div className="max-w-6xl mx-auto px-3 sm:px-4 mt-2.5 sm:mt-6 space-y-3.5 sm:space-y-6 animate-fade-in">

@@ -135,7 +135,7 @@ export const GrammarNotebookStudyScreen = () => {
 
     if (loading) {
         return (
-            <div className="w-full min-h-screen pb-16">
+            <div className="w-full flex-1 pb-2">
                 <TopTabBar tabs={GRAMMAR_TABS} />
                 <div className="py-20 text-center text-slate-400 font-medium animate-pulse">
                     Đang nạp flashcard ngữ pháp...
@@ -147,7 +147,7 @@ export const GrammarNotebookStudyScreen = () => {
     if (!notebook || items.length === 0) return null;
 
     return (
-        <div className="w-full pb-28 sm:pb-16 bg-transparent min-h-screen">
+        <div className="w-full pb-2 bg-transparent">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
             <div className="max-w-4xl mx-auto px-3 sm:px-6 mt-2.5 sm:mt-4 space-y-4 sm:space-y-6 animate-fade-in">
@@ -343,69 +343,69 @@ export const GrammarNotebookStudyScreen = () => {
                                                 className="flex-1 overflow-y-auto overflow-x-hidden w-full max-w-full min-w-0 custom-scrollbar my-3 pr-1 space-y-3.5 text-left"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
-                                        <div className="space-y-1">
-                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-                                                Ý NGHĨA
-                                            </span>
-                                            <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 leading-snug break-words">
-                                                {renderFormattedContent(currentItem.meaning, 'nb-mean')}
-                                            </p>
-                                        </div>
-
-                                        {currentItem.usageScope && (
-                                            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">
-                                                <span className="font-bold text-slate-700 dark:text-slate-200 mr-1.5">Cách dùng:</span>
-                                                {renderFormattedContent(currentItem.usageScope, 'nb-usage')}
-                                            </div>
-                                        )}
-
-                                        {currentItem.notes && (
-                                            <div className="p-3 bg-amber-500/10 dark:bg-amber-950/20 rounded-2xl border border-amber-500/30 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 leading-relaxed break-words">
-                                                <span className="font-bold text-amber-600 dark:text-amber-400 mr-1.5">💡 Chú ý:</span>
-                                                {renderFormattedContent(currentItem.notes, 'nb-note')}
-                                            </div>
-                                        )}
-
-                                        {currentItem.examples && currentItem.examples.length > 0 && (
-                                            <div className="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800">
-                                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-                                                    VÍ DỤ TIÊU BIỂU
-                                                </span>
-                                                <div className="space-y-2">
-                                                    {currentItem.examples.map((ex, exIdx) => {
-                                                        const cleanJa = (ex.ja || '').replace(/<[^>]*>/g, '');
-                                                        const cleanVi = (ex.vi || '').replace(/<[^>]*>/g, '');
-                                                        return (
-                                                            <div key={exIdx} className="p-3 bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1 w-full max-w-full overflow-hidden">
-                                                                <div className="flex items-start justify-between gap-2">
-                                                                    <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 font-japanese leading-relaxed break-words min-w-0 flex-1">
-                                                                        <FuriganaText text={cleanJa} />
-                                                                    </div>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={(e) => {
-                                                                            e.stopPropagation();
-                                                                            // Clean parenthesized furigana before TTS audio
-                                                                            const audioJa = cleanJa.replace(/[\(（\[【][^\)）\]】]+[\)）\]】]/g, '').trim();
-                                                                            speakExampleSentence(audioJa || cleanJa);
-                                                                        }}
-                                                                        className="p-1.5 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-sky-500 border border-slate-200 dark:border-slate-700 transition-colors shrink-0 cursor-pointer shadow-2xs active:translate-y-0.5"
-                                                                        title="Nghe câu ví dụ"
-                                                                    >
-                                                                        <Volume2 className="w-3.5 h-3.5" />
-                                                                    </button>
-                                                                </div>
-                                                                {cleanVi && (
-                                                                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed break-words">
-                                                                        {renderFormattedContent(cleanVi, `nb-ex-vi-${exIdx}`)}
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                        );
-                                                    })}
+                                                <div className="space-y-1">
+                                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+                                                        Ý NGHĨA
+                                                    </span>
+                                                    <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 leading-snug break-words">
+                                                        {renderFormattedContent(currentItem.meaning, 'nb-mean')}
+                                                    </p>
                                                 </div>
-                                            </div>
-                                        )}
+
+                                                {currentItem.usageScope && (
+                                                    <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">
+                                                        <span className="font-bold text-slate-700 dark:text-slate-200 mr-1.5">Cách dùng:</span>
+                                                        {renderFormattedContent(currentItem.usageScope, 'nb-usage')}
+                                                    </div>
+                                                )}
+
+                                                {currentItem.notes && (
+                                                    <div className="p-3 bg-amber-500/10 dark:bg-amber-950/20 rounded-2xl border border-amber-500/30 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+                                                        <span className="font-bold text-amber-600 dark:text-amber-400 mr-1.5">💡 Chú ý:</span>
+                                                        {renderFormattedContent(currentItem.notes, 'nb-note')}
+                                                    </div>
+                                                )}
+
+                                                {currentItem.examples && currentItem.examples.length > 0 && (
+                                                    <div className="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+                                                            VÍ DỤ TIÊU BIỂU
+                                                        </span>
+                                                        <div className="space-y-2">
+                                                            {currentItem.examples.map((ex, exIdx) => {
+                                                                const cleanJa = (ex.ja || '').replace(/<[^>]*>/g, '');
+                                                                const cleanVi = (ex.vi || '').replace(/<[^>]*>/g, '');
+                                                                return (
+                                                                    <div key={exIdx} className="p-3 bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1 w-full max-w-full overflow-hidden">
+                                                                        <div className="flex items-start justify-between gap-2">
+                                                                            <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 font-japanese leading-relaxed break-words min-w-0 flex-1">
+                                                                                <FuriganaText text={cleanJa} />
+                                                                            </div>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    // Clean parenthesized furigana before TTS audio
+                                                                                    const audioJa = cleanJa.replace(/[\(（\[【][^\)）\]】]+[\)）\]】]/g, '').trim();
+                                                                                    speakExampleSentence(audioJa || cleanJa);
+                                                                                }}
+                                                                                className="p-1.5 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-sky-500 border border-slate-200 dark:border-slate-700 transition-colors shrink-0 cursor-pointer shadow-2xs active:translate-y-0.5"
+                                                                                title="Nghe câu ví dụ"
+                                                                            >
+                                                                                <Volume2 className="w-3.5 h-3.5" />
+                                                                            </button>
+                                                                        </div>
+                                                                        {cleanVi && (
+                                                                            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed break-words">
+                                                                                {renderFormattedContent(cleanVi, `nb-ex-vi-${exIdx}`)}
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     </div>

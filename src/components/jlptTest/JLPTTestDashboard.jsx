@@ -76,7 +76,7 @@ const JLPTTestDashboard = ({
     })();
 
     return (
-        <div className="jlpt-screen min-h-screen bg-transparent px-3 pt-3 pb-28 sm:p-5 sm:pb-16 md:p-8 font-sans animate-fade-in text-slate-900 dark:text-slate-100">
+        <div className="jlpt-screen w-full bg-transparent px-3 pt-3 pb-2 sm:px-5 sm:pt-5 sm:pb-2 md:px-8 md:pt-6 md:pb-2 font-sans animate-fade-in text-slate-900 dark:text-slate-100">
             {notification && (
                 <div className="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-50 bg-slate-900/95 dark:bg-slate-800/95 text-white px-4 sm:px-5 py-3 rounded-2xl shadow-2xl border-2 border-slate-700/60 flex items-center gap-2 text-xs font-bold backdrop-blur-md animate-fade-in pointer-events-none">
                     <span>{notification}</span>

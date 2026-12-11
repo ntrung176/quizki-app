@@ -576,7 +576,7 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
     }
 
     return (
-        <div className="space-y-5 sm:space-y-6 w-full max-w-4xl mx-auto px-2.5 sm:px-4 pb-24 animate-fade-in overflow-x-clip">
+        <div className="space-y-5 sm:space-y-6 w-full max-w-4xl mx-auto px-2.5 sm:px-4 pb-2 animate-fade-in overflow-x-clip">
             {/* ==================== 2 LEADERBOARD TABS SWITCHER ==================== */}
             <div className="flex items-center justify-center p-1.5 bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 max-w-md mx-auto shadow-xs w-full">
                 <button

@@ -1290,7 +1290,7 @@ const AddCardForm = ({
     };
 
     return (
-        <div className="w-full pb-28 sm:pb-32 bg-transparent min-h-screen">
+        <div className="w-full pb-20 md:pb-2 bg-transparent">
             <TopTabBar tabs={VOCAB_TABS} />
 
             <div className="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 mt-2.5 sm:mt-5 space-y-3.5 sm:space-y-4.5 animate-fade-in">

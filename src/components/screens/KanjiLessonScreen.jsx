@@ -654,7 +654,7 @@ const KanjiLessonScreen = ({ awardXP, isAdmin = false, profile: propProfile = nu
             { id: 'writing', label: t('kanji.writingCanvas', 'Vẽ viết'), fullLabel: t('kanji.writingCanvas', 'Vẽ viết Kanji'), icon: PenTool, desc: t('kanji.writingCanvasDesc', 'Luyện viết nét Hán tự'), bg: 'bg-teal-600 hover:bg-teal-500 border-b-4 border-teal-800 text-white' },
         ];
         return (
-            <div className="max-w-4xl mx-auto py-3 sm:py-6 px-3 sm:px-4 pb-24 lg:pb-8 space-y-5 sm:space-y-7 animate-fade-in">
+            <div className="max-w-4xl mx-auto pt-3 sm:pt-6 pb-2 px-3 sm:px-4 space-y-5 sm:space-y-7 animate-fade-in">
                 <div className="flex items-center gap-3">
                     <button onClick={() => setActiveMode('flashcard')}
                         className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer shrink-0">
@@ -1003,7 +1003,7 @@ const KanjiLessonScreen = ({ awardXP, isAdmin = false, profile: propProfile = nu
 
     // ==================== MAIN RENDER ====================
     return (
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-5 pb-32 lg:pb-8 space-y-3 sm:space-y-4 animate-fade-in">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-5 pb-[4.5rem] lg:pb-2 space-y-3 sm:space-y-4 animate-fade-in">
             {/* Compact Mobile-First Header + Integrated Hairline Progress */}
             <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -2122,7 +2122,7 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
     };
     const progress = Math.round(((qIndex + 1) / total) * 100);
     return (
-        <div className="w-full flex-1 flex flex-col items-center pt-2.5 sm:pt-6 pb-24 lg:pb-8 px-3 sm:px-6 animate-fade-in">
+        <div className="w-full flex-1 flex flex-col items-center pt-2.5 sm:pt-6 pb-2 px-3 sm:px-6 animate-fade-in">
             <div className="w-full max-w-2xl mx-auto flex flex-col gap-3 sm:gap-5">
                 {/* Clean 2-Row Mobile-First Progress Header (No squished bar!) */}
                 <div className="w-full space-y-2">

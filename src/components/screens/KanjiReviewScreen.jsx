@@ -1737,7 +1737,7 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
 
         // When 0 cards are waiting -> Render Completion Screen
         return (
-            <div className="min-h-screen flex flex-col justify-center items-center px-4 bg-transparent py-8 animate-fade-in">
+            <div className="w-full flex-1 flex flex-col justify-center items-center px-4 bg-transparent py-6 animate-fade-in">
                 <div className="w-[600px] max-w-[95vw] mx-auto flex flex-col justify-center items-center space-y-6 bg-white dark:bg-slate-900 rounded-3xl p-8 shadow-2xl border border-slate-200 dark:border-emerald-500/30">
                     <div className="flex flex-col items-center space-y-4 text-center">
                         <div className="w-20 h-20 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-3xl flex items-center justify-center text-4xl animate-bounce">
@@ -1791,7 +1791,7 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
 
     // ==================== STATS SCREEN ====================
     return (
-        <div className="w-full pb-28 sm:pb-16 transition-colors duration-300">
+        <div className="w-full pb-2 transition-colors duration-300">
             <TopTabBar tabs={KANJI_TABS} />
             <div className="max-w-4xl mx-auto px-3 sm:px-4 md:px-8 space-y-3.5 sm:space-y-6 mt-2.5 sm:mt-5 animate-fade-in">
 

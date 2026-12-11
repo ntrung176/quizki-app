@@ -86,7 +86,7 @@ const GrammarCheatSheetsScreen = ({ isAdmin = false, profile = null }) => {
     }, [sheets, selectedCategory, showSavedOnly, savedSheets, searchQuery]);
 
     return (
-        <div className="min-h-screen bg-transparent font-sans text-slate-900 dark:text-white pb-28 sm:pb-16">
+        <div className="w-full bg-transparent font-sans text-slate-900 dark:text-white pb-2">
             {/* Top Bar Tabs */}
             <TopTabBar tabs={GRAMMAR_TABS} activeTab="grammar-cheatsheets" />
 

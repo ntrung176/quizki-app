@@ -491,7 +491,7 @@ const SettingsScreen = ({
     ];
 
     return (
-        <div className="w-full max-w-4xl mx-auto space-y-4 sm:space-y-6 pb-12">
+        <div className="w-full max-w-4xl mx-auto space-y-4 sm:space-y-6 pb-2">
             {/* Top Navigation Bar: Back button + 3 Tabs */}
             <div className="flex items-center gap-2 sm:gap-3 w-full">
                 <Link

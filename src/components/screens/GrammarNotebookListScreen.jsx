@@ -88,7 +88,7 @@ export const GrammarNotebookListScreen = ({ profile = null }) => {
     };
 
     return (
-        <div className="w-full pb-28 sm:pb-16 bg-transparent min-h-screen">
+        <div className="w-full pb-2 bg-transparent">
             <TopTabBar tabs={GRAMMAR_TABS} />
 
             <div className="max-w-6xl mx-auto px-3 sm:px-6 md:px-8 mt-2.5 sm:mt-4 space-y-4 sm:space-y-6 animate-fade-in">

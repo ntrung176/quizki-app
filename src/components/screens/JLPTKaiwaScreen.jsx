@@ -1404,10 +1404,10 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
     return (
         <div className={`w-full relative font-sans bg-transparent text-slate-800 dark:text-slate-100 selection:bg-emerald-500 selection:text-white ${
             isCoachTabActive
-                ? 'min-h-[calc(100vh-65px)] flex flex-col p-3 sm:p-3.5 md:p-4 pb-28 sm:pb-24'
+                ? 'flex-1 flex flex-col p-3 sm:p-3.5 md:p-4 pb-2'
                 : step === 'setup'
-                    ? 'w-full min-h-[calc(100vh-65px)] lg:h-[calc(100vh-65px)] lg:max-h-[calc(100vh-65px)] flex flex-col p-3 sm:p-3.5 md:p-4 pb-28 lg:pb-4 lg:overflow-hidden'
-                    : 'w-full h-[calc(100vh-65px)] max-h-[calc(100vh-65px)] flex flex-col p-2.5 sm:p-3.5 md:p-4 overflow-hidden'
+                    ? 'w-full flex-1 lg:h-[calc(100dvh-24px)] lg:max-h-[calc(100dvh-24px)] flex flex-col p-3 sm:p-3.5 md:p-4 pb-2 lg:overflow-hidden'
+                    : 'w-full h-[calc(100dvh-8.75rem)] max-h-[calc(100dvh-8.75rem)] lg:h-[calc(100dvh-24px)] lg:max-h-[calc(100dvh-24px)] flex flex-col p-2.5 sm:p-3.5 md:p-4 overflow-hidden'
         }`}>
             <div className={`w-full max-w-5xl xl:max-w-6xl mx-auto flex flex-col ${
                 isCoachTabActive ? 'min-h-0' : (step === 'setup' ? 'min-h-0 lg:h-full lg:max-h-full' : 'h-full max-h-full min-h-0')

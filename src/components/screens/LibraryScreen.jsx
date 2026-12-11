@@ -344,7 +344,7 @@ const LibraryScreen = ({
     }, [activeParentFolderId, parentFolders]);
 
     return (
-        <div className="w-full pb-28 sm:pb-16 min-h-screen bg-transparent">
+        <div className="w-full pb-2 bg-transparent">
             <TopTabBar tabs={VOCAB_TABS} />
 
             <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-8 mt-2.5 sm:mt-5 space-y-4 sm:space-y-6 animate-fade-in">

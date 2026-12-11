@@ -274,7 +274,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
     }
 
     return (
-        <div className={`w-full ${currentVideo ? 'max-w-none h-full max-h-full flex-1 flex flex-col p-0 overflow-hidden' : 'max-w-7xl mx-auto px-3 sm:px-4 space-y-4 sm:space-y-6 pb-28 sm:pb-16'} font-sans animate-fade-in`}>
+        <div className={`w-full ${currentVideo ? 'max-w-none h-full max-h-full flex-1 flex flex-col p-0 overflow-hidden' : 'max-w-7xl mx-auto px-3 sm:px-4 space-y-4 sm:space-y-6 pb-2'} font-sans animate-fade-in`}>
             {/* Notification Toast */}
             {notification && (
                 <div className="fixed top-6 right-6 z-50 p-4 bg-slate-900 text-white border border-emerald-500 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-bold animate-bounce">
@@ -359,7 +359,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                 /* ========================================================================= */
                 /* CASE B: VIDEO HUB LIBRARY (CINEMA / MOVIE STREAMING LAYOUT)                */
                 /* ========================================================================= */
-                <div className="space-y-3.5 sm:space-y-4 pb-16">
+                <div className="space-y-3.5 sm:space-y-4 pb-2">
                     {/* 1. Netflix Spotlight Hero Banner (Featured Top Video) */}
                     {videos.length > 0 && (
                         <VideoKaiwaHeroBanner

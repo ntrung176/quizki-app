@@ -127,7 +127,7 @@ const AppContent = () => {
         (location.pathname.startsWith('/grammar/notebook/') && location.pathname.endsWith('/edit'));
 
     return (
-        <div className={`min-h-screen w-full max-w-full overflow-x-clip font-sans ${isDarkMode ? 'dark text-slate-100' : 'text-slate-900'} relative transition-colors duration-200`}>
+        <div className={`min-h-[100dvh] w-full max-w-full overflow-x-clip font-sans ${isDarkMode ? 'dark text-slate-100' : 'text-slate-900'} relative transition-colors duration-200`}>
             {/* Automatic Scroll To Top on Route Change */}
             <ScrollToTop />
 
@@ -204,14 +204,14 @@ const AppContent = () => {
             )}
 
             {/* Main view container */}
-            <main className={`min-h-screen flex flex-col w-full max-w-full min-w-0 transition-[padding,margin] duration-200 ease-out ${
+            <main className={`min-h-[100dvh] flex flex-col w-full max-w-full min-w-0 transition-[padding,margin] duration-200 ease-out ${
                 isPublicWithoutAppChrome 
                     ? 'p-0' 
                     : (isReviewActive || isReviewSessionPage) 
                         ? (isSidebarCollapsed ? 'p-0 lg:pl-20' : 'p-0 lg:pl-44') 
                         : isCreationOrEditPage
-                            ? (isSidebarCollapsed ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-0 lg:pt-0 lg:pb-12 lg:pl-20' : 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-0 lg:pt-0 lg:pb-12 lg:pl-44')
-                            : (isSidebarCollapsed ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:pt-0 lg:pb-12 lg:pl-20' : 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:pt-0 lg:pb-12 lg:pl-44')
+                            ? (isSidebarCollapsed ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-0 lg:pt-0 lg:pb-6 lg:pl-20' : 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-0 lg:pt-0 lg:pb-6 lg:pl-44')
+                            : (isSidebarCollapsed ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-[calc(5rem+env(safe-area-inset-bottom,0px))] lg:pt-0 lg:pb-6 lg:pl-20' : 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] pb-[calc(5rem+env(safe-area-inset-bottom,0px))] lg:pt-0 lg:pb-6 lg:pl-44')
             }`}>
                 {/* Maintenance Mode Active Banner (visible only to Admin/QTV) */}
                 {isMaintenanceActive && userHasAdminPrivileges && (
@@ -267,7 +267,7 @@ const AppContent = () => {
                     </div>
                 )}
 
-                <div className={`${isPublicWithoutAppChrome || isReviewSessionPage || ['KANJI', 'KANJI_STUDY', 'KANJI_REVIEW', 'KANJI_SAVED', 'VOCAB_REVIEW', 'VOCAB_LIST', 'VOCAB_ADD', 'VOCAB_QUICK_ADD', 'BOOKS', 'JLPT_TEST', 'JLPT_ADMIN', 'VIDEO_KAIWA'].includes(view) || location.pathname.startsWith('/books') || location.pathname.startsWith('/vocab') || location.pathname.startsWith('/kanji') || location.pathname.startsWith('/jlpt') || location.pathname.startsWith('/grammar') || location.pathname.startsWith('/kaiwa') ? 'w-full max-w-full min-w-0 flex-1 flex flex-col p-0' : 'w-full max-w-6xl min-w-0 mx-auto px-3 md:px-4 py-4 md:py-6 flex-1 flex flex-col'}`}>
+                <div className={`${isPublicWithoutAppChrome || isReviewSessionPage || ['KANJI', 'KANJI_STUDY', 'KANJI_REVIEW', 'KANJI_SAVED', 'VOCAB_REVIEW', 'VOCAB_LIST', 'VOCAB_ADD', 'VOCAB_QUICK_ADD', 'BOOKS', 'JLPT_TEST', 'JLPT_ADMIN', 'VIDEO_KAIWA'].includes(view) || location.pathname.startsWith('/books') || location.pathname.startsWith('/vocab') || location.pathname.startsWith('/kanji') || location.pathname.startsWith('/jlpt') || location.pathname.startsWith('/grammar') || location.pathname.startsWith('/kaiwa') ? 'w-full max-w-full min-w-0 flex-1 flex flex-col p-0' : 'w-full max-w-6xl min-w-0 mx-auto px-3 md:px-4 pt-3 pb-1 md:pt-5 md:pb-2 flex-1 flex flex-col'}`}>
                     <div className={`w-full max-w-full min-w-0 flex-1 flex flex-col ${isReviewSessionPage || ['KANJI', 'KANJI_STUDY', 'KANJI_REVIEW', 'KANJI_SAVED', 'VOCAB_REVIEW', 'VOCAB_LIST', 'VOCAB_ADD', 'VOCAB_QUICK_ADD', 'BOOKS', 'JLPT_TEST', 'JLPT_ADMIN', 'VIDEO_KAIWA'].includes(view) || location.pathname.startsWith('/books') || location.pathname.startsWith('/vocab') || location.pathname.startsWith('/kanji') || location.pathname.startsWith('/jlpt') || location.pathname.startsWith('/grammar') || location.pathname.startsWith('/kaiwa') ? 'bg-transparent' : ''}`}>
                         <div className={`w-full max-w-full min-w-0 flex-1 flex flex-col ${isReviewSessionPage || ['KANJI', 'KANJI_STUDY', 'KANJI_REVIEW', 'KANJI_SAVED', 'VOCAB_REVIEW', 'VOCAB_LIST', 'VOCAB_ADD', 'VOCAB_QUICK_ADD', 'BOOKS', 'JLPT_TEST', 'JLPT_ADMIN', 'VIDEO_KAIWA'].includes(view) || location.pathname.startsWith('/books') || location.pathname.startsWith('/vocab') || location.pathname.startsWith('/kanji') || location.pathname.startsWith('/jlpt') || location.pathname.startsWith('/grammar') || location.pathname.startsWith('/kaiwa') ? 'bg-transparent' : ''}`}>
                             <AppRoutes
