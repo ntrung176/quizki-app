@@ -155,6 +155,8 @@ const VideoKaiwaPlayer = ({
         };
 
         playerRef.current = new window.YT.Player(iframeRef.current, {
+            width: '100%',
+            height: '100%',
             videoId: video.youtubeId,
             playerVars: {
                 autoplay: 0,
@@ -503,7 +505,7 @@ const VideoKaiwaPlayer = ({
     return (
         <div 
             ref={playerContainerRef} 
-            className="flex flex-col gap-2.5 w-full h-auto lg:h-full lg:max-h-full font-sans select-none justify-between shrink-0 lg:shrink min-h-0 text-slate-900 dark:text-white"
+            className="flex flex-col gap-2 lg:gap-2.5 w-full h-auto lg:h-full lg:max-h-full font-sans select-none justify-between shrink-0 lg:shrink min-h-0 text-slate-900 dark:text-white"
         >
             {/* 1. KHUNG VIDEO YOUTUBE HOẶC FILE VIDEO RIÊNG BIỆT (Card 1) - Bo tròn 4 góc */}
             <div 
@@ -513,9 +515,9 @@ const VideoKaiwaPlayer = ({
                 onClick={handleTogglePlay}
             >
                 {isYouTube ? (
-                    /* 100% Full Width IFrame (1x Native) */
-                    <div className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none rounded-2xl lg:rounded-3xl overflow-hidden">
-                        <div ref={iframeRef} className="w-full h-full rounded-2xl lg:rounded-3xl overflow-hidden" />
+                    /* 100% Full Width IFrame (forces YouTube injected iframe to fill 16:9 box cleanly on mobile & desktop) */
+                    <div className="absolute inset-0 w-full h-full pointer-events-none rounded-2xl lg:rounded-3xl overflow-hidden [&_iframe]:!w-full [&_iframe]:!h-full [&_iframe]:!absolute [&_iframe]:!inset-0 [&_iframe]:!block">
+                        <div ref={iframeRef} className="w-full h-full" />
                     </div>
                 ) : (
                     /* HTML5 Native Video Player */
@@ -560,7 +562,7 @@ const VideoKaiwaPlayer = ({
             {/* 2. KHUNG PLAYER Ở DƯỚI RIÊNG BIỆT (Card 2) - Bao gồm ô script ở trên và thanh điều khiển ở dưới, bo tròn toàn bộ */}
             <div className="relative z-30 flex-1 min-h-0 flex flex-col justify-between bg-white dark:bg-slate-950 border border-slate-200/90 dark:border-slate-800 rounded-2xl lg:rounded-3xl shadow-none overflow-visible">
                 {/* 2A. Interactive Dual Subtitles Display Box (Khung Script Phụ Đề ở trên của Khung Player) */}
-                <div className="flex-1 min-h-[70px] lg:min-h-[90px] overflow-visible pt-4 sm:pt-6 pb-2 px-3 sm:px-4 lg:px-6 bg-transparent flex flex-col justify-center items-center text-center relative z-40">
+                <div className="flex-1 min-h-[56px] sm:min-h-[70px] lg:min-h-[90px] overflow-visible pt-2.5 pb-1.5 sm:pt-5 sm:pb-2 px-3 sm:px-4 lg:px-6 bg-transparent flex flex-col justify-center items-center text-center relative z-40">
                     {currentSub ? (
                         <div className="space-y-1 sm:space-y-1.5 lg:space-y-2 max-w-4xl mx-auto my-auto py-0.5 sm:py-1 transition-opacity duration-200">
                             {/* Japanese Subtitle with Furigana */}
@@ -609,197 +611,69 @@ const VideoKaiwaPlayer = ({
                         <span className="px-1.5 sm:px-2 py-0.5 rounded-xl bg-slate-100 dark:bg-slate-850 text-slate-500 dark:text-slate-400 min-w-[40px] sm:min-w-[46px] text-center text-[10px] sm:text-xs">{formatTime(duration)}</span>
                     </div>
 
-                    {/* Controls Row: Left, Fixed Center, Right */}
-                    <div className="relative flex items-center justify-between gap-1 sm:gap-2 pt-0.5 min-h-[42px]">
-                        {/* Left Group: Quay lại, Sửa, Phụ đề */}
-                        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 z-10">
-                            {onBack && (
-                                <button
-                                    type="button"
-                                    onClick={onBack}
-                                    title={t('videoKaiwa.backToLibrary', 'Quay lại thư viện')}
-                                    className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-slate-800 transition-all cursor-pointer font-bold text-xs flex items-center gap-1 shadow-xs"
-                                >
-                                    <ArrowLeft className="w-3.5 h-3.5" />
-                                    <span className="hidden sm:inline">{t('videoKaiwa.back', 'Quay lại')}</span>
-                                </button>
-                            )}
-
-                            {isAdmin && onEditVideo && (
-                                <button
-                                    type="button"
-                                    onClick={onEditVideo}
-                                    title={t('common.edit', 'Chỉnh sửa video này (Admin)')}
-                                    className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer font-bold text-xs flex items-center gap-1 shadow-xs"
-                                >
-                                    <Edit3 className="w-3.5 h-3.5" />
-                                    <span className="hidden sm:inline">{t('videoKaiwa.edit', 'Sửa')}</span>
-                                </button>
-                            )}
-
-                            {/* Unified Subtitle Settings Popover */}
-                            <div className="relative" ref={subtitleMenuRef}>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowSubtitleMenu(!showSubtitleMenu)}
-                                    title={t('videoKaiwa.subtitleOptions', 'Tùy chỉnh phụ đề & phiên âm')}
-                                    className="px-2 sm:px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 sm:gap-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border-slate-200 dark:border-slate-800 shadow-xs"
-                                >
-                                    <Languages className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
-                                    <span className="text-[11px] sm:text-xs">{t('videoKaiwa.subtitles', 'Phụ đề')}</span>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${showFurigana || showVietnamese ? 'bg-slate-500 dark:bg-slate-300' : 'bg-slate-300 dark:bg-slate-600'}`} />
-                                </button>
-
-                                {showSubtitleMenu && (
-                                    <div className="absolute bottom-full mb-2 left-0 z-50 w-52 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-2 space-y-1 animate-fade-in text-xs">
-                                        <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 px-2 py-1">
-                                            {t('videoKaiwa.subtitleOptions', 'Tùy chọn phụ đề')}
-                                        </div>
-
-                                        {/* Furigana Toggle */}
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowFurigana(!showFurigana)}
-                                            className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl font-bold transition-all text-left cursor-pointer ${
-                                                showFurigana
-                                                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
-                                                    : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
-                                            }`}
-                                        >
-                                            <div className="flex items-center gap-2">
-                                                <span className={`w-2 h-2 rounded-full ${showFurigana ? 'bg-[#f494bc]' : 'bg-slate-400'}`} />
-                                                <span>{t('videoKaiwa.furigana', 'Furigana (Phiên âm)')}</span>
-                                            </div>
-                                            {showFurigana && <Check className="w-3.5 h-3.5 text-slate-900 dark:text-white" />}
-                                        </button>
-
-                                        {/* Translation Toggle */}
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowVietnamese(!showVietnamese)}
-                                            className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl font-bold transition-all text-left cursor-pointer ${
-                                                showVietnamese
-                                                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
-                                                    : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
-                                            }`}
-                                        >
-                                            <div className="flex items-center gap-2">
-                                                <span className={`w-2 h-2 rounded-full ${showVietnamese ? 'bg-[#f494bc]' : 'bg-slate-400'}`} />
-                                                <span>{t('videoKaiwa.translation', 'Dịch Tiếng Việt')}</span>
-                                            </div>
-                                            {showVietnamese && <Check className="w-3.5 h-3.5 text-slate-900 dark:text-white" />}
-                                        </button>
-                                    </div>
+                    {/* Controls Bar: Clean 2-row native ergonomics on mobile (< sm), classic 1-row centered on sm+ */}
+                    <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-0.5 sm:min-h-[42px]">
+                        {/* MOBILE ROW 1 (Primary Transport) + DESKTOP CENTER GROUP */}
+                        <div className="flex items-center justify-between sm:justify-center sm:absolute sm:left-1/2 sm:-translate-x-1/2 gap-1.5 lg:gap-2 z-10 pointer-events-auto w-full sm:w-auto">
+                            {/* Mobile-only Left Back button */}
+                            <div className="flex items-center gap-1 sm:hidden">
+                                {onBack && (
+                                    <button
+                                        type="button"
+                                        onClick={onBack}
+                                        title={t('videoKaiwa.backToLibrary', 'Quay lại thư viện')}
+                                        className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition-all cursor-pointer flex items-center justify-center shadow-xs active:scale-95"
+                                    >
+                                        <ArrowLeft className="w-4 h-4" />
+                                    </button>
                                 )}
                             </div>
-                        </div>
 
-                        {/* Center Group: Play, Back, Next, Nghe lại (Cố định ở chính giữa tuyệt đối) */}
-                        <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center gap-1 sm:gap-1.5 lg:gap-2 z-10 pointer-events-auto">
-                            {/* Prev Sentence (Back) */}
-                            <button
-                                onClick={handlePrevSentence}
-                                title={t('videoKaiwa.prevLine', 'Câu thoại trước ( |<< )')}
-                                className="p-1.5 sm:p-2 lg:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-slate-800 shadow-xs"
-                            >
-                                <SkipBack className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                            </button>
-
-                            {/* Replay Current Sentence (Nghe lại) */}
-                            <button
-                                onClick={handleReplaySentence}
-                                title={t('videoKaiwa.replayLine', 'Nghe lại câu hiện tại')}
-                                className="p-1.5 sm:p-2 lg:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-slate-800 shadow-xs"
-                            >
-                                <RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                            </button>
-
-                            {/* Big Center Play/Pause */}
-                            <button
-                                onClick={handleTogglePlay}
-                                title={isPlaying ? t('videoKaiwa.pause', 'Tạm dừng') : t('videoKaiwa.play', 'Phát')}
-                                className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 rounded-full bg-[#f494bc] hover:bg-[#f6a0c5] text-slate-950 font-black shadow-[0_6px_18px_rgba(244,148,188,0.5)] hover:shadow-[0_10px_25px_rgba(244,148,188,0.8)] flex items-center justify-center transition-all cursor-pointer active:scale-95 mx-0.5"
-                            >
-                                {isPlaying ? <Pause className="w-4 h-4 sm:w-5 sm:h-5 fill-slate-950 text-slate-950" /> : <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-slate-950 text-slate-950 ml-0.5" />}
-                            </button>
-
-                            {/* Next Sentence */}
-                            <button
-                                onClick={handleNextSentence}
-                                title={t('videoKaiwa.nextLine', 'Câu thoại tiếp theo ( >>| )')}
-                                className="p-1.5 sm:p-2 lg:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-slate-800 shadow-xs"
-                            >
-                                <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                            </button>
-                        </div>
-
-                        {/* Right Group: Lặp câu, Shadowing, Âm thanh, Tốc độ, Toàn màn hình */}
-                        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 z-10 ml-auto">
-                            {/* Sentence Loop Toggle */}
-                            <button
-                                onClick={handleToggleLoop}
-                                title={t('videoKaiwa.loopLine', 'Lặp lại câu này liên tục (A-B Loop)')}
-                                className={`flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 lg:px-3 lg:py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border shadow-xs ${
-                                    isLoopingSentence
-                                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700 ring-1 ring-[#f494bc]/50'
-                                        : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white border-slate-200 dark:border-slate-800'
-                                }`}
-                            >
-                                <Repeat className={`w-3.5 h-3.5 ${isLoopingSentence ? 'animate-spin' : ''}`} />
-                                <span className="hidden md:inline">{t('videoKaiwa.loopShort', 'Lặp câu')}</span>
-                            </button>
-
-                            {/* Shadowing Practice Button */}
-                            {onOpenShadowingModal && (
-                                <button
-                                    onClick={() => {
-                                        if (isYouTube) {
-                                            if (playerRef.current && typeof playerRef.current.pauseVideo === 'function') {
-                                                playerRef.current.pauseVideo();
-                                            }
-                                        } else {
-                                            if (videoElRef.current) {
-                                                videoElRef.current.pause();
-                                            }
-                                        }
-                                        setIsPlaying(false);
-                                        onOpenShadowingModal();
-                                    }}
-                                    title={t('videoKaiwa.shadowing', 'Luyện nói nhại lại câu này (Shadowing AI)')}
-                                    className="flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 lg:px-3 lg:py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-slate-800 transition-all cursor-pointer active:scale-95 shadow-xs"
-                                >
-                                    <Mic className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
-                                    <span className="hidden md:inline">Shadowing</span>
-                                </button>
-                            )}
-
-                            {/* Hover Volume Control */}
-                            <div className="group/vol relative flex items-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 p-1.5 sm:p-2 transition-all shadow-xs cursor-pointer">
+                            {/* Core Transport: Prev, Replay, Play/Pause, Next */}
+                            <div className="flex items-center justify-center gap-1.5 lg:gap-2">
                                 <button
                                     type="button"
-                                    onClick={handleToggleMute}
-                                    title={isMuted || volume === 0 ? t('videoKaiwa.unmute', 'Bật âm thanh') : t('videoKaiwa.mute', 'Tắt tiếng')}
-                                    className="text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white transition cursor-pointer flex items-center justify-center"
+                                    onClick={handlePrevSentence}
+                                    title={t('videoKaiwa.prevLine', 'Câu thoại trước ( |<< )')}
+                                    className="w-9 h-9 sm:w-auto sm:h-auto sm:p-2 lg:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-center"
                                 >
-                                    {isMuted || volume === 0 ? <VolumeX className="w-3.5 h-3.5 text-rose-500" /> : <Volume2 className="w-3.5 h-3.5" />}
+                                    <SkipBack className="w-4 h-4" />
                                 </button>
-                                <div className="w-0 opacity-0 pointer-events-none group-hover/vol:w-16 sm:group-hover/vol:w-20 group-hover/vol:opacity-100 group-hover/vol:pointer-events-auto group-hover/vol:ml-1.5 transition-all duration-300 overflow-hidden flex items-center">
-                                    <input
-                                        type="range"
-                                        min="0"
-                                        max="100"
-                                        value={isMuted ? 0 : volume}
-                                        onChange={(e) => handleVolumeChange(parseInt(e.target.value, 10))}
-                                        className="w-full h-1.5 accent-[#f494bc] bg-slate-300 dark:bg-slate-700 rounded-lg cursor-pointer"
-                                    />
-                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={handleReplaySentence}
+                                    title={t('videoKaiwa.replayLine', 'Nghe lại câu hiện tại')}
+                                    className="w-9 h-9 sm:w-auto sm:h-auto sm:p-2 lg:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-center"
+                                >
+                                    <RefreshCw className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleTogglePlay}
+                                    title={isPlaying ? t('videoKaiwa.pause', 'Tạm dừng') : t('videoKaiwa.play', 'Phát')}
+                                    className="w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-[#f494bc] hover:bg-[#f6a0c5] text-slate-950 font-black shadow-[0_6px_18px_rgba(244,148,188,0.5)] hover:shadow-[0_10px_25px_rgba(244,148,188,0.8)] flex items-center justify-center transition-all cursor-pointer active:scale-95 mx-0.5"
+                                >
+                                    {isPlaying ? <Pause className="w-4.5 h-4.5 sm:w-5 sm:h-5 fill-slate-950 text-slate-950" /> : <Play className="w-4.5 h-4.5 sm:w-5 sm:h-5 fill-slate-950 text-slate-950 ml-0.5" />}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleNextSentence}
+                                    title={t('videoKaiwa.nextLine', 'Câu thoại tiếp theo ( >>| )')}
+                                    className="w-9 h-9 sm:w-auto sm:h-auto sm:p-2 lg:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer active:scale-95 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-center"
+                                >
+                                    <SkipForward className="w-4 h-4" />
+                                </button>
                             </div>
 
-                            {/* Speed Dropdown */}
-                            <div className="relative">
+                            {/* Mobile-only Right Speed Dropdown */}
+                            <div className="relative sm:hidden">
                                 <button
+                                    type="button"
                                     onClick={() => setShowSpeedMenu(!showSpeedMenu)}
-                                    className="flex items-center gap-0.5 sm:gap-1 px-2 py-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 text-[11px] sm:text-xs font-mono font-bold cursor-pointer shadow-xs"
+                                    className="h-9 min-w-[40px] px-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 text-xs font-mono font-black cursor-pointer shadow-xs flex items-center justify-center active:scale-95"
                                 >
                                     <span>{playbackRate}x</span>
                                 </button>
@@ -809,6 +683,7 @@ const VideoKaiwaPlayer = ({
                                         {[0.75, 1.0, 1.25, 1.5].map(speed => (
                                             <button
                                                 key={speed}
+                                                type="button"
                                                 onClick={() => handleChangeSpeed(speed)}
                                                 className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
                                                     playbackRate === speed
@@ -823,15 +698,200 @@ const VideoKaiwaPlayer = ({
                                     </div>
                                 )}
                             </div>
+                        </div>
 
-                            {/* Fullscreen Button */}
-                            <button
-                                onClick={handleToggleFullscreen}
-                                title={t('videoKaiwa.fullscreen', 'Toàn màn hình')}
-                                className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 transition-colors cursor-pointer shadow-xs"
-                            >
-                                {isFullscreen ? <Minimize className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Maximize className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
-                            </button>
+                        {/* MOBILE ROW 2 (Study Tools Strip) + DESKTOP LEFT/RIGHT GROUPS */}
+                        <div className="flex items-center justify-between gap-1.5 sm:w-full pt-1.5 border-t border-slate-200/70 dark:border-slate-800/70 sm:border-t-0 sm:pt-0">
+                            {/* Left Group: Back (sm+), Edit, Subtitle Popover */}
+                            <div className="flex items-center gap-1.5 shrink-0 z-10">
+                                {onBack && (
+                                    <button
+                                        type="button"
+                                        onClick={onBack}
+                                        title={t('videoKaiwa.backToLibrary', 'Quay lại thư viện')}
+                                        className="hidden sm:flex px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-slate-800 transition-all cursor-pointer font-bold text-xs items-center gap-1 shadow-xs"
+                                    >
+                                        <ArrowLeft className="w-3.5 h-3.5" />
+                                        <span>{t('videoKaiwa.back', 'Quay lại')}</span>
+                                    </button>
+                                )}
+
+                                {isAdmin && onEditVideo && (
+                                    <button
+                                        type="button"
+                                        onClick={onEditVideo}
+                                        title={t('common.edit', 'Chỉnh sửa video này (Admin)')}
+                                        className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer font-bold text-xs flex items-center gap-1 shadow-xs"
+                                    >
+                                        <Edit3 className="w-3.5 h-3.5" />
+                                        <span className="hidden sm:inline">{t('videoKaiwa.edit', 'Sửa')}</span>
+                                    </button>
+                                )}
+
+                                {/* Unified Subtitle Settings Popover */}
+                                <div className="relative" ref={subtitleMenuRef}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowSubtitleMenu(!showSubtitleMenu)}
+                                        title={t('videoKaiwa.subtitleOptions', 'Tùy chỉnh phụ đề & phiên âm')}
+                                        className="px-2.5 lg:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 sm:gap-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border-slate-200 dark:border-slate-800 shadow-xs whitespace-nowrap"
+                                    >
+                                        <Languages className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
+                                        <span>{t('videoKaiwa.subtitles', 'Phụ đề')}</span>
+                                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${showFurigana || showVietnamese ? 'bg-[#ec4899]' : 'bg-slate-300 dark:bg-slate-600'}`} />
+                                    </button>
+
+                                    {showSubtitleMenu && (
+                                        <div className="absolute bottom-full mb-2 left-0 z-50 w-52 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-2 space-y-1 animate-fade-in text-xs">
+                                            <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 px-2 py-1">
+                                                {t('videoKaiwa.subtitleOptions', 'Tùy chọn phụ đề')}
+                                            </div>
+
+                                            {/* Furigana Toggle */}
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowFurigana(!showFurigana)}
+                                                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl font-bold transition-all text-left cursor-pointer ${
+                                                    showFurigana
+                                                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
+                                                        : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-2">
+                                                    <span className={`w-2 h-2 rounded-full ${showFurigana ? 'bg-[#f494bc]' : 'bg-slate-400'}`} />
+                                                    <span>{t('videoKaiwa.furigana', 'Furigana (Phiên âm)')}</span>
+                                                </div>
+                                                {showFurigana && <Check className="w-3.5 h-3.5 text-slate-900 dark:text-white" />}
+                                            </button>
+
+                                            {/* Translation Toggle */}
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowVietnamese(!showVietnamese)}
+                                                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl font-bold transition-all text-left cursor-pointer ${
+                                                    showVietnamese
+                                                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
+                                                        : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-2">
+                                                    <span className={`w-2 h-2 rounded-full ${showVietnamese ? 'bg-[#f494bc]' : 'bg-slate-400'}`} />
+                                                    <span>{t('videoKaiwa.translation', 'Dịch Tiếng Việt')}</span>
+                                                </div>
+                                                {showVietnamese && <Check className="w-3.5 h-3.5 text-slate-900 dark:text-white" />}
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Right Group: Lặp câu, Shadowing, Âm thanh, Tốc độ (sm+), Toàn màn hình */}
+                            <div className="flex items-center gap-1.5 shrink-0 z-10 ml-auto">
+                                {/* Sentence Loop Toggle */}
+                                <button
+                                    type="button"
+                                    onClick={handleToggleLoop}
+                                    title={t('videoKaiwa.loopLine', 'Lặp lại câu này liên tục (A-B Loop)')}
+                                    className={`flex items-center gap-1 px-2 py-1.5 sm:px-2.5 lg:px-3 lg:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border shadow-xs ${
+                                        isLoopingSentence
+                                            ? 'bg-pink-50 dark:bg-slate-800 text-pink-700 dark:text-pink-300 border-pink-300 dark:border-pink-700 ring-1 ring-[#f494bc]/50'
+                                            : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white border-slate-200 dark:border-slate-800'
+                                    }`}
+                                >
+                                    <Repeat className={`w-3.5 h-3.5 shrink-0 ${isLoopingSentence ? 'animate-spin' : ''}`} />
+                                    <span className="sm:hidden">{t('videoKaiwa.loopTiny', 'Lặp')}</span>
+                                    <span className="hidden md:inline">{t('videoKaiwa.loopShort', 'Lặp câu')}</span>
+                                </button>
+
+                                {/* Shadowing Practice Button */}
+                                {onOpenShadowingModal && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (isYouTube) {
+                                                if (playerRef.current && typeof playerRef.current.pauseVideo === 'function') {
+                                                    playerRef.current.pauseVideo();
+                                                }
+                                            } else {
+                                                if (videoElRef.current) {
+                                                    videoElRef.current.pause();
+                                                }
+                                            }
+                                            setIsPlaying(false);
+                                            onOpenShadowingModal();
+                                        }}
+                                        title={t('videoKaiwa.shadowing', 'Luyện nói nhại lại câu này (Shadowing AI)')}
+                                        className="flex items-center gap-1 px-2 py-1.5 sm:px-2.5 lg:px-3 lg:py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-slate-800 transition-all cursor-pointer active:scale-95 shadow-xs"
+                                    >
+                                        <Mic className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
+                                        <span className="sm:hidden">Nói</span>
+                                        <span className="hidden md:inline">Shadowing</span>
+                                    </button>
+                                )}
+
+                                {/* Hover Volume Control */}
+                                <div className="group/vol relative flex items-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 p-1.5 sm:p-2 transition-all shadow-xs cursor-pointer">
+                                    <button
+                                        type="button"
+                                        onClick={handleToggleMute}
+                                        title={isMuted || volume === 0 ? t('videoKaiwa.unmute', 'Bật âm thanh') : t('videoKaiwa.mute', 'Tắt tiếng')}
+                                        className="text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white transition cursor-pointer flex items-center justify-center"
+                                    >
+                                        {isMuted || volume === 0 ? <VolumeX className="w-3.5 h-3.5 text-rose-500" /> : <Volume2 className="w-3.5 h-3.5" />}
+                                    </button>
+                                    <div className="hidden sm:flex w-0 opacity-0 pointer-events-none group-hover/vol:w-20 group-hover/vol:opacity-100 group-hover/vol:pointer-events-auto group-hover/vol:ml-1.5 transition-all duration-300 overflow-hidden items-center">
+                                        <input
+                                            type="range"
+                                            min="0"
+                                            max="100"
+                                            value={isMuted ? 0 : volume}
+                                            onChange={(e) => handleVolumeChange(parseInt(e.target.value, 10))}
+                                            className="w-full h-1.5 accent-[#f494bc] bg-slate-300 dark:bg-slate-700 rounded-lg cursor-pointer"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Desktop Speed Dropdown */}
+                                <div className="relative hidden sm:block">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowSpeedMenu(!showSpeedMenu)}
+                                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 text-xs font-mono font-bold cursor-pointer shadow-xs"
+                                    >
+                                        <span>{playbackRate}x</span>
+                                    </button>
+
+                                    {showSpeedMenu && (
+                                        <div className="absolute bottom-full right-0 mb-2 w-28 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5 shadow-2xl z-50 space-y-1">
+                                            {[0.75, 1.0, 1.25, 1.5].map(speed => (
+                                                <button
+                                                    key={speed}
+                                                    type="button"
+                                                    onClick={() => handleChangeSpeed(speed)}
+                                                    className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
+                                                        playbackRate === speed
+                                                            ? 'bg-[#f494bc] text-slate-950 font-black'
+                                                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                                    }`}
+                                                >
+                                                    <span>{speed}x</span>
+                                                    {playbackRate === speed && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Fullscreen Button */}
+                                <button
+                                    type="button"
+                                    onClick={handleToggleFullscreen}
+                                    title={t('videoKaiwa.fullscreen', 'Toàn màn hình')}
+                                    className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 transition-colors cursor-pointer shadow-xs"
+                                >
+                                    {isFullscreen ? <Minimize className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Maximize className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

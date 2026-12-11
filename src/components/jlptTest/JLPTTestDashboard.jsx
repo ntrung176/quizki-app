@@ -83,41 +83,42 @@ const JLPTTestDashboard = ({
                 </div>
             )}
 
-            <div className="max-w-6xl mx-auto space-y-3.5 sm:space-y-5">
-                {/* 1. Compact Header + Countdown Badge + Admin Actions */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
-                    <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
-                        <h1 className="text-xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+            <div className="max-w-6xl mx-auto space-y-3 sm:space-y-5">
+                {/* 1. Compact Header + Countdown Badge + Admin Actions (redundant h1 hidden on mobile) */}
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3">
+                        <h1 className="hidden sm:block text-2xl md:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
                             Luyện Thi JLPT
                         </h1>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 border sm:border-2 border-rose-200 dark:border-rose-800 border-b-3 sm:border-b-4 border-b-rose-300 dark:border-b-rose-950 text-[11px] sm:text-xs font-black tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 border-2 border-rose-200 dark:border-rose-800 border-b-3 sm:border-b-4 border-b-rose-300 dark:border-b-rose-950 text-[11px] sm:text-xs font-black tabular-nums">
                             <Clock className="w-3.5 h-3.5 shrink-0" />
                             <span className="sm:hidden">Còn {jlptCountdown} ngày</span>
                             <span className="hidden sm:inline">Kỳ thi JLPT: Còn {jlptCountdown} ngày</span>
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-2 self-start md:self-center flex-wrap">
+                    <div className="flex items-center gap-1.5 sm:gap-2">
                         {canEdit && (
                             <>
                                 <button
                                     type="button"
                                     onClick={onOpenQuestionSearch}
-                                    className="px-3.5 sm:px-4 py-2 sm:py-2.5 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 border sm:border-2 border-emerald-600 border-b-3 sm:border-b-4 border-b-emerald-700 active:border-b-2 text-white rounded-xl sm:rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 shadow-xs cursor-pointer select-none"
+                                    className="px-2.5 sm:px-4 py-1.5 sm:py-2.5 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 border-2 border-emerald-600 border-b-3 sm:border-b-4 border-b-emerald-700 active:border-b-2 text-white rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wide transition-all flex items-center gap-1 sm:gap-2 shadow-xs cursor-pointer select-none"
                                     title="Tìm kiếm và sửa nhanh câu hỏi trên toàn bộ đề thi (Ctrl + K)"
                                 >
                                     <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
                                     <span>Tìm & Sửa</span>
-                                    <span className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] bg-emerald-700/80 rounded-lg font-mono">
+                                    <span className="hidden md:inline-block px-1.5 py-0.5 text-[10px] bg-emerald-700/80 rounded-lg font-mono">
                                         Ctrl+K
                                     </span>
                                 </button>
                                 <Link 
                                     to={`${ROUTES.JLPT_ADMIN}?mode=studio`}
-                                    className="px-3.5 sm:px-4 py-2 sm:py-2.5 bg-sky-500 hover:bg-sky-400 active:translate-y-0.5 border sm:border-2 border-sky-600 border-b-3 sm:border-b-4 border-b-sky-700 active:border-b-2 text-white rounded-xl sm:rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 shadow-xs cursor-pointer select-none"
+                                    className="px-2.5 sm:px-4 py-1.5 sm:py-2.5 bg-sky-500 hover:bg-sky-400 active:translate-y-0.5 border-2 border-sky-600 border-b-3 sm:border-b-4 border-b-sky-700 active:border-b-2 text-white rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wide transition-all flex items-center gap-1 sm:gap-2 shadow-xs cursor-pointer select-none"
                                 >
                                     <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                    <span>Studio Soạn Đề</span>
+                                    <span className="sm:hidden">Soạn đề</span>
+                                    <span className="hidden sm:inline">Studio Soạn Đề</span>
                                 </Link>
                             </>
                         )}
@@ -167,8 +168,8 @@ const JLPTTestDashboard = ({
                     </div>
                 </div>
 
-                {/* 3. Duolingo Tab Navigation Switcher (5 Core Tabs - Compact & No Cutoff) */}
-                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1">
+                {/* 3. Duolingo Tab Navigation Switcher (5-col full-fit grid on mobile — ZERO right-edge cutoff!) */}
+                <div className="grid grid-cols-5 gap-1 sm:flex sm:items-center sm:gap-2">
                     {MAIN_TABS.map(tab => {
                         const Icon = tab.icon;
                         const isSelected = activeMainTab === tab.id;
@@ -179,17 +180,17 @@ const JLPTTestDashboard = ({
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setActiveMainTab(tab.id)}
-                                className={`flex-1 min-w-fit py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 active:translate-y-0.5 active:border-b-2 select-none text-xs sm:text-sm font-black leading-snug ${
+                                className={`relative sm:flex-1 py-1.5 px-1 sm:py-2.5 sm:px-4 rounded-xl sm:rounded-2xl border-2 border-b-4 transition-all duration-150 cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 active:translate-y-0.5 active:border-b-2 select-none text-[10px] sm:text-sm font-black leading-tight min-w-0 ${
                                     isSelected
                                         ? 'bg-sky-500 hover:bg-sky-400 border-sky-600 border-b-sky-700 text-white shadow-xs'
                                         : 'bg-white/95 hover:bg-slate-50 dark:bg-slate-900/95 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300 hover:border-sky-300 dark:hover:border-sky-700'
                                 }`}
                             >
-                                <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${isSelected ? 'text-white' : 'text-sky-500'}`} />
-                                <span className="sm:hidden whitespace-nowrap">{tab.shortLabel}</span>
+                                <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-sky-500'}`} />
+                                <span className="sm:hidden truncate max-w-full">{tab.shortLabel}</span>
                                 <span className="hidden sm:inline whitespace-nowrap">{tab.label}</span>
                                 {wrongCount > 0 && (
-                                    <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 tabular-nums ${
+                                    <span className={`absolute -top-1.5 -right-1 sm:static min-w-[16px] px-1 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black shrink-0 tabular-nums leading-none shadow-xs sm:shadow-none ${
                                         isSelected
                                             ? 'bg-white text-rose-600'
                                             : 'bg-rose-500 text-white'

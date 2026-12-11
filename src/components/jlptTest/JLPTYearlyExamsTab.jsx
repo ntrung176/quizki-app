@@ -411,44 +411,46 @@ const JLPTYearlyExamsTab = ({
                 </div>
 
                 {canEdit && (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
                         {subSection === 'yearly' ? (
                             <>
                                 <button
                                     type="button"
                                     onClick={handleAddNextYear}
                                     disabled={addingYear}
-                                    className="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 border-2 border-amber-600 border-b-4 border-b-amber-700 active:translate-y-0.5 active:border-b-2 text-white text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer select-none"
+                                    className="justify-center px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 border-2 border-amber-600 border-b-3 sm:border-b-4 border-b-amber-700 active:translate-y-0.5 active:border-b-2 text-white text-[11px] sm:text-xs font-black flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer select-none whitespace-nowrap"
                                     title={`Thêm năm ${nextYearToAdd} để soạn đề kỳ mới`}
                                 >
-                                    <Plus className="w-3.5 h-3.5" />
-                                    <span>Thêm năm {nextYearToAdd}</span>
+                                    <Plus className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="sm:hidden">{nextYearToAdd}</span>
+                                    <span className="hidden sm:inline">Thêm năm {nextYearToAdd}</span>
                                 </button>
                                 {selectedLevel !== 'all' && (
                                     <button
                                         type="button"
                                         onClick={() => setShowAllEmptyYears((v) => !v)}
-                                        className={`px-3 py-2 rounded-2xl border-2 text-xs font-bold transition-all cursor-pointer select-none ${
+                                        className={`justify-center px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border-2 text-[11px] sm:text-xs font-bold transition-all cursor-pointer select-none whitespace-nowrap ${
                                             showAllEmptyYears
                                                 ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300'
                                                 : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                                         }`}
                                     >
-                                        {showAllEmptyYears ? 'Ẩn năm trống' : 'Năm trống'}
+                                        {showAllEmptyYears ? 'Ẩn trống' : 'Năm trống'}
                                     </button>
                                 )}
                                 <Link
                                     to={`${ROUTES.JLPT_ADMIN}?mode=studio&authorMode=yearly&level=${activeMatrixLevel}`}
-                                    className="px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-600 border-b-4 border-b-emerald-700 active:translate-y-0.5 active:border-b-2 text-white text-xs font-black flex items-center gap-1.5 transition-all select-none"
+                                    className="justify-center px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-600 border-b-3 sm:border-b-4 border-b-emerald-700 active:translate-y-0.5 active:border-b-2 text-white text-[11px] sm:text-xs font-black flex items-center gap-1 sm:gap-1.5 transition-all select-none whitespace-nowrap"
                                 >
-                                    <Sparkles className="w-3.5 h-3.5" />
-                                    <span>Soạn đề năm</span>
+                                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="sm:hidden">Soạn đề</span>
+                                    <span className="hidden sm:inline">Soạn đề năm</span>
                                 </Link>
                             </>
                         ) : (
                             <Link
                                 to={`${ROUTES.JLPT_ADMIN}?mode=studio&authorMode=mock&level=${activeMatrixLevel}`}
-                                className="px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-600 border-b-4 border-b-emerald-700 active:translate-y-0.5 active:border-b-2 text-white text-xs font-black flex items-center gap-1.5 transition-all select-none"
+                                className="col-span-3 justify-center px-4 py-2 rounded-xl sm:rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-600 border-b-3 sm:border-b-4 border-b-emerald-700 active:translate-y-0.5 active:border-b-2 text-white text-xs font-black flex items-center gap-1.5 transition-all select-none"
                             >
                                 <PlusCircle className="w-4 h-4" />
                                 <span>Soạn đề thi thử</span>
@@ -467,7 +469,7 @@ const JLPTYearlyExamsTab = ({
                                 return (
                                     <div
                                         key={yr}
-                                        className="bg-slate-50/80 dark:bg-slate-900/50 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300/70 dark:border-b-slate-950 p-4 space-y-3"
+                                        className="bg-slate-50/80 dark:bg-slate-900/50 rounded-2xl sm:rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300/70 dark:border-b-slate-950 p-2.5 sm:p-4 space-y-2.5 sm:space-y-3"
                                     >
                                         <div className="flex items-center justify-between px-1">
                                             <span className="px-3.5 py-1 rounded-2xl bg-slate-900 dark:bg-slate-800 border-2 border-slate-700 border-b-4 border-b-slate-950 text-white font-black text-xs font-mono">

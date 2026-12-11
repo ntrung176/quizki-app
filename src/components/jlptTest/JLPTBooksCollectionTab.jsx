@@ -426,7 +426,7 @@ const JLPTBooksCollectionTab = ({
                     setSelectedBookKey(book.key);
                     setBookInnerSearch('');
                 }}
-                className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-slate-200 dark:border-slate-800 border-b-3 sm:border-b-4 border-b-slate-300 dark:border-b-slate-950 p-4 sm:p-5 hover:border-emerald-400 dark:hover:border-emerald-500 sm:hover:shadow-lg sm:hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-150 cursor-pointer flex flex-col justify-between group relative overflow-hidden"
+                className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 p-3.5 sm:p-5 hover:border-emerald-400 dark:hover:border-emerald-500 sm:hover:shadow-lg sm:hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-150 cursor-pointer flex flex-col justify-between group relative overflow-hidden"
             >
                 <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
@@ -514,11 +514,11 @@ const JLPTBooksCollectionTab = ({
                     </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
+                <div className="flex flex-wrap items-center gap-1.5">
                     <button
                         type="button"
                         onClick={() => setSelectedSkillFilter('all')}
-                        className={`px-3 py-1.5 rounded-2xl border-2 border-b-4 text-xs font-black transition-all whitespace-nowrap cursor-pointer active:translate-y-0.5 active:border-b-2 select-none ${
+                        className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl sm:rounded-2xl border-2 border-b-4 text-[11px] sm:text-xs font-black transition-all whitespace-nowrap cursor-pointer active:translate-y-0.5 active:border-b-2 select-none ${
                             effectiveSkillFilter === 'all'
                                 ? 'bg-sky-500 hover:bg-sky-400 border-sky-600 border-b-sky-700 text-white shadow-xs'
                                 : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300'
@@ -535,14 +535,14 @@ const JLPTBooksCollectionTab = ({
                                 key={cat.id}
                                 type="button"
                                 onClick={() => setSelectedSkillFilter(cat.id)}
-                                className={`px-3 py-1.5 rounded-2xl border-2 border-b-4 text-xs font-black transition-all whitespace-nowrap cursor-pointer active:translate-y-0.5 active:border-b-2 select-none flex items-center gap-1.5 ${
+                                className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl sm:rounded-2xl border-2 border-b-4 text-[11px] sm:text-xs font-black transition-all whitespace-nowrap cursor-pointer active:translate-y-0.5 active:border-b-2 select-none flex items-center gap-1 sm:gap-1.5 ${
                                     isActive
                                         ? `${meta.chipActive} shadow-xs`
                                         : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300'
                                 }`}
                             >
                                 <span>{cat.label}</span>
-                                <span className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-black ${
+                                <span className={`px-1.5 py-0.5 rounded-full text-[9.5px] sm:text-[10px] leading-none font-black ${
                                     isActive ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200'
                                 }`}>
                                     {skillCounts[cat.id]}

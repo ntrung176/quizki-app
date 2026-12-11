@@ -1404,10 +1404,10 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
     return (
         <div className={`w-full relative font-sans bg-transparent text-slate-800 dark:text-slate-100 selection:bg-emerald-500 selection:text-white ${
             isCoachTabActive
-                ? 'flex-1 flex flex-col p-3 sm:p-3.5 md:p-4 pb-2'
+                ? 'flex-1 flex flex-col p-2.5 sm:p-3.5 md:p-4 pb-2'
                 : step === 'setup'
-                    ? 'w-full flex-1 lg:h-[calc(100dvh-24px)] lg:max-h-[calc(100dvh-24px)] flex flex-col p-3 sm:p-3.5 md:p-4 pb-2 lg:overflow-hidden'
-                    : 'w-full h-[calc(100dvh-8.75rem)] max-h-[calc(100dvh-8.75rem)] lg:h-[calc(100dvh-24px)] lg:max-h-[calc(100dvh-24px)] flex flex-col p-2.5 sm:p-3.5 md:p-4 overflow-hidden'
+                    ? 'w-full flex-1 lg:h-[calc(100dvh-24px)] lg:max-h-[calc(100dvh-24px)] flex flex-col p-2.5 sm:p-3.5 md:p-4 pb-2 lg:overflow-hidden'
+                    : 'w-full h-[calc(100dvh-8.75rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] max-h-[calc(100dvh-8.75rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] lg:h-[calc(100dvh-24px)] lg:max-h-[calc(100dvh-24px)] flex flex-col p-2 sm:p-3.5 md:p-4 overflow-hidden'
         }`}>
             <div className={`w-full max-w-5xl xl:max-w-6xl mx-auto flex flex-col ${
                 isCoachTabActive ? 'min-h-0' : (step === 'setup' ? 'min-h-0 lg:h-full lg:max-h-full' : 'h-full max-h-full min-h-0')
@@ -1420,19 +1420,19 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                         ? 'space-y-3 sm:space-y-4'
                         : 'lg:h-full lg:max-h-full min-h-0 space-y-3'
                 }`}>
-                    {/* Compact Header Bar */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
-                        <div className="text-left">
+                    {/* Compact Header Bar (title hidden on mobile since top bar already displays Phòng Kaiwa AI) */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 shrink-0">
+                        <div className="hidden sm:block text-left">
                             <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                                 {isEnglishMode ? 'Phòng Luyện Nói Tiếng Anh' : 'Hội Thoại Kaiwa AI'}
                             </h1>
-                            <p className="text-slate-500 dark:text-slate-400 text-xs font-medium hidden sm:block">
+                            <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">
                                 Luyện phản xạ giao tiếp thực chiến và phương pháp tạo lập câu qua 70 bài học chiến lược.
                             </p>
                         </div>
 
                         {/* Tab switchers: Live room vs 70 Lessons Coach */}
-                        <div className="grid grid-cols-2 sm:inline-flex items-center gap-1.5 p-1 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 border-slate-200/80 dark:border-slate-800/80 shadow-xs w-full sm:w-auto">
+                        <div className="grid grid-cols-2 sm:inline-flex items-center gap-1.5 p-1 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border-2 border-b-4 border-slate-200/80 dark:border-slate-800/80 shadow-xs w-full sm:w-auto">
                             <button
                                 onClick={() => setMainKaiwaTab('live')}
                                 className={`justify-center py-2 sm:py-1.5 px-3 sm:px-3.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
@@ -1473,14 +1473,14 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
                                                 {/* Left Column (7 cols): Teachers & Level */}
                                                 <div className="lg:col-span-7 flex flex-col gap-3 lg:gap-2.5 lg:min-h-0 lg:overflow-hidden">
-                                                    {/* 1. TEACHER SELECTION */}
-                                                    <div className="lg:flex-1 lg:min-h-0 flex flex-col bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-b-3 sm:border-b-4 border-slate-200/80 dark:border-slate-800/80 rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-sm lg:overflow-hidden">
-                                                        <label className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2 mb-2 shrink-0">
-                                                            <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+                                                    {/* 1. TEACHER SELECTION (Horizontal snap cards on mobile, 2-col grid on sm+) */}
+                                                    <div className="lg:flex-1 lg:min-h-0 flex flex-col bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-b-4 border-slate-200/80 dark:border-slate-800/80 rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-xs lg:overflow-hidden">
+                                                        <label className="text-[11px] sm:text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5 sm:gap-2 mb-2 shrink-0">
+                                                            <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 fill-amber-500" />
                                                             <span>{t('kaiwa.stepSelectTeacher', '1. Chọn Giáo Viên AI')}</span>
                                                         </label>
 
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1 custom-scrollbar">
+                                                        <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2 pb-1 sm:pb-0 sm:grid sm:grid-cols-2 sm:gap-2.5 sm:overflow-visible lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1 custom-scrollbar">
                                                             {currentTeachers.map((tc, idx) => {
                                                                 const isSelected = teacher === tc.id;
                                                                 const isLastOdd = idx === currentTeachers.length - 1 && currentTeachers.length % 2 !== 0;
@@ -1489,18 +1489,18 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                                                         key={tc.id}
                                                                         type="button"
                                                                         onClick={() => setTeacher(tc.id)}
-                                                                        className={`p-3 sm:p-3.5 rounded-2xl text-left border-2 border-b-4 transition-all duration-150 flex items-center gap-3 cursor-pointer select-none active:translate-y-0.5 active:border-b-2 group ${isLastOdd ? 'sm:col-span-2' : ''
+                                                                        className={`relative snap-start shrink-0 w-[112px] sm:w-auto p-2.5 sm:p-3.5 rounded-2xl text-center sm:text-left border-2 border-b-4 transition-all duration-150 flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 cursor-pointer select-none active:translate-y-0.5 active:border-b-2 group ${isLastOdd ? 'sm:col-span-2' : ''
                                                                             } ${isSelected
                                                                                 ? (tc.activeClass || 'border-emerald-500 bg-emerald-50/80 dark:border-emerald-400 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 ring-2 ring-emerald-500/20')
                                                                                 : 'border-slate-200/90 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/50 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/80'
                                                                             }`}
                                                                     >
-                                                                        <span className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center border-2 shrink-0 shadow-sm text-3xl sm:text-4xl transition-transform group-hover:scale-105 ${tc.avatarBg || 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}>
+                                                                        <span className={`w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center border-2 shrink-0 shadow-xs text-2xl sm:text-4xl transition-transform group-hover:scale-105 ${tc.avatarBg || 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}>
                                                                             {tc.avatar}
                                                                         </span>
-                                                                        <div className="flex-1 min-w-0">
-                                                                            <div className="flex items-center gap-1.5 flex-wrap">
-                                                                                <h4 className="font-black text-sm sm:text-base text-slate-900 dark:text-white truncate">
+                                                                        <div className="w-full sm:flex-1 min-w-0">
+                                                                            <div className="flex items-center justify-center sm:justify-start gap-1.5 flex-wrap">
+                                                                                <h4 className="font-black text-xs sm:text-base text-slate-900 dark:text-white truncate max-w-full">
                                                                                     {tc.name}
                                                                                 </h4>
                                                                                 {tc.role && (
@@ -1509,16 +1509,16 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                                                                     </span>
                                                                                 )}
                                                                             </div>
-                                                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">
-                                                                                {tc.gender === 'female' ? t('kaiwa.gentleFemaleVoice', 'Giọng Nữ dịu dàng') : t('kaiwa.naturalMaleVoice', 'Giọng Nam tự nhiên')}
+                                                                            <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">
+                                                                                {tc.gender === 'female' ? t('kaiwa.gentleFemaleVoiceShort', 'Giọng Nữ') : t('kaiwa.naturalMaleVoiceShort', 'Giọng Nam')}
                                                                             </p>
                                                                             <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5 hidden sm:block">
                                                                                 {tc.desc}
                                                                             </p>
                                                                         </div>
                                                                         {isSelected && (
-                                                                            <div className={`w-6 h-6 rounded-full ${tc.badgeBg || 'bg-emerald-500'} text-white flex items-center justify-center shrink-0 shadow-xs`}>
-                                                                                <CheckCircle2 className="w-4 h-4" />
+                                                                            <div className={`absolute top-1.5 right-1.5 sm:static w-5 h-5 sm:w-6 sm:h-6 rounded-full ${tc.badgeBg || 'bg-emerald-500'} text-white flex items-center justify-center shrink-0 shadow-xs`}>
+                                                                                <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                                                             </div>
                                                                         )}
                                                                     </button>
@@ -1593,7 +1593,7 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
 
                                                         {/* Mode 1: TOPIC LIST */}
                                                         {practiceMode === 'topic' ? (
-                                                            <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar">
+                                                            <div className="flex-1 min-h-0 max-h-[220px] lg:max-h-none overflow-y-auto space-y-1.5 pr-1 custom-scrollbar">
                                                                 {currentTopics.map((tpc) => {
                                                                     const isSelected = topic === tpc.id;
                                                                     return (
@@ -1702,47 +1702,47 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                     ) : (
 
                                         /* DUOLINGO 3D 100% FIT CHAT PANEL */
-                                        <div className="w-full h-full max-h-full flex flex-col bg-white/90 dark:bg-slate-900/90 backdrop-blur-md rounded-3xl border-2 border-b-4 border-slate-200/80 dark:border-slate-800/80 shadow-xl relative overflow-hidden z-10">
+                                        <div className="w-full h-full max-h-full flex flex-col bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border-2 border-b-4 border-slate-200/80 dark:border-slate-800/80 shadow-lg relative overflow-hidden z-10">
                                             {/* Top Terminal Header */}
-                                            <div className="px-3.5 sm:px-5 py-3 border-b-2 border-slate-200/80 dark:border-slate-800/80 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-sm relative z-20 shrink-0 space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between gap-3">
+                                            <div className="px-2.5 sm:px-5 py-2.5 sm:py-3 border-b-2 border-slate-200/80 dark:border-slate-800/80 bg-slate-50/90 dark:bg-slate-950/80 backdrop-blur-sm relative z-20 shrink-0 space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between gap-2 sm:gap-3">
                                                 {/* Primary Header Row (Mobile & Desktop) */}
-                                                <div className="flex items-center justify-between sm:justify-start gap-3 w-full sm:w-auto">
-                                                    <div className="flex items-center gap-2.5">
+                                                <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 w-full sm:w-auto min-w-0">
+                                                    <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-none">
                                                         <button
                                                             onClick={handleQuit}
-                                                            className="w-10 h-10 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-300 border-2 border-b-3 border-slate-200 dark:border-slate-700 active:translate-y-0.5 active:border-b-1 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                                                            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-300 border-2 border-b-3 border-slate-200 dark:border-slate-700 active:translate-y-0.5 active:border-b-1 flex items-center justify-center transition-all cursor-pointer shrink-0"
                                                             title="Dừng luyện tập"
                                                         >
                                                             <ArrowLeft className="w-4 h-4" />
                                                         </button>
 
-                                                        <div className="flex items-center gap-2.5">
+                                                        <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-none">
                                                             <div className="relative shrink-0">
-                                                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl shadow-sm border-2 ${currentTeachers.find(t => t.id === teacher)?.avatarBg || 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}>
+                                                                <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center text-xl sm:text-3xl shadow-xs border-2 ${currentTeachers.find(t => t.id === teacher)?.avatarBg || 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}>
                                                                     {currentTeachers.find(t => t.id === teacher)?.avatar}
                                                                 </div>
-                                                                <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-slate-950 ${isAiSpeaking ? 'bg-amber-400 animate-ping' : (currentTeachers.find(t => t.id === teacher)?.badgeBg || 'bg-emerald-500')}`}></span>
+                                                                <span className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 border-white dark:border-slate-950 ${isAiSpeaking ? 'bg-amber-400 animate-ping' : (currentTeachers.find(t => t.id === teacher)?.badgeBg || 'bg-emerald-500')}`}></span>
                                                             </div>
 
-                                                            <div className="min-w-0">
-                                                                <div className="flex items-center gap-1.5">
-                                                                    <h3 className="font-black text-slate-900 dark:text-white text-sm sm:text-base truncate max-w-[130px] sm:max-w-none">
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="flex items-center gap-1.5 min-w-0">
+                                                                    <h3 className="font-black text-slate-900 dark:text-white text-sm sm:text-base truncate">
                                                                         {currentTeachers.find(t => t.id === teacher)?.name}
                                                                     </h3>
-                                                                    <span className="text-[9px] sm:text-[10px] font-black text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded-lg shrink-0 truncate max-w-[140px]">
+                                                                    <span className="hidden sm:inline-block text-[10px] font-black text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded-lg shrink-0 truncate max-w-[140px]">
                                                                         {currentTeachers.find(t => t.id === teacher)?.role || 'AI TEACHER'}
                                                                     </span>
                                                                 </div>
-                                                                <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-bold truncate">
-                                                                    <span>{isEnglishMode ? `Level ${level}` : `JLPT ${level}`}</span>
-                                                                    <span>•</span>
+                                                                <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-bold min-w-0">
+                                                                    <span className="shrink-0">{isEnglishMode ? `Lv.${level}` : `JLPT ${level}`}</span>
+                                                                    <span className="shrink-0">•</span>
                                                                     {activeLessonSession ? (
-                                                                        <span className="text-amber-600 dark:text-amber-400 font-black truncate max-w-[140px] sm:max-w-[200px]">
-                                                                            ⚡ Bài {activeLessonSession.lessonNum}: {activeLessonSession.title.replace(/^Bài \d+\s*-\s*/, '')}
+                                                                        <span className="text-amber-600 dark:text-amber-400 font-black truncate">
+                                                                            Bài {activeLessonSession.lessonNum}: {activeLessonSession.title.replace(/^Bài \d+\s*-\s*/, '')}
                                                                         </span>
                                                                     ) : (
                                                                         <span className="truncate">
-                                                                            {currentTopics.find(t => t.id === topic)?.name.split(' ')[1] || 'Free Talk'}
+                                                                            {(currentTopics.find(t => t.id === topic)?.name || 'Trò chuyện tự do').replace(/^[^\p{L}\p{N}]+/u, '').trim()}
                                                                         </span>
                                                                     )}
                                                                 </div>
@@ -1751,23 +1751,23 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                                     </div>
 
                                                     {/* Mobile Bar Quick Toggles (Call & Menu Drawer Trigger) */}
-                                                    <div className="flex items-center gap-1.5 sm:hidden">
+                                                    <div className="flex items-center gap-1.5 sm:hidden shrink-0">
                                                         <button
                                                             onClick={() => {
                                                                 setIsHandsFree(true);
                                                                 setShowCallOverlay(true);
                                                             }}
-                                                            className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-black flex items-center gap-1 border-2 border-b-3 border-emerald-700 active:translate-y-0.5 active:border-b-1 cursor-pointer select-none"
-                                                            title="Gợi gọi thoại FaceTime AI"
+                                                            className="px-2.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-black flex items-center gap-1 border-2 border-b-3 border-emerald-700 active:translate-y-0.5 active:border-b-1 cursor-pointer select-none"
+                                                            title="Gọi thoại FaceTime AI"
                                                         >
                                                             <Phone className="w-3.5 h-3.5" />
-                                                            <span className="text-[11px]">{t('kaiwa.callAi', 'GỌI AI')}</span>
+                                                            <span>{t('kaiwa.callAiShort', 'Gọi')}</span>
                                                         </button>
 
                                                         <button
                                                             onClick={() => setShowMobileSettings(prev => !prev)}
-                                                            className={`w-10 h-10 rounded-xl flex items-center justify-center border-2 border-b-3 transition-all cursor-pointer ${showMobileSettings
-                                                                    ? 'bg-emerald-500 text-white border-emerald-700 shadow-md'
+                                                            className={`w-9 h-9 rounded-xl flex items-center justify-center border-2 border-b-3 transition-all cursor-pointer ${showMobileSettings
+                                                                    ? 'bg-emerald-500 text-white border-emerald-700 shadow-xs'
                                                                     : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                                                                 }`}
                                                             title="Mở menu tùy chỉnh"
@@ -1861,38 +1861,41 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                                 </div>
                                             </div>
 
-                                            {/* Chat Messages Body Log (Internally Scrollable Only) */}
-                                            <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4 min-h-0 custom-scrollbar bg-slate-50/50 dark:bg-[#0c131f]/50">
+                                            {/* Chat Messages Body Log (Internally Scrollable Only, Zero Horizontal Overflow) */}
+                                            <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 space-y-3.5 sm:space-y-4 min-h-0 custom-scrollbar bg-slate-50/50 dark:bg-[#0c131f]/50">
                                                 {conversation.map((msg, idx) => {
                                                     const isAi = msg.sender === 'ai';
                                                     return (
                                                         <div
                                                             key={idx}
-                                                            className={`flex items-start gap-2.5 sm:gap-3 ${isAi ? '' : 'flex-row-reverse'}`}
+                                                            className={`flex items-start gap-2 sm:gap-3 min-w-0 ${isAi ? '' : 'flex-row-reverse'}`}
                                                         >
                                                             {/* Avatar */}
-                                                            <div className="w-10 h-10 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center text-xl flex-shrink-0 shadow-xs">
+                                                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center text-base sm:text-xl shrink-0 shadow-xs">
                                                                 {isAi ? currentTeachers.find(t => t.id === teacher)?.avatar : '👤'}
                                                             </div>
 
-                                                            {/* Bubble block */}
-                                                            <div className="space-y-2 max-w-[90%] sm:max-w-[85%]">
-                                                                {/* Speakable Speech bubble */}
-                                                                <div className={`p-3.5 sm:p-4 rounded-3xl relative group transition-all border-2 border-b-4 ${isAi
-                                                                        ? 'bg-white text-slate-800 border-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-800 rounded-tl-sm shadow-xs'
-                                                                        : 'bg-emerald-600 text-white border-emerald-700 rounded-tr-sm shadow-sm'
-                                                                    }`}>
-                                                                    {/* Japanese content with Furigana */}
-                                                                    <p
-                                                                        className="text-sm sm:text-base font-japanese leading-relaxed sm:leading-loose whitespace-pre-wrap font-medium"
-                                                                        dangerouslySetInnerHTML={{ __html: formatFurigana(msg.textJa) }}
-                                                                    />
+                                                            {/* Bubble block (bounded inside viewport so replay speaker never clips!) */}
+                                                            <div className="space-y-1.5 sm:space-y-2 min-w-0 max-w-[calc(100%-2.75rem)] sm:max-w-[85%]">
+                                                                <div className={`flex items-end gap-1.5 ${isAi ? '' : 'flex-row-reverse'}`}>
+                                                                    {/* Speakable Speech bubble */}
+                                                                    <div className={`min-w-0 p-3 sm:p-4 rounded-2xl sm:rounded-3xl relative group transition-all border-2 border-b-4 ${isAi
+                                                                            ? 'bg-white text-slate-800 border-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-800 rounded-tl-sm shadow-xs'
+                                                                            : 'bg-emerald-600 text-white border-emerald-700 rounded-tr-sm shadow-sm'
+                                                                        }`}>
+                                                                        {/* Japanese content with Furigana */}
+                                                                        <p
+                                                                            className="text-sm sm:text-base font-japanese leading-relaxed sm:leading-loose whitespace-pre-wrap break-words font-medium"
+                                                                            dangerouslySetInnerHTML={{ __html: formatFurigana(msg.textJa) }}
+                                                                        />
+                                                                    </div>
 
-                                                                    {/* AI Speak trigger */}
+                                                                    {/* AI Speak trigger — clean inline sibling (never clipped off right edge!) */}
                                                                     {isAi && (
                                                                         <button
+                                                                            type="button"
                                                                             onClick={() => speakText(msg.textJa)}
-                                                                            className="absolute -right-9 sm:-right-10 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 flex items-center justify-center opacity-100 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer duration-150 shadow-xs"
+                                                                            className="shrink-0 w-8 h-8 rounded-xl bg-white hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-slate-700 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 flex items-center justify-center active:translate-y-0.5 active:border-b-1 transition-all cursor-pointer shadow-xs"
                                                                             title="Phát lại âm thanh AI"
                                                                         >
                                                                             <Volume2 className="w-4 h-4" />
@@ -2006,24 +2009,24 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
 
                                             {/* Speech Waveform Visualizer */}
                                             {(isRecording || isAiSpeaking) && (
-                                                <div className="px-4 sm:px-6 py-2 bg-slate-100 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 shrink-0">
-                                                    <div className="flex items-center justify-between mb-1 font-mono text-[10px] sm:text-[11px]">
-                                                        <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5 sm:gap-2">
-                                                            <Activity className="w-3.5 h-3.5 animate-pulse text-emerald-600 dark:text-emerald-400" />
-                                                            {isRecording ? 'LIVE MIC SPECTRUM (VAD Active)...' : 'AI NEURAL SPEECH SPECTRUM...'}
+                                                <div className="px-3 sm:px-6 py-1.5 sm:py-2 bg-slate-100 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 shrink-0">
+                                                    <div className="flex items-center justify-between mb-0.5 sm:mb-1 font-mono text-[10px] sm:text-[11px]">
+                                                        <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5 truncate">
+                                                            <Activity className="w-3.5 h-3.5 animate-pulse text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                                            <span className="truncate">{isRecording ? 'LIVE MIC SPECTRUM...' : 'AI NEURAL SPEECH...'}</span>
                                                         </span>
                                                     </div>
                                                     <AudioWaveformVisualizer
                                                         analyserNode={isRecording ? micAnalyserRef.current : aiAnalyserRef.current}
                                                         isActive={true}
                                                         mode={isRecording ? 'mic' : 'ai'}
-                                                        height={32}
+                                                        height={24}
                                                     />
                                                 </div>
                                             )}
 
                                             {/* Chat Footer panel: Sticky Bottom Mic & Input Controllers */}
-                                            <div className="p-3 sm:p-4 border-t-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 relative z-20 shrink-0 sticky bottom-0">
+                                            <div className="p-2.5 sm:p-4 border-t-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 relative z-20 shrink-0 sticky bottom-0">
                                                 {/* Correction Alert Banner */}
                                                 {pendingCorrection && (
                                                     <div className="mb-2.5 p-3 bg-amber-50 dark:bg-amber-950/40 border-2 border-b-3 border-amber-300 dark:border-amber-700 rounded-2xl flex items-start gap-2.5 animate-fade-in shadow-xs">
@@ -2043,9 +2046,9 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                                     <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5">💡 GỢI Ý TRẢ LỜI:</p>
                                                 )}
 
-                                                {/* Quick suggestions pills (Mobile horizontal scrollable, Desktop flex-wrap) */}
+                                                {/* Quick suggestions pills (Clean compact wrapping on mobile & desktop, zero ugly clipping) */}
                                                 {conversation.length > 0 && conversation[conversation.length - 1].sender === 'ai' && conversation[conversation.length - 1].suggestions?.length > 0 && (
-                                                    <div className="mb-3 flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0 sm:flex-wrap">
+                                                    <div className="mb-2.5 flex flex-wrap gap-1.5 max-h-[76px] overflow-y-auto no-scrollbar">
                                                         {conversation[conversation.length - 1].suggestions.map((sug, idx) => {
                                                             const cleanText = sug.replace(/([\u4e00-\u9faf\u3005\u3400-\u4dbf]+)\[([^\]]+)\]/g, '$1');
                                                             return (
@@ -2057,11 +2060,11 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                                                         speakText(cleanText);
                                                                         setInputText(cleanText);
                                                                     }}
-                                                                    title={isAiSpeaking ? "Vui lòng chờ AI nói xong" : "Bấm để nghe phát âm mẫu (Dùng Mic / Phím Cách để nói)"}
-                                                                    className="px-3.5 py-2 rounded-xl border-2 border-b-3 border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-bold text-emerald-800 dark:text-emerald-300 cursor-pointer font-japanese transition-all shadow-xs active:translate-y-0.5 active:border-b-1 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none shrink-0 sm:shrink whitespace-nowrap"
+                                                                    title={isAiSpeaking ? "Vui lòng chờ AI nói xong" : "Bấm để nghe phát âm mẫu"}
+                                                                    className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border-2 border-b-3 border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[11px] sm:text-xs font-bold text-emerald-800 dark:text-emerald-300 cursor-pointer font-japanese transition-all shadow-xs active:translate-y-0.5 active:border-b-1 flex items-center gap-1 sm:gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none max-w-full"
                                                                 >
-                                                                    <Volume1 className="w-4 h-4 text-emerald-500 shrink-0" />
-                                                                    <span>{cleanText}</span>
+                                                                    <Volume1 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0" />
+                                                                    <span className="truncate">{cleanText}</span>
                                                                 </button>
                                                             );
                                                         })}
@@ -2101,7 +2104,7 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                                             onTouchEnd={stopRecording}
                                                             onTouchCancel={stopRecording}
                                                             disabled={isGenerating || isTranscribing || isAiSpeaking}
-                                                            className={`relative z-10 w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-white shadow-xl transition-all duration-150 select-none border-4 border-b-[6px] active:translate-y-1 active:border-b-4 ${isAiSpeaking
+                                                            className={`relative z-10 w-14 h-14 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-white shadow-xl transition-all duration-150 select-none border-4 border-b-[6px] active:translate-y-1 active:border-b-4 ${isAiSpeaking
                                                                     ? 'bg-slate-400 dark:bg-slate-700 border-slate-500 opacity-60 cursor-not-allowed'
                                                                     : isRecording
                                                                         ? 'bg-rose-500 border-rose-700 shadow-rose-500/40 scale-105 cursor-pointer'
@@ -2112,9 +2115,9 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                                             title={isAiSpeaking ? "Vui lòng chờ AI nói xong" : (isHandsFree ? "VAD đang tự động nhận diện (Nhấn giữ/chạm để nói trực tiếp)" : "Nhấn giữ để nói, thả ra để gửi")}
                                                         >
                                                             {isRecording ? (
-                                                                <MicOff className="w-7 h-7 sm:w-8 sm:h-8 animate-pulse text-white" />
+                                                                <MicOff className="w-6 h-6 sm:w-8 sm:h-8 animate-pulse text-white" />
                                                             ) : (
-                                                                <Mic className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
+                                                                <Mic className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
                                                             )}
                                                         </button>
                                                     </div>
@@ -2125,39 +2128,41 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                                                             {isRecording ? (
                                                                 <span className="text-rose-600 dark:text-rose-400 flex items-center gap-1.5 animate-pulse">
                                                                     <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
-                                                                    ĐANG LẮNG NGHE GIỌNG NÓI...
+                                                                    ĐANG LẮNG NGHE...
                                                                 </span>
                                                             ) : isTranscribing ? (
                                                                 <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 animate-pulse">
                                                                     <Cpu className="w-3.5 h-3.5 animate-spin-slow" />
-                                                                    CHUYỂN GIỌNG NÓI THÀNH VĂN BẢN...
+                                                                    ĐANG NHẬN DIỆN GIỌNG NÓI...
                                                                 </span>
                                                             ) : isGenerating ? (
                                                                 <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 animate-pulse">
                                                                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                                                    AI ĐANG TẠO CÂU TRẢ LỜI...
+                                                                    AI ĐANG TRẢ LỜI...
                                                                 </span>
                                                             ) : isAiSpeaking ? (
                                                                 <span className="text-amber-600 dark:text-amber-400 flex items-center gap-1.5 animate-pulse">
                                                                     <Volume2 className="w-3.5 h-3.5 text-amber-500 animate-bounce" />
-                                                                    AI ĐANG NÓI... (CHỜ AI NÓI XONG)
+                                                                    <span className="sm:hidden">AI ĐANG NÓI...</span>
+                                                                    <span className="hidden sm:inline">AI ĐANG NÓI... (CHỜ AI NÓI XONG)</span>
                                                                 </span>
                                                             ) : isHandsFree ? (
                                                                 <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                                                                     <Radio className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
-                                                                    HANDS-FREE VAD: NÓI TRỰC TIẾP QUA MIC
+                                                                    HANDS-FREE: NÓI TRỰC TIẾP QUA MIC
                                                                 </span>
                                                             ) : (
                                                                 <span className="text-slate-500 dark:text-slate-400 text-[10px] sm:text-xs font-bold">
-                                                                    GIỮ NÚT MIC HOẶC PHÍM CÁCH ĐỂ NÓI • THẢ RA ĐỂ GỬI
+                                                                    <span className="sm:hidden">GIỮ NÚT MIC ĐỂ NÓI • THẢ RA ĐỂ GỬI</span>
+                                                                    <span className="hidden sm:inline">GIỮ NÚT MIC HOẶC PHÍM CÁCH ĐỂ NÓI • THẢ RA ĐỂ GỬI</span>
                                                                 </span>
                                                             )}
                                                         </p>
                                                     </div>
 
-                                                    {/* Dual-mode usage hint */}
+                                                    {/* Desktop-only keyboard shortcut hint (hidden on mobile!) */}
                                                     {!isRecording && !isTranscribing && !isGenerating && (
-                                                        <div className="flex items-center gap-2.5 text-[10px] font-mono text-slate-400 dark:text-slate-500 flex-wrap justify-center">
+                                                        <div className="hidden sm:flex items-center gap-2.5 text-[10px] font-mono text-slate-400 dark:text-slate-500 flex-wrap justify-center">
                                                             <span className="flex items-center gap-1">
                                                                 <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold">Chạm / Mouse</span>
                                                                 Giữ nút Mic

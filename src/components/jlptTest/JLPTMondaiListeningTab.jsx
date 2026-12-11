@@ -374,7 +374,7 @@ const JLPTMondaiListeningTab = ({
             {/* Minimalist Mondai switcher bar */}
             <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border sm:border-2 border-slate-200 dark:border-slate-800 border-b-3 sm:border-b-4 border-b-slate-300 dark:border-b-slate-950 px-3 sm:px-4 py-2.5 sm:py-3 shadow-xs space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto pb-0.5 sm:pb-0">
+                    <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
                         {mondaiList.map((m) => {
                             const isActive = m.mondai === activeMondai;
                             const count = (packsByMondai.get(m.mondai) || []).length;
@@ -383,7 +383,7 @@ const JLPTMondaiListeningTab = ({
                                     key={`${activeLevel}-m${m.mondai}`}
                                     type="button"
                                     onClick={() => setSelectedMondai(m.mondai)}
-                                    className={`px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 sm:border-b-4 text-xs font-black transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                                    className={`px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border-2 border-b-4 text-[11px] sm:text-xs font-black transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer select-none flex items-center gap-1 sm:gap-1.5 whitespace-nowrap ${
                                         isActive
                                             ? 'bg-amber-500 hover:bg-amber-400 border-amber-600 border-b-amber-700 text-white'
                                             : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-950 text-slate-600 dark:text-slate-300'
@@ -391,7 +391,7 @@ const JLPTMondaiListeningTab = ({
                                 >
                                     <span>Mondai {m.mondai}</span>
                                     {count > 0 && (
-                                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none ${
+                                        <span className={`px-1.5 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-black leading-none ${
                                             isActive
                                                 ? 'bg-white/25 text-white'
                                                 : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200'
@@ -402,17 +402,17 @@ const JLPTMondaiListeningTab = ({
                                 </button>
                             );
                         })}
-                    </div>
 
-                    {canEdit && (
-                        <Link
-                            to={`${ROUTES.JLPT_ADMIN}?mode=studio&authorMode=mondai&level=${activeLevel}&mondai=${activeMondai}`}
-                            className="px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-600 border-b-4 border-b-emerald-700 active:translate-y-0.5 active:border-b-2 text-white text-xs font-black flex items-center gap-1.5 transition-all select-none shrink-0"
-                        >
-                            <PlusCircle className="w-3.5 h-3.5" />
-                            <span>Soạn Mondai {activeMondai}</span>
-                        </Link>
-                    )}
+                        {canEdit && (
+                            <Link
+                                to={`${ROUTES.JLPT_ADMIN}?mode=studio&authorMode=mondai&level=${activeLevel}&mondai=${activeMondai}`}
+                                className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-600 border-b-4 border-b-emerald-700 active:translate-y-0.5 active:border-b-2 text-white text-[11px] sm:text-xs font-black flex items-center gap-1 sm:gap-1.5 transition-all select-none shrink-0 sm:ml-auto"
+                            >
+                                <PlusCircle className="w-3.5 h-3.5" />
+                                <span>Soạn M{activeMondai}</span>
+                            </Link>
+                        )}
+                    </div>
                 </div>
 
                 {activeMeta && (
@@ -437,7 +437,7 @@ const JLPTMondaiListeningTab = ({
                     {yearGroups.map(({ year, items }) => (
                         <div
                             key={year}
-                            className="bg-slate-50/80 dark:bg-slate-900/50 rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300/70 dark:border-b-slate-950 p-4 space-y-3"
+                            className="bg-slate-50/80 dark:bg-slate-900/50 rounded-2xl sm:rounded-3xl border-2 border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300/70 dark:border-b-slate-950 p-2.5 sm:p-4 space-y-2.5 sm:space-y-3"
                         >
                             <div className="flex items-center justify-between px-1">
                                 <span className="px-3.5 py-1 rounded-2xl bg-slate-900 dark:bg-slate-800 border-2 border-slate-700 border-b-4 border-b-slate-950 text-white font-black text-xs font-mono">

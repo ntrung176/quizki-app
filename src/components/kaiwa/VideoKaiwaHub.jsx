@@ -287,9 +287,9 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
             {/* CASE A: VIDEO PLAYER & PRACTICE VIEW (WHEN A VIDEO IS SELECTED)           */}
             {/* ========================================================================= */}
             {currentVideo ? (
-                <div className="w-full h-full max-h-full flex-1 flex flex-col min-h-0 overflow-hidden">
+                <div className="w-full h-full max-h-full flex-1 flex flex-col min-h-0 overflow-hidden px-2 pt-1.5 pb-1 lg:p-0">
                     {/* Main Video & Transcript Layout */}
-                    <div className="flex-1 min-h-0 h-full max-h-full flex flex-col lg:grid lg:grid-cols-12 gap-0 lg:gap-2.5 items-stretch w-full overflow-hidden">
+                    <div className="flex-1 min-h-0 h-full max-h-full flex flex-col lg:grid lg:grid-cols-12 gap-2 lg:gap-2.5 items-stretch w-full overflow-hidden">
                         {/* Left / Top: Video Player with Web App Controls */}
                         <div className="w-full lg:col-span-8 xl:col-span-8 flex flex-col shrink-0 lg:shrink min-h-0 h-auto lg:h-full lg:max-h-full">
                             <VideoKaiwaPlayer

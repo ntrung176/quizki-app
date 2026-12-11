@@ -527,7 +527,7 @@ const VideoKaiwaTranscript = ({
     return (
         <div className="flex flex-col bg-white/95 dark:bg-[#14161d] border border-slate-200/90 dark:border-slate-800/90 rounded-2xl lg:rounded-3xl shadow-none overflow-hidden h-full max-h-full w-full font-sans text-slate-900 dark:text-white backdrop-blur-md">
             {/* 1. Header Tabs Switcher */}
-            <div className="shrink-0 px-4 pt-3 bg-slate-50/90 dark:bg-slate-950/90 border-b border-slate-200 dark:border-slate-800 flex items-center justify-start gap-6 text-xs font-bold rounded-t-2xl lg:rounded-t-3xl">
+            <div className="shrink-0 px-3 sm:px-4 pt-2.5 sm:pt-3 bg-slate-50/90 dark:bg-slate-950/90 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sm:justify-start gap-2 sm:gap-6 text-[11px] sm:text-xs font-bold rounded-t-2xl lg:rounded-t-3xl">
                 <button
                     onClick={() => setActiveTab('transcript')}
                     className={`pb-2.5 transition-all relative cursor-pointer ${
