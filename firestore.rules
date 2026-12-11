@@ -39,6 +39,57 @@ service cloud.firestore {
       // Tăng giới hạn trường dữ liệu lên 80 để tránh lỗi ghi thẻ từ vựng lớn (45+ trường)
       return request.resource.data.keys().size() <= 80;
     }
+
+    // CHỐNG GIAN LẬN XP PHÍA SERVER (Tamper-proof server clock request.time):
+    // - Mỗi lần ghi tối đa 150 XP (int), cooldown tối thiểu 2 giây giữa 2 lần cộng
+    // - Giới hạn trần 3,000 XP trong mỗi khung 24 giờ thực (theo đồng hồ server)
+    // - xp == score == totalXp đồng nhất tuyệt đối
+    function isValidProfileXpUpdate(prevData, nextData) {
+      let affected = nextData.diff(prevData).affectedKeys();
+      let prevXp = ('xp' in prevData && prevData.xp is number && prevData.xp > 0) ? int(prevData.xp) : 0;
+      let delta = nextData.xp - prevXp;
+      let prevWindowActive = ('xpWindowStart' in prevData) && (prevData.xpWindowStart is timestamp) &&
+                             (request.time < prevData.xpWindowStart + duration.value(24, 'h'));
+      let prevWindowEarned = ('xpWindowEarned' in prevData && prevData.xpWindowEarned is int) ? prevData.xpWindowEarned : 0;
+      let cooldownOk = !('lastXpAt' in prevData) || !(prevData.lastXpAt is timestamp) ||
+                       (request.time >= prevData.lastXpAt + duration.value(2, 's'));
+      let windowOk = prevWindowActive
+        ? (nextData.xpWindowStart == prevData.xpWindowStart &&
+           nextData.xpWindowEarned is int &&
+           nextData.xpWindowEarned == prevWindowEarned + delta &&
+           nextData.xpWindowEarned <= 3000)
+        : (nextData.xpWindowStart == request.time &&
+           nextData.xpWindowEarned is int &&
+           nextData.xpWindowEarned == delta);
+
+      return affected.hasOnly(['xp', 'score', 'totalXp', 'xpWindowStart', 'xpWindowEarned', 'lastXpAt', 'updatedAt']) &&
+             nextData.xp is int &&
+             nextData.score is int &&
+             nextData.totalXp is int &&
+             nextData.xp == nextData.score &&
+             nextData.xp == nextData.totalXp &&
+             delta >= 1 &&
+             delta <= 150 &&
+             nextData.lastXpAt == request.time &&
+             cooldownOk &&
+             windowOk;
+    }
+
+    // Kiểm tra public userStats.xp/score/totalXp LUÔN phải khớp 100% với settings/profile.xp đã kiểm duyệt
+    function isUserStatsXpMatchesProfile(appId, userId, nextData) {
+      let profPath = /databases/$(database)/documents/artifacts/$(appId)/users/$(userId)/settings/profile;
+      let profExists = existsAfter(profPath);
+      let profData = profExists ? getAfter(profPath).data : {};
+      let profXp = ('xp' in profData && profData.xp is number && profData.xp > 0) ? int(profData.xp) : 0;
+      return (!('xp' in nextData) || nextData.xp == profXp) &&
+             (!('score' in nextData) || nextData.score == profXp) &&
+             (!('totalXp' in nextData) || nextData.totalXp == profXp);
+    }
+
+    function isUserStatsWeeklyValid(nextData) {
+      return !('weeklyScore' in nextData) ||
+             (nextData.weeklyScore is number && nextData.weeklyScore >= 0 && nextData.weeklyScore <= 21000);
+    }
     
     // ============================================
     // 1. USER DATA (Dữ liệu riêng tư của người dùng)
@@ -60,8 +111,12 @@ service cloud.firestore {
                       !request.resource.data.keys().hasAny([
                         'isPremiumUnlocked', 'isPremium', 'premiumExpiresAt',
                         'unlockedSpecializedPackages', 'trialPricingTier',
-                        'simulatedCredits', 'role', 'isAdmin'
+                        'simulatedCredits', 'role', 'isAdmin',
+                        'xpWindowStart', 'xpWindowEarned', 'lastXpAt'
                       ]) &&
+                      (!('xp' in request.resource.data) || request.resource.data.xp == 0) &&
+                      (!('score' in request.resource.data) || request.resource.data.score == 0) &&
+                      (!('totalXp' in request.resource.data) || request.resource.data.totalXp == 0) &&
                       (
                         !('aiCreditsRemaining' in request.resource.data) ||
                         request.resource.data.aiCreditsRemaining == null ||
@@ -86,12 +141,19 @@ service cloud.firestore {
                     (
                       isOwner(userId) && 
                       (
-                        // Trường hợp 1: Cập nhật thông tin thông thường (chặn hoàn toàn sửa credits, premium, role, trialTier)
+                        // Trường hợp 1: Cập nhật thông tin thông thường (chặn hoàn toàn sửa credits, premium, role, trialTier VÀ các trường XP)
                         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                           'aiCreditsRemaining', 'isPremiumUnlocked', 'isPremium',
                           'premiumExpiresAt', 'unlockedSpecializedPackages',
-                          'trialPricingTier', 'simulatedCredits', 'role', 'isAdmin'
+                          'trialPricingTier', 'simulatedCredits', 'role', 'isAdmin',
+                          'xp', 'score', 'totalXp', 'xpWindowStart', 'xpWindowEarned', 'lastXpAt'
                         ]) ||
+
+                        // Trường hợp 1b: Cộng XP hợp lệ có kiểm soát tốc độ (<=150/lần, cooldown 2s, trần 3000 XP/24h theo giờ server)
+                        (
+                          docId == 'profile' &&
+                          isValidProfileXpUpdate(resource.data, request.resource.data)
+                        ) ||
                         
                         // Trường hợp 2: Khởi tạo aiCreditsRemaining từ null/undefined (0..50, không bao giờ vượt 50)
                         (
@@ -157,9 +219,26 @@ service cloud.firestore {
     
     match /artifacts/{appId}/users/{userId}/dailyActivity/{logId} {
       allow read: if isOwner(userId) || hasAdminPrivileges(appId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
+      allow create, update: if hasAdminPrivileges(appId) || (
+                              isOwner(userId) &&
+                              (!('xpGained' in request.resource.data) || (request.resource.data.xpGained is number && request.resource.data.xpGained >= 0 && request.resource.data.xpGained <= 3000)) &&
+                              (!('reviewsDone' in request.resource.data) || (request.resource.data.reviewsDone is number && request.resource.data.reviewsDone >= 0 && request.resource.data.reviewsDone <= 1500))
+                            );
       allow delete: if isOwner(userId) || hasAdminPrivileges(appId);
+    }
+
+    // Sổ nhật ký kiểm toán XP bất biến (chỉ thêm mới, không cho user sửa/xóa)
+    match /artifacts/{appId}/users/{userId}/xpLedger/{entryId} {
+      allow read: if isOwner(userId) || hasAdminPrivileges(appId);
+      allow create: if hasAdminPrivileges(appId) || (
+                      isOwner(userId) &&
+                      request.resource.data.amount is int &&
+                      request.resource.data.amount >= 1 &&
+                      request.resource.data.amount <= 150 &&
+                      request.resource.data.createdAt == request.time
+                    );
+      allow update: if false;
+      allow delete: if hasAdminPrivileges(appId);
     }
     
     match /artifacts/{appId}/users/{userId}/kanjiSRS/{kanjiId} {
@@ -287,7 +366,9 @@ service cloud.firestore {
                         'aiCreditsRemaining', 'isPremiumUnlocked', 'isPremium',
                         'premiumExpiresAt', 'unlockedSpecializedPackages',
                         'trialPricingTier', 'simulatedCredits', 'role', 'isAdmin'
-                      ])
+                      ]) &&
+                      isUserStatsXpMatchesProfile(appId, userId, request.resource.data) &&
+                      isUserStatsWeeklyValid(request.resource.data)
                     );
       allow update: if hasAdminPrivileges(appId) || (
                       isOwner(userId) &&
@@ -295,7 +376,9 @@ service cloud.firestore {
                         'aiCreditsRemaining', 'isPremiumUnlocked', 'isPremium',
                         'premiumExpiresAt', 'unlockedSpecializedPackages',
                         'trialPricingTier', 'simulatedCredits', 'role', 'isAdmin'
-                      ])
+                      ]) &&
+                      (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['xp', 'score', 'totalXp']) || isUserStatsXpMatchesProfile(appId, userId, request.resource.data)) &&
+                      (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['weeklyScore']) || isUserStatsWeeklyValid(request.resource.data))
                     ) || (
                       isAuthenticated() &&
                       exists(/databases/$(database)/documents/artifacts/$(appId)/referrals/$(request.auth.uid)) &&

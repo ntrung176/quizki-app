@@ -1,90 +1,165 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 /**
- * Keeps mobile typing-mode review screens pinned inside `window.visualViewport`
- * (just like native iOS/Android apps such as Quizlet) so opening the software
- * keyboard NEVER scrolls the header or flashcard off the top of the screen.
+ * Option 1 (Native App-style Mobile Typing Viewport):
+ * - Locks `document.body` (`position: fixed; inset: 0; overflow: hidden`) so the
+ *   underlying page and theme background NEVER scroll or shift behind the keyboard.
+ * - Updates `--srs-kb-top` and `--srs-kb-height` via `requestAnimationFrame` CSS
+ *   variables instead of rapid React re-renders to eliminate iOS Safari jitter when
+ *   opening the keyboard or switching between Japanese and Vietnamese keyboards.
+ * - Provides a fixed `cardAreaStyle` height while typing (`!isAnswerRevealed`) so
+ *   the flashcard never resizes/bounces when the iOS candidate bar changes height,
+ *   then expands smoothly once the answer is checked and the keyboard retracts.
  */
-export const useMobileKeyboardViewport = (enabled = false) => {
-    const [vpState, setVpState] = useState(() => {
-        if (typeof window === 'undefined') {
-            return { isMobile: false, isKeyboardOpen: false, top: 0, height: 0 };
-        }
-        const vv = window.visualViewport;
-        const width = window.innerWidth;
-        const height = vv ? Math.round(vv.height) : window.innerHeight;
-        const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
-        return {
-            isMobile: width < 768,
-            isKeyboardOpen: width < 768 && vv ? vv.height < window.innerHeight * 0.85 : false,
-            top,
-            height,
-        };
+export const useMobileKeyboardViewport = (enabled = false, options = {}) => {
+    const { isAnswerRevealed = false } = options || {};
+
+    const [isMobile, setIsMobile] = useState(() => {
+        if (typeof window === 'undefined') return false;
+        return window.innerWidth < 768;
     });
+
+    const [stableCardHeight, setStableCardHeight] = useState(() => {
+        if (typeof window === 'undefined') return 225;
+        const baseH = Math.max(window.innerHeight || 0, window.visualViewport?.height || 0) || 740;
+        return Math.max(185, Math.min(275, Math.round(baseH * 0.32)));
+    });
+
+    const initialHeightRef = useRef(
+        typeof window !== 'undefined'
+            ? Math.max(window.innerHeight || 0, window.visualViewport?.height || 0) || 740
+            : 740
+    );
 
     useEffect(() => {
         if (!enabled || typeof window === 'undefined') return;
 
-        const updateViewport = () => {
+        const root = document.documentElement;
+        const body = document.body;
+        let rafId = null;
+
+        const checkMobile = () => window.innerWidth < 768;
+
+        const applyViewportVars = () => {
+            rafId = null;
+            const mobileNow = checkMobile();
+            setIsMobile(mobileNow);
+
+            if (!mobileNow) {
+                root.style.removeProperty('--srs-kb-top');
+                root.style.removeProperty('--srs-kb-height');
+                return;
+            }
+
             const vv = window.visualViewport;
-            const width = window.innerWidth;
-            const isMobile = width < 768;
             const height = vv ? Math.round(vv.height) : window.innerHeight;
             const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
-            const isKeyboardOpen = isMobile && vv ? vv.height < window.innerHeight * 0.85 : false;
 
-            setVpState({ isMobile, isKeyboardOpen, top, height });
-
-            // Counteract iOS Safari pushing the document body upward on input focus
-            if (isMobile && window.scrollY > 0) {
-                window.scrollTo(0, 0);
+            if (height > initialHeightRef.current) {
+                initialHeightRef.current = height;
+                setStableCardHeight(Math.max(185, Math.min(275, Math.round(height * 0.32))));
             }
+
+            root.style.setProperty('--srs-kb-top', `${top}px`);
+            root.style.setProperty('--srs-kb-height', `${height}px`);
         };
 
-        updateViewport();
+        const scheduleUpdate = () => {
+            if (rafId !== null) return;
+            rafId = window.requestAnimationFrame(applyViewportVars);
+        };
 
-        const prevBodyOverflow = document.body.style.overflow;
-        const prevHtmlOverflow = document.documentElement.style.overflow;
-        if (window.innerWidth < 768) {
-            document.body.style.overflow = 'hidden';
-            document.documentElement.style.overflow = 'hidden';
+        const prevScrollY = window.scrollY;
+        const prevBodyPosition = body.style.position;
+        const prevBodyTop = body.style.top;
+        const prevBodyLeft = body.style.left;
+        const prevBodyRight = body.style.right;
+        const prevBodyWidth = body.style.width;
+        const prevBodyOverflow = body.style.overflow;
+        const prevHtmlOverflow = root.style.overflow;
+        const prevOverscroll = root.style.overscrollBehavior;
+
+        const mobileAtStart = checkMobile();
+        if (mobileAtStart) {
+            const fullH = Math.max(window.innerHeight || 0, window.visualViewport?.height || 0) || 740;
+            initialHeightRef.current = fullH;
+            setStableCardHeight(Math.max(185, Math.min(275, Math.round(fullH * 0.32))));
+
+            root.style.overflow = 'hidden';
+            root.style.overscrollBehavior = 'none';
+            body.style.position = 'fixed';
+            body.style.top = '0px';
+            body.style.left = '0px';
+            body.style.right = '0px';
+            body.style.width = '100%';
+            body.style.overflow = 'hidden';
         }
+
+        applyViewportVars();
 
         const vv = window.visualViewport;
         if (vv) {
-            vv.addEventListener('resize', updateViewport);
-            vv.addEventListener('scroll', updateViewport);
+            vv.addEventListener('resize', scheduleUpdate);
+            vv.addEventListener('scroll', scheduleUpdate);
         }
-        window.addEventListener('resize', updateViewport);
+        window.addEventListener('resize', scheduleUpdate);
+        window.addEventListener('orientationchange', scheduleUpdate);
 
         return () => {
+            if (rafId !== null) window.cancelAnimationFrame(rafId);
             if (vv) {
-                vv.removeEventListener('resize', updateViewport);
-                vv.removeEventListener('scroll', updateViewport);
+                vv.removeEventListener('resize', scheduleUpdate);
+                vv.removeEventListener('scroll', scheduleUpdate);
             }
-            window.removeEventListener('resize', updateViewport);
-            document.body.style.overflow = prevBodyOverflow;
-            document.documentElement.style.overflow = prevHtmlOverflow;
+            window.removeEventListener('resize', scheduleUpdate);
+            window.removeEventListener('orientationchange', scheduleUpdate);
+
+            root.style.removeProperty('--srs-kb-top');
+            root.style.removeProperty('--srs-kb-height');
+
+            if (mobileAtStart) {
+                body.style.position = prevBodyPosition;
+                body.style.top = prevBodyTop;
+                body.style.left = prevBodyLeft;
+                body.style.right = prevBodyRight;
+                body.style.width = prevBodyWidth;
+                body.style.overflow = prevBodyOverflow;
+                root.style.overflow = prevHtmlOverflow;
+                root.style.overscrollBehavior = prevOverscroll;
+                if (prevScrollY > 0) {
+                    window.scrollTo(0, prevScrollY);
+                }
+            }
         };
     }, [enabled]);
 
-    const isMobileTyping = Boolean(enabled && vpState.isMobile);
-    const containerStyle = isMobileTyping && vpState.height > 0
+    const isMobileTyping = Boolean(enabled && isMobile);
+
+    const containerStyle = isMobileTyping
         ? {
             position: 'fixed',
             left: 0,
             right: 0,
-            top: `${vpState.top}px`,
-            height: `${vpState.height}px`,
+            top: 'var(--srs-kb-top, 0px)',
+            height: 'var(--srs-kb-height, 100dvh)',
             zIndex: 65,
             overflow: 'hidden',
+            overscrollBehavior: 'none',
         }
+        : undefined;
+
+    // Lock flashcard box height while keyboard is up so switching JP <-> VN keyboard never shakes the card.
+    // Once answer is checked (keyboard hidden), let the card expand freely to fill the screen!
+    const cardAreaStyle = isMobileTyping
+        ? (isAnswerRevealed
+            ? { flex: '1 1 0%', minHeight: 0 }
+            : { height: `${stableCardHeight}px`, maxHeight: 'calc(100% - 122px)', flexShrink: 0 })
         : undefined;
 
     return {
         isMobileTyping,
-        isKeyboardOpen: Boolean(isMobileTyping && vpState.isKeyboardOpen),
         containerStyle,
+        cardAreaStyle,
     };
 };
 

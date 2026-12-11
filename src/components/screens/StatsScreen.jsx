@@ -279,12 +279,13 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
         return Math.max(score, xp, totalXp);
     }, []);
 
-    // Điểm XP của người dùng hiện tại (luôn lấy giá trị cao nhất giữa profile và leaderboard để tránh bị tụt/nhảy số)
+    // Điểm XP của người dùng hiện tại — lấy trực tiếp từ profile server (KHÔNG dùng Math.max với cache cũ để Admin reset có hiệu lực ngay)
     const myScore = useMemo(() => {
-        const userProfileScore = computeScore(profile);
+        if (profile && (profile.xp !== undefined || profile.totalXp !== undefined)) {
+            return Math.max(0, Math.floor(Number(profile.xp ?? profile.totalXp ?? 0)));
+        }
         const me = leaderboardData.find(u => u.id === userId);
-        const meScore = computeScore(me);
-        return Math.max(userProfileScore, meScore);
+        return computeScore(me);
     }, [leaderboardData, userId, profile, computeScore]);
 
     // Thông tin cấp độ Level & XP progress
@@ -317,9 +318,9 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
             (l.xpGained || 0) > 0
         ).length;
 
-        // Điểm tuần = max(tổng XP tích lũy 7 ngày qua, công thức ôn tập/chuyên cần)
+        // Điểm tuần = max(tổng XP tích lũy 7 ngày qua, công thức ôn tập/chuyên cần), giới hạn tối đa 21,000 XP/tuần
         const formulaScore = (reviewsLast7Days * 4) + (addedLast7Days * 3) + (kanjiLast7Days * 5) + (activeDaysLast7Days * 15);
-        const weeklyXp = Math.max(xpGainedLast7Days, formulaScore, reviewsLast7Days * 4);
+        const weeklyXp = Math.min(21000, Math.max(xpGainedLast7Days, formulaScore, reviewsLast7Days * 4));
 
         return {
             addedLast7Days,
@@ -337,15 +338,14 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
     useEffect(() => {
         if (!userId || !publicStatsPath || !db) return;
         const statsRef = doc(db, publicStatsPath, userId);
+        // KHÔNG ghi đè xp/score/totalXp từ client cache ở StatsScreen — chỉ đồng bộ metadata/thống kê học tập
+        // (xp/score/totalXp chỉ được ghi qua giao dịch bảo mật commitValidatedXpTransaction trong xpService.js)
         const payload = {
             displayName: profile?.displayName || t('leaderboard.learner', 'Học viên'),
             avatar: profile?.avatar || 'default',
             photoURL: profile?.photoURL || '',
             level: xpDetails.level,
             title: getLevelTitle(xpDetails.level, t),
-            xp: myScore,
-            score: myScore,
-            totalXp: myScore,
             totalCards: totalCards || 0,
             mastered: vocabMastery.mastered || 0,
             kanjiTotal: kanjiSrsStats.total || 0,

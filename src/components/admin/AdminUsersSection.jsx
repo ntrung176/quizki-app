@@ -4,6 +4,7 @@ import AdminSyncUserModal from './AdminSyncUserModal';
 import AdminUserDetailPanel from './AdminUserDetailPanel';
 import AdminCreditResetModal from './AdminCreditResetModal';
 import { extractUserLastActive, isUserOnline, formatLastActive } from '../../utils/userActivityHelper';
+import { isSuspiciousXpAccount } from '../../utils/xpService';
 
 const PAGE_STEP = 40;
 
@@ -42,7 +43,8 @@ const AdminUsersSection = ({
     handleSyncUserByUidOrEmail,
     handleSyncAllUsersFromFirestore,
     isSyncingAllUsers,
-    onSingleUserCreditsUpdated
+    onSingleUserCreditsUpdated,
+    onSingleUserXpUpdated
 }) => {
     const [showSyncModal, setShowSyncModal] = useState(false);
     const [showResetCreditsModal, setShowResetCreditsModal] = useState(false);
@@ -323,6 +325,11 @@ const AdminUsersSection = ({
                                                             <Crown className="w-2.5 h-2.5" /> QTV
                                                         </span>
                                                     )}
+                                                    {isSuspiciousXpAccount({ xp: user.xp || user.score || 0, totalCards: user.totalCards || 0, kanjiTotal: user.kanjiTotal || 0 }) && (
+                                                        <span className="text-[10px] font-black bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800 px-2 py-0.5 rounded-full">
+                                                            ⚠️ XP bất thường
+                                                        </span>
+                                                    )}
                                                 </div>
 
                                                 <p className={`text-xs truncate mt-0.5 ${user.email ? 'text-slate-500 dark:text-slate-400' : 'text-slate-400 dark:text-slate-500 italic'}`}>
@@ -386,6 +393,7 @@ const AdminUsersSection = ({
                         setDeleteType={setDeleteType}
                         setConfirmDelete={setConfirmDelete}
                         onSingleUserCreditsUpdated={onSingleUserCreditsUpdated}
+                        onSingleUserXpUpdated={onSingleUserXpUpdated}
                         setNotification={setNotification}
                     />
                 </div>

@@ -15,10 +15,10 @@ import { GameHudBar, GameResultView } from '../GameShell';
  * GAME 5: PHÁO ĐÀI HẢI TẶC (Pirate Cannon — Click, Hotkeys 1-4, OR Type Word to Auto-Fire!)
  * ========================================================================== */
 const ISLAND_POSITIONS = [
-    { x: 64, y: 31 },
-    { x: 84, y: 39 },
-    { x: 65, y: 61 },
-    { x: 85, y: 67 },
+    { x: 46, y: 31 },
+    { x: 77, y: 37 },
+    { x: 48, y: 60 },
+    { x: 78, y: 66 },
 ];
 
 export const CannonBlastGame = ({
@@ -278,20 +278,20 @@ export const CannonBlastGame = ({
                             <button
                                 key={crate.uid}
                                 type="button"
-                                onClick={() => handleFireAtCrate(crate, 0)}
+                                onPointerDown={() => handleFireAtCrate(crate, 0)}
                                 style={{ left: `${crate.x}%`, top: `${crate.y}%` }}
-                                className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 transition-all cursor-crosshair ${
+                                className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 transition-all cursor-crosshair touch-manipulation ${
                                     crate.smashed ? 'scale-125 opacity-0 duration-300' : crate.splashed ? 'animate-shake' : 'hover:scale-105 active:scale-95'
                                 }`}
                             >
-                                <div className="relative min-w-[96px] sm:min-w-[122px] px-3.5 py-2.5 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 border-3 border-amber-900/70 border-b-4 text-white shadow-xl flex flex-col items-center justify-center">
+                                <div className="relative min-w-[82px] max-w-[132px] sm:min-w-[122px] sm:max-w-[175px] px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 border-3 border-amber-900/70 border-b-4 text-white shadow-xl flex flex-col items-center justify-center">
                                     <span className="absolute -top-2.5 -left-2.5 w-6 h-6 rounded-full bg-slate-900 border-2 border-amber-300 text-amber-300 font-mono font-black text-xs flex items-center justify-center shadow">
                                         {idx + 1}
                                     </span>
-                                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-100 leading-none mb-0.5">
+                                    <span className="text-[9.5px] sm:text-[10px] font-black uppercase tracking-wider text-amber-100 leading-none mb-0.5">
                                         📦 Thùng
                                     </span>
-                                    <span className="font-japanese font-black text-base sm:text-xl leading-tight drop-shadow-2xs">
+                                    <span className="font-japanese font-black text-sm sm:text-xl leading-tight drop-shadow-2xs truncate max-w-full">
                                         {crate.card.term}
                                     </span>
                                 </div>
@@ -299,10 +299,10 @@ export const CannonBlastGame = ({
                         ))}
                     </div>
 
-                    {/* Keyboard Auto-Fire Input Bar + Hotkey Hint */}
+                    {/* Keyboard Auto-Fire Input Bar (Desktop; mobile taps crates directly) */}
                     <form
                         onSubmit={handleTypeFire}
-                        className="bg-slate-900/90 border-t-2 border-sky-400/50 px-3 sm:px-5 py-2.5 flex items-center justify-center gap-2 z-30"
+                        className="hidden sm:flex bg-slate-900/90 border-t-2 border-sky-400/50 px-5 py-2.5 items-center justify-center gap-2 z-30"
                     >
                         <Keyboard className="w-4 h-4 text-amber-400 shrink-0 hidden sm:block" />
                         <input

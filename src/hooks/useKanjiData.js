@@ -438,8 +438,8 @@ export const useKanjiData = ({
                 else if (lvlUpper.includes('N2')) multiplier = 1.4;
                 else if (lvlUpper.includes('N1')) multiplier = 1.6;
             }
-            const xpAmount = Math.round(15 * multiplier);
-            if (xpAmount > 0 && awardXP) awardXP(xpAmount);
+            const xpAmount = Math.round(10 * multiplier);
+            if (xpAmount > 0 && awardXP) awardXP(xpAmount, 'kanji_add_single', { eventKey: `kanji_srs_add_${kanjiDoc.id}` });
 
             try {
                 const now = new Date();
@@ -514,7 +514,7 @@ export const useKanjiData = ({
                 await onAddVocabToSRS(cardData);
                 setAddedVocabIds(prev => new Set([...prev, v.id]));
             }
-            if (awardXP) awardXP(Math.max(10, items.length * 10));
+            if (awardXP) awardXP(Math.min(20, Math.max(2, items.length * 2)), 'kanji_save_vocab');
             showToast(isBulk ? 'Đã lưu tất cả từ vựng vào sổ tay' : `Đã lưu "${items[0].word}" vào sổ tay`);
         } catch (e) {
             console.error('Error adding vocab to SRS:', e);

@@ -61,10 +61,11 @@ export const SushiConveyorGame = ({
     const scoreRef = useRef(0);
     useEffect(() => { scoreRef.current = score; }, [score]);
 
-    // Gentle conveyor belt scrolling
+    // Gentle conveyor belt scrolling (calmer on narrow mobile screens)
     useEffect(() => {
         if (finished) return;
-        const speed = 0.22 + Math.min(0.18, orderNum * 0.02);
+        const mobileFactor = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.72 : 1;
+        const speed = (0.22 + Math.min(0.18, orderNum * 0.02)) * mobileFactor;
         const timer = setInterval(() => {
             setOrder(prev => ({
                 ...prev,
@@ -249,9 +250,9 @@ export const SushiConveyorGame = ({
                                         <button
                                             key={plate.uid}
                                             type="button"
-                                            onClick={() => handleServePlate(plate, 0)}
+                                            onPointerDown={() => handleServePlate(plate, 0)}
                                             style={{ left: `${plate.x}%` }}
-                                            className="absolute -translate-x-1/2 z-10 group cursor-pointer active:scale-90 transition-transform"
+                                            className="absolute -translate-x-1/2 z-10 group cursor-pointer active:scale-90 transition-transform touch-manipulation"
                                         >
                                             <div className={`px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full border-3 shadow-lg flex items-center gap-2 text-white ${plate.plateColor} group-hover:-translate-y-1 transition-transform`}>
                                                 <span className="w-5 h-5 rounded-full bg-black/25 font-mono font-black text-[11px] flex items-center justify-center">
@@ -268,10 +269,10 @@ export const SushiConveyorGame = ({
                         ))}
                     </div>
 
-                    {/* Wooden Sushi Counter + Keyboard Order Input */}
+                    {/* Wooden Sushi Counter + Keyboard Order Input (Desktop; mobile taps plates directly) */}
                     <form
                         onSubmit={handleTypeOrder}
-                        className="bg-amber-900/95 dark:bg-amber-950 border-t-4 border-amber-600 px-3 sm:px-5 py-2.5 flex items-center justify-center gap-2 z-30"
+                        className="hidden sm:flex bg-amber-900/95 dark:bg-amber-950 border-t-4 border-amber-600 px-5 py-2.5 items-center justify-center gap-2 z-30"
                     >
                         <Keyboard className="w-4 h-4 text-amber-300 shrink-0 hidden sm:block" />
                         <input

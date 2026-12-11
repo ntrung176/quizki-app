@@ -697,7 +697,7 @@ const Sidebar = ({
                 id: 'kana',
                 label: t('nav.kana', 'Bảng chữ Kana'),
                 icon: KanaMenuIcon,
-                iconClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
+                iconClass: 'bg-rose-500 border-b-3 border-rose-700 text-white',
                 route: ROUTES.KANA,
                 badge: null,
             });
@@ -705,7 +705,7 @@ const Sidebar = ({
                 id: 'kanji_study',
                 label: t('nav.kanjiStudy', 'Lộ trình Hán tự'),
                 icon: Languages,
-                iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
+                iconClass: 'bg-amber-500 border-b-3 border-amber-700 text-white',
                 route: ROUTES.KANJI_STUDY,
                 badge: null,
             });
@@ -713,7 +713,7 @@ const Sidebar = ({
                 id: 'grammar_cheatsheets',
                 label: t('nav.grammarCheatsheets', 'Sổ tay Ngữ pháp'),
                 icon: Bookmark,
-                iconClass: 'bg-teal-500/12 text-teal-600 dark:text-teal-400 border-teal-500/25',
+                iconClass: 'bg-teal-500 border-b-3 border-teal-700 text-white',
                 route: ROUTES.GRAMMAR_CHEATSHEETS,
                 badge: null,
             });
@@ -722,7 +722,7 @@ const Sidebar = ({
                 id: 'hangul',
                 label: t('nav.hangul', 'Bảng chữ Hangul'),
                 icon: HangulMenuIcon,
-                iconClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
+                iconClass: 'bg-rose-500 border-b-3 border-rose-700 text-white',
                 route: ROUTES.HANGUL,
                 badge: null,
             });
@@ -732,7 +732,7 @@ const Sidebar = ({
             id: 'books',
             label: t('nav.textbooks', 'Giáo trình & Sách'),
             icon: Library,
-            iconClass: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+            iconClass: 'bg-emerald-500 border-b-3 border-emerald-700 text-white',
             route: ROUTES.BOOKS,
             badge: null,
         });
@@ -741,7 +741,7 @@ const Sidebar = ({
             id: 'video',
             label: isKoreanMode ? t('nav.videoKdrama', 'Video K-Drama') : t('nav.videoKaiwa', 'Video Kaiwa'),
             icon: Film,
-            iconClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
+            iconClass: 'bg-rose-500 border-b-3 border-rose-700 text-white',
             route: ROUTES.VIDEO_KAIWA,
             badge: null,
         });
@@ -750,7 +750,7 @@ const Sidebar = ({
             id: 'kaiwa_ai',
             label: isKoreanMode ? t('nav.koreanSpeaking', 'Luyện nói AI') : t('nav.kaiwa', 'Phòng Kaiwa AI'),
             icon: Bot,
-            iconClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
+            iconClass: 'bg-sky-500 border-b-3 border-sky-700 text-white',
             route: ROUTES.JLPT_KAIWA,
             badge: null,
         });
@@ -759,7 +759,7 @@ const Sidebar = ({
             id: 'jlpt_test',
             label: isKoreanMode ? t('nav.topikTest', 'Luyện thi TOPIK') : t('nav.jlptTest', 'Luyện đề JLPT'),
             icon: FileCheck,
-            iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
+            iconClass: 'bg-amber-500 border-b-3 border-amber-700 text-white',
             route: ROUTES.JLPT_TEST,
             badge: null,
         });
@@ -769,7 +769,7 @@ const Sidebar = ({
                 id: 'jlpt_yearly',
                 label: 'Đề JLPT các năm',
                 icon: Calendar,
-                iconClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
+                iconClass: 'bg-sky-500 border-b-3 border-sky-700 text-white',
                 route: `${ROUTES.JLPT_TEST}?tab=yearly`,
                 badge: null,
             });
@@ -777,7 +777,7 @@ const Sidebar = ({
                 id: 'jlpt_mondai',
                 label: 'Nghe theo Mondai',
                 icon: Headphones,
-                iconClass: 'bg-cyan-500/12 text-cyan-600 dark:text-cyan-400 border-cyan-500/25',
+                iconClass: 'bg-cyan-500 border-b-3 border-cyan-700 text-white',
                 route: `${ROUTES.JLPT_TEST}?tab=listening_mondai`,
                 badge: null,
             });
@@ -787,7 +787,7 @@ const Sidebar = ({
             id: 'hub',
             label: t('nav.leaderboard', 'Bảng vinh danh'),
             icon: Trophy,
-            iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
+            iconClass: 'bg-amber-500 border-b-3 border-amber-700 text-white',
             route: ROUTES.HUB,
             badge: null,
         });
@@ -801,7 +801,7 @@ const Sidebar = ({
                 id: 'focus_timer',
                 label: t('nav.focusTimer', 'Đồng hồ tập trung'),
                 icon: Timer,
-                iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
+                iconClass: 'bg-amber-500 border-b-3 border-amber-700 text-white',
                 onClick: () => {
                     setIsMobileMenuOpen(false);
                     setIsFocusModalOpen(true);
@@ -812,7 +812,7 @@ const Sidebar = ({
                 id: 'admin_chat',
                 label: t('nav.chatAdmin', 'Chat với Admin'),
                 icon: MessageSquare,
-                iconClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
+                iconClass: 'bg-sky-500 border-b-3 border-sky-700 text-white',
                 onClick: () => {
                     setIsMobileMenuOpen(false);
                     window.dispatchEvent(new CustomEvent('open-admin-chat'));
@@ -823,7 +823,7 @@ const Sidebar = ({
                 id: 'settings',
                 label: t('nav.settings', 'Cài đặt'),
                 icon: Settings,
-                iconClass: 'bg-slate-500/12 text-slate-600 dark:text-slate-300 border-slate-500/20',
+                iconClass: 'bg-slate-600 border-b-3 border-slate-800 text-white',
                 route: ROUTES.SETTINGS,
                 badge: null,
             },
@@ -831,7 +831,7 @@ const Sidebar = ({
                 id: 'help_tour',
                 label: t('nav.userGuide', 'Hướng dẫn'),
                 icon: HelpCircle,
-                iconClass: 'bg-cyan-500/12 text-cyan-600 dark:text-cyan-400 border-cyan-500/25',
+                iconClass: 'bg-cyan-500 border-b-3 border-cyan-700 text-white',
                 onClick: () => {
                     setIsMobileMenuOpen(false);
                     if (onTriggerTour) onTriggerTour();
@@ -843,7 +843,7 @@ const Sidebar = ({
                 id: 'theme_toggle',
                 label: isDarkMode ? t('nav.lightMode', 'Chế độ Sáng') : t('nav.darkMode', 'Chế độ Tối'),
                 icon: isDarkMode ? Sun : Moon,
-                iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
+                iconClass: 'bg-amber-500 border-b-3 border-amber-700 text-white',
                 onClick: () => setIsDarkMode(prev => !prev),
                 badge: null,
             },
@@ -855,7 +855,7 @@ const Sidebar = ({
                 id: 'admin_panel',
                 label: t('nav.adminPanel', 'Quản trị hệ thống'),
                 icon: Shield,
-                iconClass: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+                iconClass: 'bg-emerald-500 border-b-3 border-emerald-700 text-white',
                 route: ROUTES.ADMIN,
                 badge: null,
             });
@@ -863,7 +863,7 @@ const Sidebar = ({
                 id: 'jlpt_studio',
                 label: 'Studio Soạn Đề',
                 icon: Sparkles,
-                iconClass: 'bg-teal-500/12 text-teal-600 dark:text-teal-400 border-teal-500/25',
+                iconClass: 'bg-teal-500 border-b-3 border-teal-700 text-white',
                 route: `${ROUTES.JLPT_ADMIN}?mode=studio`,
                 badge: null,
             });
@@ -1143,151 +1143,153 @@ const Sidebar = ({
                 </nav>
             )}
 
-            {/* "Khám phá QUIZKI" Bottom Sheet Modal (Toggled by "Thêm" Bottom Nav Tab) */}
+            {/* "Khám phá QUIZKI" Duolingo 3D Bottom Sheet Modal (Toggled by "Thêm" Bottom Nav Tab) */}
             {isMobileMenuOpen && (
                 <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end">
                     {/* Backdrop */}
                     <div
-                        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-fade-in"
+                        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity animate-fade-in"
                         onClick={() => setIsMobileMenuOpen(false)}
                     />
 
-                    {/* Bottom Sheet Container */}
-                    <div className="relative z-10 bg-white dark:bg-slate-900 rounded-t-[28px] max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border-t border-slate-200/80 dark:border-slate-800 animate-slide-up">
+                    {/* Duolingo 3D Bottom Sheet Container */}
+                    <div className="relative z-10 bg-slate-50 dark:bg-slate-950 rounded-t-[32px] max-h-[89dvh] flex flex-col overflow-hidden shadow-2xl border-t-2 border-slate-200 dark:border-slate-800 animate-slide-up">
                         {/* Drag Pill Handle */}
-                        <div className="pt-3 pb-1 flex justify-center shrink-0">
-                            <div className="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full" />
+                        <div className="pt-2.5 pb-1 flex justify-center shrink-0 bg-white dark:bg-slate-900">
+                            <div className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full" />
                         </div>
 
-                        {/* Header: Title & Close Button */}
-                        <div className="px-5 py-2.5 flex items-start justify-between shrink-0">
-                            <div>
-                                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                        {/* Duolingo Header: Brand Title & Tactile 3D Close Button */}
+                        <div className="px-4 pb-3 pt-1 flex items-center justify-between gap-3 shrink-0 bg-white dark:bg-slate-900 border-b-2 border-slate-200/90 dark:border-slate-800">
+                            <div className="min-w-0">
+                                <h2 className="text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight">
                                     {t('nav.exploreTitle', 'Khám phá QUIZKI')}
                                 </h2>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                                    {t('nav.exploreSub', 'Toàn bộ không gian học tập của bạn, được sắp xếp gọn trong một nơi.')}
+                                <p className="text-[11.5px] font-bold text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                    {t('nav.exploreSub', 'Tất cả tính năng học tập ở một nơi')}
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setIsMobileMenuOpen(false)}
-                                className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors shrink-0 ml-3 mt-0.5 cursor-pointer shadow-2xs"
+                                className="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-2 border-b-4 border-slate-200 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 text-slate-600 dark:text-slate-200 flex items-center justify-center transition-all shrink-0 cursor-pointer"
                                 title={t('common.close', 'Đóng')}
                             >
-                                <X className="w-4.5 h-4.5" />
+                                <X className="w-5 h-5 stroke-[2.75]" />
                             </button>
                         </div>
 
                         {/* Scrollable Content Body */}
-                        <div className="px-4 pt-2 pb-6 space-y-3.5 overflow-y-auto flex-1 overscroll-contain">
-                            {/* Group 1: Study & Features */}
-                            <div className="space-y-2">
-                                <div className="flex items-center gap-1.5 px-1 text-[10.5px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider font-mono">
-                                    <span>HỌC TẬP &amp; TÍNH NĂNG</span>
-                                </div>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {studyMenuItems.map((item) => {
-                                        const ItemIcon = item.icon;
-                                        const isCurrentActive = item.route ? isMenuActive({ id: item.id.toUpperCase(), route: item.route }) : false;
-                                        const content = (
-                                            <>
-                                                <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
-                                                    isCurrentActive
-                                                        ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
-                                                        : (item.iconClass || 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300')
-                                                }`}>
-                                                    <ItemIcon className="w-[18px] h-[18px] stroke-[2.2]" />
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <span className={`text-xs font-extrabold block leading-snug line-clamp-2 ${
+                        <div className="px-3.5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                            {/* Group 1: Study & Features (Duolingo 3D Tactile Tiles) */}
+                            {studyMenuItems.length > 0 && (
+                                <div className="space-y-2">
+                                    <div className="flex items-center gap-1.5 px-1 text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+                                        <span>HỌC TẬP &amp; TÍNH NĂNG</span>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                        {studyMenuItems.map((item) => {
+                                            const ItemIcon = item.icon;
+                                            const isCurrentActive = item.route ? isMenuActive({ id: item.id.toUpperCase(), route: item.route }) : false;
+                                            const content = (
+                                                <>
+                                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs transition-transform group-active:scale-95 ${
                                                         isCurrentActive
-                                                            ? 'text-emerald-700 dark:text-emerald-400'
-                                                            : 'text-slate-800 dark:text-slate-100'
+                                                            ? 'bg-emerald-500 border-b-3 border-emerald-700 text-white'
+                                                            : (item.iconClass || 'bg-emerald-500 border-b-3 border-emerald-700 text-white')
                                                     }`}>
-                                                        {item.label}
-                                                    </span>
-                                                </div>
-                                                {item.badge && (
-                                                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-black bg-rose-500 text-white shadow-xs shrink-0">
-                                                        {item.badge}
-                                                    </span>
-                                                )}
-                                            </>
-                                        );
+                                                        <ItemIcon className="w-5 h-5 stroke-[2.4]" />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <span className={`text-[12.5px] font-black block leading-tight line-clamp-2 ${
+                                                            isCurrentActive
+                                                                ? 'text-emerald-700 dark:text-emerald-300'
+                                                                : 'text-slate-800 dark:text-slate-100'
+                                                        }`}>
+                                                            {item.label}
+                                                        </span>
+                                                    </div>
+                                                    {item.badge && (
+                                                        <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-mono font-black bg-rose-500 text-white shadow-xs shrink-0">
+                                                            {item.badge}
+                                                        </span>
+                                                    )}
+                                                </>
+                                            );
 
-                                        const cardClass = `flex items-center gap-2.5 p-2.5 min-h-[54px] rounded-2xl border transition-all active:scale-[0.98] cursor-pointer group shadow-2xs text-left ${
-                                            isCurrentActive
-                                                ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/50'
-                                                : 'bg-white dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-750 hover:border-emerald-400 dark:hover:border-emerald-500/50'
-                                        }`;
+                                            const cardClass = `flex items-center gap-2.5 p-2.5 min-h-[60px] rounded-2xl border-2 border-b-4 transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer group text-left ${
+                                                isCurrentActive
+                                                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 border-b-emerald-600 dark:border-emerald-500 dark:border-b-emerald-700'
+                                                    : 'bg-white dark:bg-slate-900 border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-800 hover:border-emerald-400'
+                                            }`;
 
-                                        if (item.route) {
+                                            if (item.route) {
+                                                return (
+                                                    <Link
+                                                        key={item.id}
+                                                        to={item.route}
+                                                        onClick={() => setIsMobileMenuOpen(false)}
+                                                        className={cardClass}
+                                                    >
+                                                        {content}
+                                                    </Link>
+                                                );
+                                            }
+
                                             return (
-                                                <Link
+                                                <button
                                                     key={item.id}
-                                                    to={item.route}
-                                                    onClick={() => setIsMobileMenuOpen(false)}
+                                                    type="button"
+                                                    onClick={item.onClick}
                                                     className={cardClass}
                                                 >
                                                     {content}
-                                                </Link>
+                                                </button>
                                             );
-                                        }
-
-                                        return (
-                                            <button
-                                                key={item.id}
-                                                type="button"
-                                                onClick={item.onClick}
-                                                className={cardClass}
-                                            >
-                                                {content}
-                                            </button>
-                                        );
-                                    })}
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
 
-                            {/* Group 2: Tools & Utilities */}
-                            <div className="space-y-2 pt-1">
-                                <div className="flex items-center gap-1.5 px-1 text-[10.5px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider font-mono">
+                            {/* Group 2: Tools & Utilities (Duolingo 3D Tactile Tiles) */}
+                            <div className="space-y-2">
+                                <div className="flex items-center gap-1.5 px-1 text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">
                                     <span>CÔNG CỤ &amp; TIỆN ÍCH</span>
                                 </div>
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-2 gap-2.5">
                                     {toolMenuItems.map((item) => {
                                         const ItemIcon = item.icon;
                                         const isCurrentActive = item.route ? isMenuActive({ id: item.id.toUpperCase(), route: item.route }) : false;
                                         const content = (
                                             <>
-                                                <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs transition-transform group-active:scale-95 ${
                                                     isCurrentActive
-                                                        ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
-                                                        : (item.iconClass || 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300')
+                                                        ? 'bg-emerald-500 border-b-3 border-emerald-700 text-white'
+                                                        : (item.iconClass || 'bg-slate-600 border-b-3 border-slate-800 text-white')
                                                 }`}>
-                                                    <ItemIcon className="w-[18px] h-[18px] stroke-[2.2]" />
+                                                    <ItemIcon className="w-5 h-5 stroke-[2.4]" />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <span className={`text-xs font-extrabold block leading-snug line-clamp-2 ${
+                                                    <span className={`text-[12.5px] font-black block leading-tight line-clamp-2 ${
                                                         isCurrentActive
-                                                            ? 'text-emerald-700 dark:text-emerald-400'
+                                                            ? 'text-emerald-700 dark:text-emerald-300'
                                                             : 'text-slate-800 dark:text-slate-100'
                                                     }`}>
                                                         {item.label}
                                                     </span>
                                                 </div>
                                                 {item.badge && (
-                                                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-black bg-rose-500 text-white shadow-xs shrink-0">
+                                                    <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-mono font-black bg-rose-500 text-white shadow-xs shrink-0">
                                                         {item.badge}
                                                     </span>
                                                 )}
                                             </>
                                         );
 
-                                        const cardClass = `flex items-center gap-2.5 p-2.5 min-h-[54px] rounded-2xl border transition-all active:scale-[0.98] cursor-pointer group shadow-2xs text-left ${
+                                        const cardClass = `flex items-center gap-2.5 p-2.5 min-h-[60px] rounded-2xl border-2 border-b-4 transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer group text-left ${
                                             isCurrentActive
-                                                ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/50'
-                                                : 'bg-white dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-750 hover:border-emerald-400 dark:hover:border-emerald-500/50'
+                                                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 border-b-emerald-600 dark:border-emerald-500 dark:border-b-emerald-700'
+                                                : 'bg-white dark:bg-slate-900 border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-800 hover:border-emerald-400'
                                         }`;
 
                                         if (item.route) {
@@ -1317,77 +1319,85 @@ const Sidebar = ({
                                 </div>
                             </div>
 
-                            {/* User Profile Capsule (if logged in) */}
+                            {/* Duolingo 3D User Profile Card (if logged in) */}
                             {(userId || auth?.currentUser) && (
                                 <Link
                                     to={ROUTES.SETTINGS}
                                     onClick={() => setIsMobileMenuOpen(false)}
-                                    className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-500/50 rounded-2xl flex items-center gap-3 shadow-2xs active:scale-[0.99] transition-all cursor-pointer group"
+                                    className="p-3 bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-800 hover:border-emerald-400 rounded-2xl flex items-center gap-3 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer group"
                                 >
-                                    <div className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-emerald-500/40 flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden shadow-inner group-hover:scale-105 transition-transform">
+                                    <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-slate-800 border-2 border-emerald-400 flex items-center justify-center text-xs font-black shrink-0 overflow-hidden shadow-xs">
                                         {renderAvatar()}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="font-extrabold text-sm text-slate-800 dark:text-white truncate">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span className="font-black text-sm text-slate-900 dark:text-white truncate">
                                                 {displayName || profile?.displayName || auth?.currentUser?.displayName || (auth?.currentUser?.email ? auth.currentUser.email.split('@')[0] : t('nav.learner', 'Người học'))}
                                             </span>
                                             {isProfileLoading && !profile ? (
-                                                <span className="bg-sky-500/15 text-sky-600 dark:text-sky-400 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded animate-pulse">
+                                                <span className="bg-sky-500/15 text-sky-600 dark:text-sky-400 text-[9px] font-mono font-black px-1.5 py-0.5 rounded-lg animate-pulse">
                                                     {t('nav.syncingAccount', 'ĐỒNG BỘ...')}
                                                 </span>
                                             ) : isPremium ? (
-                                                <span className="bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[9px] font-mono font-black px-1.5 py-0.5 rounded border border-amber-500/30">PREMIUM</span>
+                                                <span className="bg-amber-500 text-white text-[9px] font-mono font-black px-2 py-0.5 rounded-lg border-b-2 border-amber-700">PREMIUM</span>
                                             ) : (
-                                                <span className="bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded">FREE</span>
+                                                <span className="bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[9px] font-mono font-black px-2 py-0.5 rounded-lg">FREE</span>
                                             )}
                                         </div>
-                                        <p className="text-[10px] text-slate-400 font-mono mt-0.5">
-                                            {isProfileLoading && !profile ? 'LV ...' : `LV ${xpDetails.level}`}
-                                        </p>
+                                        <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-600 dark:text-emerald-400 font-mono mt-0.5">
+                                            ⚡ {isProfileLoading && !profile ? 'LV ...' : `LV ${xpDetails.level}`}
+                                        </span>
                                     </div>
-                                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-500 shrink-0 transition-colors" />
+                                    <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-emerald-500 shrink-0 transition-colors stroke-[2.5]" />
                                 </Link>
                             )}
 
-                            {/* 2-Column Language Selectors */}
-                            <div className="grid grid-cols-2 gap-2 pt-0.5">
-                                <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/80 p-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
-                                    <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 pl-1">🎯 {t('nav.targetLangLabel', 'HỌC')}</span>
-                                    <TargetLanguageSelector isAdmin={isAdmin} />
+                            {/* 2-Column Duolingo 3D Language Selectors (Clean stacked labels — zero text collision!) */}
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div className="flex flex-col gap-1.5 bg-white dark:bg-slate-900 p-2.5 rounded-2xl border-2 border-b-4 border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-800">
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        🎯 {t('nav.targetLangLabel', 'NGÔN NGỮ HỌC')}
+                                    </span>
+                                    <div className="w-full flex justify-start">
+                                        <TargetLanguageSelector isAdmin={isAdmin} />
+                                    </div>
                                 </div>
-                                <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/80 p-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
-                                    <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 pl-1">🌐 {t('nav.uiLangLabel', 'NGÔN NGỮ')}</span>
-                                    <LanguageSelector compact={true} />
+                                <div className="flex flex-col gap-1.5 bg-white dark:bg-slate-900 p-2.5 rounded-2xl border-2 border-b-4 border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-800">
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        🌐 {t('nav.uiLangLabel', 'GIAO DIỆN')}
+                                    </span>
+                                    <div className="w-full flex justify-start">
+                                        <LanguageSelector compact={true} />
+                                    </div>
                                 </div>
                             </div>
 
-                            {/* Upgrade Button */}
+                            {/* Duolingo 3D Upgrade CTA Button */}
                             <Link
                                 to={ROUTES.UPGRADE}
                                 onClick={() => setIsMobileMenuOpen(false)}
-                                className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold text-xs shadow-sm active:scale-98 transition-transform"
+                                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 border-b-4 border-amber-700 active:translate-y-0.5 active:border-b-0 text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all"
                             >
                                 <Crown className="w-4 h-4 fill-white" />
-                                <span>{t('common.upgradeShort', 'Nâng cấp')}</span>
+                                <span>{t('common.upgradeShort', 'Nâng cấp Premium')}</span>
                             </Link>
 
-                            {/* Logout or Login Button */}
+                            {/* Duolingo 3D Logout or Login Button */}
                             {userId ? (
                                 <button
                                     onClick={handleLogout}
-                                    className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 text-xs font-extrabold cursor-pointer hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors"
+                                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 border-2 border-b-4 border-rose-200 border-b-rose-300 dark:border-rose-800 active:translate-y-0.5 active:border-b-2 text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
                                 >
-                                    <LogOut className="w-3.5 h-3.5" />
+                                    <LogOut className="w-4 h-4 stroke-[2.5]" />
                                     <span>{t('common.logout', 'Đăng xuất')}</span>
                                 </button>
                             ) : (
                                 <Link
                                     to={ROUTES.LOGIN}
                                     onClick={() => setIsMobileMenuOpen(false)}
-                                    className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 border-b-2 border-emerald-700 active:translate-y-0.5 text-white text-xs font-black uppercase tracking-wider shadow-sm transition-all"
+                                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 text-white text-xs font-black uppercase tracking-wider shadow-sm transition-all"
                                 >
-                                    <LogIn className="w-3.5 h-3.5 stroke-[2.5]" />
+                                    <LogIn className="w-4 h-4 stroke-[2.5]" />
                                     <span>{t('common.login', 'Đăng nhập')}</span>
                                 </Link>
                             )}

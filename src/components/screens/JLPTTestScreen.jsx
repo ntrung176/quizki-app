@@ -1269,8 +1269,12 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
         playCompletionFanfare();
 
         if (awardXP && results) {
-            const testXp = ((results.correct || 0) * 10) + 100;
-            if (testXp > 0) awardXP(testXp);
+            const answeredCount = Object.keys(userAnswers || {}).length;
+            const correctCount = Number(results.correct || 0);
+            if (answeredCount >= 5 && correctCount >= 1) {
+                const testXp = Math.min(150, (correctCount * 4) + 30);
+                awardXP(testXp, 'jlpt_test');
+            }
         }
     };
     submitTestRef.current = submitTest;

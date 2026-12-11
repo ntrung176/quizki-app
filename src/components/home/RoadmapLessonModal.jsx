@@ -241,7 +241,7 @@ const RoadmapLessonModal = ({
         });
 
         if (awardXP && lesson.xp) {
-            awardXP(lesson.xp);
+            awardXP(lesson.xp, 'roadmap_lesson', { eventKey: `roadmap_${lesson.id}` });
         }
 
         if (lesson?.items) {

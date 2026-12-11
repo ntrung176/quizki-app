@@ -907,7 +907,7 @@ const StudyScreen = ({ studySessionData, setStudySessionData, allCards, onUpdate
     // ── MC handlers ──────────────────────────────────────────────────────────
 
     const handleMCCorrect = useCallback(() => {
-        if (awardXP) awardXP(15);
+        if (awardXP) awardXP(4, 'vocab_study');
         const cCard = mcQueue[mcIdx];
         if (onUpdateCard && cCard?.id && !sessionWrongCardIdsRef.current.has(cCard.id)) {
             onUpdateCard(cCard.id, true, 'back', 'study_mc');
@@ -959,7 +959,7 @@ const StudyScreen = ({ studySessionData, setStudySessionData, allCards, onUpdate
     // ── Written handlers ─────────────────────────────────────────────────────
 
     const handleWrittenCorrect = useCallback(() => {
-        if (awardXP) awardXP(15);
+        if (awardXP) awardXP(6, 'vocab_study');
         const cCard = writtenQueue[writtenIdx];
         if (onUpdateCard && cCard?.id) {
             const hasMistake = sessionWrongCardIdsRef.current.has(cCard.id);

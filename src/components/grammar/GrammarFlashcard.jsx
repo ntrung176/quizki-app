@@ -222,7 +222,7 @@ const GrammarFlashcard = ({
                 : 'text-4xl sm:text-5xl md:text-[56px]');
 
     const stageSizeClass = mobileTyping
-        ? 'h-full min-h-[160px] max-h-[340px]'
+        ? (isFlipped ? 'h-full min-h-[200px]' : 'h-full min-h-[150px]')
         : compact
             ? 'h-[330px] sm:h-[385px] md:h-[415px]'
             : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';

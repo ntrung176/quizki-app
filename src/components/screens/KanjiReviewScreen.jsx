@@ -128,7 +128,10 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
     const typingMode = reviewModeType === 'typing';
     const multipleChoiceMode = reviewModeType === 'multiple_choice';
     const isQuizOrTyping = typingMode || multipleChoiceMode;
-    const { isMobileTyping, containerStyle: mobileTypingStyle } = useMobileKeyboardViewport(reviewMode && typingMode);
+    const { isMobileTyping, containerStyle: mobileTypingStyle, cardAreaStyle: mobileTypingCardStyle } = useMobileKeyboardViewport(
+        reviewMode && typingMode,
+        { isAnswerRevealed: isFlipped || hasCheckedTyping }
+    );
 
     useEffect(() => {
         setHasCheckedTyping(false);
@@ -821,31 +824,20 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
             state: result.state,
         };
 
-        // Calculate XP synchronously to save in history stack for Undo
+        // Calculate realistic, fair Kanji SRS XP aligned with Leaderboard Honor Rules (no 256 XP/card inflation)
         let basePoints = 0;
-        if (rating === 'again') basePoints = 8;
-        else if (rating === 'hard') basePoints = 25;
-        else if (rating === 'good') basePoints = 45;
-        else if (rating === 'easy') basePoints = 60;
+        if (rating === 'again') basePoints = 1;
+        else if (rating === 'hard') basePoints = 3;
+        else if (rating === 'good') basePoints = 6;
+        else if (rating === 'easy') basePoints = 10;
 
         let promotionBonus = 0;
         const oldState = prevSrsRaw?.state || 'NEW';
         const newState = result.state;
-        if (oldState === 'NEW' && newState === 'LEARNING') {
-            promotionBonus = 10;
-        } else if ((oldState === 'LEARNING' || oldState === 'RELEARNING') && newState === 'REVIEW') {
-            promotionBonus = 100;
+        if ((oldState === 'LEARNING' || oldState === 'RELEARNING') && newState === 'REVIEW') {
+            promotionBonus = 6;
         }
-
-        let multiplier = 1.0;
-        const cardLevel = currentCard.level || currentCard.jlpt || 'N5';
-        if (cardLevel) {
-            const lvlUpper = String(cardLevel).toUpperCase();
-            if (lvlUpper.includes('N3')) multiplier = 1.2;
-            else if (lvlUpper.includes('N2')) multiplier = 1.4;
-            else if (lvlUpper.includes('N1')) multiplier = 1.6;
-        }
-        const totalXp = Math.round((basePoints + promotionBonus) * multiplier);
+        const totalXp = basePoints + promotionBonus;
 
         // Save current card's state to history stack for Undo, including totalXp and clean pre-rating srs snapshot
         setReviewHistory(prev => [...prev, {
@@ -1106,7 +1098,7 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
         if (typeof shouldAwardXp !== 'boolean') shouldAwardXp = true;
         if (shouldAwardXp && sessionXpRef.current > 0 && awardXP) {
             try {
-                const p = awardXP(sessionXpRef.current);
+                const p = awardXP(sessionXpRef.current, 'srs_kanji');
                 if (p && typeof p.catch === 'function') p.catch(e => console.warn('AwardXP catch:', e));
             } catch (e) {
                 console.warn('AwardXP error:', e);
@@ -1335,10 +1327,11 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
             good: formatInterval(previewIntv.good, t),
             easy: formatInterval(previewIntv.easy, t),
         };
+        const isTypingRevealed = isFlipped || hasCheckedTyping;
         const progress = reviewQueue.length > 0 ? Math.min(100, Math.round((currentReviewIndex / reviewQueue.length) * 100)) : 100;
 
         const stageSizeClass = isMobileTyping
-            ? 'h-full min-h-[150px] max-h-[340px]'
+            ? (isTypingRevealed ? 'h-full min-h-[200px]' : 'h-full min-h-[150px]')
             : isQuizOrTyping
                 ? 'h-[330px] sm:h-[385px] md:h-[415px]'
                 : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
@@ -1347,12 +1340,12 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
             <div
                 style={mobileTypingStyle}
                 className={isMobileTyping
-                    ? 'w-full flex flex-col justify-between items-center px-3 pt-2 pb-2 bg-slate-50/98 dark:bg-slate-950/98 backdrop-blur-md animate-fade-in'
+                    ? `w-full flex flex-col items-center px-3 pt-1.5 ${isTypingRevealed ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'pb-1'} bg-slate-50 dark:bg-slate-950`
                     : 'w-full flex-1 min-h-0 flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-3 animate-fade-in overflow-y-auto'
                 }
             >
                 <div className={isMobileTyping
-                    ? 'w-full max-w-[600px] mx-auto flex-1 min-h-0 flex flex-col justify-between gap-2'
+                    ? 'w-full max-w-[600px] mx-auto flex-1 min-h-0 flex flex-col gap-2'
                     : 'w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300'
                 }>
                     {/* Single Minimal Dungmori-style Top Header Bar */}
@@ -1413,7 +1406,10 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
                     </div>
 
                     {/* Flashcard — Big Square Deck Style with Slow Glitch-Free 3D Flip */}
-                    <div className={`w-full max-w-[600px] mx-auto relative select-none ${isMobileTyping ? 'flex-1 min-h-0 pb-1 flex flex-col justify-center' : 'pb-3.5'}`}>
+                    <div
+                        style={isMobileTyping ? mobileTypingCardStyle : undefined}
+                        className={`w-full max-w-[600px] mx-auto relative select-none ${isMobileTyping ? 'pb-0.5 flex flex-col justify-center' : 'pb-3.5'}`}
+                    >
                         {/* Stacked Deck Layers */}
                         {!isMobileTyping && (
                             <>
@@ -1584,7 +1580,7 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
 
                     {/* Typing Input Component for Kanji */}
                     {typingMode && (
-                        <div className={`w-full shrink-0 ${isMobileTyping ? 'mt-0' : 'mt-2'}`}>
+                        <div className={`w-full shrink-0 ${isMobileTyping ? (isTypingRevealed ? 'mt-0' : 'mt-auto') : 'mt-2'}`}>
                             <SrsTypingInput
                                 resetKey={`${currentCard.id}_${currentReviewIndex}_${reviewUndoNonce}`}
                                 compactMobile={isMobileTyping}
@@ -1641,7 +1637,8 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
                                 ].map(btn => (
                                     <button key={btn.key} onClick={(e) => {
                                         e.stopPropagation();
-                                        if (typingMode) {
+                                        const willContinue = btn.key === 'again' || currentReviewIndex + 1 < reviewQueue.length;
+                                        if (typingMode && willContinue) {
                                             const inputEl = document.querySelector('[data-tour-id="SRS_TYPING_PANEL"] input');
                                             if (inputEl) inputEl.focus({ preventScroll: true });
                                         }

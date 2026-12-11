@@ -276,6 +276,14 @@ const AdminScreen = ({ publicStatsPath, currentUserId, onAdminDeleteUserData, ad
                     onSingleUserCreditsUpdated={(uid, nextCredits) => {
                         setSelectedUserProfile(prev => (selectedUser?.userId === uid ? { ...(prev || {}), aiCreditsRemaining: nextCredits } : prev));
                     }}
+                    onSingleUserXpUpdated={(uid, nextXp) => {
+                        setSelectedUserProfile(prev => (selectedUser?.userId === uid ? { ...(prev || {}), xp: nextXp, score: nextXp, totalXp: nextXp } : prev));
+                        if (selectedUser && selectedUser.userId === uid) {
+                            selectedUser.xp = nextXp;
+                            selectedUser.score = nextXp;
+                            selectedUser.totalXp = nextXp;
+                        }
+                    }}
                 />
             )}
 

@@ -305,12 +305,12 @@ export const TowerCraneGame = ({ cards, folderId, soundEnabled, onToggleSound, b
                 />
             ) : (
                 <div className="flex-1 flex flex-col justify-between p-2.5 sm:p-4 gap-2.5 bg-gradient-to-b from-sky-200 via-teal-100 to-emerald-100 dark:from-slate-950 dark:via-slate-900 dark:to-teal-950 select-none overflow-hidden">
-                    {/* Interactive Stack Tower Stage (Clickable to drop during 'drop' phase!) */}
+                    {/* Interactive Stack Tower Stage (Instant pointer-down drop on mobile!) */}
                     <div
                         role={phase === 'drop' ? 'button' : undefined}
                         tabIndex={phase === 'drop' ? 0 : undefined}
-                        onClick={() => { if (phase === 'drop') handleDropBlock(); }}
-                        className={`relative flex-1 w-full max-w-xl mx-auto rounded-3xl overflow-hidden border-2 bg-gradient-to-b from-sky-200/95 via-cyan-50/90 to-emerald-100/90 dark:from-slate-950 dark:via-slate-900 dark:to-teal-950/70 flex flex-col justify-between pt-3 pb-3 px-2 shadow-inner transition-colors ${
+                        onPointerDown={() => { if (phase === 'drop') handleDropBlock(); }}
+                        className={`relative flex-1 min-h-0 w-full max-w-xl mx-auto rounded-3xl overflow-hidden border-2 bg-gradient-to-b from-sky-200/95 via-cyan-50/90 to-emerald-100/90 dark:from-slate-950 dark:via-slate-900 dark:to-teal-950/70 flex flex-col justify-between pt-3 pb-3 px-2 shadow-inner transition-colors touch-none ${
                             phase === 'drop'
                                 ? 'border-amber-400 dark:border-amber-500 cursor-pointer ring-2 ring-amber-300/50'
                                 : 'border-teal-300/70 dark:border-teal-800/60'
@@ -412,11 +412,11 @@ export const TowerCraneGame = ({ cards, folderId, soundEnabled, onToggleSound, b
                         {phase === 'drop' ? (
                             <button
                                 type="button"
-                                onClick={handleDropBlock}
-                                className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 border-b-4 border-amber-700 active:translate-y-0.5 active:border-b-0 text-white font-black text-sm sm:text-base uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                                onPointerDown={(e) => { e.preventDefault(); handleDropBlock(); }}
+                                className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 border-b-4 border-amber-700 active:translate-y-0.5 active:border-b-0 text-white font-black text-sm sm:text-base uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer touch-manipulation"
                             >
                                 <ArrowDownToLine className="w-5 h-5" />
-                                THẢ CHỒNG TẦNG NGAY (SPACE / ENTER)
+                                THẢ CHỒNG TẦNG NGAY
                             </button>
                         ) : (
                             <div className="space-y-2">

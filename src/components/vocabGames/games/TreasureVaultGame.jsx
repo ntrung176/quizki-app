@@ -224,39 +224,39 @@ export const TreasureVaultGame = ({
                     onClose={onClose}
                 />
             ) : (
-                <div className="flex-1 flex flex-col items-center justify-center p-3 sm:p-5 gap-4 overflow-y-auto bg-gradient-to-b from-amber-100 via-orange-50 to-teal-100 dark:from-slate-950 dark:via-slate-900 dark:to-amber-950/40">
+                <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-2.5 sm:p-5 gap-3 sm:gap-4 overflow-y-auto bg-gradient-to-b from-amber-100 via-orange-50 to-teal-100 dark:from-slate-950 dark:via-slate-900 dark:to-amber-950/40">
                     {/* Ornate Explorer Brass Safe Card */}
-                    <div className={`w-full max-w-xl rounded-3xl border-4 p-4 sm:p-6 shadow-xl transition-all duration-300 ${
+                    <div className={`w-full max-w-xl rounded-3xl border-4 p-3.5 sm:p-6 shadow-xl transition-all duration-300 ${
                         status === 'cracked'
                             ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-600'
                             : status === 'wrong'
                                 ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-400 dark:border-rose-600'
                                 : 'bg-white/95 dark:bg-slate-900/95 border-amber-400 dark:border-amber-600'
                     }`}>
-                        <div className="flex flex-col sm:flex-row items-center gap-4">
+                        <div className="flex flex-row items-center gap-3 sm:gap-4">
                             {/* Spinning Mechanical Brass Vault Dial */}
-                            <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 flex items-center justify-center">
+                            <div className="relative w-16 h-16 sm:w-24 sm:h-24 shrink-0 flex items-center justify-center">
                                 <div className={`w-full h-full rounded-full border-4 flex items-center justify-center shadow-inner transition-colors ${
                                     status === 'cracked'
                                         ? 'bg-emerald-500 border-emerald-300'
                                         : 'bg-slate-800 border-amber-500'
                                 }`}>
                                     <div
-                                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-4 border-dashed border-amber-300 flex items-center justify-center transition-transform duration-300 ease-out"
+                                        className="w-11 h-11 sm:w-16 sm:h-16 rounded-full border-3 sm:border-4 border-dashed border-amber-300 flex items-center justify-center transition-transform duration-300 ease-out"
                                         style={{ transform: `rotate(${dialAngle}deg)` }}
                                     >
-                                        <div className="w-6 h-6 rounded-full bg-amber-400 border-2 border-amber-100 shadow" />
+                                        <div className="w-4 h-4 sm:w-6 sm:h-6 rounded-full bg-amber-400 border-2 border-amber-100 shadow" />
                                     </div>
                                 </div>
                                 {status === 'cracked' && (
-                                    <span className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black shadow flex items-center gap-0.5 animate-bounce">
-                                        <Sparkles className="w-3 h-3" /> MỞ!
+                                    <span className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[9.5px] font-black shadow flex items-center gap-0.5 animate-bounce">
+                                        <Sparkles className="w-2.5 h-2.5" /> MỞ!
                                     </span>
                                 )}
                             </div>
 
                             {/* Clue Info (Meaning + Hán Việt + Audio Hint) */}
-                            <div className="flex-1 text-center sm:text-left min-w-0">
+                            <div className="flex-1 text-left min-w-0">
                                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-[10.5px] font-black uppercase tracking-wider mb-1.5">
                                     Mật mã kho báu #{vaultIdx + 1}
                                 </div>
@@ -313,8 +313,8 @@ export const TreasureVaultGame = ({
                             </div>
                         )}
 
-                        {/* Direct Keyboard Safe-Cracker Input */}
-                        <form onSubmit={handleSubmitTypedCode} className="mt-4 flex items-center gap-2">
+                        {/* Direct Keyboard Safe-Cracker Input (Desktop; mobile taps brass tiles directly) */}
+                        <form onSubmit={handleSubmitTypedCode} className="hidden sm:flex mt-4 items-center gap-2">
                             <div className="relative flex-1">
                                 <Keyboard className="w-4 h-4 text-amber-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 <input

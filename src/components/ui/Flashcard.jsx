@@ -434,15 +434,17 @@ const Flashcard = ({
                                     >
                                         <Volume2 className="w-3.5 h-3.5 shrink-0" />
                                     </button>
-                                    <span className={`text-sm sm:text-[15px] font-bold shrink-0 mt-0.5 font-mono ${
-                                        isGradientVariant ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
-                                    }`}>
-                                        {idx + 1}.
-                                    </span>
-                                    <div className={`text-[15px] sm:text-[17px] leading-relaxed font-medium break-words flex-1 min-w-0 ${(isEnglishCard || isKoreanCard) ? 'font-sans' : 'font-japanese'} ${
-                                        isGradientVariant ? 'text-white' : 'text-slate-700 dark:text-slate-100'
-                                    }`}>
-                                        {renderHighlightedJapanese(ex)}
+                                    <div className="flex items-baseline gap-1.5 flex-1 min-w-0">
+                                        <span className={`text-[15px] sm:text-[17px] leading-relaxed font-bold shrink-0 font-mono tabular-nums ${
+                                            isGradientVariant ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
+                                        }`}>
+                                            {idx + 1}.
+                                        </span>
+                                        <div className={`text-[15px] sm:text-[17px] leading-relaxed font-medium break-words flex-1 min-w-0 ${(isEnglishCard || isKoreanCard) ? 'font-sans' : 'font-japanese'} ${
+                                            isGradientVariant ? 'text-white' : 'text-slate-700 dark:text-slate-100'
+                                        }`}>
+                                            {renderHighlightedJapanese(ex)}
+                                        </div>
                                     </div>
                                 </div>
                             ))}
@@ -589,8 +591,8 @@ const Flashcard = ({
                             onTouchEnd={(e) => e.stopPropagation()}
                         >
                             {backMeaningLines.map((meaningLine, idx) => (
-                                <div key={idx} className="flex items-start gap-2">
-                                    <span className={`text-sm sm:text-[15px] font-bold shrink-0 mt-0.5 font-mono ${
+                                <div key={idx} className="flex items-baseline gap-1.5">
+                                    <span className={`text-[14.5px] sm:text-[16px] leading-relaxed font-bold shrink-0 font-mono tabular-nums ${
                                         isGradientVariant ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
                                     }`}>
                                         {idx + 1}.
@@ -635,9 +637,9 @@ const Flashcard = ({
         pointerEvents: isFlipped ? 'auto' : 'none',
     };
 
-    // Square bigger proportions: true generous square in flashcard mode, fluid inside mobile keyboard viewport
+    // Square bigger proportions: true generous square in flashcard mode, stable/full inside mobile typing viewport
     const stageSizeClass = mobileTyping
-        ? 'h-full min-h-[160px] max-h-[340px]'
+        ? (isFlipped ? 'h-full min-h-[200px]' : 'h-full min-h-[150px]')
         : isTypingMode
             ? 'h-[340px] sm:h-[400px] md:h-[430px]'
             : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';

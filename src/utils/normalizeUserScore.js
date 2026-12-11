@@ -33,22 +33,18 @@ export const normalizeAllUserScores = async () => {
                 // Permission denied for other user profiles is expected in client SDK
             }
 
-            // Safely inspect all possible XP/Score point fields
-            const statsXp = Number(data.xp || 0);
-            const statsScore = Number(data.score || 0);
-            const statsTotalXp = Number(data.totalXp || 0);
-            const profXp = Number(profileData?.xp || 0);
-            const profScore = Number(profileData?.score || 0);
-            const profTotalXp = Number(profileData?.totalXp || 0);
+            // Canonical truth is `settings/profile.xp` (never resurrect Admin-reset XP via Math.max with stale userStats.score)
+            const hasProfileXp = profileData && (profileData.xp !== undefined || profileData.totalXp !== undefined);
+            const authoritativeXp = hasProfileXp
+                ? Math.max(0, Math.floor(Number(profileData.xp ?? profileData.totalXp ?? 0)))
+                : Math.max(0, Math.floor(Number(data.xp ?? data.totalXp ?? data.score ?? 0)));
+            const targetXp = authoritativeXp;
 
-            // Select the highest non-zero XP value found to prevent resetting to 0 / Level 1
-            const maxPoints = Math.max(statsXp, statsScore, statsTotalXp, profXp, profScore, profTotalXp);
-            const targetXp = Math.round(maxPoints);
-
-            // 1. Update publicStats document with fixed Score = XP
+            // 1. Update publicStats document with unified Score = XP = totalXp
             await setDoc(doc(db, publicStatsPath, userDoc.id), {
                 xp: targetXp,
                 score: targetXp,
+                totalXp: targetXp,
                 lastUpdated: serverTimestamp()
             }, { merge: true });
 
@@ -56,7 +52,8 @@ export const normalizeAllUserScores = async () => {
             try {
                 await setDoc(profileRef, {
                     xp: targetXp,
-                    score: targetXp
+                    score: targetXp,
+                    totalXp: targetXp
                 }, { merge: true });
             } catch (pErr) {
                 // Profile update permission error for non-owned docs is safe to ignore

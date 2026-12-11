@@ -119,12 +119,12 @@ export const BrickBreakerGame = ({ cards, folderId, soundEnabled, onToggleSound,
             if (b.x >= 97) { b.x = 97; b.vx = -Math.abs(b.vx); }
             if (b.y <= 3) { b.y = 3; b.vy = Math.abs(b.vy); }
 
-            // Paddle bounce (y ~ 87%)
-            if (b.vy > 0 && b.y >= 84 && b.y <= 90 && Math.abs(b.x - paddleRef.current) <= 15) {
+            // Paddle bounce (y ~ 87%, generous hitbox for mobile play)
+            if (b.vy > 0 && b.y >= 84 && b.y <= 91 && Math.abs(b.x - paddleRef.current) <= 17) {
                 b.y = 84;
-                const hitOffset = (b.x - paddleRef.current) / 15; // -1 to 1
-                b.vx = hitOffset * 1.35;
-                b.vy = -Math.max(1.05, Math.abs(b.vy));
+                const hitOffset = (b.x - paddleRef.current) / 17; // -1 to 1
+                b.vx = hitOffset * 1.25;
+                b.vy = -Math.max(0.95, Math.abs(b.vy));
                 if (soundEnabled) sfxPaddleBounce();
             }
 
@@ -256,10 +256,13 @@ export const BrickBreakerGame = ({ cards, folderId, soundEnabled, onToggleSound,
                     {/* Interactive Arcade Canvas Stage */}
                     <div
                         ref={stageRef}
-                        onMouseMove={(e) => movePaddleToClientX(e.clientX)}
+                        onPointerDown={(e) => movePaddleToClientX(e.clientX)}
+                        onPointerMove={(e) => {
+                            if (e.pointerType === 'mouse' || e.buttons > 0) movePaddleToClientX(e.clientX);
+                        }}
+                        onTouchStart={(e) => e.touches[0] && movePaddleToClientX(e.touches[0].clientX)}
                         onTouchMove={(e) => e.touches[0] && movePaddleToClientX(e.touches[0].clientX)}
-                        onClick={(e) => movePaddleToClientX(e.clientX)}
-                        className="relative flex-1 w-full max-w-2xl rounded-3xl overflow-hidden border-2 border-cyan-500/40 bg-slate-950 shadow-2xl cursor-ew-resize touch-none"
+                        className="relative flex-1 min-h-0 w-full max-w-2xl rounded-3xl overflow-hidden border-2 border-cyan-500/40 bg-slate-950 shadow-2xl cursor-ew-resize touch-none"
                     >
                         {/* Subtle Retro Grid */}
                         <div className="pointer-events-none absolute inset-0 opacity-15" style={{
@@ -297,9 +300,33 @@ export const BrickBreakerGame = ({ cards, folderId, soundEnabled, onToggleSound,
                             className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[26%] min-w-[84px] max-w-[140px] h-4 rounded-full bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 border-2 border-white shadow-lg shadow-cyan-400/50 z-20"
                         />
 
-                        <div className="pointer-events-none absolute bottom-2 inset-x-0 text-center text-[11px] font-bold text-cyan-200/75">
+                        <div className="hidden sm:block pointer-events-none absolute bottom-2 inset-x-0 text-center text-[11px] font-bold text-cyan-200/75">
                             Di chuột, vuốt ngang hoặc dùng phím ← → / A D để điều khiển thanh đỡ bóng
                         </div>
+                    </div>
+
+                    {/* Dedicated Mobile Thumb Hold Buttons so thumbs never block the ball! */}
+                    <div className="sm:hidden w-full max-w-md grid grid-cols-2 gap-2.5 shrink-0">
+                        <button
+                            type="button"
+                            onPointerDown={() => { keysHeldRef.current.left = true; }}
+                            onPointerUp={() => { keysHeldRef.current.left = false; }}
+                            onPointerLeave={() => { keysHeldRef.current.left = false; }}
+                            onPointerCancel={() => { keysHeldRef.current.left = false; }}
+                            className="py-3 rounded-2xl bg-cyan-600 active:bg-cyan-500 border-b-4 border-cyan-800 active:translate-y-0.5 text-white font-black text-sm select-none touch-none"
+                        >
+                            ◀ TRÁI
+                        </button>
+                        <button
+                            type="button"
+                            onPointerDown={() => { keysHeldRef.current.right = true; }}
+                            onPointerUp={() => { keysHeldRef.current.right = false; }}
+                            onPointerLeave={() => { keysHeldRef.current.right = false; }}
+                            onPointerCancel={() => { keysHeldRef.current.right = false; }}
+                            className="py-3 rounded-2xl bg-cyan-600 active:bg-cyan-500 border-b-4 border-cyan-800 active:translate-y-0.5 text-white font-black text-sm select-none touch-none"
+                        >
+                            PHẢI ▶
+                        </button>
                     </div>
                 </div>
             )}

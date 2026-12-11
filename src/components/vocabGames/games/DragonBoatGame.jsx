@@ -206,11 +206,11 @@ export const DragonBoatGame = ({
                     onClose={onClose}
                 />
             ) : (
-                <div className="flex-1 flex flex-col items-center justify-between p-3 sm:p-5 gap-3 overflow-y-auto bg-gradient-to-b from-sky-200 via-cyan-100 to-emerald-100 dark:from-slate-950 dark:via-slate-900 dark:to-cyan-950">
+                <div className="flex-1 min-h-0 flex flex-col items-center justify-between p-2.5 sm:p-5 gap-2.5 sm:gap-3 overflow-y-auto bg-gradient-to-b from-sky-200 via-cyan-100 to-emerald-100 dark:from-slate-950 dark:via-slate-900 dark:to-cyan-950">
                     {/* Scenic Festival River Track */}
-                    <div className="w-full max-w-2xl rounded-3xl overflow-hidden border-2 border-b-4 border-cyan-500/70 dark:border-cyan-700 shadow-lg shrink-0">
+                    <div className="w-full max-w-2xl rounded-2xl sm:rounded-3xl overflow-hidden border-2 border-b-4 border-cyan-500/70 dark:border-cyan-700 shadow-lg shrink-0">
                         {/* Top Festive Bank */}
-                        <div className="bg-emerald-500 dark:bg-emerald-800 px-4 py-1.5 flex items-center justify-between text-[11px] font-black text-emerald-50">
+                        <div className="bg-emerald-500 dark:bg-emerald-800 px-3 sm:px-4 py-1 sm:py-1.5 flex items-center justify-between text-[10.5px] sm:text-[11px] font-black text-emerald-50">
                             <span className="flex items-center gap-1.5">🏮 LỄ HỘI SÔNG XANH</span>
                             <span className="flex items-center gap-1 text-amber-200">
                                 <Flag className="w-3.5 h-3.5" /> ĐÍCH 100%
@@ -218,7 +218,7 @@ export const DragonBoatGame = ({
                         </div>
 
                         {/* Sparkling River Water */}
-                        <div className="relative bg-gradient-to-r from-cyan-500 via-sky-500 to-teal-500 dark:from-cyan-900 dark:via-sky-900 dark:to-teal-900 h-40 sm:h-44 overflow-hidden select-none">
+                        <div className="relative bg-gradient-to-r from-cyan-500 via-sky-500 to-teal-500 dark:from-cyan-900 dark:via-sky-900 dark:to-teal-900 h-28 sm:h-40 overflow-hidden select-none">
                             {/* Decorative Water Ripples */}
                             <div className="absolute inset-x-0 top-1/2 border-t-2 border-dashed border-white/40" />
                             <div className="absolute top-6 left-1/4 w-16 h-1 rounded-full bg-white/25" />
@@ -288,29 +288,29 @@ export const DragonBoatGame = ({
                         )}
                     </div>
 
-                    {/* 4 Rapid-Fire Boost Paddle Buttons */}
-                    <div className="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {/* 4 Rapid-Fire Boost Paddle Buttons — Clean 2x2 on mobile too! */}
+                    <div className="w-full max-w-2xl grid grid-cols-2 gap-2 sm:gap-2.5 shrink-0">
                         {prompt.options.map((opt, idx) => {
                             const isStalled = stalledId === opt.id;
                             return (
                                 <button
                                     key={`${prompt.target.id}_${opt.id}_${idx}`}
                                     type="button"
-                                    onClick={() => handlePaddleChoice(opt)}
-                                    className={`px-4 py-3.5 rounded-2xl border-2 border-b-4 text-left flex items-center gap-3 transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer ${
+                                    onPointerDown={() => handlePaddleChoice(opt)}
+                                    className={`px-3 sm:px-4 py-3 sm:py-3.5 rounded-2xl border-2 border-b-4 text-left flex items-center gap-2 sm:gap-3 transition-all active:translate-y-0.5 active:border-b-2 cursor-pointer touch-manipulation ${
                                         isStalled
                                             ? 'bg-rose-500 border-rose-700 text-white animate-pulse'
                                             : 'bg-white hover:bg-emerald-50 dark:bg-slate-900 dark:hover:bg-emerald-950/30 border-slate-200 hover:border-emerald-400 dark:border-slate-800 dark:hover:border-emerald-600 text-slate-800 dark:text-slate-100 shadow-xs'
                                     }`}
                                 >
-                                    <span className={`w-7 h-7 rounded-xl font-black text-xs flex items-center justify-center shrink-0 ${
+                                    <span className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl font-black text-[11px] sm:text-xs flex items-center justify-center shrink-0 ${
                                         isStalled
                                             ? 'bg-white/20 text-white'
                                             : 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300'
                                     }`}>
                                         {idx + 1}
                                     </span>
-                                    <span className="text-sm font-extrabold leading-snug line-clamp-2">
+                                    <span className="text-xs sm:text-sm font-extrabold leading-snug line-clamp-2">
                                         {opt.shortMeaning}
                                     </span>
                                 </button>

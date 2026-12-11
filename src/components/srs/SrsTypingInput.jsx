@@ -21,38 +21,49 @@ const SrsTypingInput = ({
     const [diffResult, setDiffResult] = useState(null);
     const inputRef = useRef(null);
 
-    // Kích hoạt con trỏ chuột đa tầng (0ms, 40ms, 120ms, 250ms) đảm bảo 100% con trỏ luôn nhấp nháy trong ô nhập
+    // Kích hoạt con trỏ chuột khi chuyển sang thẻ mới (chưa lật / chưa chấm)
     useLayoutEffect(() => {
         setInput('');
         setHasChecked(false);
         setDiffResult(null);
-        if (inputRef.current) {
+        if (inputRef.current && !isFlipped) {
             inputRef.current.value = '';
             inputRef.current.focus({ preventScroll: true });
         }
     }, [card?.id, card?.character, card?.front, resetKey]);
 
     useEffect(() => {
+        if (hasChecked || isFlipped) return;
         const focusInput = () => {
-            if (inputRef.current && !hasChecked) {
+            if (inputRef.current && !hasChecked && !isFlipped) {
                 inputRef.current.focus({ preventScroll: true });
             }
         };
         focusInput();
-        const t1 = setTimeout(focusInput, 40);
-        const t2 = setTimeout(focusInput, 120);
-        const t3 = setTimeout(focusInput, 250);
+        const t1 = setTimeout(focusInput, 50);
+        const t2 = setTimeout(focusInput, 140);
         return () => {
             clearTimeout(t1);
             clearTimeout(t2);
-            clearTimeout(t3);
         };
-    }, [card?.id, card?.character, card?.front, hasChecked]);
+    }, [card?.id, card?.character, card?.front, resetKey, hasChecked, isFlipped]);
+
+    // Tự động hạ bàn phím trên mobile ngay khi hoàn tất nhập đáp án để hiển thị trọn vẹn nội dung & 4 nút đánh giá
+    const dismissMobileKeyboard = useCallback(() => {
+        try {
+            inputRef.current?.blur();
+            if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
+            }
+        } catch (_) { }
+    }, []);
 
     // Xử lý nộp câu trả lời
     const handleSubmit = useCallback((e) => {
         if (e) e.preventDefault();
         if (hasChecked) return;
+
+        dismissMobileKeyboard();
 
         const result = calculateAnkiDiff(input, card, { isReversed, expectedLanguage });
         setDiffResult(result);
@@ -72,11 +83,12 @@ const SrsTypingInput = ({
         if (onFlip) {
             onFlip();
         }
-    }, [input, card, isReversed, expectedLanguage, hasChecked, onFlip, onCheck]);
+    }, [input, card, isReversed, expectedLanguage, hasChecked, onFlip, onCheck, dismissMobileKeyboard]);
 
-    // Khi thẻ được lật / hiện đáp án ra từ bên ngoài (Space hoặc click thẻ), tự động tính diff và hiện đáp án
+    // Khi thẻ được lật / hiện đáp án ra từ bên ngoài (Space hoặc click thẻ), tự động hạ bàn phím + tính diff
     useEffect(() => {
         if (isFlipped && !hasChecked) {
+            dismissMobileKeyboard();
             const result = calculateAnkiDiff(input, card, { isReversed, expectedLanguage });
             setDiffResult(result);
             setHasChecked(true);
@@ -84,7 +96,7 @@ const SrsTypingInput = ({
                 onCheck(result);
             }
         }
-    }, [isFlipped, hasChecked, input, card, isReversed, expectedLanguage, onCheck]);
+    }, [isFlipped, hasChecked, input, card, isReversed, expectedLanguage, onCheck, dismissMobileKeyboard]);
 
     const isComposingRef = useRef(false);
 
@@ -134,8 +146,8 @@ const SrsTypingInput = ({
     };
 
     return (
-        <div className="w-full space-y-2.5 sm:space-y-3.5 animate-fade-in" data-tour-id="SRS_TYPING_PANEL">
-            {/* Form nhập liệu: Luôn duy trì trong DOM (không dùng display:none) để giữ focus & tự mở bàn phím mobile mượt giữa các thẻ */}
+        <div className={`w-full ${compactMobile ? 'space-y-1.5' : 'space-y-2.5 sm:space-y-3.5'} animate-fade-in`} data-tour-id="SRS_TYPING_PANEL">
+            {/* Form nhập liệu: Luôn duy trì trong DOM (không dùng display:none) để giữ khả năng focus trực tiếp trên iOS khi qua thẻ mới */}
             <form onSubmit={handleSubmit} className={`relative w-full ${hasChecked ? 'h-0 overflow-hidden opacity-0 pointer-events-none m-0' : 'block'}`}>
                 <div className="relative flex items-center group">
                     <input
@@ -146,12 +158,6 @@ const SrsTypingInput = ({
                         value={input}
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
-                        onFocus={() => {
-                            if (typeof window !== 'undefined' && window.innerWidth < 768) {
-                                window.scrollTo(0, 0);
-                                setTimeout(() => window.scrollTo(0, 0), 80);
-                            }
-                        }}
                         onCompositionStart={() => { isComposingRef.current = true; }}
                         onCompositionEnd={(e) => {
                             isComposingRef.current = false;
@@ -165,7 +171,7 @@ const SrsTypingInput = ({
                         autoComplete="off"
                         autoCorrect="off"
                         spellCheck={false}
-                        className={`w-full ${compactMobile ? 'py-2.5 pl-3.5 pr-28 text-[16px]' : 'py-3 sm:py-4 pl-4 sm:pl-5 pr-28 sm:pr-36 text-[16px] sm:text-base md:text-lg'} rounded-2xl bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-bold focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/15 shadow-md shadow-slate-200/40 dark:shadow-none transition-all cursor-text caret-emerald-600 dark:caret-emerald-400`}
+                        className={`w-full ${compactMobile ? 'py-2.5 pl-3.5 pr-28 text-[16px]' : 'py-3 sm:py-4 pl-4 sm:pl-5 pr-28 sm:pr-36 text-[16px] sm:text-base md:text-lg'} rounded-2xl bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-bold focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/15 shadow-sm dark:shadow-none transition-colors cursor-text caret-emerald-600 dark:caret-emerald-400`}
                     />
                     <div className="absolute right-2 sm:right-2.5 flex items-center gap-1.5">
                         <button

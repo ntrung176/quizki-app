@@ -194,7 +194,10 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
     const isTypingMode = reviewType === 'typing';
     const isMultipleChoiceMode = reviewType === 'multiple_choice';
     const isQuizOrTyping = isTypingMode || isMultipleChoiceMode;
-    const { isMobileTyping, containerStyle: mobileTypingStyle } = useMobileKeyboardViewport(reviewMode && isTypingMode);
+    const { isMobileTyping, containerStyle: mobileTypingStyle, cardAreaStyle: mobileTypingCardStyle } = useMobileKeyboardViewport(
+        reviewMode && isTypingMode,
+        { isAnswerRevealed: isFlipped || hasCheckedAnswer }
+    );
 
     useEffect(() => {
         setHasCheckedAnswer(false);
@@ -722,25 +725,14 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
             state: result.state,
         };
 
-        let basePoints = rating === 'again' ? 8 : rating === 'hard' ? 25 : rating === 'good' ? 45 : 60;
+        const basePoints = rating === 'again' ? 1 : rating === 'hard' ? 3 : rating === 'good' ? 6 : 10;
         let promotionBonus = 0;
         const oldState = prevSrsRaw?.state || 'NEW';
         const newState = result.state;
-        if (oldState === 'NEW' && newState === 'LEARNING') {
-            promotionBonus = 10;
-        } else if ((oldState === 'LEARNING' || oldState === 'RELEARNING') && newState === 'REVIEW') {
-            promotionBonus = 100;
+        if ((oldState === 'LEARNING' || oldState === 'RELEARNING') && newState === 'REVIEW') {
+            promotionBonus = 6;
         }
-
-        let multiplier = 1.0;
-        const cardLevel = currentCard.level || currentCard.jlpt || 'N5';
-        if (cardLevel) {
-            const lvlUpper = String(cardLevel).toUpperCase();
-            if (lvlUpper.includes('N3')) multiplier = 1.2;
-            else if (lvlUpper.includes('N2')) multiplier = 1.4;
-            else if (lvlUpper.includes('N1')) multiplier = 1.6;
-        }
-        const totalXp = Math.round((basePoints + promotionBonus) * multiplier);
+        const totalXp = basePoints + promotionBonus;
         sessionXpRef.current += totalXp;
 
         setReviewHistory(prev => [...prev, {
@@ -969,7 +961,7 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
         if (typeof shouldAwardXp !== 'boolean') shouldAwardXp = true;
         if (shouldAwardXp && sessionXpRef.current > 0 && awardXP) {
             try {
-                const p = awardXP(sessionXpRef.current);
+                const p = awardXP(sessionXpRef.current, 'srs_grammar');
                 if (p && typeof p.catch === 'function') p.catch(e => console.warn('AwardXP catch:', e));
             } catch (e) {
                 console.warn('AwardXP error:', e);
@@ -1159,18 +1151,19 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
             good: formatInterval(previewIntv.good, t),
             easy: formatInterval(previewIntv.easy, t),
         };
+        const isTypingRevealed = isFlipped || hasCheckedAnswer;
         const progress = reviewQueue.length > 0 ? Math.min(100, Math.round((currentReviewIndex / reviewQueue.length) * 100)) : 100;
 
         return (
             <div
                 style={mobileTypingStyle}
                 className={isMobileTyping
-                    ? 'w-full flex flex-col justify-between items-center px-3 pt-2 pb-2 bg-slate-50/98 dark:bg-slate-950/98 backdrop-blur-md animate-fade-in'
+                    ? `w-full flex flex-col items-center px-3 pt-1.5 ${isTypingRevealed ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'pb-1'} bg-slate-50 dark:bg-slate-950`
                     : 'w-full min-h-[100dvh] flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-4 animate-fade-in overflow-y-auto'
                 }
             >
                 <div className={isMobileTyping
-                    ? 'w-full max-w-[600px] mx-auto flex-1 min-h-0 flex flex-col justify-between gap-2'
+                    ? 'w-full max-w-[600px] mx-auto flex-1 min-h-0 flex flex-col gap-2'
                     : 'w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300'
                 }>
                     {/* Single Minimal Dungmori-style Top Header Bar */}
@@ -1245,7 +1238,10 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
                     </div>
 
                     {/* Rich Grammar SRS Flashcard */}
-                    <div className={isMobileTyping ? 'w-full flex-1 min-h-0 flex flex-col justify-center' : 'w-full'}>
+                    <div
+                        style={isMobileTyping ? mobileTypingCardStyle : undefined}
+                        className={isMobileTyping ? 'w-full flex flex-col justify-center' : 'w-full'}
+                    >
                         <GrammarFlashcard
                             key={`${currentCard.id}_${currentReviewIndex}_${flashcardSettings.studyMode}_${reviewType}`}
                             card={currentCard}
@@ -1266,7 +1262,7 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
 
                     {/* Typing Input Component for Grammar */}
                     {isTypingMode && (
-                        <div className={`w-full shrink-0 ${isMobileTyping ? 'mt-0' : 'mt-1 sm:mt-2'}`}>
+                        <div className={`w-full shrink-0 ${isMobileTyping ? (isTypingRevealed ? 'mt-0' : 'mt-auto') : 'mt-1 sm:mt-2'}`}>
                             <SrsTypingInput
                                 resetKey={`${currentCard.id}_${currentReviewIndex}_${reviewUndoNonce}_${flashcardSettings.studyMode}`}
                                 compactMobile={isMobileTyping}
@@ -1326,7 +1322,8 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
                                 ].map(btn => (
                                     <button key={btn.key} onClick={(e) => {
                                         e.stopPropagation();
-                                        if (isTypingMode) {
+                                        const willContinue = btn.key === 'again' || currentReviewIndex + 1 < reviewQueue.length;
+                                        if (isTypingMode && willContinue) {
                                             const inputEl = document.querySelector('[data-tour-id="SRS_TYPING_PANEL"] input');
                                             if (inputEl) inputEl.focus({ preventScroll: true });
                                         }

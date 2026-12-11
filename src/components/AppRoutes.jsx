@@ -127,7 +127,6 @@ const StudySetDetailWrapper = ({ allCards, folders, cardFolders, setReviewCards,
     }, [id]);
     
     const handleStudySet = (setId, customCards, options = {}) => {
-        if (awardXP) awardXP(25);
         const targetId = setId || id;
         const setCards = customCards || (targetId === 'unfiled' 
             ? allCards.filter(c => !cardFolders[c.id]) 
@@ -151,7 +150,6 @@ const StudySetDetailWrapper = ({ allCards, folders, cardFolders, setReviewCards,
     };
 
     const handleFlashcardSet = (setId, customCards) => {
-        if (awardXP) awardXP(15);
         const targetId = setId || id;
         const setCards = customCards || (targetId === 'unfiled' 
             ? allCards.filter(c => !cardFolders[c.id]) 
@@ -163,7 +161,6 @@ const StudySetDetailWrapper = ({ allCards, folders, cardFolders, setReviewCards,
     };
 
     const handleMeaningSet = (setId, customCards) => {
-        if (awardXP) awardXP(20);
         const targetId = setId || id;
         const setCards = customCards || (targetId === 'unfiled' 
             ? allCards.filter(c => !cardFolders[c.id]) 
@@ -178,7 +175,6 @@ const StudySetDetailWrapper = ({ allCards, folders, cardFolders, setReviewCards,
     };
 
     const handleDictationSet = (setId, customCards) => {
-        if (awardXP) awardXP(25);
         const targetId = setId || id;
         const setCards = customCards || (targetId === 'unfiled' 
             ? allCards.filter(c => !cardFolders[c.id]) 
@@ -193,7 +189,6 @@ const StudySetDetailWrapper = ({ allCards, folders, cardFolders, setReviewCards,
     };
 
     const handleExampleSet = (setId, customCards) => {
-        if (awardXP) awardXP(20);
         const targetId = setId || id;
         const setCards = customCards || (targetId === 'unfiled' 
             ? allCards.filter(c => !cardFolders[c.id]) 
@@ -214,7 +209,6 @@ const StudySetDetailWrapper = ({ allCards, folders, cardFolders, setReviewCards,
     };
 
     const handleSynonymQuiz = (setId, customCards) => {
-        if (awardXP) awardXP(20);
         const targetId = setId || id;
         const setCards = customCards || (targetId === 'unfiled' 
             ? allCards.filter(c => !cardFolders[c.id]) 
@@ -1047,9 +1041,9 @@ const AppRoutes = ({
                             onSaveCardAudio={handleSaveCardAudio}
                             awardXP={awardXP}
                             onCompleteStudy={() => {
-                                if (awardXP) awardXP(50);
                                 const setId = studySessionData?.setId;
                                 const isCustom = studySessionData?.isCustomSubset;
+                                if (awardXP) awardXP(35, 'vocab_study', { eventKey: `study_done_${setId || 'custom'}_${Date.now() >> 14}` });
                                 if (setId && !isCustom) {
                                     const userId = getAuth().currentUser?.uid;
                                     saveStudyCompletion(userId, setId, 'study');

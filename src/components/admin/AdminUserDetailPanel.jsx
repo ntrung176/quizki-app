@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import {
     Users, Shield, BookOpen, Languages, CreditCard, UserX,
-    ShieldCheck, Trash2, Loader2, Mail, Copy, Check, Zap, Clock, Sparkles, Crown, Edit2
+    ShieldCheck, Trash2, Loader2, Mail, Copy, Check, Zap, Clock, Sparkles, Crown, Edit2, AlertTriangle, RotateCcw
 } from 'lucide-react';
 import { extractUserLastActive, isUserOnline, formatLastActive } from '../../utils/userActivityHelper';
 import { setSingleUserAiCredits } from '../../utils/resetUserAiCredits';
+import { setSingleUserXpAdmin, estimateFairUserXp, isSuspiciousXpAccount } from '../../utils/xpService';
 
 const AdminUserDetailPanel = ({
     selectedUser,
@@ -24,15 +25,20 @@ const AdminUserDetailPanel = ({
     setDeleteType,
     setConfirmDelete,
     onSingleUserCreditsUpdated,
+    onSingleUserXpUpdated,
     setNotification
 }) => {
     const [copiedUid, setCopiedUid] = useState(false);
     const [editingCredits, setEditingCredits] = useState(false);
     const [creditDraft, setCreditDraft] = useState('');
     const [savingCredits, setSavingCredits] = useState(false);
+    const [editingXp, setEditingXp] = useState(false);
+    const [xpDraft, setXpDraft] = useState('');
+    const [savingXp, setSavingXp] = useState(false);
 
     useEffect(() => {
         setEditingCredits(false);
+        setEditingXp(false);
     }, [selectedUser?.userId]);
 
     if (!selectedUser) {
@@ -58,7 +64,20 @@ const AdminUserDetailPanel = ({
     const online = isUserOnline(lastActiveMs);
     const userPlans = getUserPlans(selectedUser.userId);
     const aiCredits = selectedUserProfile?.aiCreditsRemaining ?? selectedUser.aiCreditsRemaining ?? 0;
-    const xpValue = Number(selectedUser.xp ?? selectedUser.score ?? 0);
+    const xpValue = Number(selectedUserProfile?.xp ?? selectedUser.xp ?? selectedUser.score ?? 0);
+    const fairXpEstimate = estimateFairUserXp({
+        totalCards: selectedUser.totalCards || 0,
+        masteredVocab: selectedUser.mastered || 0,
+        kanjiTotal: kanjiStats?.total || selectedUser.kanjiTotal || 0,
+        kanjiMastered: kanjiStats?.mastered || selectedUser.kanjiMastered || 0,
+        streak: selectedUser.streak || 0,
+        activeDays: selectedUser.activeDaysLast7Days || 0,
+    });
+    const xpSuspicious = isSuspiciousXpAccount({
+        xp: xpValue,
+        totalCards: selectedUser.totalCards || 0,
+        kanjiTotal: kanjiStats?.total || selectedUser.kanjiTotal || 0,
+    });
 
     const handleCopyUid = async () => {
         if (!selectedUser.userId) return;
@@ -147,13 +166,96 @@ const AdminUserDetailPanel = ({
 
             {/* Quick Engagement Row */}
             <div className="grid grid-cols-2 gap-2.5">
-                <div className="p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border-2 border-amber-200/80 dark:border-amber-800/60 flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
-                        <Zap className="w-4 h-4" />
+                <div className={`p-3 rounded-2xl border-2 flex items-center gap-2.5 ${
+                    xpSuspicious
+                        ? 'bg-rose-50/85 dark:bg-rose-950/35 border-rose-300 dark:border-rose-700'
+                        : 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/60'
+                }`}>
+                    <div className={`w-8 h-8 rounded-xl text-white flex items-center justify-center shrink-0 ${
+                        xpSuspicious ? 'bg-rose-500' : 'bg-amber-500'
+                    }`}>
+                        {xpSuspicious ? <AlertTriangle className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
                     </div>
-                    <div>
-                        <p className="text-sm font-black text-amber-700 dark:text-amber-300 leading-none">{xpValue.toLocaleString()}</p>
-                        <p className="text-[10px] font-bold text-amber-600/80 dark:text-amber-400/80 uppercase mt-1">Điểm XP</p>
+                    <div className="min-w-0 flex-1">
+                        {editingXp ? (
+                            <div className="space-y-1.5">
+                                <div className="flex items-center gap-1">
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        value={xpDraft}
+                                        onChange={(e) => setXpDraft(e.target.value)}
+                                        className="w-24 px-1.5 py-0.5 text-xs font-black bg-white dark:bg-slate-900 border border-amber-400 rounded-lg outline-none text-slate-900 dark:text-white"
+                                    />
+                                    <button
+                                        type="button"
+                                        disabled={savingXp}
+                                        onClick={async () => {
+                                            setSavingXp(true);
+                                            try {
+                                                const nextVal = await setSingleUserXpAdmin(selectedUser.userId, xpDraft, { resetWeekly: true, reason: 'admin_manual_adjust' });
+                                                if (onSingleUserXpUpdated) onSingleUserXpUpdated(selectedUser.userId, nextVal);
+                                                if (setNotification) {
+                                                    setNotification({ type: 'success', message: `Đã cập nhật điểm XP của ${selectedUser.displayName || displayEmail} thành ${nextVal.toLocaleString()} XP.` });
+                                                }
+                                                setEditingXp(false);
+                                            } catch (err) {
+                                                if (setNotification) {
+                                                    setNotification({ type: 'error', message: err?.message || 'Lỗi cập nhật điểm XP' });
+                                                }
+                                            } finally {
+                                                setSavingXp(false);
+                                            }
+                                        }}
+                                        className="px-2 py-0.5 rounded-lg bg-emerald-500 text-white text-[10px] font-black cursor-pointer"
+                                    >
+                                        {savingXp ? '...' : 'Lưu'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setEditingXp(false)}
+                                        className="px-1.5 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold cursor-pointer"
+                                    >
+                                        Hủy
+                                    </button>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setXpDraft(String(fairXpEstimate))}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-black cursor-pointer hover:bg-amber-200"
+                                    title="Ước tính XP công bằng từ số thẻ & Kanji thực tế"
+                                >
+                                    <RotateCcw className="w-2.5 h-2.5" />
+                                    Gợi ý công bằng: {fairXpEstimate.toLocaleString()} XP
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="flex items-center justify-between gap-1">
+                                <div className="min-w-0">
+                                    <p className={`text-sm font-black leading-none truncate ${
+                                        xpSuspicious ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'
+                                    }`}>
+                                        {xpValue.toLocaleString()}
+                                    </p>
+                                    <p className={`text-[10px] font-bold uppercase mt-1 truncate ${
+                                        xpSuspicious ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600/80 dark:text-amber-400/80'
+                                    }`}>
+                                        {xpSuspicious ? '⚠️ Nghi gian lận XP' : 'Điểm XP'}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setXpDraft(String(xpSuspicious ? fairXpEstimate : xpValue));
+                                        setEditingXp(true);
+                                    }}
+                                    className="p-1.5 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/40 text-amber-700 dark:text-amber-300 cursor-pointer shrink-0"
+                                    title="Chỉnh sửa / Đặt lại điểm XP công bằng"
+                                >
+                                    <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
                 <div className={`p-3 rounded-2xl border-2 flex items-center gap-2.5 ${

@@ -11,13 +11,13 @@ import { normalizeAllUserScores } from '../../utils/normalizeUserScore';
  * Allows testing and verifying XP awards, leveling progress, live Leaderboard scores,
  * and batch recalculating/synchronizing scores for ALL users in Firestore.
  */
-const XpTestingPanelModal = ({ isOpen, onClose, profile, awardXP, userId }) => {
+const XpTestingPanelModal = ({ isOpen, onClose, profile, awardXP, userId, isAdmin = false }) => {
     const [testLog, setTestLog] = useState([]);
     const [isSimulating, setIsSimulating] = useState(false);
     const [isRecalculating, setIsRecalculating] = useState(false);
     const [activeTab, setActiveTab] = useState('ALL');
 
-    if (!isOpen) return null;
+    if (!isOpen || !isAdmin) return null;
 
     const currentXp = profile?.xp || 0;
     const currentLevel = profile?.level || getLevelFromXp(currentXp);

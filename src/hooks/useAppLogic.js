@@ -224,7 +224,7 @@ export const useAppLogic = () => {
             ).length;
 
             const formulaScore = (reviewsLast7Days * 4) + (addedLast7Days * 3) + (kanjiLast7Days * 5) + (activeDaysLast7Days * 15);
-            const weeklyScore = Math.max(xpGainedLast7Days, formulaScore, reviewsLast7Days * 4);
+            const weeklyScore = Math.min(21000, Math.max(xpGainedLast7Days, formulaScore, reviewsLast7Days * 4));
 
             let localCachedStreak = 0;
             try {

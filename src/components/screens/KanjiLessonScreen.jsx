@@ -18,6 +18,7 @@ import { getSafeLocalDateString } from '../../utils/streakHelper';
 import { renderMaziiStyleKanji, fetchKanjiSvg } from '../../utils/kanjiStroke';
 import { getSharedKanjiList, getSharedVocabList, getSharedKanjiSrs, updateCachedUserSrs, updateCachedKanjiProgress, getCachedKanjiList, getCachedVocabList, getCachedUserSrsData, getCachedKanjiMap } from '../../utils/kanjiService';
 import { normalize, toHiragana } from '../../utils/ankiDiff';
+import KanjiGamesSection from '../kanjiGames/KanjiGamesSection';
 // ── Module-level data cache ────────────────────────────────────────────────
 // Survives component unmount/remount (e.g. Back from KanjiScreen detail).
 // Cleared only when the browser tab is closed or hard-refreshed.
@@ -443,21 +444,9 @@ const KanjiLessonScreen = ({ awardXP, isAdmin = false, profile: propProfile = nu
             }
 
             if (newKanjiIds.length > 0) {
-                let totalXp = 0;
-                for (const kanjiId of newKanjiIds) {
-                    const kanjiObj = todayKanji.find(k => k.id === kanjiId);
-                    const kLevel = kanjiObj?.level || level || 'N5';
-                    let multiplier = 1.0;
-                    if (kLevel) {
-                        const lvlUpper = String(kLevel).toUpperCase();
-                        if (lvlUpper.includes('N3')) multiplier = 1.2;
-                        else if (lvlUpper.includes('N2')) multiplier = 1.4;
-                        else if (lvlUpper.includes('N1')) multiplier = 1.6;
-                    }
-                    totalXp += Math.round(15 * multiplier);
-                }
+                const totalXp = Math.min(100, newKanjiIds.length * 10);
                 if (totalXp > 0 && awardXP) {
-                    awardXP(totalXp);
+                    awardXP(totalXp, 'kanji_lesson_srs', { eventKey: `kanji_srs_batch_${level}_${day}_${newKanjiIds.length}` });
                 }
 
                 // Cập nhật hoạt động Kanji mới hàng ngày
@@ -503,10 +492,14 @@ const KanjiLessonScreen = ({ awardXP, isAdmin = false, profile: propProfile = nu
         if (kanjiIdsToAdd.length > 0) {
             await initializeSRS(kanjiIdsToAdd);
         }
-        // Save day completion progress
+        // Save day completion progress (award +25 XP ONLY the first time this day is completed!)
+        let alreadyCompletedDay = false;
         if (userId) {
             try {
-                await setDoc(doc(db, `artifacts/${appId}/users/${userId}/kanjiProgress`, `${level}_day${day}`), {
+                const progressDocRef = doc(db, `artifacts/${appId}/users/${userId}/kanjiProgress`, `${level}_day${day}`);
+                const existingSnap = await getDoc(progressDocRef);
+                alreadyCompletedDay = existingSnap.exists();
+                await setDoc(progressDocRef, {
                     level,
                     day,
                     completedAt: Date.now(),
@@ -537,8 +530,8 @@ const KanjiLessonScreen = ({ awardXP, isAdmin = false, profile: propProfile = nu
         }
         // Play celebration sound
         playCompletionFanfare();
-        if (awardXP) {
-            awardXP(25);
+        if (awardXP && !alreadyCompletedDay) {
+            awardXP(25, 'kanji_lesson_complete', { eventKey: `kanji_day_done_${level}_${day}` });
         }
     };
     // Navigate to next day
@@ -655,37 +648,54 @@ const KanjiLessonScreen = ({ awardXP, isAdmin = false, profile: propProfile = nu
     }
     if (activeMode === 'test') {
         const MODES = [
-            { id: 'hanviet', label: t('kanji.hanvietQuiz', 'Trắc nghiệm Hán Việt'), icon: BookOpen, desc: t('kanji.hanvietQuizDesc', 'Chọn đáp án đúng về nghĩa Hán Việt'), bg: 'bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 text-white' },
-            { id: 'vocab', label: t('kanji.vocabQuiz', 'Trắc nghiệm Từ vựng'), icon: Layers, desc: t('kanji.vocabQuizDesc', 'Chọn đáp án từ vựng chứa Kanji'), bg: 'bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 text-white' },
-            { id: 'typing', label: t('kanji.typingQuiz', 'Tự luận (Âm đọc)'), icon: Keyboard, desc: t('kanji.typingQuizDesc', 'Gõ âm Onyomi/Kunyomi hoặc Hán Việt'), bg: 'bg-amber-500 hover:bg-amber-400 border-b-4 border-amber-700 text-white' },
-            { id: 'writing', label: t('kanji.writingCanvas', 'Vẽ viết Kanji'), icon: PenTool, desc: t('kanji.writingCanvasDesc', 'Luyện tập vẽ viết nét Hán tự'), bg: 'bg-teal-600 hover:bg-teal-500 border-b-4 border-teal-800 text-white' },
+            { id: 'hanviet', label: t('kanji.hanvietQuiz', 'Hán Việt'), fullLabel: t('kanji.hanvietQuiz', 'Trắc nghiệm Hán Việt'), icon: BookOpen, desc: t('kanji.hanvietQuizDesc', 'Chọn đúng âm Hán Việt'), bg: 'bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 text-white' },
+            { id: 'vocab', label: t('kanji.vocabQuiz', 'Từ vựng'), fullLabel: t('kanji.vocabQuiz', 'Trắc nghiệm Từ vựng'), icon: Layers, desc: t('kanji.vocabQuizDesc', 'Chọn cách đọc Hiragana'), bg: 'bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 text-white' },
+            { id: 'typing', label: t('kanji.typingQuiz', 'Tự luận'), fullLabel: t('kanji.typingQuiz', 'Tự luận (Âm đọc)'), icon: Keyboard, desc: t('kanji.typingQuizDesc', 'Gõ âm On hoặc Hán Việt'), bg: 'bg-amber-500 hover:bg-amber-400 border-b-4 border-amber-700 text-white' },
+            { id: 'writing', label: t('kanji.writingCanvas', 'Vẽ viết'), fullLabel: t('kanji.writingCanvas', 'Vẽ viết Kanji'), icon: PenTool, desc: t('kanji.writingCanvasDesc', 'Luyện viết nét Hán tự'), bg: 'bg-teal-600 hover:bg-teal-500 border-b-4 border-teal-800 text-white' },
         ];
         return (
-            <div className="max-w-4xl mx-auto py-8 px-4 animate-fade-in">
-                <div className="mb-8 flex items-center gap-4">
+            <div className="max-w-4xl mx-auto py-3 sm:py-6 px-3 sm:px-4 pb-24 lg:pb-8 space-y-5 sm:space-y-7 animate-fade-in">
+                <div className="flex items-center gap-3">
                     <button onClick={() => setActiveMode('flashcard')}
-                        className="p-2.5 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer">
+                        className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer shrink-0">
                         <ArrowLeft className="w-5 h-5" />
                     </button>
-                    <div>
-                        <h1 className="text-2xl font-black text-gray-800 dark:text-white">{t('kanji.practiceModes', 'Chế độ luyện tập')}</h1>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('kanji.practiceModesDesc', 'Chọn phương thức luyện tập: Trắc nghiệm, Tự luận hoặc Vẽ viết để củng cố các chữ vừa học')}</p>
+                    <div className="min-w-0">
+                        <h1 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white leading-tight truncate">
+                            {t('kanji.practiceModes', 'Luyện tập')} • {level} - Ngày {day}
+                        </h1>
+                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+                            {todayKanji.length} chữ Kanji ({todayKanji.map(k => k.character).join(' ')})
+                        </p>
                     </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-5">
+
+                {/* 4 Core Kanji Practice Modes — Compact 2x2 on Mobile */}
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                     {MODES.map(m => (
                         <button key={m.id} onClick={() => setTestMode(m.id)}
-                            className={`p-6 rounded-3xl ${m.bg} shadow-md active:translate-y-1 active:border-b-0 transition-all flex items-center gap-5 group cursor-pointer text-left`}>
-                            <div className="w-16 h-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-all">
-                                <m.icon className="w-8 h-8 drop-shadow-sm text-white" />
+                            className={`p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl ${m.bg} shadow-sm active:translate-y-0.5 active:border-b-0 transition-all flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-4 group cursor-pointer text-left`}>
+                            <div className="w-10 h-10 sm:w-14 sm:h-14 bg-white/20 rounded-xl sm:rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                                <m.icon className="w-5 h-5 sm:w-7 sm:h-7 drop-shadow-sm text-white" />
                             </div>
                             <div className="text-left flex-1 min-w-0">
-                                <h3 className="text-lg sm:text-xl font-black mb-1 tracking-wide">{m.label}</h3>
-                                <p className="text-white/85 text-xs sm:text-sm leading-snug">{m.desc}</p>
+                                <h3 className="text-sm sm:text-lg font-black leading-tight tracking-wide">
+                                    <span className="sm:hidden">{m.label}</span>
+                                    <span className="hidden sm:inline">{m.fullLabel}</span>
+                                </h3>
+                                <p className="text-white/85 text-[11px] sm:text-xs leading-snug mt-0.5 line-clamp-2">{m.desc}</p>
                             </div>
                         </button>
                     ))}
                 </div>
+
+                {/* 10 Mobile-First Kanji Arcade Games for This Lesson */}
+                <KanjiGamesSection
+                    todayKanji={todayKanji}
+                    allKanji={kanjiList}
+                    level={level}
+                    day={day}
+                />
             </div>
         );
     }
@@ -993,81 +1003,69 @@ const KanjiLessonScreen = ({ awardXP, isAdmin = false, profile: propProfile = nu
 
     // ==================== MAIN RENDER ====================
     return (
-        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 pb-28 lg:pb-8 space-y-4 sm:space-y-5 animate-fade-in">
-            {/* Top Navigation & Controls Header */}
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-slate-800">
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                    {/* Dedicated Back Button */}
-                    <button
-                        onClick={handleBackToRoadmap}
-                        className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-2xl bg-white dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all font-black text-xs uppercase tracking-wider shadow-xs cursor-pointer shrink-0"
-                        title={t('kanji.backToRoadmap', 'Quay lại lộ trình Kanji')}
-                    >
-                        <ArrowLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400 stroke-[2.5] shrink-0" />
-                        <span>{t('common.back', 'Quay lại')}</span>
-                    </button>
-
-                    {/* Breadcrumbs */}
-                    <div className="flex items-center gap-1.5 sm:gap-2 text-slate-400 dark:text-slate-400 text-[10px] sm:text-xs font-black tracking-wider uppercase truncate bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 px-3.5 py-2 rounded-2xl shadow-xs">
-                        <button onClick={handleBackToRoadmap} className="hover:text-emerald-500 transition-colors shrink-0 cursor-pointer hidden min-[480px]:inline">
-                            {t('kanji.roadmap', 'Lộ trình')} {level}
-                        </button>
-                        <span className="hidden min-[480px]:inline text-slate-300 dark:text-slate-600">/</span>
-                        <span className="shrink-0">{t('kanji.dayNumber', 'Ngày {day}').replace('{day}', day)}</span>
-                        <span className="text-slate-300 dark:text-slate-600">/</span>
-                        <span className="text-slate-800 dark:text-slate-100 truncate font-black">
-                            {t('kanji.charNumber', 'Chữ {current} ({char})').replace('{current}', currentIndex + 1).replace('{char}', currentKanji?.character || '')}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Practice Mode Button - Duolingo 3D Blue Button */}
-                <button 
-                    onClick={() => setActiveMode('test')}
-                    className="flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 text-white transition-all shadow-sm cursor-pointer shrink-0"
-                >
-                    <Award className="w-4 h-4 text-amber-300 stroke-[2.5]" />
-                    <span className="hidden sm:inline">{t('kanji.practiceModeBtn', '🎯 Chế độ luyện tập')}</span>
-                    <span className="sm:hidden">{t('kanji.practiceModeBtnShort', 'Luyện tập')}</span>
-                </button>
-            </div>
-
-            {/* Progress bar with Integrated Centered Pagination Dots */}
-            <div className="bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3">
-                <div className="flex justify-between items-center text-xs font-black text-slate-600 dark:text-slate-400">
-                    <span className="flex items-center gap-1.5 uppercase tracking-wider">
-                        <Layers className="w-4 h-4 text-emerald-500 stroke-[2.5]" />
-                        <span>{t('kanji.lessonProgress', 'Tiến độ bài học')}</span>
-                    </span>
-                    <span className="font-mono text-emerald-600 dark:text-emerald-400 font-black text-sm">
-                        {t('kanji.lessonProgressCount', '{current} / {total} chữ Kanji').replace('{current}', currentIndex + 1).replace('{total}', todayKanji.length)}
-                    </span>
-                </div>
-
-                {/* Duolingo Capsule Progress Bar Line */}
-                <div className="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/60 dark:border-slate-700 p-0.5">
-                    <div 
-                        className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                        style={{ width: `${((currentIndex + 1) / todayKanji.length) * 100}%` }} 
-                    />
-                </div>
-
-                {/* Interactive Kanji Pill Dots */}
-                <div className="flex justify-center items-center gap-1.5 pt-1 overflow-x-auto no-scrollbar">
-                    {todayKanji.map((k, i) => (
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-5 pb-32 lg:pb-8 space-y-3 sm:space-y-4 animate-fade-in">
+            {/* Compact Mobile-First Header + Integrated Hairline Progress */}
+            <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                         <button
-                            key={k.id || i}
-                            onClick={() => goTo(i)}
-                            className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer shrink-0 ${
-                                i === currentIndex
-                                    ? 'w-7 bg-emerald-600 dark:bg-cyan-400 shadow-xs shadow-emerald-500/30 ring-2 ring-emerald-200 dark:ring-cyan-900'
-                                    : viewedSet.has(i)
-                                        ? 'w-3 bg-emerald-300 dark:bg-cyan-700/60 hover:bg-emerald-400'
-                                        : 'w-2 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700'
-                            }`}
-                            title={`${t('kanji.charWord', 'Chữ')} ${i + 1}: ${k.character} (${k.sinoViet || ''})`}
+                            onClick={handleBackToRoadmap}
+                            className="w-9 h-9 sm:w-auto sm:px-3.5 sm:py-2 rounded-2xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 transition-all font-black text-xs uppercase tracking-wider shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                            title={t('kanji.backToRoadmap', 'Quay lại lộ trình Kanji')}
+                        >
+                            <ArrowLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400 stroke-[2.5] shrink-0" />
+                            <span className="hidden sm:inline">{t('common.back', 'Quay lại')}</span>
+                        </button>
+
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-black shrink-0">
+                                {level}
+                            </span>
+                            <span className="text-sm sm:text-base font-black text-slate-800 dark:text-white truncate">
+                                {t('kanji.dayNumber', 'Ngày {day}').replace('{day}', day)}
+                            </span>
+                            <span className="text-xs font-mono font-black text-slate-400 dark:text-slate-500 shrink-0">
+                                ({currentIndex + 1}/{todayKanji.length})
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Practice Mode Button */}
+                    <button
+                        onClick={() => setActiveMode('test')}
+                        className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 text-white transition-all shadow-sm cursor-pointer shrink-0"
+                    >
+                        <Award className="w-4 h-4 text-amber-300 stroke-[2.5]" />
+                        <span>{t('kanji.practiceModeBtnShort', 'Luyện tập')}</span>
+                    </button>
+                </div>
+
+                {/* Slim Progress Bar + Tap-to-Jump Kanji Strip */}
+                <div className="space-y-1.5">
+                    <div className="w-full h-1.5 sm:h-2 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                            className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                            style={{ width: `${((currentIndex + 1) / todayKanji.length) * 100}%` }}
                         />
-                    ))}
+                    </div>
+                    <div className="flex items-center justify-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                        {todayKanji.map((k, i) => (
+                            <button
+                                key={k.id || i}
+                                onClick={() => goTo(i)}
+                                className={`h-7 min-w-[28px] sm:h-8 sm:min-w-[32px] px-1.5 rounded-xl font-japanese font-black text-xs sm:text-sm transition-all cursor-pointer shrink-0 ${
+                                    i === currentIndex
+                                        ? 'bg-emerald-500 text-white shadow-xs scale-105'
+                                        : viewedSet.has(i)
+                                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60'
+                                            : 'bg-white/90 dark:bg-slate-800/90 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/80'
+                                }`}
+                                title={`${i + 1}. ${k.character} (${k.sinoViet || ''})`}
+                            >
+                                {k.character}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
             {/* Kanji Flashcard content - always show kanji flashcard */}
@@ -1385,9 +1383,9 @@ const KanjiFlashcard = ({
                 else if (lvlUpper.includes('N2')) multiplier = 1.4;
                 else if (lvlUpper.includes('N1')) multiplier = 1.6;
             }
-            const xpAmount = Math.round(15 * multiplier);
+            const xpAmount = 10;
             if (xpAmount > 0 && awardXP) {
-                awardXP(xpAmount);
+                awardXP(xpAmount, 'kanji_add_single', { eventKey: `kanji_add_${kanji.id}` });
             }
 
             // Cập nhật hoạt động Kanji mới hàng ngày
@@ -1430,74 +1428,85 @@ const KanjiFlashcard = ({
         ? Math.min(100, Math.round((srsCard.interval || 0) * 15 + 20))
         : isBookmarked ? 20 : 0;
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 items-start">
-            {/* Left Column: Drawing and Vocabulary */}
-            <div className="contents lg:block lg:space-y-6">
-                {/* Main/Drawing Card (Duolingo 3D container) */}
-                <div className="order-1 lg:order-none bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs relative">
-                    {/* Tags + Bookmark top row */}
-                    <div className="flex justify-between items-center mb-3 sm:mb-4">
-                        <div className="flex gap-2">
-                            {isHighFreq && (
-                                <span className="px-3 py-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-2 border-b-2 border-emerald-200 dark:border-emerald-800 text-[10px] sm:text-xs font-black uppercase tracking-wider rounded-xl">
-                                    {t('kanji.highFrequency', 'Tần suất cao')}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-3 sm:gap-5 items-start">
+            {/* Left Column: Hero Stroke + Readings (+ Mobile Inline Meaning) & Vocabulary */}
+            <div className="contents lg:block lg:space-y-5">
+                {/* Main Hero Kanji Card (Clean, zero bloat on mobile!) */}
+                <div className="order-1 lg:order-none bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-xs relative">
+                    {/* Top Row: Stroke count chip + Bookmark Heart */}
+                    <div className="flex justify-between items-center mb-2.5 sm:mb-3">
+                        <div className="flex items-center gap-1.5">
+                            {(jotobaData?.stroke_count || kanji.strokeCount) && (
+                                <span className="px-2.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-extrabold rounded-lg">
+                                    {jotobaData?.stroke_count || kanji.strokeCount} nét
                                 </span>
                             )}
-                            <span className="px-3 py-1 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-2 border-b-2 border-sky-200 dark:border-sky-800 text-[10px] sm:text-xs font-black uppercase tracking-wider rounded-xl">
-                                {t('kanji.levelBadge', 'Cấp độ {level}').replace('{level}', level)}
+                            <span className="hidden sm:inline-flex px-2.5 py-0.5 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-black uppercase rounded-lg">
+                                {level}
                             </span>
                         </div>
                         <button
                             onClick={(e) => !isBookmarked && handleBookmarkToggle()}
                             disabled={isBookmarked}
-                            className={`p-2.5 rounded-xl border-2 border-b-2 transition-all cursor-pointer ${isBookmarked
-                                    ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-500 cursor-default shadow-xs'
-                                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400 hover:text-rose-500 hover:border-rose-300 active:translate-y-0.5'
+                            className={`w-9 h-9 rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer ${isBookmarked
+                                    ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-500 cursor-default'
+                                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400 hover:text-rose-500 hover:border-rose-300 active:scale-95'
                                 }`}
                             title={isBookmarked ? t('kanji.savedToStudyList', "Đã lưu vào danh sách học") : t('kanji.saveKanjiFavorite', "Lưu Kanji (Yêu thích)")}
                         >
-                            {isBookmarked ? (
-                                <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
-                            ) : (
-                                <Heart className="w-4 h-4" />
-                            )}
+                            <Heart className={`w-4 h-4 ${isBookmarked ? 'fill-rose-500 text-rose-500' : ''}`} />
                         </button>
                     </div>
-                    {/* Animated Stroke box */}
-                    <div className="flex items-center justify-center my-3 sm:my-4">
-                        <div className="relative w-48 h-48 sm:w-56 sm:h-56 bg-slate-50 dark:bg-slate-950 rounded-2xl border-2 border-slate-200 dark:border-slate-800 flex items-center justify-center shadow-inner overflow-hidden">
+
+                    {/* Mobile: Side-by-side compact Hero (Stroke Box + Hán Việt + Meaning!) | Desktop: Centered large stroke box */}
+                    <div className="flex flex-row lg:flex-col items-center justify-center gap-4 my-1 sm:my-3">
+                        <div className="relative w-36 h-36 sm:w-48 sm:h-48 lg:w-52 lg:h-52 shrink-0 bg-slate-50 dark:bg-slate-950 rounded-2xl border-2 border-slate-200 dark:border-slate-800 flex items-center justify-center shadow-inner overflow-hidden">
                             {/* Plus pattern grid guidelines */}
                             <div className="absolute inset-0 pointer-events-none">
                                 <div className="w-full h-full border-b border-dashed border-slate-200 dark:border-slate-800 absolute top-1/2 left-0 -translate-y-1/2" />
                                 <div className="w-full h-full border-r border-dashed border-slate-200 dark:border-slate-800 absolute left-1/2 top-0 -translate-x-1/2" />
                             </div>
                             {/* Target for HanziWriter */}
-                            <div ref={writerContainerRef} className="z-10 flex items-center justify-center" />
+                            <div ref={writerContainerRef} className="z-10 flex items-center justify-center scale-[0.82] sm:scale-100" />
                             {/* Replay stroke button */}
                             <button
                                 onClick={() => writerRef.current?.replay?.()}
-                                className="absolute bottom-2.5 right-2.5 z-20 p-2 bg-white dark:bg-slate-800 border-2 border-b-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 rounded-xl shadow-xs transition-all active:translate-y-0.5 cursor-pointer"
+                                className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 z-20 p-1.5 sm:p-2 bg-white/95 dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 rounded-xl shadow-xs transition-all active:scale-90 cursor-pointer"
                                 title={t('kanji.replayStrokes', 'Xem lại nét viết')}
                             >
-                                <RotateCcw className="w-4 h-4 stroke-[2.5]" />
+                                <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
                             </button>
                         </div>
+
+                        {/* Mobile-only Inline Hán Việt + Ý nghĩa right next to the Kanji box so everything fits above the fold! */}
+                        <div className="flex-1 min-w-0 text-left space-y-1 lg:hidden">
+                            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block">
+                                {t('kanji.sinoVietLabel', 'Âm Hán Việt')}
+                            </span>
+                            <h3 className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-wide leading-tight break-words">
+                                {kanji.sinoViet || '—'}
+                            </h3>
+                            <p className="text-sm sm:text-base text-slate-800 dark:text-slate-100 font-bold leading-snug break-words">
+                                {kanji.meaning || '-'}
+                            </p>
+                        </div>
                     </div>
+
                     {/* Onyomi & Kunyomi Badges */}
-                    <div className="grid grid-cols-2 gap-3 sm:gap-4 border-t-2 border-slate-100 dark:border-slate-800 pt-3 sm:pt-4">
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 border-t border-slate-100 dark:border-slate-800 pt-3 mt-3">
                         <div>
-                            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block mb-1.5">{t('kanji.onyomiLabel', 'Âm On')}</span>
+                            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block mb-1">{t('kanji.onyomiLabel', 'Âm On')}</span>
                             <div className="flex flex-wrap gap-1.5">
                                 {onyomiList.length > 0 ? onyomiList.map((o, idx) => (
-                                    <span key={`${o}-${idx}`} className="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-xl text-xs text-sky-700 dark:text-sky-300 font-black font-japanese">{o}</span>
+                                    <span key={`${o}-${idx}`} className="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-lg sm:rounded-xl text-xs text-sky-700 dark:text-sky-300 font-black font-japanese">{o}</span>
                                 )) : <span className="text-xs text-slate-400">-</span>}
                             </div>
                         </div>
                         <div>
-                            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block mb-1.5">{t('kanji.kunyomiLabel', 'Âm Kun')}</span>
+                            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block mb-1">{t('kanji.kunyomiLabel', 'Âm Kun')}</span>
                             <div className="flex flex-wrap gap-1.5">
                                 {kunyomiList.length > 0 ? kunyomiList.map((k, idx) => (
-                                    <span key={`${k}-${idx}`} className="px-2.5 py-1 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-black font-japanese">{k}</span>
+                                    <span key={`${k}-${idx}`} className="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg sm:rounded-xl text-xs text-rose-700 dark:text-rose-300 font-black font-japanese">{k}</span>
                                 )) : <span className="text-xs text-slate-400">-</span>}
                             </div>
                         </div>
@@ -1658,31 +1667,31 @@ const KanjiFlashcard = ({
                 </div>
             </div>
             {/* Right Column: Widgets */}
-            <div className="contents lg:block lg:space-y-6 lg:sticky lg:top-6 text-left">
-                {/* Meaning Card */}
-                <div className="order-2 lg:order-none bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+            <div className="contents lg:block lg:space-y-5 lg:sticky lg:top-6 text-left">
+                {/* Meaning Card (Desktop only — shown inline inside Hero card on mobile!) */}
+                <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
                     <div className="space-y-1.5 sm:space-y-2">
                         <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block mb-1">{t('kanji.meaningLabel', 'Ý nghĩa')}</span>
                         <h3 className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-wide">{kanji.sinoViet || ''}</h3>
                         <p className="text-base sm:text-lg text-slate-800 dark:text-slate-100 font-bold leading-relaxed">{kanji.meaning || '-'}</p>
                     </div>
                 </div>
-                {/* Mnemonics Card */}
-                <div className="order-3 lg:order-none bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
-                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block mb-2 sm:mb-3">{t('kanji.mnemonicLabel', 'Mẹo ghi nhớ')}</span>
-                    {kanji.mnemonic ? (
-                        <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed font-semibold">{kanji.mnemonic}</p>
-                    ) : (
-                        <p className="text-xs sm:text-sm text-slate-400 italic">{t('kanji.noMnemonic', 'Không có mẹo ghi nhớ cho chữ này')}</p>
-                    )}
-                    {(kanji.imageUrl || kanji.imageBase64) && (
-                        <div className="mt-3 sm:mt-4 rounded-2xl overflow-hidden border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 p-2 shadow-inner">
-                            <img src={kanji.imageUrl || kanji.imageBase64} alt="illustration" className="w-full max-h-40 sm:max-h-48 object-contain mx-auto" />
-                        </div>
-                    )}
-                </div>
-                {/* Learning Status Card */}
-                <div className="order-4 lg:order-none bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+                {/* Mnemonics Card (Compact on mobile; hide empty placeholder on mobile if no mnemonic & no image) */}
+                {(kanji.mnemonic || kanji.imageUrl || kanji.imageBase64) && (
+                    <div className="order-2 lg:order-none bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
+                        <span className="text-[10px] text-amber-600 dark:text-amber-400 font-black uppercase tracking-wider block mb-1.5">💡 {t('kanji.mnemonicLabel', 'Mẹo ghi nhớ')}</span>
+                        {kanji.mnemonic && (
+                            <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed font-semibold">{kanji.mnemonic}</p>
+                        )}
+                        {(kanji.imageUrl || kanji.imageBase64) && (
+                            <div className="mt-2.5 sm:mt-3 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 p-2">
+                                <img src={kanji.imageUrl || kanji.imageBase64} alt="illustration" className="w-full max-h-36 sm:max-h-48 object-contain mx-auto" />
+                            </div>
+                        )}
+                    </div>
+                )}
+                {/* Learning Status Card — Desktop only to eliminate clutter on mobile */}
+                <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block mb-2 sm:mb-3">{t('kanji.learningStatusHeading', 'Trạng thái học tập')}</span>
                     {/* Mastery bar */}
                     <div className="space-y-1.5 sm:space-y-2">
@@ -1710,26 +1719,25 @@ const KanjiFlashcard = ({
                     </div>
                 </div>
                 {/* Bottom Action buttons */}
-                <div className="order-6 lg:order-none fixed lg:static bottom-[calc(3.75rem+env(safe-area-inset-bottom))] lg:bottom-auto left-0 right-0 p-3 sm:p-4 bg-white/95 dark:bg-slate-900/95 lg:bg-transparent backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800 lg:border-0 shadow-xl lg:shadow-none flex items-center justify-between gap-2.5 sm:gap-4 z-30">
+                <div className="order-6 lg:order-none fixed lg:static bottom-[calc(4.15rem+env(safe-area-inset-bottom))] lg:bottom-auto left-0 right-0 px-3 py-2.5 sm:p-4 bg-white/95 dark:bg-slate-900/95 lg:bg-transparent backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800 lg:border-0 shadow-lg lg:shadow-none flex items-center justify-between gap-2.5 sm:gap-4 z-30">
                     <button
                         onClick={onPrev}
                         disabled={currentIndex === 0}
-                        className="flex-1 max-w-[130px] sm:max-w-[150px] px-4 py-3 bg-white dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 font-black text-xs sm:text-sm uppercase tracking-wider rounded-2xl active:translate-y-0.5 active:border-b-2 transition-all shadow-xs flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer"
+                        className="flex-1 max-w-[130px] sm:max-w-[150px] px-3.5 py-2.5 sm:py-3 bg-white dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 font-black text-xs sm:text-sm uppercase tracking-wider rounded-2xl active:translate-y-0.5 active:border-b-2 transition-all shadow-xs flex items-center justify-center gap-1 min-h-[42px] cursor-pointer"
                     >
                         <ChevronLeft className="w-4 h-4 stroke-[2.5]" /> {t('kanji.prevChar', 'Trước')}
                     </button>
 
                     {/* Centered counter indicator for mobile */}
-                    <div className="flex flex-col items-center justify-center px-1 text-center lg:hidden">
-                        <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('kanji.charWord', 'Chữ')}</span>
-                        <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono">{currentIndex + 1} / {totalKanjiCount}</span>
-                    </div>
+                    <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono lg:hidden">
+                        {currentIndex + 1} / {totalKanjiCount}
+                    </span>
 
                     <button
                         onClick={isLastKanji ? onComplete : onNext}
-                        className={`flex-1 ${isLastKanji ? 'max-w-[220px]' : 'max-w-[140px] sm:max-w-[160px]'} px-5 py-3 bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 text-white font-black text-xs sm:text-sm uppercase tracking-wider rounded-2xl shadow-sm flex items-center justify-center gap-1.5 min-h-[44px] transition-all cursor-pointer`}
+                        className={`flex-1 ${isLastKanji ? 'max-w-[200px]' : 'max-w-[135px] sm:max-w-[160px]'} px-4 py-2.5 sm:py-3 bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 text-white font-black text-xs sm:text-sm uppercase tracking-wider rounded-2xl shadow-sm flex items-center justify-center gap-1 min-h-[42px] transition-all cursor-pointer`}
                     >
-                        {isLastKanji ? t('kanji.finishDay', '🎉 Hoàn thành ngày') : t('kanji.nextChar', 'Tiếp theo')} {!isLastKanji && <ChevronRight className="w-4 h-4 stroke-[2.5]" />}
+                        {isLastKanji ? t('kanji.finishDay', '🎉 Hoàn thành') : t('kanji.nextChar', 'Tiếp theo')} {!isLastKanji && <ChevronRight className="w-4 h-4 stroke-[2.5]" />}
                     </button>
                 </div>
             </div>
@@ -1779,6 +1787,7 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
     const [answered, setAnswered] = useState(false);
     const [selectedAnswer, setSelectedAnswer] = useState(null);
     const [typingInput, setTypingInput] = useState('');
+    const [typingIsCorrect, setTypingIsCorrect] = useState(false);
     const [testDone, setTestDone] = useState(false);
     const [total, setTotal] = useState(0);
     const [failedCards, setFailedCards] = useState(new Set());
@@ -1802,21 +1811,33 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
             });
         }
         if (testMode === 'vocab') {
-            return todayVocab.filter(v => v.meaning).slice(0, 10).map(v => {
-                const cleanWord = v.word ? v.word.replace(/\s*[\(\（][^\)\）]*[\)\）]/g, '').trim() : '';
-                const readingStr = v.reading ? v.reading.trim() : (v.word?.match(/[\(\（]([^\)\）]+)[\)\）]/)?.[1]?.trim() || '');
-                const correct = String(v.meaning).trim();
-                const others = [...new Set(vocabList.filter(o => o.id !== v.id && o.meaning).map(o => String(o.meaning).trim()).filter(m => m && m !== correct))];
-                const wrong = shuffle(others).slice(0, 3);
-                return {
-                    kanji: cleanWord,
-                    sub: readingStr,
-                    question: t('kanji.vocabMeaningQuestion', 'Từ "{word}" có nghĩa là gì?').replace('{word}', cleanWord),
-                    correct,
-                    options: shuffle([correct, ...wrong]),
-                    type: 'mc'
-                };
-            });
+            const extractHiraganaReading = (v) => {
+                const raw = v?.reading ? String(v.reading).trim() : (v?.word?.match(/[\(\（]([^\)\）]+)[\)\）]/)?.[1]?.trim() || '');
+                if (!raw) return '';
+                const clean = raw.split(/[,，、/]/)[0].replace(/\s+/g, '').trim();
+                return toHiragana(clean);
+            };
+            const allReadings = [...new Set(vocabList.map(extractHiraganaReading).filter(r => r && /[\u3040-\u309F]/.test(r)))];
+
+            return todayVocab
+                .map(v => {
+                    const cleanWord = v.word ? v.word.replace(/\s*[\(\（][^\)\）]*[\)\）]/g, '').trim() : '';
+                    const correct = extractHiraganaReading(v);
+                    if (!cleanWord || !correct || !/[\u3040-\u309F]/.test(correct)) return null;
+                    const similarLen = allReadings.filter(r => r !== correct && Math.abs(r.length - correct.length) <= 2);
+                    const otherPool = similarLen.length >= 3 ? similarLen : allReadings.filter(r => r !== correct);
+                    const wrong = shuffle(otherPool).slice(0, 3);
+                    return {
+                        kanji: cleanWord,
+                        sub: '',
+                        meaning: String(v.meaning || '').trim(),
+                        correct,
+                        options: shuffle([correct, ...wrong]),
+                        type: 'mc'
+                    };
+                })
+                .filter(Boolean)
+                .slice(0, 10);
         }
         if (testMode === 'typing') {
             return todayKanji.filter(k => k.sinoViet || k.onyomi).map(k => {
@@ -2010,12 +2031,17 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
     };
     const handleTypingSubmit = () => {
         if (answered) return;
+        try {
+            inputRef.current?.blur();
+            if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        } catch (_) { }
         setAnswered(true);
         const inputNorm = toHiragana(normalize(typingInput));
-        const isCorrect = currentQ.answers.some(a => {
+        const isCorrect = Boolean(inputNorm) && currentQ.answers.some(a => {
             const aNorm = toHiragana(normalize(a));
             return aNorm === inputNorm || normalize(a) === normalize(typingInput);
         });
+        setTypingIsCorrect(isCorrect);
         if (isCorrect) {
             playCorrectSound();
             setScore(s => s + 1);
@@ -2026,7 +2052,7 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
         // Auto-advance after delay
         setTimeout(() => {
             nextQuestion();
-        }, isCorrect ? 1500 : 2500);
+        }, isCorrect ? 1200 : 2100);
     };
     const nextQuestion = () => {
         if (qIndex + 1 >= questions.length) { setTestDone(true); return; }
@@ -2034,6 +2060,7 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
         setAnswered(false);
         setSelectedAnswer(null);
         setTypingInput('');
+        setTypingIsCorrect(false);
         setWritingResult(null);
         setWritingRecognized('');
         setWritingChecking(false);
@@ -2087,78 +2114,71 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
         );
     }
     if (!currentQ) return <div className="text-gray-400 text-center py-12">{t('kanji.noQuestions', 'Không có câu hỏi')}</div>;
-    const modeLabels = { hanviet: t('kanji.hanvietQuiz', 'Kiểm tra âm Hán Việt'), vocab: t('kanji.vocabQuiz', 'Kiểm tra từ vựng'), typing: t('kanji.typingQuiz', 'Tự luận'), writing: t('kanji.writingCanvas', 'Kiểm tra viết') };
+    const modeLabels = {
+        hanviet: t('kanji.hanvietQuiz', 'Trắc nghiệm Hán Việt'),
+        vocab: t('kanji.vocabQuiz', 'Trắc nghiệm Từ vựng'),
+        typing: t('kanji.typingQuiz', 'Tự luận (Âm đọc)'),
+        writing: t('kanji.writingCanvas', 'Vẽ viết Kanji'),
+    };
     const progress = Math.round(((qIndex + 1) / total) * 100);
     return (
-        <div className="w-full flex-1 flex flex-col justify-center items-center py-4 sm:py-8 px-3 sm:px-6 animate-fade-in min-h-[calc(100vh-100px)]">
-            <div className="w-full max-w-5xl mx-auto flex flex-col space-y-4 sm:space-y-6">
-                {/* Progress Header - Duolingo Styled */}
-                <div className="w-full flex items-center justify-between gap-3 bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl px-4 sm:px-6 py-3.5 shadow-xs">
-                    <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="w-full flex-1 flex flex-col items-center pt-2.5 sm:pt-6 pb-24 lg:pb-8 px-3 sm:px-6 animate-fade-in">
+            <div className="w-full max-w-2xl mx-auto flex flex-col gap-3 sm:gap-5">
+                {/* Clean 2-Row Mobile-First Progress Header (No squished bar!) */}
+                <div className="w-full space-y-2">
+                    <div className="flex items-center justify-between gap-2">
                         <button
                             onClick={onBack}
-                            className="p-2 sm:p-2.5 flex items-center justify-center rounded-2xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer shadow-2xs"
+                            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-95 transition-all cursor-pointer shadow-2xs shrink-0"
                             title={t('common.back', 'Quay lại')}
                         >
                             <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
                         </button>
-                        <span className="text-slate-800 dark:text-white font-black text-sm sm:text-base tracking-wide">
+                        <span className="text-slate-800 dark:text-white font-black text-sm sm:text-base tracking-wide truncate">
                             {modeLabels[testMode]}
                         </span>
+                        <span className="font-mono font-black text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 bg-white dark:bg-slate-800 px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 shrink-0 tabular-nums">
+                            {qIndex + 1}/{total}
+                        </span>
                     </div>
-
-                    {/* Central Duolingo Capsule Progress Bar */}
-                    <div className="flex-1 max-w-md mx-3 sm:mx-6">
-                        <div className="h-3.5 sm:h-4 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/80 dark:border-slate-700 p-0.5">
-                            <div
-                                className="h-full bg-emerald-500 rounded-full transition-all duration-300 shadow-inner"
-                                style={{ width: `${progress}%` }}
-                            />
-                        </div>
+                    <div className="h-1.5 sm:h-2 w-full bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                            className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                            style={{ width: `${progress}%` }}
+                        />
                     </div>
-
-                    <span className="font-mono font-black text-xs sm:text-sm text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3.5 py-1.5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 shrink-0">
-                        {qIndex + 1} / {total}
-                    </span>
                 </div>
 
-                {/* Main Content Card - Duolingo 3D style */}
-                <div className="w-full bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-8 md:p-10 shadow-xs flex flex-col items-center justify-center space-y-6 min-h-[460px]">
-                    {/* Writing Test: 2-column spacious layout on desktop */}
+                {/* Main Practice Card — Clean, Compact & Zero Redundant Prompt Text */}
+                <div className="w-full bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-7 shadow-xs flex flex-col items-center justify-center gap-4 sm:gap-5">
                     {currentQ.type === 'writing' ? (
-                        <div className="w-full grid grid-cols-1 md:grid-cols-[1.1fr_auto] gap-6 md:gap-10 items-center">
-                            {/* Left Column: Prompt, Meaning, Hints & Feedback */}
-                            <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-4">
-                                <span className="px-3 py-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-2 border-b-2 border-emerald-200 dark:border-emerald-800 text-xs font-black uppercase tracking-wider rounded-xl">
-                                    {t('kanji.writingCanvas', 'Vẽ viết nét Kanji')}
-                                </span>
-                                <div>
-                                    <h2 className="text-4xl sm:text-5xl font-black text-emerald-600 dark:text-emerald-400 tracking-wide mb-1">
+                        <div className="w-full flex flex-col md:grid md:grid-cols-[1fr_auto] gap-4 sm:gap-8 items-center">
+                            {/* Target Sino-Viet & Meaning (Prompt line & pill removed) */}
+                            <div className="flex flex-col items-center md:items-start text-center md:text-left gap-1.5 w-full">
+                                <div className="flex flex-wrap items-baseline justify-center md:justify-start gap-x-2.5 gap-y-0.5">
+                                    <h2 className="text-3xl sm:text-5xl font-black text-emerald-600 dark:text-emerald-400 tracking-wide leading-none">
                                         {currentQ.kanji}
                                     </h2>
                                     {currentQ.meaning && (
-                                        <p className="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-100">
+                                        <p className="text-base sm:text-xl font-bold text-slate-700 dark:text-slate-200">
                                             {currentQ.meaning}
                                         </p>
                                     )}
                                 </div>
-                                <p className="text-sm sm:text-base font-bold text-slate-500 dark:text-slate-400 max-w-md">
-                                    {currentQ.question}
-                                </p>
 
                                 {/* Recognition feedback message */}
                                 {writingResult !== null && (
-                                    <div className={`p-4 rounded-2xl font-bold w-full border-2 border-b-4 transition-all animate-fade-in ${writingResult >= 70
+                                    <div className={`mt-1.5 p-3 sm:p-4 rounded-2xl font-bold w-full border-2 border-b-4 transition-all animate-fade-in ${writingResult >= 70
                                         ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
                                         : writingResult >= 40
                                             ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700 text-amber-700 dark:text-amber-300'
                                             : 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-700 text-rose-700 dark:text-rose-300'
                                         }`}>
                                         <div className="flex items-center gap-3">
-                                            <span className="text-3xl font-japanese font-black shrink-0">{writingRecognized || '?'}</span>
-                                            <div>
-                                                <div className="text-sm font-black">{t('kanji.canvasAccuracy', 'Độ chính xác: {accuracy}%').replace('{accuracy}', writingResult)}</div>
-                                                <div className="text-xs font-medium mt-0.5 opacity-80">
+                                            <span className="text-2xl sm:text-3xl font-japanese font-black shrink-0">{writingRecognized || '?'}</span>
+                                            <div className="text-left">
+                                                <div className="text-xs sm:text-sm font-black">{t('kanji.canvasAccuracy', 'Độ chính xác: {accuracy}%').replace('{accuracy}', writingResult)}</div>
+                                                <div className="text-[11px] sm:text-xs font-medium mt-0.5 opacity-85">
                                                     {writingResult >= 70
                                                         ? t('kanji.canvasCorrect', '✅ Chính xác! Bạn viết rất tốt')
                                                         : writingResult >= 40
@@ -2174,7 +2194,7 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
                                 {/* Skip button when failed */}
                                 {!answered && writingResult !== null && writingResult < 70 && (
                                     <button onClick={() => { setAnswered(true); setFailedCards(prev => new Set([...prev, qIndex])); }}
-                                        className="py-3 px-5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1 active:translate-y-0.5 cursor-pointer shadow-xs">
+                                        className="mt-1 py-2.5 px-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1 active:translate-y-0.5 cursor-pointer shadow-xs">
                                         {t('kanji.skipThisQuestion', 'Bỏ qua câu này →')}
                                     </button>
                                 )}
@@ -2182,31 +2202,29 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
                                 {/* Next button after answering correctly in writing mode */}
                                 {answered && (
                                     <button onClick={nextQuestion}
-                                        className="w-full py-4 bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 text-white rounded-2xl font-black text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm">
-                                        {qIndex + 1 >= questions.length ? t('kanji.seeResultsBtn', 'Xem kết quả') : t('kanji.nextQuestionBtn', 'Câu tiếp theo →')}
-                                        <ChevronRight className="w-5 h-5 stroke-[3]" />
+                                        className="mt-1 w-full py-3 bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 text-white rounded-2xl font-black text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                                        {qIndex + 1 >= questions.length ? t('kanji.seeResultsBtn', 'Xem kết quả') : t('kanji.nextQuestionBtn', 'Câu tiếp theo')}
+                                        <ChevronRight className="w-4 h-4 stroke-[3]" />
                                     </button>
                                 )}
                             </div>
 
-                            {/* Right Column: Canvas & Controls */}
-                            <div className="flex flex-col items-center gap-4">
-                                <div className="relative">
-                                    <canvas
-                                        ref={canvasRef}
-                                        className="w-[330px] h-[330px] sm:w-[380px] sm:h-[380px] max-w-full rounded-3xl border-2 border-b-4 border-slate-700 dark:border-slate-600 cursor-crosshair touch-none shadow-xl bg-slate-950"
-                                        style={{ touchAction: 'none' }}
-                                        onMouseDown={startDraw} onMouseMove={draw} onMouseUp={endDraw} onMouseLeave={endDraw}
-                                        onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={endDraw}
-                                    />
-                                </div>
-                                <div className="flex gap-3 w-full justify-center">
-                                    <button onClick={clearCanvas} className="px-5 py-3 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 active:translate-y-0.5 cursor-pointer shadow-xs">
+                            {/* Responsive Square Drawing Canvas & Action Buttons */}
+                            <div className="flex flex-col items-center gap-3 w-full md:w-auto">
+                                <canvas
+                                    ref={canvasRef}
+                                    className="w-[min(275px,76vw)] h-[min(275px,76vw)] sm:w-[340px] sm:h-[340px] rounded-2xl sm:rounded-3xl border-2 border-b-4 border-slate-700 dark:border-slate-600 cursor-crosshair touch-none shadow-lg bg-slate-950"
+                                    style={{ touchAction: 'none' }}
+                                    onMouseDown={startDraw} onMouseMove={draw} onMouseUp={endDraw} onMouseLeave={endDraw}
+                                    onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={endDraw}
+                                />
+                                <div className="flex gap-2.5 w-full max-w-[340px] justify-center">
+                                    <button onClick={clearCanvas} className="px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 active:translate-y-0.5 cursor-pointer shadow-xs">
                                         <RotateCcw className="w-4 h-4 stroke-[2.5]" /> {t('kanji.clearCanvas', 'Xoá')}
                                     </button>
                                     {!answered && (
                                         <button onClick={checkWriting} disabled={writingChecking}
-                                            className={`px-8 py-3 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 border-b-4 shadow-sm ${writingChecking ? 'bg-emerald-400 border-emerald-600 cursor-wait' : 'bg-emerald-500 hover:bg-emerald-400 border-emerald-700 active:translate-y-0.5 active:border-b-0 cursor-pointer'}`}>
+                                            className={`flex-1 px-6 py-2.5 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 border-b-4 shadow-sm ${writingChecking ? 'bg-emerald-400 border-emerald-600 cursor-wait' : 'bg-emerald-500 hover:bg-emerald-400 border-emerald-700 active:translate-y-0.5 active:border-b-0 cursor-pointer'}`}>
                                             {writingChecking ? (
                                                 <React.Fragment>
                                                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t('kanji.evaluatingScore', 'Đang chấm...')}
@@ -2222,46 +2240,52 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
                             </div>
                         </div>
                     ) : (
-                        /* MCQ & Typing Modes */
+                        /* MCQ & Typing Modes — Clean visual focus, zero verbose instructions */
                         <>
                             {/* Question display card */}
-                            <div className="w-full bg-slate-50 dark:bg-slate-800/50 rounded-3xl p-8 sm:p-12 flex flex-col items-center justify-center text-center relative overflow-hidden border-2 border-slate-200/80 dark:border-slate-700/60 min-h-[220px] sm:min-h-[260px] shadow-inner">
+                            <div className="w-full bg-slate-50 dark:bg-slate-800/60 rounded-2xl sm:rounded-3xl py-6 px-4 sm:py-10 sm:px-8 flex flex-col items-center justify-center text-center relative overflow-hidden border border-slate-200/80 dark:border-slate-700/60 min-h-[145px] sm:min-h-[210px]">
                                 {testMode === 'vocab' ? (
                                     <>
-                                        <div className="text-4xl sm:text-5xl md:text-6xl font-black text-slate-900 dark:text-white font-japanese leading-relaxed px-2 mb-2">
-                                            {currentQ.kanji}
+                                        <div className="flex items-center justify-center gap-2.5">
+                                            <div className="text-5xl sm:text-6xl font-black text-slate-900 dark:text-white font-japanese leading-tight">
+                                                {currentQ.kanji}
+                                            </div>
+                                            {answered && speakJapanese && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => speakJapanese(currentQ.kanji)}
+                                                    className="w-9 h-9 rounded-full bg-sky-100 dark:bg-sky-900/50 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0 active:scale-90 cursor-pointer animate-fade-in"
+                                                    title="Nghe phát âm"
+                                                >
+                                                    <Volume2 className="w-4 h-4" />
+                                                </button>
+                                            )}
                                         </div>
-                                        {currentQ.sub && (
-                                            <div className="text-base sm:text-lg text-amber-500 font-japanese font-black mb-2">
-                                                （{currentQ.sub}）
+                                        {answered && currentQ.meaning && (
+                                            <div className="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-bold mt-2 animate-fade-in">
+                                                {currentQ.meaning}
                                             </div>
                                         )}
-                                        <p className="text-sm sm:text-base font-bold text-slate-500 dark:text-slate-400 mt-1">
-                                            {currentQ.question}
-                                        </p>
                                     </>
                                 ) : (
                                     <>
-                                        <div className="text-7xl sm:text-8xl md:text-9xl font-black text-slate-900 dark:text-white font-japanese mb-3 drop-shadow-xs">
+                                        <div className="text-7xl sm:text-8xl md:text-9xl font-black text-slate-900 dark:text-white font-japanese leading-none drop-shadow-xs">
                                             {currentQ.kanji}
                                         </div>
                                         {currentQ.sub && (
-                                            <div className="text-base sm:text-lg text-amber-500 font-japanese mb-2 font-black">
+                                            <div className="text-base sm:text-lg text-amber-500 font-japanese mt-2 font-black">
                                                 ({currentQ.sub})
                                             </div>
                                         )}
-                                        <p className="text-sm sm:text-base font-bold text-slate-500 dark:text-slate-400">
-                                            {currentQ.question}
-                                        </p>
                                     </>
                                 )}
                             </div>
 
-                            {/* MC Options - 2x2 spacious tactile layout */}
+                            {/* MC Options — Crisp 2x2 grid for both Hán Việt and Hiragana Reading */}
                             {currentQ.type === 'mc' && (
-                                <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4.5">
+                                <div className="w-full grid grid-cols-2 gap-2.5 sm:gap-3.5">
                                     {currentQ.options.map((opt, i) => {
-                                        let cls = 'bg-white dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-emerald-400 hover:bg-emerald-50/20 active:translate-y-0.5 active:border-b-2 shadow-xs';
+                                        let cls = 'bg-white dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-emerald-400 hover:bg-emerald-50/20 active:translate-y-0.5 active:border-b-2 shadow-2xs';
                                         if (answered) {
                                             if (opt === currentQ.correct) cls = 'bg-emerald-500 text-white border-b-4 border-emerald-700 shadow-md scale-[1.01]';
                                             else if (opt === selectedAnswer) cls = 'bg-rose-500 text-white border-b-4 border-rose-700 shadow-md';
@@ -2272,10 +2296,10 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
                                                 key={i}
                                                 onClick={() => handleMCAnswer(opt)}
                                                 disabled={answered}
-                                                className={`p-4 sm:p-5 rounded-2xl font-black text-base sm:text-lg transition-all text-left flex items-center justify-between cursor-pointer select-none ${cls}`}
+                                                className={`p-3.5 sm:p-4 rounded-2xl font-black transition-all text-left flex items-center justify-between gap-2 cursor-pointer select-none min-h-[56px] ${testMode === 'vocab' ? 'font-japanese text-base sm:text-xl' : 'text-sm sm:text-base'} ${cls}`}
                                             >
-                                                <span className="truncate pr-2">{opt}</span>
-                                                <span className={`w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center shrink-0 border ${
+                                                <span className="line-clamp-2 leading-snug">{opt}</span>
+                                                <span className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg text-[11px] font-black flex items-center justify-center shrink-0 border ${
                                                     answered && opt === currentQ.correct
                                                         ? 'bg-emerald-600 border-emerald-400 text-white'
                                                         : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-600'
@@ -2290,32 +2314,33 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
 
                             {/* Typing input */}
                             {currentQ.type === 'typing' && (
-                                <div className="w-full max-w-xl mx-auto space-y-4">
+                                <div className="w-full max-w-xl mx-auto space-y-3">
                                     <div className="relative">
                                         <input
                                             ref={inputRef}
                                             type="text"
+                                            enterKeyHint="done"
                                             value={typingInput}
                                             onChange={e => setTypingInput(e.target.value)}
                                             onKeyDown={e => e.key === 'Enter' && !answered && handleTypingSubmit()}
-                                            placeholder={t('kanji.typeAnswerPlaceholder', 'Gõ câu trả lời...')}
-                                            className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-850 rounded-2xl text-slate-900 dark:text-white text-center text-xl sm:text-2xl font-black focus:outline-none transition-all shadow-inner"
+                                            placeholder={t('kanji.typeAnswerPlaceholder', 'Hán Việt hoặc âm On...')}
+                                            className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-850 rounded-2xl text-slate-900 dark:text-white text-center text-[16px] sm:text-xl font-black focus:outline-none transition-colors shadow-inner"
                                             disabled={answered}
                                         />
                                     </div>
                                     {!answered && (
                                         <button
                                             onClick={handleTypingSubmit}
-                                            className="w-full py-4 bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 text-white rounded-2xl font-black text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                                            className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 text-white rounded-2xl font-black text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                                         >
                                             <Check className="w-5 h-5 stroke-[3]" /> {t('kanji.checkAnswer', 'Kiểm tra')}
                                         </button>
                                     )}
                                     {answered && (
-                                        <div className={`p-4 rounded-2xl text-center font-black text-sm sm:text-base border-2 border-b-4 animate-fade-in ${currentQ.answers.some(a => a === typingInput.trim().toLowerCase())
+                                        <div className={`p-3.5 rounded-2xl text-center font-black text-sm sm:text-base border-2 border-b-4 animate-fade-in ${typingIsCorrect
                                             ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
                                             : 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-700 text-rose-700 dark:text-rose-300'}`}>
-                                            {currentQ.answers.some(a => a === typingInput.trim().toLowerCase())
+                                            {typingIsCorrect
                                                 ? t('kanji.correctAnswerMsg', '✅ Chính xác!')
                                                 : t('kanji.incorrectAnswerMsg', '❌ Sai! Đáp án: {answer}').replace('{answer}', currentQ.answers.join(' / '))}
                                         </div>
@@ -2325,10 +2350,12 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
 
                             {/* Feedback message for MCQ */}
                             {answered && currentQ.type === 'mc' && (
-                                <div className={`w-full p-4 rounded-2xl text-center text-sm sm:text-base font-black border-2 border-b-4 transition-all animate-fade-in ${selectedAnswer === currentQ.correct
+                                <div className={`w-full p-3.5 rounded-2xl text-center text-sm sm:text-base font-black border-2 border-b-4 transition-all animate-fade-in ${selectedAnswer === currentQ.correct
                                     ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-400 dark:border-emerald-700'
                                     : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-400 dark:border-rose-700'}`}>
-                                    {selectedAnswer === currentQ.correct ? t('kanji.correctAnswerMsg', '✅ Chính xác!') : t('kanji.incorrectAnswerMsg', '❌ Sai! Đáp án: {answer}').replace('{answer}', currentQ.correct)}
+                                {selectedAnswer === currentQ.correct
+                                    ? `${t('kanji.correctAnswerMsg', '✅ Chính xác!')}${testMode === 'vocab' && currentQ.meaning ? ` (${currentQ.correct} — ${currentQ.meaning})` : ''}`
+                                    : `${t('kanji.incorrectAnswerMsg', '❌ Sai! Đáp án: {answer}').replace('{answer}', currentQ.correct)}${testMode === 'vocab' && currentQ.meaning ? ` — ${currentQ.meaning}` : ''}`}
                                 </div>
                             )}
                         </>

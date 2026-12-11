@@ -271,7 +271,7 @@ export const VocabSnakeGame = ({
                 />
             ) : (
                 <div
-                    className="flex-1 flex flex-col items-center justify-between p-2.5 sm:p-4 gap-2 bg-gradient-to-b from-emerald-50 via-teal-50 to-emerald-100 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/60 select-none overflow-hidden"
+                    className="flex-1 min-h-0 flex flex-col items-center justify-between p-2.5 sm:p-4 gap-2 bg-gradient-to-b from-emerald-50 via-teal-50 to-emerald-100 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/60 select-none touch-none overflow-hidden"
                     onTouchStart={(e) => {
                         const t = e.touches[0];
                         touchStartRef.current = { x: t.clientX, y: t.clientY };
@@ -408,15 +408,18 @@ export const VocabSnakeGame = ({
                         )}
                     </div>
 
-                    {/* Compact Bottom Controls + Clear Keyboard Hint */}
-                    <div className="flex items-center justify-center gap-3 shrink-0 flex-wrap">
-                        <div className="flex items-center gap-1.5">
-                            <button type="button" onClick={() => setDirection(-1, 0)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center active:translate-y-0.5 cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
-                            <button type="button" onClick={() => setDirection(0, -1)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center active:translate-y-0.5 cursor-pointer"><ChevronUp className="w-4 h-4" /></button>
-                            <button type="button" onClick={() => setDirection(0, 1)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center active:translate-y-0.5 cursor-pointer"><ChevronDown className="w-4 h-4" /></button>
-                            <button type="button" onClick={() => setDirection(1, 0)} className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center active:translate-y-0.5 cursor-pointer"><ChevronRight className="w-4 h-4" /></button>
+                    {/* Compact Bottom Controls + Clear Mobile/Desktop Hint */}
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 shrink-0 w-full">
+                        <div className="flex items-center gap-2">
+                            <button type="button" onPointerDown={() => setDirection(-1, 0)} className="w-12 h-11 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center active:translate-y-0.5 cursor-pointer"><ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4" /></button>
+                            <button type="button" onPointerDown={() => setDirection(0, -1)} className="w-12 h-11 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center active:translate-y-0.5 cursor-pointer"><ChevronUp className="w-5 h-5 sm:w-4 sm:h-4" /></button>
+                            <button type="button" onPointerDown={() => setDirection(0, 1)} className="w-12 h-11 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center active:translate-y-0.5 cursor-pointer"><ChevronDown className="w-5 h-5 sm:w-4 sm:h-4" /></button>
+                            <button type="button" onPointerDown={() => setDirection(1, 0)} className="w-12 h-11 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center active:translate-y-0.5 cursor-pointer"><ChevronRight className="w-5 h-5 sm:w-4 sm:h-4" /></button>
                         </div>
-                        <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 text-center">
+                        <span className="sm:hidden text-[11px] font-bold text-emerald-800 dark:text-emerald-300 text-center">
+                            Chạm thẳng quả táo 🍎 để rắn tự lái hoặc vuốt màn hình
+                        </span>
+                        <span className="hidden sm:inline text-[11px] font-bold text-emerald-800 dark:text-emerald-300 text-center">
                             Phím <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 font-mono text-[10px]">1-3</kbd> / chạm táo để tự lái • <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 font-mono text-[10px]">WASD / ↑↓←→</kbd> lái tay
                         </span>
                     </div>

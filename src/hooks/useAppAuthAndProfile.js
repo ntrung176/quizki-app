@@ -8,6 +8,7 @@ import { getSharedKanjiList, getSharedVocabList, getSharedKanjiSrs, clearUserSrs
 import { clearUserGrammarSrsCache } from '../utils/grammarService';
 import { getOpenRouterKeys } from '../utils/aiProvider';
 import { syncCurrentUserCreditsCache, clearCurrentUserCreditsCache, syncAdminModeratorsList, syncDynamicFeatureCreditCosts, WELCOME_AI_CREDITS } from '../utils/aiCreditManager';
+import { XP_POLICY, XP_SOURCE_LIMITS, sanitizeXpAward, commitValidatedXpTransaction } from '../utils/xpService';
 
 export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, setEditingCard, setNotification }) => {
     const [authReady, setAuthReady] = useState(false);
@@ -508,56 +509,119 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
         return () => clearTimeout(timer);
     }, [userId]);
 
-    const awardXP = useCallback(async (amount) => {
-        if (!userId || !amount || amount <= 0) return;
+    // Anti-cheat XP queue: coalesces rapid legitimate awards into a single server-validated transaction
+    // respecting per-source cooldowns, event deduplication, 150 XP/write cap, and 3,000 XP/24h cap.
+    const pendingXpRef = useRef({ amount: 0, source: 'general' });
+    const xpFlushTimerRef = useRef(null);
+    const lastXpFlushAtRef = useRef(0);
+    const xpFlushingRef = useRef(false);
+    const lastSourceAwardAtRef = useRef({});
+    const seenEventKeysRef = useRef(new Set());
+
+    const flushQueuedXp = useCallback(async () => {
+        if (xpFlushingRef.current || !userId || !db || !appId) return;
+        const queued = pendingXpRef.current.amount;
+        if (queued <= 0) return;
+
+        const now = Date.now();
+        const waitMs = XP_POLICY.WRITE_COOLDOWN_MS - (now - lastXpFlushAtRef.current);
+        if (waitMs > 0) {
+            if (xpFlushTimerRef.current) clearTimeout(xpFlushTimerRef.current);
+            xpFlushTimerRef.current = setTimeout(() => {
+                xpFlushTimerRef.current = null;
+                flushQueuedXp();
+            }, waitMs + 80);
+            return;
+        }
+
+        const chunk = Math.min(queued, XP_POLICY.MAX_XP_PER_WRITE);
+        const src = pendingXpRef.current.source || 'general';
+        pendingXpRef.current.amount = Math.max(0, queued - chunk);
+        xpFlushingRef.current = true;
+        lastXpFlushAtRef.current = Date.now();
+
         try {
-            const currentXp = Math.max(
-                Number(rawProfile?.xp || 0),
-                Number(rawProfile?.score || 0),
-                Number(rawProfile?.totalXp || 0)
-            );
-            const newXp = currentXp + Math.round(Number(amount));
+            const cur = rawProfileRef.current;
+            const res = await commitValidatedXpTransaction({
+                userId,
+                amount: chunk,
+                source: src,
+                displayName: cur?.displayName || auth?.currentUser?.displayName || 'User',
+                photoURL: cur?.photoURL || auth?.currentUser?.photoURL || '',
+                publicStatsCollectionPath,
+            });
 
-            setProfile(prev => prev ? { ...prev, xp: newXp, score: newXp, totalXp: newXp } : prev);
+            if (res && typeof res.newXp === 'number') {
+                setProfile(prev => prev ? { ...prev, xp: res.newXp, score: res.newXp, totalXp: res.newXp } : prev);
+            }
 
-            if (db && appId) {
-                const profileRef = doc(db, `artifacts/${appId}/users/${userId}/settings/profile`);
-                await updateDoc(profileRef, {
-                    xp: newXp,
-                    score: newXp,
-                    totalXp: newXp,
-                    updatedAt: Date.now()
-                }).catch(async () => {
-                    await setDoc(profileRef, { xp: newXp, score: newXp, totalXp: newXp, updatedAt: Date.now() }, { merge: true });
-                });
-
-                // Cập nhật hoạt động học tập hàng ngày (dailyActivity) cho hôm nay
-                const now = new Date();
-                const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-                const activityRef = doc(db, `artifacts/${appId}/users/${userId}/dailyActivity`, todayStr);
-                setDoc(activityRef, {
-                    xpGained: increment(Math.round(Number(amount))),
-                    reviewsDone: increment(1),
-                    lastUpdated: Date.now()
-                }, { merge: true }).catch(() => {});
-
-                if (publicStatsCollectionPath) {
-                    const statsRef = doc(db, publicStatsCollectionPath, userId);
-                    await setDoc(statsRef, {
-                        xp: newXp,
-                        score: newXp,
-                        totalXp: newXp,
-                        displayName: rawProfile?.displayName || 'User',
-                        photoURL: rawProfile?.photoURL || '',
-                        lastActive: Date.now(),
-                        updatedAt: Date.now()
-                    }, { merge: true }).catch(() => {});
-                }
+            if (res?.deferredByCooldown || res?.initializedProfile) {
+                pendingXpRef.current.amount = Math.min(XP_POLICY.MAX_XP_PER_24H, pendingXpRef.current.amount + chunk);
             }
         } catch (err) {
-            console.warn('⚠️ Error awarding XP:', err);
+            console.warn('⚠️ Error committing validated XP:', err);
+        } finally {
+            xpFlushingRef.current = false;
+            if (pendingXpRef.current.amount > 0) {
+                if (xpFlushTimerRef.current) clearTimeout(xpFlushTimerRef.current);
+                xpFlushTimerRef.current = setTimeout(() => {
+                    xpFlushTimerRef.current = null;
+                    flushQueuedXp();
+                }, XP_POLICY.WRITE_COOLDOWN_MS + 120);
+            }
         }
-    }, [userId, rawProfile, publicStatsCollectionPath]);
+    }, [userId, publicStatsCollectionPath]);
+
+    useEffect(() => {
+        pendingXpRef.current = { amount: 0, source: 'general' };
+        lastSourceAwardAtRef.current = {};
+        seenEventKeysRef.current = new Set();
+        lastXpFlushAtRef.current = 0;
+        if (xpFlushTimerRef.current) {
+            clearTimeout(xpFlushTimerRef.current);
+            xpFlushTimerRef.current = null;
+        }
+        return () => {
+            if (xpFlushTimerRef.current) clearTimeout(xpFlushTimerRef.current);
+        };
+    }, [userId]);
+
+    const awardXP = useCallback(async (amount, source = 'general', options = {}) => {
+        if (!userId || !amount || amount <= 0) return;
+
+        // Deduplicate one-time events (e.g., completing same day or same daily quest)
+        const eventKey = options?.eventKey ? String(options.eventKey) : '';
+        if (eventKey) {
+            if (seenEventKeysRef.current.has(eventKey)) return;
+            seenEventKeysRef.current.add(eventKey);
+        }
+
+        const safeSource = XP_SOURCE_LIMITS[source] ? source : 'general';
+        const srcCfg = XP_SOURCE_LIMITS[safeSource];
+        const now = Date.now();
+        if (srcCfg.cooldownMs > 0) {
+            const lastAt = lastSourceAwardAtRef.current[safeSource] || 0;
+            if (now - lastAt < srcCfg.cooldownMs) return;
+            lastSourceAwardAtRef.current[safeSource] = now;
+        }
+
+        const safeDelta = sanitizeXpAward(amount, safeSource);
+        if (safeDelta <= 0) return;
+
+        pendingXpRef.current.amount = Math.min(XP_POLICY.MAX_XP_PER_24H, pendingXpRef.current.amount + safeDelta);
+        pendingXpRef.current.source = safeSource;
+
+        // Flush immediately if cooldown passed, else batch smoothly into the next safe window
+        if (now - lastXpFlushAtRef.current >= XP_POLICY.WRITE_COOLDOWN_MS && !xpFlushingRef.current) {
+            await flushQueuedXp();
+        } else if (!xpFlushTimerRef.current) {
+            const delay = Math.max(200, XP_POLICY.WRITE_COOLDOWN_MS - (now - lastXpFlushAtRef.current) + 80);
+            xpFlushTimerRef.current = setTimeout(() => {
+                xpFlushTimerRef.current = null;
+                flushQueuedXp();
+            }, delay);
+        }
+    }, [userId, flushQueuedXp]);
 
     const handleUpdateProfileName = useCallback(async (newName) => {
         if (!userId || !newName || !newName.trim()) return;

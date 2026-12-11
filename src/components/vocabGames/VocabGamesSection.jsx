@@ -204,26 +204,32 @@ const VocabGamesSection = ({ cards = [], folderId = 'all', folderName = '' }) =>
 
             {/* Full-Screen Arcade Modal (Active Game or Fresh Illustrated Game Switcher) */}
             {(activeGameId || showPickerOverlay) && typeof document !== 'undefined' && createPortal(
-                <div className="fixed inset-0 z-[120] bg-sky-50 dark:bg-slate-950 flex flex-col animate-fade-in">
+                <div
+                    className="fixed inset-0 z-[120] h-[100dvh] w-full bg-sky-50 dark:bg-slate-950 flex flex-col overflow-hidden animate-fade-in"
+                    style={{
+                        paddingTop: 'env(safe-area-inset-top)',
+                        paddingBottom: 'env(safe-area-inset-bottom)',
+                    }}
+                >
                     {showPickerOverlay || !ActiveGameComponent ? (
-                        <div className="flex flex-col h-full w-full">
-                            <div className="w-full flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+                        <div className="flex flex-col h-full w-full min-h-0">
+                            <div className="w-full flex items-center justify-between gap-2 px-3 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <div className="w-9 h-9 rounded-xl bg-emerald-500 border-b-2 border-emerald-700 text-white flex items-center justify-center shrink-0">
                                         <Gamepad2 className="w-5 h-5" />
                                     </div>
                                     <div className="min-w-0">
-                                        <h2 className="text-base font-black text-slate-900 dark:text-white truncate">
+                                        <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
                                             Kho 10 trò chơi kinh điển
                                         </h2>
                                         {folderName && (
-                                            <p className="text-xs font-semibold text-slate-400 truncate">
+                                            <p className="text-[11px] sm:text-xs font-semibold text-slate-400 truncate">
                                                 Sổ tay: {folderName} • {normalizedCards.length} từ
                                             </p>
                                         )}
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 shrink-0">
                                     <button
                                         type="button"
                                         onClick={handleLaunchRandom}
@@ -234,10 +240,11 @@ const VocabGamesSection = ({ cards = [], folderId = 'all', folderName = '' }) =>
                                     <button
                                         type="button"
                                         onClick={handleCloseArcade}
-                                        className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
-                                        aria-label="Đóng"
+                                        className="h-9 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 flex items-center justify-center gap-1 font-black text-xs cursor-pointer"
+                                        aria-label="Thoát"
                                     >
-                                        <X className="w-4 h-4 stroke-[2.5]" />
+                                        <X className="w-4 h-4 stroke-[2.75]" />
+                                        <span>Thoát</span>
                                     </button>
                                 </div>
                             </div>

@@ -212,13 +212,16 @@ const AccountScreen = ({ profile, awardXP, onUpdateProfileName, onChangePassword
                 </div>
             </div>
 
-            <XpTestingPanelModal
-                isOpen={showXpTestModal}
-                onClose={() => setShowXpTestModal(false)}
-                profile={profile}
-                awardXP={awardXP}
-                userId={currentUserId}
-            />
+            {isAdmin && (
+                <XpTestingPanelModal
+                    isOpen={showXpTestModal}
+                    onClose={() => setShowXpTestModal(false)}
+                    profile={profile}
+                    awardXP={awardXP}
+                    userId={currentUserId}
+                    isAdmin={isAdmin}
+                />
+            )}
 
             {/* Subscription Box */}
             <div className="bg-gradient-to-r from-slate-50 to-emerald-50/30 dark:from-slate-900/40 dark:to-slate-800/20 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">

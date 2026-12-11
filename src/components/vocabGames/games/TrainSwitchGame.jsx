@@ -57,6 +57,7 @@ export const TrainSwitchGame = ({
     const comboRef = useRef(0);
     const gateNumRef = useRef(1);
     const boostingRef = useRef(false);
+    const swipeStartRef = useRef(null);
 
     useEffect(() => { trainLaneRef.current = trainLane; }, [trainLane]);
     useEffect(() => { waveRef.current = wave; }, [wave]);
@@ -254,15 +255,33 @@ export const TrainSwitchGame = ({
                         </div>
                     </div>
 
-                    {/* 3-Lane Railway Stage */}
-                    <div className="relative flex-1 max-w-2xl w-full mx-auto overflow-hidden">
+                    {/* 3-Lane Railway Stage (Tap lane OR swipe left/right/up on mobile!) */}
+                    <div
+                        className="relative flex-1 min-h-0 max-w-2xl w-full mx-auto overflow-hidden touch-none"
+                        onTouchStart={(e) => {
+                            const t = e.touches[0];
+                            swipeStartRef.current = { x: t.clientX, y: t.clientY };
+                        }}
+                        onTouchEnd={(e) => {
+                            if (!swipeStartRef.current) return;
+                            const t = e.changedTouches[0];
+                            const dx = t.clientX - swipeStartRef.current.x;
+                            const dy = t.clientY - swipeStartRef.current.y;
+                            swipeStartRef.current = null;
+                            if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) {
+                                switchLane(trainLaneRef.current + (dx > 0 ? 1 : -1));
+                            } else if (dy < -32 && Math.abs(dy) > Math.abs(dx)) {
+                                triggerBoost();
+                            }
+                        }}
+                    >
                         {/* 3 Clickable Railway Lanes with [1] [2] [3] indicators */}
                         <div className="absolute inset-0 grid grid-cols-3 gap-2 sm:gap-4 px-2 sm:px-4">
                             {[0, 1, 2].map(lane => (
                                 <button
                                     key={lane}
                                     type="button"
-                                    onClick={() => switchLane(lane)}
+                                    onPointerDown={() => switchLane(lane)}
                                     className={`relative h-full rounded-t-3xl border-x-4 transition-colors cursor-pointer ${
                                         trainLane === lane
                                             ? 'bg-slate-700/85 dark:bg-slate-800/90 border-sky-400'
@@ -325,26 +344,28 @@ export const TrainSwitchGame = ({
                     </div>
 
                     {/* Controls Bar: Left / Nitro Boost / Right */}
-                    <div className="bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 py-2 px-3 flex items-center justify-center gap-2 sm:gap-3 z-30">
+                    <div className="bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 py-2 px-2.5 flex items-center justify-center gap-2 sm:gap-3 z-30 shrink-0">
                         <button
                             type="button"
-                            onClick={() => switchLane(trainLane - 1)}
-                            className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 border-b-3 border-sky-700 active:translate-y-0.5 text-white font-black text-xs flex items-center gap-1 cursor-pointer"
+                            onPointerDown={() => switchLane(trainLane - 1)}
+                            className="flex-1 sm:flex-none px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl bg-sky-500 hover:bg-sky-400 border-b-3 border-sky-700 active:translate-y-0.5 text-white font-black text-xs flex items-center justify-center gap-1 cursor-pointer"
                         >
                             <ChevronLeft className="w-4 h-4" /> Trái
                         </button>
                         <button
                             type="button"
-                            onClick={triggerBoost}
-                            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 border-b-3 border-amber-700 active:translate-y-0.5 text-white font-black text-xs flex items-center gap-1 cursor-pointer shadow-xs"
+                            onPointerDown={triggerBoost}
+                            className="flex-1 sm:flex-none px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl bg-amber-500 hover:bg-amber-400 border-b-3 border-amber-700 active:translate-y-0.5 text-white font-black text-xs flex items-center justify-center gap-1 cursor-pointer shadow-xs whitespace-nowrap"
                             title="Nhấn Space hoặc ↑ để lao qua ga ngay (+30đ)"
                         >
-                            <Zap className="w-3.5 h-3.5" /> Vào ga ngay (Space)
+                            <Zap className="w-3.5 h-3.5 shrink-0" />
+                            <span className="sm:hidden">Tăng tốc</span>
+                            <span className="hidden sm:inline">Vào ga ngay (Space)</span>
                         </button>
                         <button
                             type="button"
-                            onClick={() => switchLane(trainLane + 1)}
-                            className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 border-b-3 border-sky-700 active:translate-y-0.5 text-white font-black text-xs flex items-center gap-1 cursor-pointer"
+                            onPointerDown={() => switchLane(trainLane + 1)}
+                            className="flex-1 sm:flex-none px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl bg-sky-500 hover:bg-sky-400 border-b-3 border-sky-700 active:translate-y-0.5 text-white font-black text-xs flex items-center justify-center gap-1 cursor-pointer"
                         >
                             Phải <ChevronRight className="w-4 h-4" />
                         </button>

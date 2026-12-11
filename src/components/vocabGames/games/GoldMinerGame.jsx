@@ -113,12 +113,12 @@ export const GoldMinerGame = ({ cards, folderId, soundEnabled, onToggleSound, bg
                 const tipX = 50 + Math.sin(rad) * c.length * 0.92;
                 const tipY = 18 + Math.cos(rad) * c.length;
 
-                // Check collision with nuggets
+                // Check collision with nuggets (generous hit radius for mobile portrait play)
                 const hit = waveRef.current.nuggets.find(n => {
                     if (n.grabbed) return false;
                     const dx = tipX - n.x;
                     const dy = tipY - n.y;
-                    return Math.hypot(dx, dy) < 11.5;
+                    return Math.hypot(dx, dy) < 13.5;
                 });
 
                 if (hit) {
@@ -243,8 +243,8 @@ export const GoldMinerGame = ({ cards, folderId, soundEnabled, onToggleSound, bg
                 />
             ) : (
                 <div
-                    onClick={launchClaw}
-                    className="relative flex-1 w-full overflow-hidden select-none cursor-pointer flex flex-col"
+                    onPointerDown={launchClaw}
+                    className="relative flex-1 min-h-0 w-full overflow-hidden select-none touch-none cursor-pointer flex flex-col"
                 >
                     {/* Upper Sunny Sky & Target Signboard */}
                     <div className="relative h-[22%] min-h-[110px] bg-gradient-to-b from-sky-200 via-amber-100 to-amber-200 dark:from-slate-800 dark:to-amber-950/60 flex flex-col items-center justify-start pt-2.5 px-3 border-b-4 border-amber-700/80">
@@ -318,25 +318,32 @@ export const GoldMinerGame = ({ cards, folderId, soundEnabled, onToggleSound, bg
                         {wave.nuggets.filter(n => !n.grabbed).map(n => (
                             <div
                                 key={n.uid}
-                                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-10"
+                                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-10 max-w-[38vw] sm:max-w-none"
                                 style={{ left: `${n.x}%`, top: `${Math.max(18, n.y - 16)}%` }}
                             >
-                                <div className={`px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-3xl border-3 shadow-xl flex items-center gap-1.5 ${
+                                <div className={`px-2.5 sm:px-5 py-2 sm:py-3 rounded-2xl sm:rounded-3xl border-3 shadow-xl flex items-center gap-1 sm:gap-1.5 ${
                                     n.isGold
                                         ? 'bg-gradient-to-br from-amber-300 via-amber-400 to-amber-500 border-amber-100 text-amber-950'
                                         : 'bg-gradient-to-br from-emerald-300 via-emerald-400 to-teal-500 border-emerald-100 text-emerald-950'
                                 }`}>
-                                    <Sparkles className="w-3.5 h-3.5 shrink-0 opacity-80" />
-                                    <span className="font-japanese font-black text-base sm:text-xl whitespace-nowrap">
+                                    <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 opacity-80" />
+                                    <span className="font-japanese font-black text-xs sm:text-xl truncate">
                                         {n.card.term}
                                     </span>
                                 </div>
                             </div>
                         ))}
 
-                        {/* Bottom Tap Hint */}
-                        <div className="pointer-events-none absolute bottom-3 inset-x-0 text-center">
-                            <span className="px-3.5 py-1 rounded-full bg-black/35 text-amber-100 text-xs font-bold backdrop-blur-xs">
+                        {/* Bottom Tap Button (Mobile) / Hint (Desktop) */}
+                        <div className="absolute bottom-3 inset-x-3 flex justify-center z-30">
+                            <button
+                                type="button"
+                                onPointerDown={(e) => { e.stopPropagation(); launchClaw(); }}
+                                className="sm:hidden w-full max-w-xs py-3 rounded-2xl bg-amber-500 active:bg-amber-400 border-b-4 border-amber-700 active:translate-y-0.5 active:border-b-0 text-white font-black text-xs uppercase tracking-wider shadow-lg"
+                            >
+                                ⚓ CHẠM ĐỂ THẢ MÓC GẮP VÀNG
+                            </button>
+                            <span className="hidden sm:inline-block pointer-events-none px-3.5 py-1 rounded-full bg-black/35 text-amber-100 text-xs font-bold backdrop-blur-xs">
                                 Chạm bất kỳ đâu hoặc nhấn Space / ↓ / Enter để thả móc (Phím R nghe lại)
                             </span>
                         </div>

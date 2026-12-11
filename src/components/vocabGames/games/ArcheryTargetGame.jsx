@@ -52,17 +52,18 @@ export const ArcheryTargetGame = ({
     const scoreRef = useRef(0);
     useEffect(() => { scoreRef.current = score; }, [score]);
 
-    // Smooth gliding targets along wooden rails
+    // Smooth gliding targets along wooden rails (slightly calmer on narrow phones)
     useEffect(() => {
         if (finished) return;
+        const mobileFactor = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.68 : 1;
         const timer = setInterval(() => {
             setWave(prev => ({
                 ...prev,
                 targets: prev.targets.map(t => {
-                    let nx = t.x + t.dir * t.speed;
+                    let nx = t.x + t.dir * t.speed * mobileFactor;
                     let ndir = t.dir;
-                    if (nx > 88) { nx = 88; ndir = -1; }
-                    if (nx < 12) { nx = 12; ndir = 1; }
+                    if (nx > 86) { nx = 86; ndir = -1; }
+                    if (nx < 14) { nx = 14; ndir = 1; }
                     return { ...t, x: nx, dir: ndir };
                 }),
             }));
@@ -244,9 +245,9 @@ export const ArcheryTargetGame = ({
                             <button
                                 key={t.uid}
                                 type="button"
-                                onClick={() => handleShootTarget(t, 0)}
+                                onPointerDown={() => handleShootTarget(t, 0)}
                                 style={{ left: `${t.x}%`, top: `${t.y}%` }}
-                                className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 transition-transform cursor-crosshair ${
+                                className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 transition-transform cursor-crosshair touch-manipulation ${
                                     t.hit ? 'scale-125 opacity-0 duration-300' : t.wrongFlash ? 'animate-shake' : 'hover:scale-105 active:scale-95'
                                 }`}
                             >
@@ -278,10 +279,10 @@ export const ArcheryTargetGame = ({
                         )}
                     </div>
 
-                    {/* Keyboard Sniper Input Bar + Hotkey Hint */}
+                    {/* Keyboard Sniper Input Bar (Desktop — mobile taps targets directly without keyboard blocking arena) */}
                     <form
                         onSubmit={handleTypeShoot}
-                        className="bg-white/95 dark:bg-slate-900/95 border-t-2 border-emerald-400/50 px-3 sm:px-5 py-2.5 flex items-center justify-center gap-2 z-30"
+                        className="hidden sm:flex bg-white/95 dark:bg-slate-900/95 border-t-2 border-emerald-400/50 px-5 py-2.5 items-center justify-center gap-2 z-30"
                     >
                         <Keyboard className="w-4 h-4 text-rose-500 shrink-0 hidden sm:block" />
                         <input

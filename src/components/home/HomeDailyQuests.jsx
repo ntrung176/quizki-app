@@ -5,6 +5,8 @@ import {
     Sparkles, Award, ArrowRight
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { doc, setDoc } from 'firebase/firestore';
+import { db, appId } from '../../config/firebase';
 import { ROUTES } from '../../router';
 import { useLanguage } from '../../context/LanguageContext';
 import { getSafeLocalDateString } from '../../utils/streakHelper';
@@ -180,10 +182,12 @@ const HomeDailyQuests = ({
             const saved = localStorage.getItem(questKey);
             if (saved) {
                 const parsed = JSON.parse(saved);
-                if (Array.isArray(parsed.activeIds) && parsed.activeIds.length > 0) {
+                if (Array.isArray(parsed.activeIds) && Array.isArray(parsed.claimedIds)) {
+                    const cleanClaimed = Array.from(new Set(parsed.claimedIds));
+                    const cleanActive = parsed.activeIds.filter(id => !cleanClaimed.includes(id)).slice(0, 3);
                     return {
-                        activeIds: parsed.activeIds.slice(0, 3),
-                        claimedIds: Array.isArray(parsed.claimedIds) ? parsed.claimedIds : []
+                        activeIds: cleanActive,
+                        claimedIds: cleanClaimed
                     };
                 }
             }
@@ -356,37 +360,59 @@ const HomeDailyQuests = ({
         }).filter(Boolean);
     }, [questData.activeIds, metrics]);
 
-    // Claim reward & rotate with a fresh quest from pool
+    // Sync server-persisted claimed quest IDs from today's dailyActivity so clearing localStorage cannot replay quests
+    useEffect(() => {
+        const cloudClaimed = Array.isArray(todayLog?.claimedQuestIds) ? todayLog.claimedQuestIds : [];
+        if (cloudClaimed.length === 0) return;
+        setQuestData(prev => {
+            const mergedClaimed = Array.from(new Set([...(prev.claimedIds || []), ...cloudClaimed]));
+            if (mergedClaimed.length === (prev.claimedIds || []).length) return prev;
+            const remainingActive = (prev.activeIds || []).filter(id => !mergedClaimed.includes(id));
+            const needed = Math.max(0, 3 - remainingActive.length);
+            const extras = availablePool
+                .filter(q => !remainingActive.includes(q.id) && !mergedClaimed.includes(q.id))
+                .slice(0, needed)
+                .map(q => q.id);
+            return {
+                activeIds: [...remainingActive, ...extras],
+                claimedIds: mergedClaimed,
+            };
+        });
+    }, [todayLog?.claimedQuestIds, availablePool]);
+
+    // Claim reward ONCE per quest per day (no infinite cycling of already-claimed quests!)
     const handleClaimQuest = useCallback((quest) => {
         if (!quest || claimingId) return;
+        if ((questData.claimedIds || []).includes(quest.id)) return;
         setClaimingId(quest.id);
 
-        // Sound & celebratory confetti effects
         try {
             playCompletionFanfare();
             playCorrectSound();
             launchConfetti(2200, 55);
         } catch (_) {}
 
-        // Award XP directly
         if (typeof awardXP === 'function') {
-            awardXP(quest.xp);
+            awardXP(quest.xp, 'daily_quest', { eventKey: `quest_${todayStr}_${quest.id}` });
+        }
+
+        // Persist claimed quest ID to Firestore dailyActivity so user cannot re-claim by clearing localStorage
+        if (userId && db && appId) {
+            const activityRef = doc(db, `artifacts/${appId}/users/${userId}/dailyActivity`, todayStr);
+            const nextClaimedForCloud = Array.from(new Set([...(questData.claimedIds || []), quest.id]));
+            setDoc(activityRef, { claimedQuestIds: nextClaimedForCloud, lastUpdated: Date.now() }, { merge: true }).catch(() => {});
         }
 
         setTimeout(() => {
             setQuestData(prev => {
-                const nextClaimed = [...prev.claimedIds, quest.id];
+                const nextClaimed = Array.from(new Set([...prev.claimedIds, quest.id]));
                 const remainingActive = prev.activeIds.filter(id => id !== quest.id);
 
-                // Find next quest not in active and not in claimed
+                // Strictly only offer UNCLAIMED quests — never recycle already-claimed quests!
                 const poolCandidates = availablePool.filter(q =>
                     !remainingActive.includes(q.id) && !nextClaimed.includes(q.id)
                 );
-                // If pool exhausted, fallback to any available not currently active
-                const fallbackCandidates = availablePool.filter(q => !remainingActive.includes(q.id));
-                const pool = poolCandidates.length > 0 ? poolCandidates : fallbackCandidates;
-                const nextQuest = pool[0];
-
+                const nextQuest = poolCandidates[0];
                 const nextActive = nextQuest ? [...remainingActive, nextQuest.id] : remainingActive;
 
                 return {
@@ -396,7 +422,7 @@ const HomeDailyQuests = ({
             });
             setClaimingId(null);
         }, 350);
-    }, [claimingId, awardXP, availablePool]);
+    }, [claimingId, awardXP, availablePool, questData.claimedIds, todayStr, userId]);
 
     const completedCount = activeQuestList.filter(q => q.isCompleted).length;
     const totalClaimedToday = questData.claimedIds.length;
@@ -434,6 +460,16 @@ const HomeDailyQuests = ({
 
             {/* Quests Vertical List */}
             <div className="flex flex-col gap-2">
+                {activeQuestList.length === 0 && (
+                    <div className="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 text-center">
+                        <p className="text-xs font-black text-emerald-700 dark:text-emerald-300">
+                            🎉 Tuyệt vời! Bạn đã hoàn thành tất cả nhiệm vụ hôm nay!
+                        </p>
+                        <p className="text-[11px] font-semibold text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">
+                            Quay lại vào ngày mai để nhận nhiệm vụ mới nhé.
+                        </p>
+                    </div>
+                )}
                 {activeQuestList.map(q => {
                     const Icon = q.icon;
                     const pct = Math.min(100, Math.round((q.current / q.target) * 100));

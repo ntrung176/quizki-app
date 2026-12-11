@@ -377,10 +377,10 @@ export const useBookData = ({
             if (!next.has(index)) {
                 next.add(index);
                 if (awardXP) {
-                    awardXP(10);
+                    awardXP(2, 'book_reveal', { eventKey: `book_rev_${lessonPersistKey}_${index}` });
                     if (vocabWithAudio.length > 0 && next.size === vocabWithAudio.length) {
-                        awardXP(50);
-                        showToast('🎉 Bạn đã lật hết từ vựng & hoàn thành bài học! (+50 XP)', 'success');
+                        awardXP(25, 'book_complete', { eventKey: `book_done_${lessonPersistKey}` });
+                        showToast('🎉 Bạn đã lật hết từ vựng & hoàn thành bài học! (+25 XP)', 'success');
                     }
                 }
                 const arr = [...next];
@@ -409,7 +409,7 @@ export const useBookData = ({
         setRevealedCards(new Set());
         setPersistedRevealed(new Set());
         if (lessonPersistKey) {
-            try { localStorage.removeItem(lessonPersistKey); } catch (e) {}
+            try { localStorage.removeItem(lessonPersistKey); } catch (e) { }
         }
         if (userId && appId && lessonPersistKey) {
             try {
@@ -1102,11 +1102,11 @@ export const useBookData = ({
 
     const executeCreateStudySetFromLesson = async ({ excludeDuplicates = false } = {}) => {
         if (!userId) {
-            showToast('Vui lòng đăng nhập để tạo sổ tay', 'warning');
+            showToast('Vui lòng đăng nhập để tạo học phần', 'warning');
             return;
         }
         if (!studySetName.trim()) {
-            showToast('Vui lòng nhập tên sổ tay', 'warning');
+            showToast('Vui lòng nhập tên học phần', 'warning');
             return;
         }
 
@@ -1216,14 +1216,14 @@ export const useBookData = ({
             }
 
             const toastMsg = skippedDuplicatesCount > 0
-                ? `Đã tạo sổ tay với ${addedCount} từ mới (đã trừ ${skippedDuplicatesCount} từ trùng)!`
-                : `Đã tạo sổ tay và thêm ${addedCount} từ vựng!`;
+                ? `Đã tạo học phần với ${addedCount} từ mới (đã trừ ${skippedDuplicatesCount} từ trùng)!`
+                : `Đã tạo học phần và thêm ${addedCount} từ vựng!`;
             showToast(toastMsg, "success");
             setLessonDuplicateCheck(null);
             setShowCreateStudySetModal(false);
             window.dispatchEvent(new Event('study_sets_updated'));
         } catch (err) {
-            console.error("Lỗi tạo sổ tay:", err);
+            console.error("Lỗi tạo học phần:", err);
             showToast("Lỗi: " + err.message, "error");
         } finally {
             setCreationLoading(false);
@@ -1232,11 +1232,11 @@ export const useBookData = ({
 
     const handleCreateStudySetFromLesson = async () => {
         if (!userId) {
-            showToast('Vui lòng đăng nhập để tạo sổ tay', 'warning');
+            showToast('Vui lòng đăng nhập để tạo học phần', 'warning');
             return;
         }
         if (!studySetName.trim()) {
-            showToast('Vui lòng nhập tên sổ tay', 'warning');
+            showToast('Vui lòng nhập tên học phần', 'warning');
             return;
         }
         const selectedVocabs = vocabWithAudio.filter((_, i) => selectedVocabIndices.has(i));
@@ -1261,7 +1261,7 @@ export const useBookData = ({
 
     const handleLinkToExistingStudySet = async () => {
         if (!selectedExistingStudySetId) {
-            showToast('Vui lòng chọn sổ tay', 'warning');
+            showToast('Vui lòng chọn học phần', 'warning');
             return;
         }
         if (!userId) return;
@@ -1270,11 +1270,11 @@ export const useBookData = ({
             await updateDoc(doc(db, `artifacts/${appId}/users/${userId}/studySets`, selectedExistingStudySetId), {
                 sourceLesson: { groupId, bookId, chapterId, lessonId }
             });
-            showToast('Đã liên kết sổ tay!', 'success');
+            showToast('Đã liên kết học phần!', 'success');
             setShowLinkStudySetModal(false);
             window.dispatchEvent(new Event('study_sets_updated'));
         } catch (err) {
-            console.error("Lỗi liên kết sổ tay:", err);
+            console.error("Lỗi liên kết học phần:", err);
             showToast("Lỗi: " + err.message, "error");
         } finally {
             setCreationLoading(false);
@@ -1345,13 +1345,13 @@ export const useBookData = ({
             }
             if (addedCount > 0) {
                 await batch.commit();
-                showToast(`Đã bổ sung ${addedCount} từ vựng mới vào sổ tay!`, "success");
+                showToast(`Đã bổ sung ${addedCount} từ vựng mới vào học phần!`, "success");
                 window.dispatchEvent(new Event('study_sets_updated'));
             } else {
                 showToast('Tất cả từ vựng của bài học đều đã có trong thư viện của bạn.', 'info');
             }
         } catch (err) {
-            console.error("Lỗi đồng bộ sổ tay:", err);
+            console.error("Lỗi đồng bộ học phần:", err);
             showToast("Lỗi: " + err.message, "error");
         } finally {
             setCreationLoading(false);
@@ -1360,12 +1360,12 @@ export const useBookData = ({
 
     const handleUnlinkStudySet = async () => {
         if (!linkedStudySet || !userId) return;
-        if (!await showConfirm('Hủy liên kết sổ tay này với bài học? Sổ tay và từ vựng của bạn vẫn sẽ được giữ lại.', { confirmText: 'Hủy liên kết' })) return;
+        if (!await showConfirm('Hủy liên kết học phần này với bài học? Học phần và từ vựng của bạn vẫn sẽ được giữ lại.', { confirmText: 'Hủy liên kết' })) return;
         try {
             await updateDoc(doc(db, `artifacts/${appId}/users/${userId}/studySets`, linkedStudySet.id), {
                 sourceLesson: null
             });
-            showToast('Đã hủy liên kết sổ tay.', 'success');
+            showToast('Đã hủy liên kết học phần.', 'success');
             window.dispatchEvent(new Event('study_sets_updated'));
         } catch (e) {
             console.error('Error unlinking study set:', e);
@@ -1376,10 +1376,10 @@ export const useBookData = ({
     const handleDeleteStudySet = async () => {
         if (!linkedStudySet || !userId) return;
         if (!onDeleteFolder) return;
-        if (!await showConfirm('Xóa hoàn toàn sổ tay này? Toàn bộ từ vựng liên kết bên trong sẽ chuyển sang "Chưa phân loại".', { type: 'danger', confirmText: 'Xóa' })) return;
+        if (!await showConfirm('Xóa hoàn toàn học phần này? Toàn bộ từ vựng liên kết bên trong sẽ chuyển sang "Chưa phân loại".', { type: 'danger', confirmText: 'Xóa' })) return;
         try {
             await onDeleteFolder(linkedStudySet.id);
-            showToast('Đã xóa sổ tay thành công.', 'success');
+            showToast('Đã xóa học phần thành công.', 'success');
             window.dispatchEvent(new Event('study_sets_updated'));
         } catch (e) {
             console.error('Error deleting study set:', e);
@@ -1412,7 +1412,7 @@ export const useBookData = ({
                     const count = new Set(arr).size;
                     return { percent: Math.round((count / vocabLen) * 100), count, total: vocabLen };
                 }
-            } catch(e) {}
+            } catch (e) { }
         }
         return { percent: 0, count: 0, total: vocabLen };
     }, [progressLoadedNonce, activeBookGroups, currentBook, matchBookEntityId]);
@@ -1440,7 +1440,7 @@ export const useBookData = ({
                                 revealedCount += new Set(arr).size;
                                 break;
                             }
-                        } catch(e) {}
+                        } catch (e) { }
                     }
                 }
             }
@@ -1474,7 +1474,7 @@ export const useBookData = ({
                                     revealedCount += new Set(arr).size;
                                     break;
                                 }
-                            } catch(e) {}
+                            } catch (e) { }
                         }
                     }
                 }

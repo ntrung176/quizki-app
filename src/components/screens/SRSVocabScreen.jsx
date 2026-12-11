@@ -354,7 +354,10 @@ const SRSVocabScreen = ({
     const [slideDirection, setSlideDirection] = useState('');
     const [reviewMode, setReviewModeState] = useState(false);
     const [reviewUndoNonce, setReviewUndoNonce] = useState(0);
-    const { isMobileTyping, containerStyle: mobileTypingStyle } = useMobileKeyboardViewport(reviewMode && cardSettings?.reviewType === 'typing');
+    const { isMobileTyping, containerStyle: mobileTypingStyle, cardAreaStyle: mobileTypingCardStyle } = useMobileKeyboardViewport(
+        reviewMode && cardSettings?.reviewType === 'typing',
+        { isAnswerRevealed: isFlipped || hasCheckedTyping }
+    );
     const setReviewMode = (val) => {
         reviewModeTickRef.current = val;
         setReviewModeState(val);
@@ -1198,7 +1201,7 @@ const SRSVocabScreen = ({
         if (typeof shouldAwardXp !== 'boolean') shouldAwardXp = true;
         if (shouldAwardXp && sessionXpRef.current > 0 && awardXP) {
             try {
-                const p = awardXP(sessionXpRef.current);
+                const p = awardXP(sessionXpRef.current, 'srs_vocab');
                 if (p && typeof p.catch === 'function') p.catch(e => console.warn('AwardXP catch:', e));
             } catch (e) {
                 console.warn('AwardXP error:', e);
@@ -1397,17 +1400,18 @@ const SRSVocabScreen = ({
             easy: formatInterval(previewIntv.easy, t),
         };
 
+        const isTypingRevealed = isFlipped || hasCheckedTyping;
         const progress = reviewQueue.length > 0 ? Math.min(100, Math.round((currentReviewIndex / reviewQueue.length) * 100)) : 100;
         return (
             <div
                 style={mobileTypingStyle}
                 className={isMobileTyping
-                    ? 'w-full flex flex-col justify-between items-center px-3 pt-2 pb-2 bg-slate-50/98 dark:bg-slate-950/98 backdrop-blur-md animate-fade-in'
+                    ? `w-full flex flex-col items-center px-3 pt-1.5 ${isTypingRevealed ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'pb-1'} bg-slate-50 dark:bg-slate-950`
                     : 'w-full flex-1 min-h-0 flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-3 bg-transparent animate-fade-in overflow-y-auto'
                 }
             >
                 <div className={isMobileTyping
-                    ? 'w-full max-w-[600px] mx-auto flex-1 min-h-0 flex flex-col justify-between gap-2'
+                    ? 'w-full max-w-[600px] mx-auto flex-1 min-h-0 flex flex-col gap-2'
                     : 'w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300'
                 }>
                     {/* Single Minimal Dungmori-style Top Header Bar */}
@@ -1495,7 +1499,11 @@ const SRSVocabScreen = ({
                     </div>
 
                     {/* Flashcard Container Wrapper */}
-                    <div className={`w-full relative ${isMobileTyping ? 'flex-1 min-h-0 flex flex-col justify-center' : 'flex-shrink-0'}`} data-tour-id="FLASHCARD_CONTAINER">
+                    <div
+                        style={isMobileTyping ? mobileTypingCardStyle : undefined}
+                        className={`w-full relative ${isMobileTyping ? 'flex flex-col justify-center' : 'flex-shrink-0'}`}
+                        data-tour-id="FLASHCARD_CONTAINER"
+                    >
                         <div
                             className={`w-full relative ${isMobileTyping ? 'h-full flex flex-col justify-center' : ''} ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
                             style={{
@@ -1549,7 +1557,7 @@ const SRSVocabScreen = ({
 
                     {/* Typing Input Component */}
                     {cardSettings.reviewType === 'typing' && (
-                        <div className={`w-full shrink-0 ${isMobileTyping ? 'mt-0' : 'mt-1 sm:mt-2'}`}>
+                        <div className={`w-full shrink-0 ${isMobileTyping ? (isTypingRevealed ? 'mt-0' : 'mt-auto') : 'mt-1 sm:mt-2'}`}>
                             <SrsTypingInput
                                 resetKey={`${currentCard.id}_${currentReviewIndex}_${reviewUndoNonce}`}
                                 compactMobile={isMobileTyping}
@@ -1607,7 +1615,8 @@ const SRSVocabScreen = ({
                                 ].map(btn => (
                                     <button key={btn.key} onClick={(e) => {
                                         e.stopPropagation();
-                                        if (cardSettings?.reviewType === 'typing') {
+                                        const willContinue = btn.key === 'again' || currentReviewIndex + 1 < reviewQueue.length;
+                                        if (cardSettings?.reviewType === 'typing' && willContinue) {
                                             const inputEl = document.querySelector('[data-tour-id="SRS_TYPING_PANEL"] input');
                                             if (inputEl) inputEl.focus({ preventScroll: true });
                                         }
