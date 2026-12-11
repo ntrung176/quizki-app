@@ -45,23 +45,21 @@ export const extractUserLastActive = (userOrObj) => {
     }
 
     // Nếu truyền vào là User object hoặc Thread object có nhiều trường timestamp
-    const candidates = [
+    // Ưu tiên tuyệt đối các trường phản ánh hoạt động THỰC của người dùng (tránh trường updatedAt do Admin chỉnh sửa hồ sơ)
+    const primaryUserCandidates = [
         userOrObj.lastActive,
         userOrObj.lastActiveAt,
         userOrObj.userLastActive,
-        userOrObj.updatedAt,
-        userOrObj.lastUpdated,
+        userOrObj.lastStudyAt,
         userOrObj.lastLoginAt,
         userOrObj.lastSeen,
         userOrObj.lastActivity,
         userOrObj.lastStudy,
-        userOrObj.lastSyncedAt,
         userOrObj.lastMessage?.createdAt,
-        userOrObj.createdAt
     ];
 
     let maxTime = 0;
-    for (const val of candidates) {
+    for (const val of primaryUserCandidates) {
         if (!val) continue;
         const time = extractUserLastActive(val);
         if (time > maxTime) {
@@ -69,24 +67,21 @@ export const extractUserLastActive = (userOrObj) => {
         }
     }
 
-    // Nếu dữ liệu timestamp trong Firestore bị cũ do lịch sử đồng bộ nhưng học viên đang có chuỗi Streak hoặc điểm tuần hoạt động
-    const streak = Number(userOrObj.streak || 0);
-    const weeklyScore = Number(userOrObj.weeklyScore || 0);
-    const reviewsLast7Days = Number(userOrObj.reviewsLast7Days || 0);
-    const addedLast7Days = Number(userOrObj.addedLast7Days || 0);
-    const kanjiLast7Days = Number(userOrObj.kanjiAddedLast7Days || userOrObj.kanjiLast7Days || 0);
-    const hasWeeklyActivity = weeklyScore > 0 || reviewsLast7Days > 0 || addedLast7Days > 0 || kanjiLast7Days > 0;
-
-    const now = Date.now();
-    const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
-    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
-    if (streak > 0 && (maxTime === 0 || (now - maxTime > TWO_DAYS_MS))) {
-        // Có streak > 0 chứng minh học viên đã học hôm nay hoặc hôm qua
-        maxTime = Math.max(maxTime, now - 12 * 60 * 60 * 1000);
-    } else if (hasWeeklyActivity && (maxTime === 0 || (now - maxTime > SEVEN_DAYS_MS))) {
-        // Có hoạt động tuần nhưng timestamp DB chưa cập nhật
-        maxTime = Math.max(maxTime, now - 24 * 60 * 60 * 1000);
+    // Chỉ dùng fallback timestamp phụ khi hoàn toàn chưa có timestamp hoạt động thực nào
+    if (maxTime === 0) {
+        const fallbackCandidates = [
+            userOrObj.lastUpdated,
+            userOrObj.updatedAt,
+            userOrObj.lastSyncedAt,
+            userOrObj.createdAt,
+        ];
+        for (const val of fallbackCandidates) {
+            if (!val) continue;
+            const time = extractUserLastActive(val);
+            if (time > maxTime) {
+                maxTime = time;
+            }
+        }
     }
 
     return maxTime;

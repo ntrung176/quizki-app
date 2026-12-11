@@ -6,6 +6,7 @@ import {
 import { extractUserLastActive, isUserOnline, formatLastActive } from '../../utils/userActivityHelper';
 import { setSingleUserAiCredits } from '../../utils/resetUserAiCredits';
 import { setSingleUserXpAdmin, estimateFairUserXp, isSuspiciousXpAccount } from '../../utils/xpService';
+import { getEffectivePublicStreak } from '../../utils/streakHelper';
 
 const AdminUserDetailPanel = ({
     selectedUser,
@@ -70,7 +71,7 @@ const AdminUserDetailPanel = ({
         masteredVocab: selectedUser.mastered || 0,
         kanjiTotal: kanjiStats?.total || selectedUser.kanjiTotal || 0,
         kanjiMastered: kanjiStats?.mastered || selectedUser.kanjiMastered || 0,
-        streak: selectedUser.streak || 0,
+        streak: getEffectivePublicStreak(selectedUser),
         activeDays: selectedUser.activeDaysLast7Days || 0,
     });
     const xpSuspicious = isSuspiciousXpAccount({

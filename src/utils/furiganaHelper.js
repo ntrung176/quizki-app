@@ -97,6 +97,11 @@ export const preloadKuroshiro = () => {
 
 const furiganaCache = new Map();
 
+export const getCachedFuriganaSync = (text) => {
+    if (!text) return null;
+    return furiganaCache.has(text) ? furiganaCache.get(text) : null;
+};
+
 // Common JLPT grammar Kanji reading fixes that Kuroshiro frequently misreads in short fragments
 const GRAMMAR_READING_CORRECTIONS = [
     [/上\((?:じょう|かみ|あ)\)(?=(?:は|で|に|の))/g, '上(うえ)'],

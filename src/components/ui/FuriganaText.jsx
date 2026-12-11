@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { generateFuriganaText } from '../../utils/furiganaHelper';
+import { generateFuriganaText, getCachedFuriganaSync } from '../../utils/furiganaHelper';
 
 // Helper to normalize Katakana to Hiragana for alignment comparisons
 const toHiragana = (str) => {
@@ -182,6 +182,65 @@ const GRAMMAR_OPTIONAL_PARTICLE_KANJI = new Set([
     '際', '上', '中', '前', '後', '度', '毎', '元', '下', '為', '様', '程', '位', '折', '訳', '筈', '機', '末', '先', '内', '外'
 ]);
 
+const expandLongVowels = (hira) => {
+    if (!hira) return '';
+    let out = '';
+    for (let i = 0; i < hira.length; i++) {
+        const ch = hira[i];
+        if (ch === 'ー' && i > 0) {
+            const prev = out[out.length - 1] || '';
+            if (/[あかさたなはまやらわがざだばぱぁゃ]/.test(prev)) out += 'あ';
+            else if (/[いきしちにひみりぎじぢびぴぃ]/.test(prev)) out += 'い';
+            else if (/[うくすつぬふむゆるぐずづぶぷぅゅ]/.test(prev)) out += 'う';
+            else if (/[えけせてねへめれげぜでべぺぇ]/.test(prev)) out += 'え';
+            else if (/[おこそとのほもよろをごぞどぼぽぉょ]/.test(prev)) out += 'う';
+            else out += ch;
+        } else {
+            out += ch;
+        }
+    }
+    return out;
+};
+
+/**
+ * Detect old-AI redundant furigana brackets attached to Kana/Katakana words
+ * (e.g. `サイン（さいん）`, `にサイン（さいん）`, `コーヒー（こーひー）`, `カード（かあど）`, `ありがとう（ありがとう）`)
+ * so we strip the noisy bracket cleanly while NEVER touching genuine grammar particles like `うち(に)` or `ない(で)`.
+ */
+const isRedundantKanaFurigana = (base, reading) => {
+    const b = (base || '').trim();
+    const r = (reading || '').trim();
+    if (!b || !r || KANJI_CHAR_REGEX.test(b)) return false;
+
+    const bNorm = toHiragana(b.replace(/\s+/g, ''));
+    const rNorm = toHiragana(r.replace(/\s+/g, ''));
+    if (!rNorm) return false;
+
+    if (rNorm.length === 1) {
+        const lastBase = b[b.length - 1];
+        return /[\u30A1-\u30F6]/.test(lastBase) && toHiragana(lastBase) === rNorm;
+    }
+
+    if (bNorm.endsWith(rNorm)) return true;
+
+    const bExp = expandLongVowels(bNorm);
+    const rExp = expandLongVowels(rNorm);
+    if (bExp.endsWith(rExp)) return true;
+
+    const kataTailMatch = b.match(/[\u30A1-\u30F6\u30FC]+$/);
+    if (kataTailMatch && rNorm.length >= 2) {
+        const tailHira = toHiragana(kataTailMatch[0]);
+        if (tailHira === rNorm || expandLongVowels(tailHira) === rExp) return true;
+        const stripVowels = (s) => s.replace(/ー/g, '').replace(/[あいうえお]/g, '');
+        const tailCons = stripVowels(tailHira);
+        if (Math.abs(tailHira.length - rNorm.length) <= 1 && tailCons.length >= 1 && tailCons === stripVowels(rNorm)) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
 /**
  * Detect whether a `base(reading)` token is actually a grammar optional particle
  * (e.g. `〜際(に)`, `〜途端(に)`, `〜通り(に)`, `〜うち(に)`, `V-ない(で)`, `N(の)`)
@@ -215,16 +274,21 @@ const isOptionalParticleNotation = (base, reading) => {
 export const parseFuriganaText = (text) => {
     if (!text) return [];
     
-    // 1. Match single words with parentheses at the end: e.g. "食べる（たべる）", "消しゴム（けしごむ）"
-    const singleWordRegex = /^([^\s（([）)\]]+)[（([]([\u3040-\u309F\u30A0-\u30FF\s]+)[）)\]]$/;
+    // 1. Match single words with parentheses at the end: e.g. "食べる（たべる）", "消しゴム（けしごむ）", "サイン（さいん）"
+    const singleWordRegex = /^([^\s（([）)\]]+)\s*[（([]([\u3040-\u309F\u30A0-\u30FF\u30FC\s]+)[）)\]]$/;
     const singleMatch = text.match(singleWordRegex);
-    if (singleMatch && !isOptionalParticleNotation(singleMatch[1], singleMatch[2])) {
-        return alignFurigana(singleMatch[1], singleMatch[2]);
+    if (singleMatch) {
+        if (isRedundantKanaFurigana(singleMatch[1], singleMatch[2])) {
+            return [{ type: 'text', content: singleMatch[1].trim() }];
+        }
+        if (!isOptionalParticleNotation(singleMatch[1], singleMatch[2])) {
+            return alignFurigana(singleMatch[1], singleMatch[2]);
+        }
     }
     
-    // 2. Parse inline words or multi-word annotations: e.g. "顔(かお)認証(にんしょう)"
+    // 2. Parse inline words or multi-word annotations: e.g. "顔(かお)認証(にんしょう)", "契約書（けいやくしょ）にサイン（さいん）する"
     // Require base segment to consist of Japanese chars only (never absorb ASCII formula tokens like V-る / N / いA)
-    const blockRegex = /([\u4E00-\u9FAF\u3400-\u4DBF\u3005\u3040-\u309F\u30A0-\u30FF]+?)[（([]([\u3040-\u309F\u30A0-\u30FF\s]+?)[）)\]]/g;
+    const blockRegex = /([\u4E00-\u9FAF\u3400-\u4DBF\u3005\u3040-\u309F\u30A0-\u30FF\u30FC]+?)\s*[（([]([\u3040-\u309F\u30A0-\u30FF\u30FC\s]+?)[）)\]]/g;
     
     const parts = [];
     let lastIndex = 0;
@@ -241,7 +305,12 @@ export const parseFuriganaText = (text) => {
         const base = match[1];
         const reading = match[2];
         
-        if (isOptionalParticleNotation(base, reading)) {
+        if (isRedundantKanaFurigana(base, reading)) {
+            parts.push({
+                type: 'text',
+                content: base
+            });
+        } else if (isOptionalParticleNotation(base, reading)) {
             parts.push({
                 type: 'text',
                 content: match[0]
@@ -301,7 +370,11 @@ const getInitialProcessedText = (txt, reading) => {
  * @param {string} className - Optional CSS class for the container
  */
 const FuriganaText = ({ text, knownReading = '', className = '', forceHide = false, showReadingOnly = false, compact = false, nowrap = false }) => {
-    const [processedText, setProcessedText] = useState(() => getInitialProcessedText(text, knownReading));
+    const trimmedInput = text ? String(text).trim() : '';
+    const inputKey = `${trimmedInput}||${knownReading || ''}`;
+    const syncInitialText = getInitialProcessedText(trimmedInput, knownReading);
+    const cachedAsyncText = (!knownReading && trimmedInput) ? getCachedFuriganaSync(trimmedInput) : null;
+    const [asyncResolved, setAsyncResolved] = useState(null);
     const [furiganaColor, setFuriganaColor] = useState(() => {
         try {
             const saved = localStorage.getItem('quizki-settings');
@@ -347,42 +420,31 @@ const FuriganaText = ({ text, knownReading = '', className = '', forceHide = fal
     }, []);
 
     useEffect(() => {
-        if (!text) {
-            setProcessedText('');
-            return;
+        if (!trimmedInput || (knownReading && String(knownReading).trim()) || cachedAsyncText) {
+            return undefined;
         }
 
-        const trimmedText = String(text).trim();
-
-        // If knownReading is provided, ALWAYS format the text with this knownReading
-        if (knownReading && String(knownReading).trim()) {
-            const rawWord = trimmedText.split('（')[0].split('(')[0].split('[')[0].trim();
-            const hasKanji = /[\u4E00-\u9FAF\u3400-\u4DBF]/.test(rawWord);
-            if (hasKanji) {
-                setProcessedText(`${rawWord}（${String(knownReading).trim()}）`);
-            } else {
-                setProcessedText(rawWord);
-            }
-            return;
-        }
-
-        const hasKanji = KANJI_CHAR_REGEX.test(trimmedText);
+        const hasKanji = KANJI_CHAR_REGEX.test(trimmedInput);
         // Only treat as pre-annotated furigana if at least one genuine ruby pair exists (not merely optional particles like 際(に))
-        const hasRealFurigana = parseFuriganaText(trimmedText).some(p => p.type === 'ruby');
+        const hasRealFurigana = parseFuriganaText(trimmedInput).some(p => p.type === 'ruby');
         const needsFuriganaGeneration = (furiganaEnabled || showReadingOnly) && hasKanji && !hasRealFurigana;
 
-        if (needsFuriganaGeneration) {
-            let isMounted = true;
-            generateFuriganaText(trimmedText, '').then((res) => {
-                if (isMounted) setProcessedText(res);
-            }).catch(() => {
-                if (isMounted) setProcessedText(trimmedText);
-            });
-            return () => { isMounted = false; };
-        } else {
-            setProcessedText(trimmedText);
+        if (!needsFuriganaGeneration) {
+            return undefined;
         }
-    }, [text, knownReading, furiganaEnabled, showReadingOnly]);
+
+        let isMounted = true;
+        generateFuriganaText(trimmedInput, '').then((res) => {
+            if (isMounted && res) {
+                setAsyncResolved({ key: inputKey, value: res });
+            }
+        }).catch(() => {});
+        return () => { isMounted = false; };
+    }, [trimmedInput, knownReading, cachedAsyncText, inputKey, furiganaEnabled, showReadingOnly]);
+
+    const processedText = (knownReading && String(knownReading).trim())
+        ? syncInitialText
+        : (cachedAsyncText || (asyncResolved?.key === inputKey ? asyncResolved.value : syncInitialText));
 
     if (!processedText) return null;
 
@@ -392,7 +454,8 @@ const FuriganaText = ({ text, knownReading = '', className = '', forceHide = fal
     const containerWrapClass = isNowrap ? 'inline-block whitespace-nowrap align-baseline' : 'inline break-words whitespace-normal overflow-wrap-anywhere';
 
     if (parts.length === 0 || (parts.length === 1 && parts[0].type === 'text')) {
-        return <span className={`${isNowrap ? 'whitespace-nowrap' : 'break-words whitespace-normal overflow-wrap-anywhere'} ${className}`}>{processedText}</span>;
+        const plainText = parts.length === 1 ? parts[0].content : processedText;
+        return <span className={`${isNowrap ? 'whitespace-nowrap' : 'break-words whitespace-normal overflow-wrap-anywhere'} ${className}`}>{plainText}</span>;
     }
 
     return (

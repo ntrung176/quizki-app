@@ -41,6 +41,13 @@ if (typeof window !== 'undefined') {
     loadCache();
 }
 
+export const getCachedJotobaWordSync = (word) => {
+    if (!word) return null;
+    const cleanWord = String(word).split('（')[0].split('(')[0].replace(/\s*[（(][^）)]*[）)]/g, '').trim();
+    if (!cleanWord) return null;
+    return jotobaCache.has(cleanWord) ? jotobaCache.get(cleanWord) : null;
+};
+
 // Circuit breaker to prevent flooding when Jotoba is down/blocked
 let isJotobaOffline = false;
 let offlineUntil = 0;

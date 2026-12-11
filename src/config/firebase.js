@@ -1,6 +1,7 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { 
-    initializeFirestore, 
+    initializeFirestore,
+    getFirestore,
     persistentLocalCache, 
     persistentMultipleTabManager,
     persistentSingleTabManager,
@@ -32,37 +33,43 @@ let storage;
 const isMobileDevice = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || '');
 
 try {
-    app = initializeApp(firebaseConfig);
+    const existingApps = getApps();
+    if (existingApps.length > 0) {
+        app = getApp();
+        db = getFirestore(app);
+    } else {
+        app = initializeApp(firebaseConfig);
 
-    try {
-        if (isMobileDevice) {
-            // Trên mobile: Dùng singleTabManager({ forceOwnership: true }) để tránh WebLocks deadlock khi Safari iOS đóng băng tab nền
-            db = initializeFirestore(app, {
-                localCache: persistentLocalCache({
-                    tabManager: persistentSingleTabManager({ forceOwnership: true })
-                })
-            });
-        } else {
-            // Trên desktop: Ưu tiên Persistent Cache đa tab với IndexedDB
-            db = initializeFirestore(app, {
-                localCache: persistentLocalCache({
-                    tabManager: persistentMultipleTabManager()
-                })
-            });
-        }
-    } catch (cacheErr) {
-        console.warn("⚠️ Không thể khởi tạo cache Firestore, thử singleTabManager forceOwnership:", cacheErr);
         try {
-            db = initializeFirestore(app, {
-                localCache: persistentLocalCache({
-                    tabManager: persistentSingleTabManager({ forceOwnership: true })
-                })
-            });
-        } catch (singleErr) {
-            console.warn("⚠️ Không thể khởi tạo persistentSingleTabManager, chuyển sang memoryLocalCache:", singleErr);
-            db = initializeFirestore(app, {
-                localCache: memoryLocalCache()
-            });
+            if (isMobileDevice) {
+                // Trên mobile: Dùng singleTabManager({ forceOwnership: true }) để tránh WebLocks deadlock khi Safari iOS đóng băng tab nền
+                db = initializeFirestore(app, {
+                    localCache: persistentLocalCache({
+                        tabManager: persistentSingleTabManager({ forceOwnership: true })
+                    })
+                });
+            } else {
+                // Trên desktop: Ưu tiên Persistent Cache đa tab với IndexedDB
+                db = initializeFirestore(app, {
+                    localCache: persistentLocalCache({
+                        tabManager: persistentMultipleTabManager()
+                    })
+                });
+            }
+        } catch (cacheErr) {
+            console.warn("⚠️ Không thể khởi tạo cache Firestore, thử singleTabManager forceOwnership:", cacheErr);
+            try {
+                db = initializeFirestore(app, {
+                    localCache: persistentLocalCache({
+                        tabManager: persistentSingleTabManager({ forceOwnership: true })
+                    })
+                });
+            } catch (singleErr) {
+                console.warn("⚠️ Không thể khởi tạo persistentSingleTabManager, chuyển sang memoryLocalCache:", singleErr);
+                db = initializeFirestore(app, {
+                    localCache: memoryLocalCache()
+                });
+            }
         }
     }
 

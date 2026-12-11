@@ -488,7 +488,7 @@ const GrammarFlashcard = ({
                                                     key={exIdx}
                                                     className="p-3 bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1 w-full max-w-full overflow-hidden"
                                                 >
-                                                    <div className="flex items-start justify-between gap-2">
+                                                    <div className="flex items-baseline justify-between gap-2">
                                                         <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 font-japanese leading-relaxed break-words min-w-0 flex-1">
                                                             {settings.showFurigana !== false ? (
                                                                 <FuriganaText text={cleanJa} compact={true} />
@@ -497,18 +497,21 @@ const GrammarFlashcard = ({
                                                             )}
                                                         </div>
                                                         {settings.audioEnabled !== false && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    const audioJa = stripOnlyFuriganaBrackets(cleanJa);
-                                                                    handlePlayAudio(audioJa || cleanJa, e);
-                                                                }}
-                                                                className="p-1.5 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-sky-500 border border-slate-200 dark:border-slate-700 transition-colors shrink-0 cursor-pointer shadow-2xs active:translate-y-0.5"
-                                                                title="Nghe câu ví dụ"
-                                                            >
-                                                                <Volume2 className="w-3.5 h-3.5" />
-                                                            </button>
+                                                            <span className="relative inline-block w-7 shrink-0 text-xs sm:text-sm leading-none select-none">
+                                                                &#8203;
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        const audioJa = stripOnlyFuriganaBrackets(cleanJa);
+                                                                        handlePlayAudio(audioJa || cleanJa, e);
+                                                                    }}
+                                                                    className="absolute right-0 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-sky-500 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center cursor-pointer shadow-2xs active:scale-95"
+                                                                    title="Nghe câu ví dụ"
+                                                                >
+                                                                    <Volume2 className="w-3.5 h-3.5" />
+                                                                </button>
+                                                            </span>
                                                         )}
                                                     </div>
                                                     {cleanVi && (

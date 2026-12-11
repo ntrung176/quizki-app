@@ -90,6 +90,15 @@ service cloud.firestore {
       return !('weeklyScore' in nextData) ||
              (nextData.weeklyScore is number && nextData.weeklyScore >= 0 && nextData.weeklyScore <= 21000);
     }
+
+    function isValidStreakField(nextData) {
+      let streakOk = !('streak' in nextData) ||
+                     (nextData.streak is int && nextData.streak >= 0 && nextData.streak <= 3650);
+      let dateOk = !('lastStudyDate' in nextData) ||
+                   nextData.lastStudyDate == null ||
+                   (nextData.lastStudyDate is string && nextData.lastStudyDate.size() == 10);
+      return streakOk && dateOk;
+    }
     
     // ============================================
     // 1. USER DATA (Dữ liệu riêng tư của người dùng)
@@ -368,7 +377,8 @@ service cloud.firestore {
                         'trialPricingTier', 'simulatedCredits', 'role', 'isAdmin'
                       ]) &&
                       isUserStatsXpMatchesProfile(appId, userId, request.resource.data) &&
-                      isUserStatsWeeklyValid(request.resource.data)
+                      isUserStatsWeeklyValid(request.resource.data) &&
+                      isValidStreakField(request.resource.data)
                     );
       allow update: if hasAdminPrivileges(appId) || (
                       isOwner(userId) &&
@@ -378,7 +388,8 @@ service cloud.firestore {
                         'trialPricingTier', 'simulatedCredits', 'role', 'isAdmin'
                       ]) &&
                       (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['xp', 'score', 'totalXp']) || isUserStatsXpMatchesProfile(appId, userId, request.resource.data)) &&
-                      (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['weeklyScore']) || isUserStatsWeeklyValid(request.resource.data))
+                      (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['weeklyScore']) || isUserStatsWeeklyValid(request.resource.data)) &&
+                      (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['streak', 'lastStudyDate']) || isValidStreakField(request.resource.data))
                     ) || (
                       isAuthenticated() &&
                       exists(/databases/$(database)/documents/artifacts/$(appId)/referrals/$(request.auth.uid)) &&

@@ -159,11 +159,17 @@ const projectFuriganaSurface = (raw) => {
 
     while (i < raw.length) {
         const ch = raw[i];
-        if (ch === '(' || ch === '（' || ch === '[') {
-            const closeChar = ch === '(' ? ')' : ch === '（' ? '）' : ']';
-            const closeIdx = raw.indexOf(closeChar, i + 1);
+        // Handle optional space before inline furigana bracket (e.g. `サイン （さいん）`)
+        let bracketStart = i;
+        if ((ch === ' ' || ch === '\u3000') && map.length > 0 && i + 1 < raw.length && (raw[i + 1] === '(' || raw[i + 1] === '（' || raw[i + 1] === '[')) {
+            bracketStart = i + 1;
+        }
+        const bCh = raw[bracketStart];
+        if (bCh === '(' || bCh === '（' || bCh === '[') {
+            const closeChar = bCh === '(' ? ')' : bCh === '（' ? '）' : ']';
+            const closeIdx = raw.indexOf(closeChar, bracketStart + 1);
             if (closeIdx !== -1) {
-                const inside = raw.slice(i + 1, closeIdx);
+                const inside = raw.slice(bracketStart + 1, closeIdx);
                 if (inside.length > 0 && KANA_ONLY_REGEX.test(inside) && map.length > 0) {
                     // Attach trailing furigana annotation to the preceding surface character
                     map[map.length - 1].end = closeIdx + 1;
@@ -229,8 +235,8 @@ const extractJapanesePatterns = (card) => {
                 const stem = term.slice(0, -1);
                 if (KANJI_REGEX.test(stem) || stem.length >= 2) {
                     const conjCol = GODAN_CONJUGATION_MAP[lastChar];
-                    // Ichidan (e.g. 食べる -> 食べ + ます/た/て/ない/られる)
-                    if (lastChar === 'る' && stem.length >= 2) {
+                    // Ichidan (e.g. 食べる -> 食べ + ます/た/て/ない/られる; 見る -> 見 + た/て/ます)
+                    if (lastChar === 'る' && (stem.length >= 2 || KANJI_REGEX.test(stem))) {
                         stemRegexes.push(new RegExp(`${escapeRegExp(stem)}(?:る|た|て|ない|なかった|ます|ました|ません|ませんでした|られる|させる|よう|ろ|よ|たい|ながら|すぎ)`, 'g'));
                     }
                     // Godan (e.g. 書く -> 書 + [かきくけこい] + suffix)

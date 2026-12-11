@@ -258,7 +258,7 @@ const FlashcardPlayerSection = ({
                 }}
             >
                 <Flashcard
-                    key={activeCard.id}
+                    key={cardSettings.swapSides ? 'rev' : 'fwd'}
                     card={activeCard}
                     cardSettings={{ ...cardSettings, reviewType: 'flashcard' }}
                     isFlipped={isCardFlipped}

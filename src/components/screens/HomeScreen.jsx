@@ -16,6 +16,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { isEnglishCard } from '../../utils/englishVocab';
 import { isKoreanCard } from '../../languages/ko';
+import { getCachedUserStreak } from '../../utils/streakHelper';
 
 // Modular Home Screen Components
 import HomeUnifiedSearchBar from '../home/HomeUnifiedSearchBar';
@@ -117,26 +118,22 @@ const HomeScreen = ({
         return { total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true };
     });
 
-    const [cachedStreak, setCachedStreak] = useState(() => {
-        try {
-            const cached = localStorage.getItem('quizki_cached_user_streak');
-            return cached !== null ? parseInt(cached, 10) : null;
-        } catch (_) {
-            return null;
-        }
-    });
+    // Scoped per-user cached streak ONLY for 0ms first paint while loading; NEVER leaks across accounts or latches over calculatedStreak
+    const [cachedStreak, setCachedStreak] = useState(() => (userId ? getCachedUserStreak(userId).streak : 0));
 
     useEffect(() => {
-        if (calculatedStreak > 0) {
-            try {
-                const existing = parseInt(localStorage.getItem('quizki_cached_user_streak') || '0', 10);
-                if (calculatedStreak >= existing || existing <= 1) {
-                    localStorage.setItem('quizki_cached_user_streak', String(calculatedStreak));
-                    setCachedStreak(calculatedStreak);
-                }
-            } catch (_) { }
+        if (!userId) {
+            setCachedStreak(0);
+            return;
         }
-    }, [calculatedStreak]);
+        setCachedStreak(getCachedUserStreak(userId).streak);
+    }, [userId]);
+
+    useEffect(() => {
+        if (userId && !isVocabLoading) {
+            setCachedStreak(Math.max(0, Math.floor(Number(calculatedStreak) || 0)));
+        }
+    }, [userId, calculatedStreak, isVocabLoading]);
 
     // Keep cached vocab stats permanently in sync whenever allCards updates
     useEffect(() => {
@@ -150,7 +147,7 @@ const HomeScreen = ({
         const dueCards = langCards.filter(card => isVocabCardDue(card, threshold)).length;
         const newCards = langCards.filter(card => !card.srsEnabled).length;
         const masteredCards = langCards.filter(card => isVocabCardMastered(card)).length;
-        const currentStreak = Math.max(calculatedStreak || 0, cachedStreak ?? 0);
+        const currentStreak = isVocabLoading ? (cachedStreak || 0) : Math.max(0, Math.floor(Number(calculatedStreak) || 0));
         const payload = {
             dueCards,
             newCards,
@@ -161,9 +158,8 @@ const HomeScreen = ({
         setCachedVocabStats(payload);
         try {
             localStorage.setItem(`quizki_cached_home_vocab_stats_${userId}`, JSON.stringify(payload));
-            localStorage.setItem('quizki_cached_home_vocab_stats', JSON.stringify(payload));
         } catch (_) { }
-    }, [allCards, userId, isEnglishMode, isKoreanMode, calculatedStreak, cachedStreak]);
+    }, [allCards, userId, isEnglishMode, isKoreanMode, calculatedStreak, cachedStreak, isVocabLoading]);
 
     const [homeTick, setHomeTick] = useState(Date.now());
     useEffect(() => {
@@ -194,9 +190,14 @@ const HomeScreen = ({
             setHomeTick(Date.now());
         };
         const handleStreakSynced = (e) => {
-            const val = e?.detail;
-            if (typeof val === 'number' && val > 0) {
-                setCachedStreak(prev => Math.max(prev || 0, val));
+            const detail = e?.detail;
+            if (detail && typeof detail === 'object') {
+                if (detail.userId && userId && detail.userId !== userId) return;
+                if (typeof detail.streak === 'number') {
+                    setCachedStreak(Math.max(0, Math.floor(detail.streak)));
+                }
+            } else if (typeof detail === 'number') {
+                setCachedStreak(Math.max(0, Math.floor(detail)));
             }
         };
         window.addEventListener('quizki-streak-synced', handleStreakSynced);
@@ -282,7 +283,7 @@ const HomeScreen = ({
         }
 
         const hasLoadedCards = allCards && allCards.length > 0;
-        const currentStreak = Math.max(calculatedStreak || 0, cachedStreak ?? 0);
+        const currentStreak = isVocabLoading ? (cachedStreak || 0) : Math.max(0, Math.floor(Number(calculatedStreak) || 0));
 
         if (!hasLoadedCards && cachedVocabStats) {
             return {
@@ -340,17 +341,19 @@ const HomeScreen = ({
         };
 
         try {
-            localStorage.setItem('quizki_cached_home_vocab_stats', JSON.stringify({
-                dueCards,
-                newCards,
-                masteredCards,
-                streak: currentStreak,
-                totalCards: langCards.length
-            }));
+            if (userId) {
+                localStorage.setItem(`quizki_cached_home_vocab_stats_${userId}`, JSON.stringify({
+                    dueCards,
+                    newCards,
+                    masteredCards,
+                    streak: currentStreak,
+                    totalCards: langCards.length
+                }));
+            }
         } catch (_) { }
 
         return result;
-    }, [userId, allCards, calculatedStreak, cachedStreak, isEnglishMode, isKoreanMode, cachedVocabStats, homeTick]);
+    }, [userId, allCards, calculatedStreak, cachedStreak, isVocabLoading, isEnglishMode, isKoreanMode, cachedVocabStats, homeTick]);
 
     const handleTriggerReview = (type) => {
         if (type === 'vocab') {
@@ -690,6 +693,7 @@ const HomeScreen = ({
 
             {/* Streak celebration popup */}
             <StreakCelebration
+                userId={userId}
                 dailyActivityLogs={dailyActivityLogs}
                 currentCalculatedStreak={calculatedStreak}
             />

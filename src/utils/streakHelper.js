@@ -1,10 +1,16 @@
 /**
- * QuizKi Streak Helper & Fault-Tolerant Engine
- * Resolves timezone mismatches (UTC vs Local Time), cross-device study modes,
- * missing dailyActivity docs, and guarantees streak monotonicity (no random resets to 1).
+ * QuizKi Streak Engine (Strict, Honest & Account-Scoped)
+ * - Strictly requires genuine daily study activity (reviews, lessons, XP, or newly learned cards).
+ * - Never leaks cached streak across accounts in the same browser.
+ * - Never creates phantom activity from login, card metadata edits (updatedAt), or Admin updates.
+ * - Automatically decays expired streaks to 0 when the user misses a full calendar day.
  */
 
 import { doc, setDoc } from 'firebase/firestore';
+import { extractUserLastActive } from './userActivityHelper.js';
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const getStreakCacheKey = (userId) => (userId ? `quizki_user_streak_v2_${userId}` : null);
 
 /**
  * Convert any Date, timestamp (ms or seconds), or Firestore Timestamp to local 'YYYY-MM-DD'
@@ -15,9 +21,10 @@ export const getSafeLocalDateString = (input = new Date()) => {
     if (input instanceof Date) {
         d = input;
     } else if (typeof input === 'number') {
+        if (input <= 0) return null;
         d = new Date(input < 10000000000 ? input * 1000 : input);
     } else if (typeof input === 'string') {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(input)) return input;
+        if (ISO_DATE_RE.test(input)) return input;
         d = new Date(input);
     } else if (typeof input?.toMillis === 'function') {
         d = new Date(input.toMillis());
@@ -26,7 +33,7 @@ export const getSafeLocalDateString = (input = new Date()) => {
     } else if (typeof input?.seconds === 'number') {
         d = new Date(input.seconds * 1000);
     } else {
-        d = new Date();
+        return null;
     }
 
     if (isNaN(d.getTime())) return null;
@@ -37,7 +44,87 @@ export const getSafeLocalDateString = (input = new Date()) => {
 };
 
 /**
- * Collect all active dates across all study modes and data sources
+ * Read user-scoped streak cache safely (NEVER reads global unscoped keys).
+ */
+export const getCachedUserStreak = (userId) => {
+    if (!userId || typeof window === 'undefined' || !window.localStorage) {
+        return { streak: 0, lastStudyDate: null };
+    }
+    try {
+        const raw = localStorage.getItem(getStreakCacheKey(userId));
+        if (!raw) return { streak: 0, lastStudyDate: null };
+        const parsed = JSON.parse(raw);
+        const streak = Math.max(0, Math.floor(Number(parsed?.streak) || 0));
+        const lastStudyDate = (typeof parsed?.lastStudyDate === 'string' && ISO_DATE_RE.test(parsed.lastStudyDate))
+            ? parsed.lastStudyDate
+            : null;
+        return { streak, lastStudyDate };
+    } catch (_) {
+        return { streak: 0, lastStudyDate: null };
+    }
+};
+
+/**
+ * Persist user-scoped streak cache safely (NEVER writes global unscoped keys).
+ */
+export const saveCachedUserStreak = (userId, streak, lastStudyDate = null) => {
+    if (!userId || typeof window === 'undefined' || !window.localStorage) return;
+    try {
+        const cleanStreak = Math.max(0, Math.floor(Number(streak) || 0));
+        const cleanDate = (typeof lastStudyDate === 'string' && ISO_DATE_RE.test(lastStudyDate))
+            ? lastStudyDate
+            : null;
+        localStorage.setItem(
+            getStreakCacheKey(userId),
+            JSON.stringify({ streak: cleanStreak, lastStudyDate: cleanDate })
+        );
+    } catch (_) {}
+};
+
+/**
+ * Clear all legacy unscoped and per-user streak caches on sign-out.
+ */
+export const clearAllLocalStreakCaches = () => {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+        localStorage.removeItem('quizki_cached_user_streak');
+        localStorage.removeItem('quizki_last_streak_date');
+        localStorage.removeItem('streak_last_celebrated');
+        localStorage.removeItem('streak_count_backup');
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+            const key = localStorage.key(i);
+            if (key && (
+                key.startsWith('quizki_cached_user_streak_') ||
+                key.startsWith('quizki_user_streak_v2_') ||
+                key.startsWith('streak_last_celebrated_')
+            )) {
+                localStorage.removeItem(key);
+            }
+        }
+    } catch (_) {}
+};
+
+/**
+ * Check if a dailyActivity document represents genuine study activity
+ * (never counts empty docs or non-study metadata updates).
+ */
+export const hasGenuineDailyStudyActivity = (log) => {
+    if (!log || typeof log !== 'object') return false;
+    return (
+        (Number(log.cardsReviewed) || 0) > 0 ||
+        (Number(log.reviewsDone) || 0) > 0 ||
+        (Number(log.grammarReviewsDone) || 0) > 0 ||
+        (Number(log.xpGained) || 0) > 0 ||
+        (Number(log.newWordsAdded) || 0) > 0 ||
+        (Number(log.newKanjiAdded) || 0) > 0 ||
+        (Number(log.newGrammarAdded) || 0) > 0 ||
+        (Number(log.count) || 0) > 0
+    );
+};
+
+/**
+ * Collect all active study dates across genuine learning sources ONLY.
+ * Explicitly excludes non-study metadata like `card.updatedAt` or login timestamps.
  */
 export const collectAllActiveDates = ({
     dailyActivityLogs = [],
@@ -47,43 +134,21 @@ export const collectAllActiveDates = ({
 }) => {
     const activeDates = new Set();
 
-    // 1. From dailyActivityLogs
+    // 1. From dailyActivityLogs (prefer exact doc ID YYYY-MM-DD to avoid duplicating dates across timezones)
     (dailyActivityLogs || []).forEach(log => {
-        if (!log) return;
-        const hasActivity = 
-            (log.cardsReviewed || 0) > 0 ||
-            (log.reviewsDone || 0) > 0 ||
-            (log.grammarReviewsDone || 0) > 0 ||
-            (log.xpGained || 0) > 0 ||
-            (log.newWordsAdded || 0) > 0 ||
-            (log.newKanjiAdded || 0) > 0 ||
-            (log.newGrammarAdded || 0) > 0 ||
-            (log.count || 0) > 0;
-
-        if (hasActivity) {
-            // Check log.id (e.g. '2026-11-15')
-            if (log.id) {
-                const k = getSafeLocalDateString(log.id);
-                if (k) activeDates.add(k);
-                if (/^\d{4}-\d{2}-\d{2}$/.test(log.id)) activeDates.add(log.id);
-            }
-            if (log.date) {
-                const k = getSafeLocalDateString(log.date);
-                if (k) activeDates.add(k);
-            }
-            // Check timestamp of update/creation to map UTC-saved logs to local date
-            if (log.lastUpdated) {
-                const k = getSafeLocalDateString(log.lastUpdated);
-                if (k) activeDates.add(k);
-            }
-            if (log.createdAt) {
-                const k = getSafeLocalDateString(log.createdAt);
-                if (k) activeDates.add(k);
-            }
+        if (!hasGenuineDailyStudyActivity(log)) return;
+        if (typeof log.id === 'string' && ISO_DATE_RE.test(log.id)) {
+            activeDates.add(log.id);
+            return;
         }
+        const fallbackDate = getSafeLocalDateString(log.date) ||
+            getSafeLocalDateString(log.id) ||
+            getSafeLocalDateString(log.lastUpdated) ||
+            getSafeLocalDateString(log.createdAt);
+        if (fallbackDate) activeDates.add(fallbackDate);
     });
 
-    // 2. From allCards (Vocabulary cards timestamp)
+    // 2. From allCards (STRICTLY study/review timestamps — NEVER card.updatedAt)
     (allCards || []).forEach(card => {
         if (!card) return;
         const timestamps = [
@@ -93,7 +158,6 @@ export const collectAllActiveDates = ({
             card.lastReviewed_synonym,
             card.lastReviewed_example,
             card.lastReviewed_dictation,
-            card.updatedAt
         ];
         timestamps.forEach(ts => {
             if (ts && typeof ts === 'number' && ts > 1700000000000) {
@@ -103,7 +167,7 @@ export const collectAllActiveDates = ({
         });
     });
 
-    // 3. From Kanji SRS
+    // 3. From Kanji SRS (lastReview only)
     if (kanjiSrsMap && typeof kanjiSrsMap === 'object') {
         Object.values(kanjiSrsMap).forEach(k => {
             if (k?.lastReview) {
@@ -113,7 +177,7 @@ export const collectAllActiveDates = ({
         });
     }
 
-    // 4. From Grammar SRS
+    // 4. From Grammar SRS (lastReview only)
     if (grammarSrsMap && typeof grammarSrsMap === 'object') {
         Object.values(grammarSrsMap).forEach(g => {
             if (g?.lastReview) {
@@ -127,7 +191,59 @@ export const collectAllActiveDates = ({
 };
 
 /**
- * Calculate accurate streak with Duolingo-style Streak Freeze / Buffer & Anti-Regression protection
+ * Load user-scoped Kanji/Grammar SRS maps from localStorage ONLY when userId is provided.
+ */
+const resolveScopedSrsMaps = ({ kanjiSrsMap, grammarSrsMap, userId }) => {
+    let effectiveKanjiSrs = kanjiSrsMap;
+    let effectiveGrammarSrs = grammarSrsMap;
+    if (userId && typeof window !== 'undefined' && window.localStorage) {
+        if (!effectiveKanjiSrs) {
+            try {
+                const raw = localStorage.getItem(`quizki_cached_kanji_srs_${userId}`);
+                if (raw) effectiveKanjiSrs = JSON.parse(raw);
+            } catch (_) {}
+        }
+        if (!effectiveGrammarSrs) {
+            try {
+                const raw = localStorage.getItem(`quizki_cached_grammar_srs_${userId}`);
+                if (raw) effectiveGrammarSrs = JSON.parse(raw);
+            } catch (_) {}
+        }
+    }
+    return { effectiveKanjiSrs, effectiveGrammarSrs };
+};
+
+/**
+ * Return the latest genuine study date ('YYYY-MM-DD') from all real learning sources, or null.
+ */
+export const getLatestActiveStudyDate = ({
+    dailyActivityLogs = [],
+    allCards = [],
+    kanjiSrsMap = null,
+    grammarSrsMap = null,
+    userId = null
+}) => {
+    const { effectiveKanjiSrs, effectiveGrammarSrs } = resolveScopedSrsMaps({ kanjiSrsMap, grammarSrsMap, userId });
+    const activeDates = collectAllActiveDates({
+        dailyActivityLogs,
+        allCards,
+        kanjiSrsMap: effectiveKanjiSrs,
+        grammarSrsMap: effectiveGrammarSrs,
+    });
+    if (activeDates.size === 0) return null;
+    let latest = null;
+    activeDates.forEach(d => {
+        if (!latest || d > latest) latest = d;
+    });
+    return latest;
+};
+
+/**
+ * Calculate strict, honest consecutive study streak for the signed-in user.
+ * - Requires real study today or yesterday to keep a streak alive; missing a full calendar day resets to 0.
+ * - Preserves legitimate continuous cloud streaks (e.g. users whose streak predates dailyActivity logs or Admin-restored streaks)
+ *   ONLY when anchored by today/yesterday activity or today/yesterday `savedLastStudyDate`.
+ * - Never reads global/unscoped localStorage, eliminating cross-account leakage completely.
  */
 export const calculateAccurateStreak = ({
     dailyActivityLogs = [],
@@ -135,32 +251,19 @@ export const calculateAccurateStreak = ({
     kanjiSrsMap = null,
     grammarSrsMap = null,
     savedStreak = 0,
-    userId = null
+    savedLastStudyDate = null,
+    userId = null,
+    nowDate = new Date()
 }) => {
-    // Tự động bổ sung Kanji SRS và Grammar SRS từ localStorage nếu chưa được truyền
-    let effectiveKanjiSrs = kanjiSrsMap;
-    let effectiveGrammarSrs = grammarSrsMap;
-    if (!effectiveKanjiSrs && typeof window !== 'undefined' && window.localStorage) {
-        try {
-            const raw = localStorage.getItem(userId ? `quizki_cached_kanji_srs_${userId}` : 'quizki_cached_kanji_srs');
-            if (raw) effectiveKanjiSrs = JSON.parse(raw);
-        } catch (_) {}
-    }
-    if (!effectiveGrammarSrs && typeof window !== 'undefined' && window.localStorage) {
-        try {
-            const raw = localStorage.getItem(userId ? `quizki_cached_grammar_srs_${userId}` : 'quizki_cached_grammar_srs');
-            if (raw) effectiveGrammarSrs = JSON.parse(raw);
-        } catch (_) {}
-    }
-
+    const { effectiveKanjiSrs, effectiveGrammarSrs } = resolveScopedSrsMaps({ kanjiSrsMap, grammarSrsMap, userId });
     const activeDates = collectAllActiveDates({
         dailyActivityLogs,
         allCards,
         kanjiSrsMap: effectiveKanjiSrs,
-        grammarSrsMap: effectiveGrammarSrs
+        grammarSrsMap: effectiveGrammarSrs,
     });
 
-    const now = new Date();
+    const now = nowDate instanceof Date ? new Date(nowDate.getTime()) : new Date(nowDate);
     const todayStr = getSafeLocalDateString(now);
 
     const yesterday = new Date(now);
@@ -170,45 +273,14 @@ export const calculateAccurateStreak = ({
     const hasToday = activeDates.has(todayStr);
     const hasYesterday = activeDates.has(yesterdayStr);
 
-    // Retrieve cached streak & last streak date from localStorage safely
-    let cachedStreakNum = 0;
-    let lastStreakDate = null;
-    try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-            const raw = localStorage.getItem('quizki_cached_user_streak') || 
-                        localStorage.getItem(userId ? `quizki_cached_user_streak_${userId}` : 'quizki_cached_user_streak');
-            if (raw) cachedStreakNum = parseInt(raw, 10) || 0;
-            lastStreakDate = localStorage.getItem('quizki_last_streak_date');
-        }
-    } catch (_) {}
-
-    // Chuỗi Streak nền tảng: Luôn ưu tiên giá trị lớn nhất giữa đám mây (savedStreak) và bộ nhớ máy khách (cachedStreakNum)
-    const baselineStreak = Math.max(Number(savedStreak) || 0, cachedStreakNum);
-
-    // Tự động đồng bộ số streak từ cloud xuống localStorage nếu cloud có giá trị lớn hơn
-    if (Number(savedStreak) > cachedStreakNum) {
-        try {
-            if (typeof window !== 'undefined' && window.localStorage) {
-                localStorage.setItem('quizki_cached_user_streak', String(savedStreak));
-                if (userId) localStorage.setItem(`quizki_cached_user_streak_${userId}`, String(savedStreak));
-            }
-        } catch (_) {}
-    }
-
-    // Calculate backward consecutive days
+    // Count strict consecutive study days backwards (no free skipped days)
     let rawStreak = 0;
     if (hasToday || hasYesterday) {
-        let checkDate = new Date(hasToday ? now : yesterday);
-        let graceUsed = false;
-
+        const checkDate = new Date(hasToday ? now : yesterday);
         while (true) {
             const dateKey = getSafeLocalDateString(checkDate);
             if (activeDates.has(dateKey)) {
                 rawStreak++;
-                checkDate.setDate(checkDate.getDate() - 1);
-            } else if (!graceUsed && rawStreak >= 2) {
-                // Streak Freeze: forgive 1 missing day in the chain
-                graceUsed = true;
                 checkDate.setDate(checkDate.getDate() - 1);
             } else {
                 break;
@@ -216,90 +288,135 @@ export const calculateAccurateStreak = ({
         }
     }
 
-    // Monotonicity & Incremental Progress Rule:
+    const cloudStreakNum = Math.max(0, Math.floor(Number(savedStreak) || 0));
+    const validSavedDate = (typeof savedLastStudyDate === 'string' && ISO_DATE_RE.test(savedLastStudyDate))
+        ? savedLastStudyDate
+        : null;
+
     let finalStreak = rawStreak;
 
-    if (hasToday) {
-        if (baselineStreak > 0) {
-            // Nếu hôm nay có học và ngày ghi nhận streak trước đó là hôm qua (hoặc chưa ghi nhận hôm nay):
-            // Tăng thêm 1 ngày liên tiếp (baselineStreak + 1), tránh bị kẹt streak do khoảng trống lịch sử quá khứ
-            if (lastStreakDate && lastStreakDate !== todayStr && (hasYesterday || activeDates.has(yesterdayStr))) {
-                finalStreak = Math.max(rawStreak, baselineStreak + 1);
-            } else {
-                finalStreak = Math.max(rawStreak, baselineStreak);
-            }
-        } else {
-            finalStreak = Math.max(rawStreak, 1);
-        }
-    } else if (hasYesterday) {
-        // Hôm nay chưa học nhưng hôm qua có học -> bảo lưu streak nền tảng
-        finalStreak = Math.max(rawStreak, baselineStreak);
-    } else {
-        // Cả hôm nay và hôm qua chưa học: kiểm tra ân hạn 1 ngày (Streak Freeze) nếu 2 ngày trước có học
-        if (baselineStreak > 1 && activeDates.size >= 2) {
-            const twoDaysAgo = new Date(now);
-            twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-            const twoDaysAgoStr = getSafeLocalDateString(twoDaysAgo);
-            if (activeDates.has(twoDaysAgoStr)) {
-                finalStreak = baselineStreak; // Ân hạn 1 ngày
-            } else {
-                finalStreak = 0;
-            }
+    if (!hasToday && !hasYesterday) {
+        // No real study logs for today or yesterday:
+        // Only honor cloudStreakNum if it was explicitly anchored to today/yesterday (e.g. Admin restore or in-flight sync)
+        if (cloudStreakNum > 0 && (validSavedDate === todayStr || validSavedDate === yesterdayStr)) {
+            finalStreak = cloudStreakNum;
         } else {
             finalStreak = 0;
         }
+    } else if (hasYesterday && !hasToday) {
+        // Studied yesterday, waiting for today's study: preserve continuous cloud streak only if valid
+        if (cloudStreakNum > rawStreak && (validSavedDate === yesterdayStr || (!validSavedDate && activeDates.size >= 2))) {
+            finalStreak = cloudStreakNum;
+        } else {
+            finalStreak = rawStreak;
+        }
+    } else if (hasToday) {
+        // Studied today!
+        if (validSavedDate === yesterdayStr && cloudStreakNum > 0) {
+            // Cleanly advanced from yesterday's verified streak to today
+            finalStreak = Math.max(rawStreak, cloudStreakNum + 1);
+        } else if (validSavedDate === todayStr && cloudStreakNum > 0) {
+            // Already credited for today — do not double-increment
+            finalStreak = Math.max(rawStreak, cloudStreakNum);
+        } else if (!validSavedDate && cloudStreakNum > 0 && hasYesterday) {
+            // One-time legacy migration for active daily learners before lastStudyDate existed
+            finalStreak = Math.max(rawStreak, cloudStreakNum);
+        } else {
+            // Returning after missing yesterday (or first day ever): fresh streak from real logs (typically 1)
+            finalStreak = Math.max(rawStreak, 1);
+        }
     }
 
-    // Cập nhật kết quả tính toán streak và ngày streak vào localStorage
-    if (finalStreak > 0) {
-        try {
-            if (typeof window !== 'undefined' && window.localStorage) {
-                const currentLocal = parseInt(localStorage.getItem('quizki_cached_user_streak') || '0', 10);
-                if (finalStreak >= currentLocal) {
-                    localStorage.setItem('quizki_cached_user_streak', String(finalStreak));
-                    if (userId) localStorage.setItem(`quizki_cached_user_streak_${userId}`, String(finalStreak));
-                }
-                if (hasToday) {
-                    localStorage.setItem('quizki_last_streak_date', todayStr);
-                }
-            }
-        } catch (_) {}
+    const safeFinal = Math.max(0, Math.floor(finalStreak));
+    const effectiveLastStudyDate = hasToday
+        ? todayStr
+        : (hasYesterday ? yesterdayStr : (safeFinal > 0 ? validSavedDate : null));
+
+    if (userId) {
+        saveCachedUserStreak(userId, safeFinal, effectiveLastStudyDate);
     }
 
-    return Math.max(0, finalStreak);
+    return safeFinal;
 };
 
 /**
- * Khôi phục hoặc cập nhật số ngày Streak thủ công vào Firestore & localStorage
+ * Compute the truthful live streak for any public Leaderboard / Admin user document.
+ * Automatically returns 0 when the user has expired (> 1 full day without studying)
+ * or has 0 real study progress (e.g. legacy leaked test accounts).
+ */
+export const getEffectivePublicStreak = (u, nowDate = new Date()) => {
+    if (!u || typeof u !== 'object') return 0;
+    const storedStreak = Math.max(0, Math.floor(Number(u.streak) || 0));
+    if (storedStreak === 0) return 0;
+
+    const now = nowDate instanceof Date ? new Date(nowDate.getTime()) : new Date(nowDate);
+    const todayStr = getSafeLocalDateString(now);
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = getSafeLocalDateString(yesterday);
+
+    // 1. Authoritative lastStudyDate present -> streak is alive ONLY if studied today or yesterday
+    if (typeof u.lastStudyDate === 'string' && ISO_DATE_RE.test(u.lastStudyDate)) {
+        return (u.lastStudyDate === todayStr || u.lastStudyDate === yesterdayStr) ? storedStreak : 0;
+    }
+
+    // 2. Legacy publicStats docs (before lastStudyDate was recorded):
+    //    Must have genuine study footprint AND real recent activity within today/yesterday
+    const hasStudyFootprint =
+        (Number(u.totalCards) || 0) > 0 ||
+        (Number(u.kanjiTotal) || 0) > 0 ||
+        (Number(u.reviewsLast7Days) || 0) > 0 ||
+        (Number(u.addedLast7Days) || 0) > 0 ||
+        (Number(u.kanjiAddedLast7Days) || 0) > 0 ||
+        (Number(u.activeDaysLast7Days) || 0) > 0;
+
+    if (!hasStudyFootprint) {
+        return 0;
+    }
+
+    const realLastActiveMs = extractUserLastActive(u);
+    if (!realLastActiveMs) return 0;
+
+    const lastDateStr = getSafeLocalDateString(realLastActiveMs);
+    if (lastDateStr !== todayStr && lastDateStr !== yesterdayStr) {
+        return 0;
+    }
+
+    return storedStreak;
+};
+
+/**
+ * Admin-only utility: cleanly set or reset (0..999) a target user's Streak in Firestore.
+ * - Never writes `lastActive` on the target user (no phantom online status).
+ * - Never overwrites the Admin's own localStorage when editing a different user.
  */
 export const restoreUserStreak = async ({
     userId,
+    currentUserId = null,
     targetStreak,
     db,
     appId,
     publicStatsPath
 }) => {
-    const safeStreak = Math.max(1, parseInt(targetStreak, 10) || 1);
+    const parsed = parseInt(targetStreak, 10);
+    const safeStreak = Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(3650, parsed));
     const todayStr = getSafeLocalDateString();
+    const nextLastStudyDate = safeStreak > 0 ? todayStr : null;
+    const isEditingSelf = Boolean(currentUserId && userId && String(currentUserId) === String(userId));
 
-    // 1. Cập nhật localStorage
-    try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-            localStorage.setItem('quizki_cached_user_streak', String(safeStreak));
-            if (userId) {
-                localStorage.setItem(`quizki_cached_user_streak_${userId}`, String(safeStreak));
-            }
-            localStorage.setItem('quizki_last_streak_date', todayStr);
-        }
-    } catch (_) {}
+    // 1. Only update local cache when Admin is editing their OWN account
+    if (isEditingSelf) {
+        saveCachedUserStreak(userId, safeStreak, nextLastStudyDate);
+    }
 
-    // 2. Cập nhật Firestore publicStats (Leaderboard)
+    // 2. Update Firestore publicStats (Leaderboard) WITHOUT touching lastActive
     if (db && appId && publicStatsPath && userId) {
         try {
             const statsRef = doc(db, publicStatsPath, userId);
             await setDoc(statsRef, {
                 streak: safeStreak,
-                lastActive: Date.now(),
+                lastStudyDate: nextLastStudyDate,
+                streakRestoredAt: Date.now(),
                 updatedAt: Date.now()
             }, { merge: true });
         } catch (e) {
@@ -307,24 +424,30 @@ export const restoreUserStreak = async ({
         }
     }
 
-    // 3. Cập nhật Firestore user profile settings
+    // 3. Update Firestore user profile settings
     if (db && appId && userId) {
         try {
             const profileRef = doc(db, `artifacts/${appId}/users/${userId}/settings/profile`);
             await setDoc(profileRef, {
                 streak: safeStreak,
+                lastStudyDate: nextLastStudyDate,
+                streakRestoredAt: Date.now(),
                 updatedAt: Date.now()
             }, { merge: true });
         } catch (_) {}
     }
 
-    // 4. Bắn sự kiện đồng bộ toàn bộ app
-    try {
-        if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('quizki-streak-restored', { detail: safeStreak }));
-            window.dispatchEvent(new Event('srs-updated'));
-        }
-    } catch (_) {}
+    // 4. Notify app only when editing self
+    if (isEditingSelf) {
+        try {
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('quizki-streak-restored', {
+                    detail: { userId, streak: safeStreak, lastStudyDate: nextLastStudyDate }
+                }));
+                window.dispatchEvent(new Event('srs-updated'));
+            }
+        } catch (_) {}
+    }
 
     return safeStreak;
 };

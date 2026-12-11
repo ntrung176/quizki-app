@@ -627,7 +627,7 @@ const FlashcardScreen = ({ cards: initialCards, setId, isCustomSubset = false, o
                         }}
                     >
                         <Flashcard
-                            key={currentCard.id}
+                            key={cardSettings.swapSides ? 'rev' : 'fwd'}
                             card={currentCard}
                             cardSettings={{ ...cardSettings, reviewType: 'flashcard' }}
                             isFlipped={isFlipped}

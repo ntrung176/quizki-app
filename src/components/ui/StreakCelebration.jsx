@@ -2,8 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Flame } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { getSafeLocalDateString, hasGenuineDailyStudyActivity } from '../../utils/streakHelper';
 
-const StreakCelebration = ({ dailyActivityLogs = [], currentCalculatedStreak = 0 }) => {
+const StreakCelebration = ({ userId = null, dailyActivityLogs = [], currentCalculatedStreak = 0 }) => {
     const { t } = useLanguage();
     const [show, setShow] = useState(false);
     const [displayStreak, setDisplayStreak] = useState(0);
@@ -16,23 +17,16 @@ const StreakCelebration = ({ dailyActivityLogs = [], currentCalculatedStreak = 0
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     };
 
-    // Check if there is active study today (supporting both local date & UTC date)
+    // Check if there is genuine study activity today (only celebrate AFTER user actually studied today!)
     const hasActivityToday = useMemo(() => {
-        const d = new Date();
-        const localStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const utcStr = d.toISOString().split('T')[0];
-        const todayLog = dailyActivityLogs.find(log => log.id === localStr || log.id === utcStr);
-        if (!todayLog) return false;
-        return (todayLog.newWordsAdded || 0) > 0 || 
-               (todayLog.newKanjiAdded || 0) > 0 || 
-               (todayLog.reviewsDone || 0) > 0 ||
-               (todayLog.cardsReviewed || 0) > 0 ||
-               (todayLog.xpGained || 0) > 0;
+        const localStr = getSafeLocalDateString(new Date());
+        const todayLog = (dailyActivityLogs || []).find(log => log?.id === localStr || log?.date === localStr);
+        return hasGenuineDailyStudyActivity(todayLog);
     }, [dailyActivityLogs]);
 
     const triggerCelebration = () => {
-        const target = hasActivityToday ? currentCalculatedStreak : (currentCalculatedStreak + 1);
-        const start = hasActivityToday ? Math.max(0, currentCalculatedStreak - 1) : currentCalculatedStreak;
+        const target = Math.max(1, currentCalculatedStreak);
+        const start = Math.max(0, target - 1);
 
         // Generate confetti particles
         const colors = ['#f59e0b', '#ef4444', '#f97316', '#3b82f6', '#10b981', '#ec4899', '#14b8a6'];
@@ -75,22 +69,21 @@ const StreakCelebration = ({ dailyActivityLogs = [], currentCalculatedStreak = 0
     };
 
     useEffect(() => {
-        // Only run if dailyActivityLogs is loaded and the user has an active streak (or has active study today)
-        if (currentCalculatedStreak === 0 && !hasActivityToday) {
+        // Strictly celebrate ONLY when user has genuine study activity TODAY and an active streak > 0
+        if (!userId || !hasActivityToday || currentCalculatedStreak <= 0) {
             return;
         }
 
         const todayStr = getTodayStr();
-        const lastCelebrated = localStorage.getItem('streak_last_celebrated');
+        const storageKey = `streak_last_celebrated_${userId}`;
+        const lastCelebrated = localStorage.getItem(storageKey);
 
-        // Check if already celebrated today
+        // Check if already celebrated today for this account
         if (lastCelebrated !== todayStr) {
-            localStorage.setItem('streak_last_celebrated', todayStr);
-            const target = hasActivityToday ? currentCalculatedStreak : (currentCalculatedStreak + 1);
-            localStorage.setItem('streak_count_backup', String(target));
+            localStorage.setItem(storageKey, todayStr);
             triggerCelebration();
         }
-    }, [hasActivityToday, currentCalculatedStreak]);
+    }, [userId, hasActivityToday, currentCalculatedStreak]);
 
     // Keyboard shortcut for testing: Shift + Alt + S
     useEffect(() => {

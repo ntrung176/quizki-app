@@ -244,9 +244,11 @@ const Flashcard = ({
             : 'text-orange-500 dark:text-amber-400 font-black';
 
         return segments.map((seg, sIdx) => {
+            // Never reveal furigana on the tested target vocabulary word inside example sentences
+            const hideSegmentFuri = !showExampleFuri || Boolean(seg.highlighted);
             const content = (isEnglishCard || isKoreanCard)
                 ? seg.text
-                : <FuriganaText text={seg.text} forceHide={!showExampleFuri} />;
+                : <FuriganaText text={seg.text} forceHide={hideSegmentFuri} />;
 
             if (seg.highlighted) {
                 return (
@@ -432,33 +434,34 @@ const Flashcard = ({
                             onTouchEnd={(e) => e.stopPropagation()}
                         >
                             {frontExampleLines.map((ex, idx) => (
-                                <div key={idx} className="flex items-start gap-2 sm:gap-2.5">
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            speakExampleSentence(ex);
-                                        }}
-                                        onTouchStart={(e) => e.stopPropagation()}
-                                        onTouchEnd={(e) => e.stopPropagation()}
-                                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-all active:scale-90 cursor-pointer ${isGradientVariant
-                                            ? 'bg-white/20 hover:bg-white/30 text-white'
-                                            : 'bg-sky-100/80 hover:bg-sky-200 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 text-sky-500 dark:text-sky-400'
-                                            }`}
-                                        title="Nghe câu ví dụ"
-                                        aria-label="Phát âm câu ví dụ"
-                                    >
-                                        <Volume2 className="w-3.5 h-3.5 shrink-0" />
-                                    </button>
-                                    <div className="flex items-baseline gap-1.5 flex-1 min-w-0">
-                                        <span className={`text-[15px] sm:text-[17px] leading-relaxed font-bold shrink-0 font-mono tabular-nums ${isGradientVariant ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
-                                            }`}>
-                                            {idx + 1}.
-                                        </span>
-                                        <div className={`text-[15px] sm:text-[17px] leading-relaxed font-medium break-words flex-1 min-w-0 ${(isEnglishCard || isKoreanCard) ? 'font-sans' : 'font-japanese'} ${isGradientVariant ? 'text-white' : 'text-slate-700 dark:text-slate-100'
-                                            }`}>
-                                            {renderHighlightedJapanese(ex)}
-                                        </div>
+                                <div key={idx} className="flex items-baseline gap-2 sm:gap-2.5">
+                                    <span className="relative inline-block w-7 shrink-0 text-[15px] sm:text-[17px] leading-none select-none">
+                                        &#8203;
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                speakExampleSentence(ex);
+                                            }}
+                                            onTouchStart={(e) => e.stopPropagation()}
+                                            onTouchEnd={(e) => e.stopPropagation()}
+                                            className={`absolute left-0 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${isGradientVariant
+                                                ? 'bg-white/20 hover:bg-white/30 text-white'
+                                                : 'bg-sky-100/80 hover:bg-sky-200 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 text-sky-500 dark:text-sky-400'
+                                                }`}
+                                            title="Nghe câu ví dụ"
+                                            aria-label="Phát âm câu ví dụ"
+                                        >
+                                            <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                                        </button>
+                                    </span>
+                                    <span className={`text-[15px] sm:text-[17px] leading-relaxed font-bold shrink-0 font-mono tabular-nums ${isGradientVariant ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
+                                        }`}>
+                                        {idx + 1}.
+                                    </span>
+                                    <div className={`text-[15px] sm:text-[17px] leading-relaxed font-medium break-words flex-1 min-w-0 ${(isEnglishCard || isKoreanCard) ? 'font-sans' : 'font-japanese'} ${isGradientVariant ? 'text-white' : 'text-slate-700 dark:text-slate-100'
+                                        }`}>
+                                        {renderHighlightedJapanese(ex)}
                                     </div>
                                 </div>
                             ))}
@@ -496,17 +499,15 @@ const Flashcard = ({
             <div className="flex flex-col w-full h-full min-h-0">
                 {/* Upper / Center Answer Stage */}
                 <div className={`flex-1 min-h-0 flex flex-col justify-center px-4 sm:px-7 ${hasBackMeanings ? 'pt-12 sm:pt-14 pb-2' : 'pt-14 pb-6'} overflow-y-auto no-scrollbar`}>
-                    <div className={`my-auto w-full ${
-                        hasImage
-                            ? 'flex flex-row items-center justify-between gap-3 sm:gap-5'
-                            : 'flex flex-col items-center justify-center'
-                    }`}>
+                    <div className={`my-auto w-full ${hasImage
+                        ? 'flex flex-row items-center justify-between gap-3 sm:gap-5'
+                        : 'flex flex-col items-center justify-center'
+                        }`}>
                         {/* Text Content Column (Centered when no image; Left-aligned beside image when image exists) */}
                         <div
                             ref={backTextColRef}
-                            className={`flex flex-col ${textAlignClass} justify-center space-y-1 sm:space-y-1.5 ${
-                                hasImage ? 'flex-1 min-w-0' : 'w-full'
-                            }`}
+                            className={`flex flex-col ${textAlignClass} justify-center space-y-1 sm:space-y-1.5 ${hasImage ? 'flex-1 min-w-0' : 'w-full'
+                                }`}
                         >
                             {/* Target Word on Back (if swapSides or back.word enabled) */}
                             {(isSwap || cardSettings?.back?.word) && (
@@ -601,287 +602,289 @@ const Flashcard = ({
                                     />
                                 </div>
                             </div>
-                </div>
-
-                    {/* Bottom Vietnamese-ONLY Example Translations Section (Japanese removed on back, translated vocab highlighted!) */}
-                    {hasBackMeanings && (
-                        <div className="w-full shrink-0 text-left px-4 sm:px-6 pb-4 sm:pb-5">
-                            <div className="mb-2">
-                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-extrabold tracking-wide ${isGradientVariant
-                                    ? 'bg-white/20 text-white'
-                                    : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                                    }`}>
-                                    Dịch ví dụ
-                                </span>
-                            </div>
-
-                            <div
-                                className="max-h-[160px] sm:max-h-[200px] overflow-y-auto custom-scrollbar space-y-2 pr-1"
-                                onTouchStart={(e) => e.stopPropagation()}
-                                onTouchMove={(e) => e.stopPropagation()}
-                                onTouchEnd={(e) => e.stopPropagation()}
-                            >
-                                {backMeaningLines.map((meaningLine, idx) => (
-                                    <div key={idx} className="flex items-baseline gap-1.5">
-                                        <span className={`text-[14.5px] sm:text-[16px] leading-relaxed font-bold shrink-0 font-mono tabular-nums ${isGradientVariant ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
-                                            }`}>
-                                            {idx + 1}.
-                                        </span>
-                                        <p className={`text-[14.5px] sm:text-[16px] leading-relaxed font-medium break-words flex-1 min-w-0 ${isGradientVariant ? 'text-emerald-50' : 'text-slate-700 dark:text-slate-200'
-                                            }`}>
-                                            {renderHighlightedVietnamese(meaningLine)}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <div className={`mt-3 border-t ${isGradientVariant ? 'border-white/20' : 'border-slate-100 dark:border-slate-700/80'}`} />
-                        </div>
-                    )}
-                </div>
-                );
-    };
-
-                const frontCardClass = isGradientVariant
-                ? 'absolute inset-0 bg-gradient-to-br from-sky-600 to-cyan-500 rounded-[28px] sm:rounded-[32px] border-2 border-white/80 shadow-xl w-full h-full'
-                : 'absolute inset-0 bg-white dark:bg-slate-800 rounded-[28px] sm:rounded-[32px] border border-slate-200/90 dark:border-slate-700/90 shadow-lg dark:shadow-black/30 w-full h-full';
-
-                const backCardClass = isGradientVariant
-                ? 'absolute inset-0 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-[28px] sm:rounded-[32px] border-2 border-white/80 shadow-xl w-full h-full'
-                : 'absolute inset-0 bg-white dark:bg-slate-800 rounded-[28px] sm:rounded-[32px] border border-slate-200/90 dark:border-slate-700/90 shadow-lg dark:shadow-black/30 w-full h-full';
-
-                const frontFaceStyle = {
-                    WebkitBackfaceVisibility: 'hidden',
-                backfaceVisibility: 'hidden',
-                transform: 'rotateY(0deg)',
-                WebkitTransform: 'rotateY(0deg)',
-                pointerEvents: isFlipped ? 'none' : 'auto',
-    };
-
-                const backFaceStyle = {
-                    WebkitBackfaceVisibility: 'hidden',
-                backfaceVisibility: 'hidden',
-                transform: 'rotateY(180deg)',
-                WebkitTransform: 'rotateY(180deg)',
-                pointerEvents: isFlipped ? 'auto' : 'none',
-    };
-
-                // Square bigger proportions: true generous square in flashcard mode, stable/full inside mobile typing viewport
-                const stageSizeClass = mobileTyping
-                ? (isFlipped ? 'h-full min-h-[200px]' : 'h-full min-h-[150px]')
-                : isTypingMode
-                ? 'h-[340px] sm:h-[400px] md:h-[430px]'
-                : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
-
-                return (
-                <div className={`w-full max-w-[600px] mx-auto relative select-none ${mobileTyping ? 'h-full flex flex-col justify-center' : ''} ${isTypingBlocked ? 'cursor-default' : 'cursor-pointer'}`}>
-                    {/* Outer Deck Wrapper with stacked shadow layers behind */}
-                    <div className={`relative ${mobileTyping ? 'h-full pb-1 flex flex-col justify-center' : 'pb-3.5'}`}>
-                        {!mobileTyping && (
-                            <>
-                                <div
-                                    aria-hidden="true"
-                                    className={`pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] border transition-colors ${isGradientVariant
-                                        ? 'bg-sky-400/35 border-white/40'
-                                        : 'bg-slate-100/90 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-700/60 shadow-sm'
-                                        }`}
-                                />
-                                <div
-                                    aria-hidden="true"
-                                    className={`pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] border transition-colors ${isGradientVariant
-                                        ? 'bg-sky-500/45 border-white/55'
-                                        : 'bg-white/95 dark:bg-slate-800/85 border-slate-200/90 dark:border-slate-700/80 shadow-md'
-                                        }`}
-                                />
-                            </>
                         )}
+                    </div>
+                </div>
 
-                        {/* 3D Perspective Stage — DIRECT parent of the rotating card */}
+                {/* Bottom Vietnamese-ONLY Example Translations Section (Japanese removed on back, translated vocab highlighted!) */}
+                {hasBackMeanings && (
+                    <div className="w-full shrink-0 text-left px-4 sm:px-6 pb-4 sm:pb-5">
+                        <div className="mb-2">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-extrabold tracking-wide ${isGradientVariant
+                                ? 'bg-white/20 text-white'
+                                : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                                }`}>
+                                Dịch ví dụ
+                            </span>
+                        </div>
+
                         <div
-                            className={`relative z-10 w-full ${stageSizeClass}`}
-                            style={{ perspective: '1600px', WebkitPerspective: '1600px' }}
+                            className="max-h-[160px] sm:max-h-[200px] overflow-y-auto custom-scrollbar space-y-2 pr-1"
+                            onTouchStart={(e) => e.stopPropagation()}
+                            onTouchMove={(e) => e.stopPropagation()}
+                            onTouchEnd={(e) => e.stopPropagation()}
                         >
-                            {/* Main Rotating 3D Pivot (Slow, smooth 0.72s flip — zero flicker/disappear) */}
-                            <div
-                                className="relative w-full h-full"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (isTypingBlocked) return;
-                                    if (onFlip) onFlip();
-                                }}
-                                style={{
-                                    transformStyle: 'preserve-3d',
-                                    WebkitTransformStyle: 'preserve-3d',
-                                    transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
-                                    WebkitTransform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
-                                    transition: transitionEnabled
-                                        ? 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)'
-                                        : 'none',
-                                    WebkitTransition: transitionEnabled
-                                        ? '-webkit-transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)'
-                                        : 'none',
-                                    willChange: 'transform',
-                                }}
-                            >
-                                {/* Front Side */}
-                                <div className={frontCardClass} style={frontFaceStyle}>
-                                    <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden flex flex-col">
-                                        {renderSpeakerButton()}
-                                        {renderTopCenterPosBadge()}
-                                        {isLeech && (
-                                            <div className="absolute top-4 right-4 z-20 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/90 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10.5px] font-bold shadow-xs">
-                                                <span>🩸 Khó ({card.lapseCount || card.srsLapseCount || 3})</span>
-                                            </div>
-                                        )}
-                                        {renderFrontContent()}
-                                    </div>
+                            {backMeaningLines.map((meaningLine, idx) => (
+                                <div key={idx} className="flex items-baseline gap-1.5">
+                                    <span className={`text-[14.5px] sm:text-[16px] leading-relaxed font-bold shrink-0 font-mono tabular-nums ${isGradientVariant ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
+                                        }`}>
+                                        {idx + 1}.
+                                    </span>
+                                    <p className={`text-[14.5px] sm:text-[16px] leading-relaxed font-medium break-words flex-1 min-w-0 ${isGradientVariant ? 'text-emerald-50' : 'text-slate-700 dark:text-slate-200'
+                                        }`}>
+                                        {renderHighlightedVietnamese(meaningLine)}
+                                    </p>
                                 </div>
+                            ))}
+                        </div>
 
-                                {/* Back Side */}
-                                <div className={backCardClass} style={backFaceStyle}>
-                                    <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden flex flex-col">
-                                        {renderSpeakerButton()}
-                                        {renderTopCenterPosBadge()}
-                                        {renderBackContent()}
+                        <div className={`mt-3 border-t ${isGradientVariant ? 'border-white/20' : 'border-slate-100 dark:border-slate-700/80'}`} />
+                    </div>
+                )}
+            </div>
+        );
+    };
 
-                                        {/* Top-Right Mnemonic Icon Button */}
-                                        <button
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                if (hasMnemonic) setShowMnemonicView(true);
-                                                else setIsEditingMnemonic(true);
+    const frontCardClass = isGradientVariant
+        ? 'absolute inset-0 bg-gradient-to-br from-sky-600 to-cyan-500 rounded-[28px] sm:rounded-[32px] border-2 border-white/80 shadow-xl w-full h-full'
+        : 'absolute inset-0 bg-white dark:bg-slate-800 rounded-[28px] sm:rounded-[32px] border border-slate-200/90 dark:border-slate-700/90 shadow-lg dark:shadow-black/30 w-full h-full';
+
+    const backCardClass = isGradientVariant
+        ? 'absolute inset-0 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-[28px] sm:rounded-[32px] border-2 border-white/80 shadow-xl w-full h-full'
+        : 'absolute inset-0 bg-white dark:bg-slate-800 rounded-[28px] sm:rounded-[32px] border border-slate-200/90 dark:border-slate-700/90 shadow-lg dark:shadow-black/30 w-full h-full';
+
+    const frontFaceStyle = {
+        WebkitBackfaceVisibility: 'hidden',
+        backfaceVisibility: 'hidden',
+        transform: 'rotateY(0deg)',
+        WebkitTransform: 'rotateY(0deg)',
+        pointerEvents: isFlipped ? 'none' : 'auto',
+    };
+
+    const backFaceStyle = {
+        WebkitBackfaceVisibility: 'hidden',
+        backfaceVisibility: 'hidden',
+        transform: 'rotateY(180deg)',
+        WebkitTransform: 'rotateY(180deg)',
+        pointerEvents: isFlipped ? 'auto' : 'none',
+    };
+
+    // Square bigger proportions: true generous square in flashcard mode, stable/full inside mobile typing viewport
+    const stageSizeClass = mobileTyping
+        ? (isFlipped ? 'h-full min-h-[200px]' : 'h-full min-h-[150px]')
+        : isTypingMode
+            ? 'h-[340px] sm:h-[400px] md:h-[430px]'
+            : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
+
+    return (
+        <div className={`w-full max-w-[600px] mx-auto relative select-none ${mobileTyping ? 'h-full flex flex-col justify-center' : ''} ${isTypingBlocked ? 'cursor-default' : 'cursor-pointer'}`}>
+            {/* Outer Deck Wrapper with stacked shadow layers behind */}
+            <div className={`relative ${mobileTyping ? 'h-full pb-1 flex flex-col justify-center' : 'pb-3.5'}`}>
+                {!mobileTyping && (
+                    <>
+                        <div
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] border transition-colors ${isGradientVariant
+                                ? 'bg-sky-400/35 border-white/40'
+                                : 'bg-slate-100/90 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-700/60 shadow-sm'
+                                }`}
+                        />
+                        <div
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] border transition-colors ${isGradientVariant
+                                ? 'bg-sky-500/45 border-white/55'
+                                : 'bg-white/95 dark:bg-slate-800/85 border-slate-200/90 dark:border-slate-700/80 shadow-md'
+                                }`}
+                        />
+                    </>
+                )}
+
+                {/* 3D Perspective Stage — DIRECT parent of the rotating card */}
+                <div
+                    className={`relative z-10 w-full ${stageSizeClass}`}
+                    style={{ perspective: '1600px', WebkitPerspective: '1600px' }}
+                >
+                    {/* Main Rotating 3D Pivot (Slow, smooth 0.72s flip — zero flicker/disappear) */}
+                    <div
+                        className="relative w-full h-full"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (isTypingBlocked) return;
+                            if (onFlip) onFlip();
+                        }}
+                        style={{
+                            transformStyle: 'preserve-3d',
+                            WebkitTransformStyle: 'preserve-3d',
+                            transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                            WebkitTransform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                            transition: transitionEnabled
+                                ? 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)'
+                                : 'none',
+                            WebkitTransition: transitionEnabled
+                                ? '-webkit-transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)'
+                                : 'none',
+                            willChange: 'transform',
+                        }}
+                    >
+                        {/* Front Side */}
+                        <div className={frontCardClass} style={frontFaceStyle}>
+                            <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden flex flex-col">
+                                {renderSpeakerButton()}
+                                {renderTopCenterPosBadge()}
+                                {isLeech && (
+                                    <div className="absolute top-4 right-4 z-20 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/90 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10.5px] font-bold shadow-xs">
+                                        <span>🩸 Khó ({card.lapseCount || card.srsLapseCount || 3})</span>
+                                    </div>
+                                )}
+                                {renderFrontContent()}
+                            </div>
+                        </div>
+
+                        {/* Back Side */}
+                        <div className={backCardClass} style={backFaceStyle}>
+                            <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden flex flex-col">
+                                {renderSpeakerButton()}
+                                {renderTopCenterPosBadge()}
+                                {renderBackContent()}
+
+                                {/* Top-Right Mnemonic Icon Button */}
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (hasMnemonic) setShowMnemonicView(true);
+                                        else setIsEditingMnemonic(true);
+                                    }}
+                                    className={`absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-30 flex items-center gap-1 px-2.5 py-1.5 rounded-xl transition-all cursor-pointer active:scale-95 shadow-xs ${hasMnemonic
+                                        ? (isGradientVariant
+                                            ? 'bg-amber-400 text-amber-950 font-bold border border-amber-300'
+                                            : 'bg-amber-500 hover:bg-amber-600 text-white font-bold')
+                                        : isLeech
+                                            ? (isGradientVariant
+                                                ? 'bg-amber-400/25 text-amber-100 border border-amber-300/40 animate-pulse font-semibold'
+                                                : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 animate-pulse font-semibold')
+                                            : (isGradientVariant
+                                                ? 'bg-white/15 hover:bg-white/25 text-white/90 border border-white/20 font-medium'
+                                                : 'bg-slate-100/90 hover:bg-amber-50 dark:bg-slate-900/80 dark:hover:bg-amber-950/40 text-slate-600 hover:text-amber-700 dark:text-slate-300 dark:hover:text-amber-300 border border-slate-200/80 dark:border-slate-700 font-medium')
+                                        }`}
+                                    title={hasMnemonic ? `Mẹo nhớ: ${mnemonicText}` : 'Thêm mẹo nhớ cá nhân'}
+                                >
+                                    <Lightbulb className={`w-3.5 h-3.5 ${hasMnemonic && !isGradientVariant ? 'text-white' : 'text-amber-500 dark:text-amber-400'} shrink-0`} />
+                                    <span className="text-[11px] sm:text-xs">{hasMnemonic ? 'Mẹo nhớ' : '+ Mẹo'}</span>
+                                </button>
+
+                                {/* Mnemonic View Popup Overlay */}
+                                {showMnemonicView && !isEditingMnemonic && (
+                                    <div
+                                        className="absolute inset-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-[28px] sm:rounded-[32px] p-4 sm:p-5 flex flex-col justify-between animate-fade-in text-left shadow-2xl border border-amber-200/60 dark:border-amber-800/60"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <div className="flex items-center justify-between border-b border-amber-200 dark:border-amber-800/60 pb-2">
+                                            <span className="text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                                                <Lightbulb className="w-4 h-4 text-amber-500" />
+                                                Mẹo nhớ cá nhân
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowMnemonicView(false)}
+                                                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg cursor-pointer"
+                                                title="Đóng"
+                                            >
+                                                <X className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                        <div className="flex-1 overflow-y-auto no-scrollbar py-3 text-xs sm:text-sm text-slate-800 dark:text-slate-100 font-medium leading-relaxed whitespace-pre-line">
+                                            {mnemonicText}
+                                        </div>
+                                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setShowMnemonicView(false);
+                                                    setIsEditingMnemonic(true);
+                                                }}
+                                                className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
+                                            >
+                                                Chỉnh sửa
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Inline Mnemonic Editor Overlay */}
+                                {isEditingMnemonic && (
+                                    <div
+                                        className="absolute inset-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-[28px] sm:rounded-[32px] p-3 sm:p-4 flex flex-col justify-center animate-fade-in text-left shadow-2xl border border-amber-200/60 dark:border-amber-800/60"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <InlineMnemonicEditor
+                                            initialText={mnemonicText}
+                                            card={card}
+                                            onSave={async (newText) => {
+                                                setLocalMnemonicOverride(newText);
+                                                setIsEditingMnemonic(false);
+                                                if (onSaveMnemonic) await onSaveMnemonic(card, newText);
+                                                else if (onEditMnemonic) await onEditMnemonic(card, newText);
                                             }}
-                                            className={`absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-30 flex items-center gap-1 px-2.5 py-1.5 rounded-xl transition-all cursor-pointer active:scale-95 shadow-xs ${hasMnemonic
-                                                ? (isGradientVariant
-                                                    ? 'bg-amber-400 text-amber-950 font-bold border border-amber-300'
-                                                    : 'bg-amber-500 hover:bg-amber-600 text-white font-bold')
-                                                : isLeech
-                                                    ? (isGradientVariant
-                                                        ? 'bg-amber-400/25 text-amber-100 border border-amber-300/40 animate-pulse font-semibold'
-                                                        : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 animate-pulse font-semibold')
-                                                    : (isGradientVariant
-                                                        ? 'bg-white/15 hover:bg-white/25 text-white/90 border border-white/20 font-medium'
-                                                        : 'bg-slate-100/90 hover:bg-amber-50 dark:bg-slate-900/80 dark:hover:bg-amber-950/40 text-slate-600 hover:text-amber-700 dark:text-slate-300 dark:hover:text-amber-300 border border-slate-200/80 dark:border-slate-700 font-medium')
-                                                }`}
-                                            title={hasMnemonic ? `Mẹo nhớ: ${mnemonicText}` : 'Thêm mẹo nhớ cá nhân'}
-                                        >
-                                            <Lightbulb className={`w-3.5 h-3.5 ${hasMnemonic && !isGradientVariant ? 'text-white' : 'text-amber-500 dark:text-amber-400'} shrink-0`} />
-                                            <span className="text-[11px] sm:text-xs">{hasMnemonic ? 'Mẹo nhớ' : '+ Mẹo'}</span>
-                                        </button>
-
-                                        {/* Mnemonic View Popup Overlay */}
-                                        {showMnemonicView && !isEditingMnemonic && (
-                                            <div
-                                                className="absolute inset-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-[28px] sm:rounded-[32px] p-4 sm:p-5 flex flex-col justify-between animate-fade-in text-left shadow-2xl border border-amber-200/60 dark:border-amber-800/60"
-                                                onClick={(e) => e.stopPropagation()}
-                                            >
-                                                <div className="flex items-center justify-between border-b border-amber-200 dark:border-amber-800/60 pb-2">
-                                                    <span className="text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                                                        <Lightbulb className="w-4 h-4 text-amber-500" />
-                                                        Mẹo nhớ cá nhân
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setShowMnemonicView(false)}
-                                                        className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg cursor-pointer"
-                                                        title="Đóng"
-                                                    >
-                                                        <X className="w-4 h-4" />
-                                                    </button>
-                                                </div>
-                                                <div className="flex-1 overflow-y-auto no-scrollbar py-3 text-xs sm:text-sm text-slate-800 dark:text-slate-100 font-medium leading-relaxed whitespace-pre-line">
-                                                    {mnemonicText}
-                                                </div>
-                                                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setShowMnemonicView(false);
-                                                            setIsEditingMnemonic(true);
-                                                        }}
-                                                        className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
-                                                    >
-                                                        Chỉnh sửa
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {/* Inline Mnemonic Editor Overlay */}
-                                        {isEditingMnemonic && (
-                                            <div
-                                                className="absolute inset-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-[28px] sm:rounded-[32px] p-3 sm:p-4 flex flex-col justify-center animate-fade-in text-left shadow-2xl border border-amber-200/60 dark:border-amber-800/60"
-                                                onClick={(e) => e.stopPropagation()}
-                                            >
-                                                <InlineMnemonicEditor
-                                                    initialText={mnemonicText}
-                                                    card={card}
-                                                    onSave={async (newText) => {
-                                                        setLocalMnemonicOverride(newText);
-                                                        setIsEditingMnemonic(false);
-                                                        if (onSaveMnemonic) await onSaveMnemonic(card, newText);
-                                                        else if (onEditMnemonic) await onEditMnemonic(card, newText);
-                                                    }}
-                                                    onCancel={() => setIsEditingMnemonic(false)}
-                                                    onGeminiAssist={onGeminiAssist}
-                                                />
-                                            </div>
-                                        )}
+                                            onCancel={() => setIsEditingMnemonic(false)}
+                                            onGeminiAssist={onGeminiAssist}
+                                        />
                                     </div>
-                                </div>
+                                )}
                             </div>
                         </div>
                     </div>
-
-                    {/* Flip Hint OUTSIDE flashcard */}
-                    {showFlipHint && !isTypingMode && (
-                        <div className="w-full text-center pt-1.5 pb-1 pointer-events-none z-20 flex justify-center">
-                            <span className={`px-3.5 py-1 rounded-full text-xs font-semibold shadow-xs tracking-wide ${variant === 'review'
-                                ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-300/40 dark:border-sky-800/40 backdrop-blur-sm'
-                                : 'bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-400'
-                                }`}>
-                                Nhấn để lật thẻ
-                            </span>
-                        </div>
-                    )}
-
-                    {/* Image Zoom Lightbox Modal */}
-                    {showImageZoom && hasImage && typeof document !== 'undefined' && createPortal(
-                        <div
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setShowImageZoom(false);
-                            }}
-                            className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in cursor-zoom-out"
-                        >
-                            <div
-                                onClick={(e) => e.stopPropagation()}
-                                className="relative max-w-sm sm:max-w-md md:max-w-lg w-full bg-white dark:bg-slate-900 rounded-3xl p-3 shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden"
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() => setShowImageZoom(false)}
-                                    className="absolute top-4 right-4 z-10 p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors cursor-pointer"
-                                    title="Đóng"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                                <img
-                                    src={card.imageUrl || card.imageBase64}
-                                    alt={card.front}
-                                    className="w-full h-auto max-h-[70vh] object-contain rounded-2xl"
-                                />
-                                <div className="flex items-center justify-between mt-3 px-2">
-                                    <span className="font-bold text-base text-slate-800 dark:text-slate-200 truncate">{card.front}</span>
-                                    {card.back && <span className="text-xs text-slate-500 dark:text-slate-400 truncate ml-2">{card.back}</span>}
-                                </div>
-                            </div>
-                        </div>,
-                        document.body
-                    )}
                 </div>
-                );
+            </div>
+
+            {/* Flip Hint OUTSIDE flashcard */}
+            {showFlipHint && !isTypingMode && (
+                <div className="w-full text-center pt-1.5 pb-1 pointer-events-none z-20 flex justify-center">
+                    <span className={`px-3.5 py-1 rounded-full text-xs font-semibold shadow-xs tracking-wide ${variant === 'review'
+                        ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-300/40 dark:border-sky-800/40 backdrop-blur-sm'
+                        : 'bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-400'
+                        }`}>
+                        Nhấn để lật thẻ
+                    </span>
+                </div>
+            )}
+
+            {/* Image Zoom Lightbox Modal */}
+            {showImageZoom && hasImage && typeof document !== 'undefined' && createPortal(
+                <div
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setShowImageZoom(false);
+                    }}
+                    className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in cursor-zoom-out"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="relative max-w-sm sm:max-w-md md:max-w-lg w-full bg-white dark:bg-slate-900 rounded-3xl p-3 shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden"
+                    >
+                        <button
+                            type="button"
+                            onClick={() => setShowImageZoom(false)}
+                            className="absolute top-4 right-4 z-10 p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors cursor-pointer"
+                            title="Đóng"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                        <img
+                            src={card.imageUrl || card.imageBase64}
+                            alt={card.front}
+                            className="w-full h-auto max-h-[70vh] object-contain rounded-2xl"
+                        />
+                        <div className="flex items-center justify-between mt-3 px-2">
+                            <span className="font-bold text-base text-slate-800 dark:text-slate-200 truncate">{card.front}</span>
+                            {card.back && <span className="text-xs text-slate-500 dark:text-slate-400 truncate ml-2">{card.back}</span>}
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+        </div>
+    );
 };
 
-                export default Flashcard;
+export default Flashcard;

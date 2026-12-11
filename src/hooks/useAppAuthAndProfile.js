@@ -9,6 +9,7 @@ import { clearUserGrammarSrsCache } from '../utils/grammarService';
 import { getOpenRouterKeys } from '../utils/aiProvider';
 import { syncCurrentUserCreditsCache, clearCurrentUserCreditsCache, syncAdminModeratorsList, syncDynamicFeatureCreditCosts, WELCOME_AI_CREDITS } from '../utils/aiCreditManager';
 import { XP_POLICY, XP_SOURCE_LIMITS, sanitizeXpAward, commitValidatedXpTransaction } from '../utils/xpService';
+import { getCachedUserStreak, saveCachedUserStreak, clearAllLocalStreakCaches } from '../utils/streakHelper';
 
 export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, setEditingCard, setNotification }) => {
     const [authReady, setAuthReady] = useState(false);
@@ -35,14 +36,24 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
     const [adminConfig, setAdminConfig] = useState(null);
     const [activePopup, setActivePopup] = useState(null);
     const [geminiApiKeys] = useState(() => getOpenRouterKeys());
-    const [cloudStreak, setCloudStreak] = useState(() => {
-        try {
-            const cached = localStorage.getItem('quizki_cached_user_streak');
-            return cached ? parseInt(cached, 10) : 0;
-        } catch (_) {
-            return 0;
+    // Authoritative per-user cloud streak state (NEVER initialized from unscoped localStorage; always reset on account switch/logout)
+    const [cloudStreakInfo, setCloudStreakInfo] = useState({ userId: null, streak: 0, lastStudyDate: null });
+    const cloudStreak = cloudStreakInfo.userId === userId ? cloudStreakInfo.streak : 0;
+    const cloudLastStudyDate = cloudStreakInfo.userId === userId ? cloudStreakInfo.lastStudyDate : null;
+
+    // Reset cloud streak state immediately whenever userId changes (prevents cross-account leakage!)
+    useEffect(() => {
+        if (!userId) {
+            setCloudStreakInfo({ userId: null, streak: 0, lastStudyDate: null });
+            return;
         }
-    });
+        const scopedCache = getCachedUserStreak(userId);
+        setCloudStreakInfo({
+            userId,
+            streak: scopedCache.streak || 0,
+            lastStudyDate: scopedCache.lastStudyDate || null,
+        });
+    }, [userId]);
 
     const settingsDocPath = useMemo(() => {
         if (!userId) return null;
@@ -71,25 +82,33 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                 const data = docSnap.data();
                 if ((data.aiCreditsRemaining === undefined || data.aiCreditsRemaining === null) && !initCreditsAttempted) {
                     initCreditsAttempted = true;
-                    updateDoc(docRef, { aiCreditsRemaining: WELCOME_AI_CREDITS }).catch(() => {});
+                    updateDoc(docRef, { aiCreditsRemaining: WELCOME_AI_CREDITS }).catch(() => { });
                 }
                 setProfile(data);
                 try {
                     localStorage.setItem('quizki_cached_user_profile', JSON.stringify(data));
-                } catch (_) {}
+                } catch (_) { }
 
-                // Đồng bộ số streak từ Firestore profile sang bộ nhớ máy
-                if (data && typeof data === 'object' && Number(data.streak) > 0) {
-                    const pStreak = Number(data.streak);
-                    setCloudStreak(prev => Math.max(prev, pStreak));
-                    try {
-                        const localStreak = parseInt(localStorage.getItem('quizki_cached_user_streak') || '0', 10);
-                        if (pStreak > localStreak) {
-                            localStorage.setItem('quizki_cached_user_streak', String(pStreak));
-                            if (userId) localStorage.setItem(`quizki_cached_user_streak_${userId}`, String(pStreak));
-                            window.dispatchEvent(new CustomEvent('quizki-streak-synced', { detail: pStreak }));
+                // Đồng bộ số streak & ngày học gần nhất từ Firestore profile (trực tiếp từ server, KHÔNG dùng Math.max latch)
+                if (data && typeof data === 'object' && (data.streak !== undefined || data.lastStudyDate !== undefined)) {
+                    const pStreak = Math.max(0, Math.floor(Number(data.streak || 0)));
+                    const pDate = typeof data.lastStudyDate === 'string' ? data.lastStudyDate : null;
+                    setCloudStreakInfo(prev => {
+                        if (prev.userId !== userId) {
+                            return { userId, streak: pStreak, lastStudyDate: pDate };
                         }
-                    } catch (_) {}
+                        return {
+                            userId,
+                            streak: pStreak,
+                            lastStudyDate: pDate || prev.lastStudyDate,
+                        };
+                    });
+                    saveCachedUserStreak(userId, pStreak, pDate);
+                    try {
+                        window.dispatchEvent(new CustomEvent('quizki-streak-synced', {
+                            detail: { userId, streak: pStreak, lastStudyDate: pDate }
+                        }));
+                    } catch (_) { }
                 }
                 // Sync cloud appSettings across Web and Mobile
                 if (data.appSettings && typeof data.appSettings === 'object') {
@@ -110,12 +129,12 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                             document.documentElement.style.setProperty('--furigana-font-size', data.appSettings.furiganaFontSize);
                         }
                         window.dispatchEvent(new Event('quizki-settings-changed'));
-                    } catch (_) {}
+                    } catch (_) { }
                 }
             } else {
                 if (!initCreditsAttempted) {
                     initCreditsAttempted = true;
-                    setDoc(docRef, { aiCreditsRemaining: WELCOME_AI_CREDITS }).catch(() => {});
+                    setDoc(docRef, { aiCreditsRemaining: WELCOME_AI_CREDITS }).catch(() => { });
                 }
                 setProfile({ aiCreditsRemaining: WELCOME_AI_CREDITS });
             }
@@ -128,7 +147,7 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
         return () => unsubscribe();
     }, [authReady, settingsDocPath]);
 
-    // Real-time synchronization of authoritative cloud streak from publicStats
+    // Real-time synchronization of authoritative cloud streak from publicStats (strictly scoped to userId)
     useEffect(() => {
         if (!authReady || !userId || !db || !publicStatsCollectionPath) return;
 
@@ -136,18 +155,24 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
         const unsubscribe = onSnapshot(statsDocRef, (snap) => {
             if (snap.exists()) {
                 const sData = snap.data();
-                const sStreak = Number(sData?.streak || 0);
-                if (sStreak > 0) {
-                    setCloudStreak(prev => Math.max(prev, sStreak));
-                    try {
-                        const localStreak = parseInt(localStorage.getItem('quizki_cached_user_streak') || '0', 10);
-                        if (sStreak > localStreak) {
-                            localStorage.setItem('quizki_cached_user_streak', String(sStreak));
-                            localStorage.setItem(`quizki_cached_user_streak_${userId}`, String(sStreak));
-                            window.dispatchEvent(new CustomEvent('quizki-streak-synced', { detail: sStreak }));
-                        }
-                    } catch (_) {}
-                }
+                const sStreak = Math.max(0, Math.floor(Number(sData?.streak || 0)));
+                const sDate = typeof sData?.lastStudyDate === 'string' ? sData.lastStudyDate : null;
+                setCloudStreakInfo(prev => {
+                    if (prev.userId !== userId) {
+                        return { userId, streak: sStreak, lastStudyDate: sDate };
+                    }
+                    // Prefer the fresher date; if both dates match or both absent, trust server snapshot directly (allows Admin reset to 0)
+                    if (sData?.streakRestoredAt || sStreak === 0 || !prev.lastStudyDate || (sDate && sDate >= prev.lastStudyDate)) {
+                        return { userId, streak: sStreak, lastStudyDate: sDate };
+                    }
+                    return prev;
+                });
+                saveCachedUserStreak(userId, sStreak, sDate);
+                try {
+                    window.dispatchEvent(new CustomEvent('quizki-streak-synced', {
+                        detail: { userId, streak: sStreak, lastStudyDate: sDate }
+                    }));
+                } catch (_) {}
             }
         }, (err) => {
             console.warn('⚠️ Lỗi lắng nghe publicStats cho streak:', err);
@@ -244,7 +269,7 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
             window.__QUIZKI_IS_ADMIN__ = Boolean(hasPriv);
             try {
                 sessionStorage.setItem('quizki_is_admin', hasPriv ? 'true' : 'false');
-            } catch (_) {}
+            } catch (_) { }
         }
         return hasPriv;
     }, [adminConfig, userId, isAdmin]);
@@ -274,7 +299,7 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                 const next = { ...(prev || {}), aiCreditsRemaining: detail.remaining };
                 try {
                     localStorage.setItem('quizki_cached_user_profile', JSON.stringify(next));
-                } catch (_) {}
+                } catch (_) { }
                 return next;
             });
         };
@@ -386,6 +411,11 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
         };
         handleRedirect();
 
+        if (!auth) {
+            setAuthReady(true);
+            return undefined;
+        }
+
         const unsubscribe = onAuthStateChanged(auth, (user) => {
             if (user && !user.emailVerified) {
                 if (typeof window !== 'undefined' && window.__quizki_registration_syncing) {
@@ -403,6 +433,7 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                 if (callbacksRef.current.setNotification) callbacksRef.current.setNotification('');
             } else {
                 setUserId(null);
+                setCloudStreakInfo({ userId: null, streak: 0, lastStudyDate: null });
                 if (callbacksRef.current.setAllCards) callbacksRef.current.setAllCards([]);
                 if (callbacksRef.current.setReviewCards) callbacksRef.current.setReviewCards([]);
                 setProfile(null);
@@ -412,6 +443,7 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                 clearUserSrsCache();
                 clearKanjiProgressCache();
                 clearUserGrammarSrsCache();
+                clearAllLocalStreakCaches();
 
                 // Clear all account-specific cached keys from localStorage
                 localStorage.removeItem('quizki_cached_user_profile');
@@ -419,7 +451,6 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                 localStorage.removeItem('quizki_cached_home_vocab_stats');
                 localStorage.removeItem('quizki_cached_kanji_srs_stats');
                 localStorage.removeItem('quizki_cached_grammar_srs_stats');
-                localStorage.removeItem('quizki_cached_user_streak');
                 localStorage.removeItem('quizki_cached_leaderboard');
                 localStorage.removeItem('quizki_vocab_review_session');
                 localStorage.removeItem('quizki_kanji_review_session');
@@ -430,7 +461,7 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                 for (let i = localStorage.length - 1; i >= 0; i--) {
                     const key = localStorage.key(i);
                     if (key && (
-                        key.startsWith('study_completed_') || 
+                        key.startsWith('study_completed_') ||
                         key.startsWith('study_progress_') ||
                         key.startsWith('quizki_cached_kanji_srs_') ||
                         key.startsWith('quizki_cached_grammar_srs_') ||
@@ -449,7 +480,7 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                 try {
                     window.dispatchEvent(new Event('srs-updated'));
                     window.dispatchEvent(new Event('quizki-user-logged-out'));
-                } catch (_) {}
+                } catch (_) { }
             }
             setAuthReady(true);
         });
@@ -650,7 +681,7 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                 await setDoc(statsRef, {
                     displayName: cleanName,
                     updatedAt: Date.now()
-                }, { merge: true }).catch(() => {});
+                }, { merge: true }).catch(() => { });
             }
         }
 
@@ -679,7 +710,7 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                     avatar: newAvatar,
                     photoURL: isPhoto ? newAvatar : '',
                     updatedAt: Date.now()
-                }, { merge: true }).catch(() => {});
+                }, { merge: true }).catch(() => { });
             }
         }
 
@@ -720,6 +751,7 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
         awardXP,
         geminiApiKeys,
         publicStatsCollectionPath,
-        cloudStreak
+        cloudStreak,
+        cloudLastStudyDate
     };
 };

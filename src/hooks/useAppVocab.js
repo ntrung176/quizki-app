@@ -11,7 +11,7 @@ import { getCachedVocabSrsMap, updateCachedVocabSrs, mergeCachedVocabSrs, record
 import { aiAssistVocab, extractVocabFromImage } from '../utils/aiProvider';
 import { POINTS } from '../utils/scoring';
 
-export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak = 0 }) => {
+export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak = 0, savedLastStudyDate = null }) => {
     const [allCards, setAllCards] = useState(() => {
         try {
             const cached = localStorage.getItem('quizki_cached_vocab_list');
@@ -175,13 +175,15 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
     }, [allCards]);
 
     const calculatedStreak = useMemo(() => {
+        if (!userId) return 0;
         return calculateAccurateStreak({
             dailyActivityLogs,
             allCards,
             savedStreak,
+            savedLastStudyDate,
             userId
         });
-    }, [dailyActivityLogs, allCards, savedStreak, userId]);
+    }, [dailyActivityLogs, allCards, savedStreak, savedLastStudyDate, userId]);
 
     const handleUpdateCard = useCallback(async (cardId, isCorrectOrData, mode, action, responseTime) => {
         if (!cardId) return;

@@ -27,7 +27,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { doc, setDoc } from 'firebase/firestore';
 import { db, appId } from '../../config/firebase';
-import { calculateAccurateStreak } from '../../utils/streakHelper';
+import { calculateAccurateStreak, getCachedUserStreak } from '../../utils/streakHelper';
 
 // Helper to format intervals for display
 const formatInterval = (minutes, t = (k, f) => f) => {
@@ -257,11 +257,15 @@ const SRSVocabScreen = ({
         setDashboardTick(Date.now());
     };
 
-    // Calculate streak from dailyActivityLogs & card study history
+    // Calculate streak from dailyActivityLogs & card study history (strictly scoped to userId)
     const streak = useMemo(() => {
+        if (!userId) return 0;
+        const cached = getCachedUserStreak(userId);
         return calculateAccurateStreak({
             dailyActivityLogs,
             allCards,
+            savedStreak: cached.streak,
+            savedLastStudyDate: cached.lastStudyDate,
             userId
         });
     }, [dailyActivityLogs, allCards, userId]);
@@ -853,7 +857,10 @@ const SRSVocabScreen = ({
         if (!reviewMode) return;
         const intervalId = setInterval(() => {
             const now = Date.now();
-            setLastTick(now);
+            // Only tick UI state when the countdown/completion screen is visible (prevents 1Hz re-renders of active Flashcard)
+            if (currentReviewIndex >= reviewQueue.length) {
+                setLastTick(now);
+            }
             const waiting = getLearningCardsWaiting();
             if (waiting.length === 0) return;
 
@@ -1348,15 +1355,23 @@ const SRSVocabScreen = ({
 
     const lastPlayedKeyRef = useRef('');
 
-    // Preload audio for current & upcoming cards for instant 0ms playback on flip
+    // Preload audio & images for current & upcoming cards for instant 0ms playback/display
     useEffect(() => {
         if (!reviewMode || !reviewQueue || reviewQueue.length === 0) return;
-        const current = reviewQueue[currentReviewIndex];
-        const next1 = reviewQueue[currentReviewIndex + 1];
-        const next2 = reviewQueue[currentReviewIndex + 2];
-        if (current) preloadAudio(current).catch(() => { });
-        if (next1) preloadAudio(next1).catch(() => { });
-        if (next2) preloadAudio(next2).catch(() => { });
+        const upcoming = [
+            reviewQueue[currentReviewIndex],
+            reviewQueue[currentReviewIndex + 1],
+            reviewQueue[currentReviewIndex + 2],
+        ].filter(Boolean);
+        upcoming.forEach((c) => {
+            preloadAudio(c).catch(() => { });
+            const imgSrc = c.imageUrl || c.imageBase64;
+            if (imgSrc && typeof Image !== 'undefined') {
+                const img = new Image();
+                img.src = imgSrc;
+                if (typeof img.decode === 'function') img.decode().catch(() => { });
+            }
+        });
     }, [reviewMode, currentReviewIndex, reviewQueue]);
 
     // Auto-play audio when flipped to answer side
@@ -1511,7 +1526,7 @@ const SRSVocabScreen = ({
                             }}
                         >
                             <Flashcard
-                                key={`${currentCard.id}_${currentReviewIndex}_${cardSettings.reviewType}_${cardSettings.swapSides ? 'rev' : 'fwd'}`}
+                                key={`${cardSettings.reviewType}_${cardSettings.swapSides ? 'rev' : 'fwd'}`}
                                 card={currentCard}
                                 cardSettings={cardSettings}
                                 isFlipped={isFlipped}

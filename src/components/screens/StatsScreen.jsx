@@ -10,7 +10,7 @@ import { getLevelFromXp, getLevelTitle, formatScore } from '../../utils/scoring'
 import { formatLastActive, isUserOnline } from '../../utils/userActivityHelper';
 import { useLanguage } from '../../context/LanguageContext';
 import { showToast } from '../../utils/toast';
-import { calculateAccurateStreak, restoreUserStreak } from '../../utils/streakHelper';
+import { calculateAccurateStreak, restoreUserStreak, getEffectivePublicStreak, getLatestActiveStudyDate } from '../../utils/streakHelper';
 
 // Avatar emoji lookup
 const AVATAR_EMOJIS = {
@@ -218,19 +218,29 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
     const [customStreakInput, setCustomStreakInput] = useState('');
     const [isRestoringStreak, setIsRestoringStreak] = useState(false);
 
-    // Tính toán chuỗi ngày streak của người dùng hiện tại an toàn, chống gián đoạn nhầm
+    // Tính toán chuỗi ngày streak trung thực của người dùng hiện tại
     const streak = useMemo(() => {
+        if (!userId) return 0;
         const myData = (leaderboardData || []).find(u => u.id === userId);
-        const savedStreak = myData?.streak || profile?.streak || 0;
+        const savedStreak = profile?.streak ?? myData?.streak ?? 0;
+        const savedLastStudyDate = profile?.lastStudyDate ?? myData?.lastStudyDate ?? null;
         return calculateAccurateStreak({
             dailyActivityLogs,
             allCards,
             savedStreak,
+            savedLastStudyDate,
             userId
         });
     }, [dailyActivityLogs, allCards, leaderboardData, userId, profile]);
 
-    // Xử lý khôi phục streak (Chỉ Admin mới có quyền thực hiện)
+    const latestStudyDate = useMemo(() => {
+        if (!userId) return null;
+        const myData = (leaderboardData || []).find(u => u.id === userId);
+        const fromLogs = getLatestActiveStudyDate({ dailyActivityLogs, allCards, userId });
+        return fromLogs || (streak > 0 ? (profile?.lastStudyDate || myData?.lastStudyDate || null) : null);
+    }, [dailyActivityLogs, allCards, leaderboardData, userId, profile, streak]);
+
+    // Xử lý khôi phục / đặt lại streak (Chỉ Admin mới có quyền thực hiện, hỗ trợ reset về 0)
     const handleRestoreStreak = async (targetStreakNum) => {
         if (!isCurrentUserAdmin) {
             showToast('Chỉ quản trị viên mới có quyền khôi phục hoặc chỉnh sửa Streak.', 'error');
@@ -240,8 +250,8 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
         if (!targetId) return;
 
         const streakVal = parseInt(targetStreakNum, 10);
-        if (isNaN(streakVal) || streakVal < 1) {
-            showToast('Vui lòng nhập số ngày streak hợp lệ (tối thiểu 1 ngày).', 'warning');
+        if (isNaN(streakVal) || streakVal < 0 || streakVal > 3650) {
+            showToast('Vui lòng nhập số ngày streak hợp lệ (từ 0 đến 3650 ngày).', 'warning');
             return;
         }
 
@@ -249,12 +259,18 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
         try {
             await restoreUserStreak({
                 userId: targetId,
+                currentUserId: userId,
                 targetStreak: streakVal,
                 db,
                 appId,
                 publicStatsPath
             });
-            showToast(`Đã cập nhật chuỗi streak ${streakVal} ngày cho ${targetStreakUser?.displayName || 'tài khoản'} thành công! 🔥`, 'success');
+            showToast(
+                streakVal === 0
+                    ? `Đã đặt lại chuỗi streak về 0 ngày cho ${targetStreakUser?.displayName || 'tài khoản'}!`
+                    : `Đã cập nhật chuỗi streak ${streakVal} ngày cho ${targetStreakUser?.displayName || 'tài khoản'} thành công! 🔥`,
+                'success'
+            );
             setShowStreakRestoreModal(false);
             setTargetStreakUser(null);
         } catch (err) {
@@ -351,6 +367,7 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
             kanjiTotal: kanjiSrsStats.total || 0,
             kanjiMastered: kanjiSrsStats.mastered || 0,
             streak: streak || 0,
+            lastStudyDate: latestStudyDate || null,
             addedLast7Days: myWeeklyStats.addedLast7Days || 0,
             kanjiAddedLast7Days: myWeeklyStats.kanjiLast7Days || 0,
             reviewsLast7Days: myWeeklyStats.reviewsLast7Days || 0,
@@ -366,13 +383,12 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
 
         setDoc(statsRef, {
             ...payload,
-            lastActive: Date.now(),
             updatedAt: Date.now()
         }, { merge: true }).catch(e => console.warn('Lỗi đồng bộ public stats:', e));
     }, [
         userId, publicStatsPath, profile?.displayName, profile?.avatar, profile?.photoURL, 
         xpDetails.level, myScore, totalCards, vocabMastery.mastered, 
-        kanjiSrsStats.total, kanjiSrsStats.mastered, streak, 
+        kanjiSrsStats.total, kanjiSrsStats.mastered, streak, latestStudyDate,
         myWeeklyStats.addedLast7Days, myWeeklyStats.kanjiLast7Days, myWeeklyStats.reviewsLast7Days, 
         myWeeklyStats.activeDaysLast7Days, myWeeklyStats.weeklyXp, t
     ]);
@@ -408,7 +424,8 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                 mastered: isMe ? vocabMastery.mastered : (Number(u.mastered) || 0),
                 kanjiTotal: isMe ? kanjiSrsStats.total : (Number(u.kanjiTotal) || 0),
                 kanjiMastered: isMe ? kanjiSrsStats.mastered : (Number(u.kanjiMastered) || 0),
-                streak: isMe ? streak : (Number(u.streak) || 0),
+                streak: isMe ? streak : getEffectivePublicStreak(u),
+                rawStoredStreak: Number(u.streak) || 0,
                 addedLast7Days,
                 kanjiLast7Days,
                 reviewsLast7Days,
@@ -493,7 +510,8 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                 mastered: isMe ? vocabMastery.mastered : (Number(u.mastered) || 0),
                 kanjiTotal: isMe ? kanjiSrsStats.total : (Number(u.kanjiTotal) || 0),
                 kanjiMastered: isMe ? kanjiSrsStats.mastered : (Number(u.kanjiMastered) || 0),
-                streak: isMe ? streak : (Number(u.streak) || 0),
+                streak: isMe ? streak : getEffectivePublicStreak(u),
+                rawStoredStreak: Number(u.streak) || 0,
                 computedScore: isMe ? myScore : computedScore,
                 ...(isMe ? { lastActive: Date.now(), updatedAt: Date.now(), lastUpdated: Date.now() } : {})
             };
@@ -889,7 +907,7 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                             </div>
 
                                             {/* Row Line 2: Compact Level + Streak chip */}
-                                            {(user.streak > 0 || user.level > 1 || (isCurrentUserAdmin && isMe && Number(user.streak || 0) <= 1)) && (
+                                            {(user.streak > 0 || user.level > 1 || (isCurrentUserAdmin && (isMe || (user.rawStoredStreak || 0) > 0))) && (
                                                 <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                                                     <span className="text-[10px] font-mono font-bold text-slate-400 dark:text-slate-500">
                                                         LV.{user.level || 1}
@@ -914,20 +932,20 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                                             {isCurrentUserAdmin && <span className="text-[9px] text-amber-700 dark:text-amber-300 font-bold underline ml-0.5">Sửa</span>}
                                                         </span>
                                                     )}
-                                                    {isCurrentUserAdmin && isMe && Number(user.streak || 0) <= 1 && (
+                                                    {isCurrentUserAdmin && (user.streak === 0 && (isMe || (user.rawStoredStreak || 0) > 0)) && (
                                                         <button
                                                             type="button"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 setTargetStreakUser(user);
-                                                                setCustomStreakInput('30');
+                                                                setCustomStreakInput(isMe ? '30' : '0');
                                                                 setShowStreakRestoreModal(true);
                                                             }}
                                                             className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/15 border border-amber-500/40 hover:bg-amber-500/25 transition-all cursor-pointer"
-                                                            title="Admin: Nhấn để khôi phục lại chuỗi ngày học nếu bị reset nhầm"
+                                                            title={isMe ? "Admin: Nhấn để khôi phục lại chuỗi ngày học nếu bị reset nhầm" : `Admin: DB còn lưu streak cũ (${user.rawStoredStreak} ngày), nhấn để dọn về 0 hoặc chỉnh sửa`}
                                                         >
                                                             <RotateCcw className="w-2.5 h-2.5 text-amber-500" />
-                                                            <span>Khôi phục</span>
+                                                            <span>{isMe ? 'Khôi phục' : `Dọn (${user.rawStoredStreak})`}</span>
                                                         </button>
                                                     )}
                                                 </div>
@@ -1156,11 +1174,11 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                             <div className="relative">
                                 <input
                                     type="number"
-                                    min="1"
-                                    max="999"
+                                    min="0"
+                                    max="3650"
                                     value={customStreakInput}
                                     onChange={(e) => setCustomStreakInput(e.target.value)}
-                                    placeholder="VD: 30, 45, 60..."
+                                    placeholder="VD: 0, 15, 30..."
                                     className="w-full text-center text-2xl font-black py-3 px-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 transition-all font-mono"
                                     autoFocus
                                 />
@@ -1171,14 +1189,18 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
 
                             {/* Gợi ý nhanh */}
                             <div className="flex items-center justify-center gap-2 flex-wrap">
-                                {[15, 30, 45, 60, 90].map(days => (
+                                {[0, 15, 30, 45, 60, 90].map(days => (
                                     <button
                                         key={days}
                                         type="button"
                                         onClick={() => setCustomStreakInput(String(days))}
-                                        className="px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-500 hover:text-amber-500 transition-colors cursor-pointer bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                                        className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors cursor-pointer ${
+                                            days === 0
+                                                ? 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:border-rose-400'
+                                                : 'border-slate-200 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-500 hover:text-amber-500 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                        }`}
                                     >
-                                        {days} ngày
+                                        {days === 0 ? '0 (Reset)' : `${days} ngày`}
                                     </button>
                                 ))}
                             </div>
@@ -1197,12 +1219,12 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                             </button>
                             <button
                                 type="button"
-                                disabled={isRestoringStreak || !customStreakInput}
+                                disabled={isRestoringStreak || customStreakInput === ''}
                                 onClick={() => handleRestoreStreak(customStreakInput)}
                                 className="flex-1 py-3 px-4 rounded-2xl text-xs font-black text-white bg-amber-500 border-2 border-amber-600 border-b-4 border-b-amber-700 hover:bg-amber-450 active:border-b-2 active:translate-y-0.5 transition-all cursor-pointer shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                             >
                                 <Sparkles className="w-4 h-4" />
-                                <span>{isRestoringStreak ? 'Đang lưu...' : 'Khôi phục ngay'}</span>
+                                <span>{isRestoringStreak ? 'Đang lưu...' : 'Lưu Streak'}</span>
                             </button>
                         </div>
                     </div>

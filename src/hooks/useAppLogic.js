@@ -6,6 +6,7 @@ import { isVocabCardDue, getLearnAheadLimitMs } from '../utils/srs';
 import { shuffleArray } from '../utils/textProcessing';
 import { orderReviewQueueReviewedFirst } from '../utils/srsReviewQueue';
 import { initConsoleProtection } from '../utils/security';
+import { getLatestActiveStudyDate } from '../utils/streakHelper';
 import useVersionCheck from './useVersionCheck';
 import { useAppNavigation } from './useAppNavigation';
 import { useAppAuthAndProfile } from './useAppAuthAndProfile';
@@ -148,7 +149,7 @@ export const useAppLogic = () => {
         authReady, userId, rawProfile, setProfile, profile, isProfileLoading,
         isAdmin, adminConfig, hasPremium, canUserUseAI, userHasAdminPrivileges,
         activePopup, handleDismissPopup, handleAdminDeleteUserData, geminiApiKeys,
-        publicStatsCollectionPath, cloudStreak
+        publicStatsCollectionPath, cloudStreak, cloudLastStudyDate
     } = authAndProfile;
 
     // Lắng nghe dữ liệu hoạt động hàng ngày (dailyActivity) từ Firestore
@@ -183,7 +184,8 @@ export const useAppLogic = () => {
         authReady,
         userId,
         dailyActivityLogs,
-        savedStreak: cloudStreak
+        savedStreak: cloudStreak,
+        savedLastStudyDate: cloudLastStudyDate
     });
 
     const {
@@ -226,46 +228,42 @@ export const useAppLogic = () => {
             const formulaScore = (reviewsLast7Days * 4) + (addedLast7Days * 3) + (kanjiLast7Days * 5) + (activeDaysLast7Days * 15);
             const weeklyScore = Math.min(21000, Math.max(xpGainedLast7Days, formulaScore, reviewsLast7Days * 4));
 
-            let localCachedStreak = 0;
-            try {
-                const cachedStreakStr = localStorage.getItem('quizki_cached_user_streak');
-                if (cachedStreakStr) {
-                    localCachedStreak = parseInt(cachedStreakStr, 10) || 0;
-                }
-            } catch (_) {}
+            // Đồng bộ trung thực chuỗi streak thực tế (có thể tăng khi học hoặc tự giảm về 0 khi bỏ học) — KHÔNG latch Math.max với cache cũ
+            const streakToSync = Math.max(0, Math.floor(Number(calculatedStreak) || 0));
+            const latestStudyDate = getLatestActiveStudyDate({ dailyActivityLogs, allCards, userId });
+            const effectiveLastStudyDate = latestStudyDate || (streakToSync > 0 ? cloudLastStudyDate : null);
 
-            // Đảm bảo tính đơn điệu không bao giờ tụt streak: lấy giá trị cao nhất từ tính toán, đám mây và máy khách
-            const safeSyncStreak = Math.max(calculatedStreak || 0, Number(cloudStreak || 0), localCachedStreak);
-            const streakToSync = Math.max(safeSyncStreak, Number(cloudStreak || 0));
-
-            const syncSig = `${userId}|${streakToSync}|${addedLast7Days}|${kanjiLast7Days}|${reviewsLast7Days}|${activeDaysLast7Days}|${weeklyScore}`;
+            const syncSig = `${userId}|${streakToSync}|${effectiveLastStudyDate || ''}|${addedLast7Days}|${kanjiLast7Days}|${reviewsLast7Days}|${activeDaysLast7Days}|${weeklyScore}`;
             if (lastStatsSyncSigRef.current === syncSig) return;
             lastStatsSyncSigRef.current = syncSig;
 
             const statsRef = doc(db, publicStatsCollectionPath, userId);
             setDoc(statsRef, {
                 streak: streakToSync,
+                lastStudyDate: effectiveLastStudyDate,
                 addedLast7Days,
                 kanjiAddedLast7Days: kanjiLast7Days,
                 reviewsLast7Days,
                 activeDaysLast7Days,
                 weeklyScore,
-                lastActive: Date.now(),
                 updatedAt: Date.now()
             }, { merge: true }).catch(() => { });
 
-            // Đồng bộ đồng thời lên user profile chỉ khi streak tăng để tránh kích hoạt snapshot dư thừa lúc khởi động
-            if (streakToSync > 0 && appId && Number(rawProfile?.streak || 0) < streakToSync) {
+            // Đồng bộ lên user profile khi streak hoặc lastStudyDate thay đổi (bao gồm cả khi giảm về 0)
+            const prevProfileStreak = Math.max(0, Math.floor(Number(rawProfile?.streak || 0)));
+            const prevProfileStudyDate = rawProfile?.lastStudyDate || null;
+            if (appId && (prevProfileStreak !== streakToSync || prevProfileStudyDate !== effectiveLastStudyDate)) {
                 const profileRef = doc(db, `artifacts/${appId}/users/${userId}/settings/profile`);
                 setDoc(profileRef, {
                     streak: streakToSync,
+                    lastStudyDate: effectiveLastStudyDate,
                     updatedAt: Date.now()
                 }, { merge: true }).catch(() => {});
             }
         }, 1500);
 
         return () => clearTimeout(timer);
-    }, [userId, publicStatsCollectionPath, calculatedStreak, dailyActivityLogs, cloudStreak, isActivityLogsLoaded, isLoading, isProfileLoading, rawProfile?.streak]);
+    }, [userId, publicStatsCollectionPath, calculatedStreak, dailyActivityLogs, allCards, cloudLastStudyDate, isActivityLogsLoaded, isLoading, isProfileLoading, rawProfile?.streak, rawProfile?.lastStudyDate]);
 
     useEffect(() => {
         setAllCardsRef.current = setAllCards;

@@ -14,7 +14,9 @@ export const runStorageSanityCleanup = (force = false) => {
             'quizki_cached_jlpt_tests_v2',
             'quizki_kaiwa_videos_cache',
             'quizki_cached_leaderboard',
-            'quizki_cached_kanji_list'
+            'quizki_cached_kanji_list',
+            'quizki_cached_user_streak',
+            'quizki_last_streak_date'
         ];
 
         bloatedKeys.forEach((key) => {
@@ -48,7 +50,7 @@ export const runStorageSanityCleanup = (force = false) => {
                 key.startsWith('quizki_cached_kanji_srs_stats') ||
                 key.startsWith('quizki_cached_grammar_srs_stats') ||
                 key.startsWith('quizki_cached_home_vocab_stats') ||
-                key === 'quizki_cached_user_streak' ||
+                key.startsWith('quizki_user_streak_v2_') ||
                 key.includes('token') ||
                 key === 'quizki-settings' ||
                 key === 'darkMode';
@@ -78,7 +80,7 @@ export const runStorageSanityCleanup = (force = false) => {
                     k.startsWith('quizki_cached_kanji_srs_stats') ||
                     k.startsWith('quizki_cached_grammar_srs_stats') ||
                     k.startsWith('quizki_cached_home_vocab_stats') ||
-                    k === 'quizki_cached_user_streak' ||
+                    k.startsWith('quizki_user_streak_v2_') ||
                     k.includes('token') ||
                     k === 'quizki-settings' ||
                     k === 'darkMode';
