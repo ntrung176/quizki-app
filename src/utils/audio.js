@@ -100,6 +100,10 @@ const MAX_CACHE_SIZE = 500;
 
 // Fast In-Memory Cache for Shared Audio from Firestore
 const sharedAudioMemCache = new Map();
+// Deduplicate concurrent in-flight Azure TTS calls for the exact same cache key
+const pendingAzureRequests = new Map();
+// Never send paragraphs / long sentences to paid Azure word TTS (fallback to free TTS instead)
+const MAX_AZURE_WORD_LENGTH = 50;
 
 // --- Shared Vocab Audio Cache (Firestore) ---
 // Cho phép inject Firestore dependencies từ App.jsx
@@ -424,6 +428,7 @@ export const azureTTS = async (text, reading = '', forceVoice = null, options = 
     const { word, reading: kanaReading } = getWordAndReading(text, reading);
     const textToSpeak = word || kanaReading || String(text || '').trim();
     if (!textToSpeak) return null;
+    if (textToSpeak.length > MAX_AZURE_WORD_LENGTH) return null;
 
     const isKor = isKoreanText(textToSpeak);
     const isEng = !isKor && isEnglishText(textToSpeak);
@@ -431,6 +436,9 @@ export const azureTTS = async (text, reading = '', forceVoice = null, options = 
     const cacheKey = `azure:${voiceId}:${langKey}:${speed}:${volume}:${word}:${kanaReading}`;
     if (!forceRegenerate && ttsCache.has(cacheKey)) {
         return ttsCache.get(cacheKey);
+    }
+    if (!forceRegenerate && pendingAzureRequests.has(cacheKey)) {
+        return await pendingAzureRequests.get(cacheKey);
     }
 
     const gender = voiceId === 'male' ? 'male' : 'female';
@@ -555,7 +563,17 @@ export const azureTTS = async (text, reading = '', forceVoice = null, options = 
 
         // Dynamic timeout: 8000ms when user manually forces regenerate, 2500ms for background pre-fetching
         const timeoutMs = forceRegenerate ? 8000 : 2500;
-        return await withTimeout(fetchAzurePromise, timeoutMs, null);
+        const racedPromise = withTimeout(fetchAzurePromise, timeoutMs, null);
+        if (!forceRegenerate) {
+            pendingAzureRequests.set(cacheKey, racedPromise);
+        }
+        try {
+            return await racedPromise;
+        } finally {
+            if (!forceRegenerate) {
+                pendingAzureRequests.delete(cacheKey);
+            }
+        }
     } catch (e) {
         return null;
     }
@@ -1172,6 +1190,43 @@ export const speakExampleSentence = (text, lang = 'ja') => {
             });
         }
     });
+};
+
+/**
+ * Phát âm từ vựng tra cứu từ điển theo cơ chế 0 đồng (Anti-spam Azure TTS):
+ * - Ưu tiên phát từ RAM / Shared Cache Firestore nếu hệ thống đã tạo trước đó ($0).
+ * - Nếu chưa có trong cache, phát ngay bằng Google TTS / Web Speech miễn phí ($0) thay vì gọi mới Azure Speech API.
+ */
+export const speakDictionaryWord = async (text, reading = '') => {
+    if (!text && !reading) return;
+    const voiceId = getTTSVoice();
+    const gender = voiceId === 'male' ? 'male' : 'female';
+    const { word, reading: kanaReading } = getWordAndReading(text, reading);
+    const lookupKeyText = word || kanaReading || String(text || '').trim();
+    if (!lookupKeyText) return;
+
+    const isKor = isKoreanText(lookupKeyText);
+    const isEng = !isKor && isEnglishText(lookupKeyText);
+    const langKey = isKor ? 'ko' : (isEng ? 'en' : 'ja');
+    const cacheKey = `azure:${voiceId}:${langKey}:1.0:default:${word}:${kanaReading}`;
+
+    // 1. Play from in-memory session cache if already present
+    const memCached = ttsCache.get(cacheKey);
+    if (memCached?.base64) {
+        return playAudio(memCached.base64, lookupKeyText, null, voiceId, kanaReading);
+    }
+
+    // 2. Check Firestore shared audio cache (0 API cost)
+    try {
+        const sharedB64 = await lookupSharedAudio(lookupKeyText, gender, kanaReading);
+        if (sharedB64) {
+            return playAudio(sharedB64, lookupKeyText, null, voiceId, kanaReading);
+        }
+    } catch (_) {}
+
+    // 3. Zero-cost fallback via Google TTS / Web Speech API (never calls paid Azure API)
+    const fallbackText = (!isEng && !isKor && kanaReading) ? kanaReading : lookupKeyText;
+    return speakExampleSentence(fallbackText, langKey);
 };
 
 /**

@@ -158,11 +158,48 @@ export const AI_FEATURE_CREDITS = {
         shortLabel: 'Phân tích PDF',
         estimateText: 'Trích xuất ngữ cảnh lớn từ tài liệu',
         tier: 'heavy'
+    },
+    json_import_vocab: {
+        id: 'json_import_vocab',
+        cost: 1,
+        cardsPerUnit: 5,
+        label: 'Nhập JSON từ vựng thủ công (Audio AI)',
+        shortLabel: 'Nhập JSON từ vựng',
+        estimateText: '1 Credit / 5 từ (rẻ hơn 80% tạo AI, bù phí tạo Audio)',
+        tier: 'light'
+    },
+    json_import_grammar: {
+        id: 'json_import_grammar',
+        cost: 1,
+        cardsPerUnit: 10,
+        label: 'Nhập JSON sổ tay ngữ pháp',
+        shortLabel: 'Nhập JSON ngữ pháp',
+        estimateText: '1 Credit / 10 mẫu (rẻ hơn 90% tạo AI trong App)',
+        tier: 'light'
+    },
+    audio_regen: {
+        id: 'audio_regen',
+        cost: 1,
+        label: 'Tạo lại phát âm AI (Azure Neural TTS)',
+        shortLabel: 'Tạo lại Audio AI',
+        estimateText: 'Sinh mới giọng đọc chuẩn Tokyo Pitch Accent',
+        tier: 'light'
+    },
+    whisper_stt: {
+        id: 'whisper_stt',
+        cost: 1,
+        label: 'Chấm phát âm AI Whisper (dự phòng)',
+        shortLabel: 'Whisper STT AI',
+        estimateText: 'Chuyển giọng nói sang văn bản khi trình duyệt không hỗ trợ',
+        tier: 'light'
     }
 };
 
 export const CREDIT_TABLE_IDS = [
     'vocab_gen',
+    'json_import_vocab',
+    'json_import_grammar',
+    'audio_regen',
     'sentence_translate',
     'grammar_check',
     'more_examples',
@@ -176,6 +213,10 @@ export const CREDIT_TABLE_IDS = [
 
 export const EDITABLE_CREDIT_FEATURE_IDS = [
     'vocab_gen',
+    'json_import_vocab',
+    'json_import_grammar',
+    'audio_regen',
+    'whisper_stt',
     'grammar_gen',
     'vocab_sino_viet',
     'more_examples',
@@ -334,6 +375,26 @@ export const getFeatureCreditCost = (featureId) => {
     return AI_FEATURE_CREDITS[featureId]?.cost ?? 1;
 };
 
+/**
+ * Calculate scaled credit cost for batch manual JSON imports.
+ * Cheaper than in-app AI generation because users supply their own LLM output,
+ * while still covering backend Azure TTS audio & storage costs fairly.
+ */
+export const calculateBatchImportCreditCost = (
+    itemCount,
+    featureId = 'json_import_vocab',
+    unitCostOverride = null
+) => {
+    const safeCount = Math.max(0, Math.floor(Number(itemCount) || 0));
+    if (safeCount <= 0) return 0;
+    const cardsPerUnit = Math.max(1, Number(AI_FEATURE_CREDITS[featureId]?.cardsPerUnit || 5));
+    const unitCost = unitCostOverride !== null && unitCostOverride !== undefined
+        ? Math.max(0, Math.floor(Number(unitCostOverride) || 0))
+        : getFeatureCreditCost(featureId);
+    if (unitCost <= 0) return 0;
+    return Math.ceil(safeCount / cardsPerUnit) * unitCost;
+};
+
 export const getFeatureCreditInfo = (featureId) => {
     const base = AI_FEATURE_CREDITS[featureId] || {
         id: featureId || 'default',
@@ -363,11 +424,19 @@ const isAdminBypassActive = () => {
     return verifyCurrentUserIsPrivileged() && !_isSimulatingTier;
 };
 
+const resolveEffectiveCost = (featureId, options = {}) => {
+    if (options && options.customCost !== undefined && options.customCost !== null) {
+        const parsed = Math.floor(Number(options.customCost));
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    }
+    return getFeatureCreditCost(featureId);
+};
+
 /**
  * Check whether current user has sufficient AI credits for a given feature.
  */
-export const canAffordFeature = (featureId) => {
-    const cost = getFeatureCreditCost(featureId);
+export const canAffordFeature = (featureId, options = {}) => {
+    const cost = resolveEffectiveCost(featureId, options);
     const activeUid = _creditsCache.userId || auth?.currentUser?.uid || null;
 
     if (!activeUid) {
@@ -422,8 +491,8 @@ export const canAffordFeature = (featureId) => {
 /**
  * Guard called before executing an AI network request.
  */
-export const assertCanAffordAi = (featureId) => {
-    const status = canAffordFeature(featureId);
+export const assertCanAffordAi = (featureId, options = {}) => {
+    const status = canAffordFeature(featureId, options);
     if (status.allowed) return status;
 
     if (status.reason === 'AUTH_REQUIRED') {
@@ -451,17 +520,17 @@ export const assertCanAffordAi = (featureId) => {
 };
 
 /**
- * Atomically deduct credits AFTER a successful AI response.
- * Ensures the user's `settings/profile` document & integer `aiCreditsRemaining` exist first
- * so Firestore security rules always permit the deduction even for brand-new or legacy users.
+ * Atomically deduct credits AFTER a successful AI response (or validated batch import).
+ * Supports multi-credit totals via sequential <= MAX_SINGLE_DEDUCT (50) atomic chunks
+ * so Firestore security rules are strictly honored.
  */
-export const consumeAiCredits = async (featureId) => {
+export const consumeAiCredits = async (featureId, options = {}) => {
     const activeUid = auth?.currentUser?.uid || _creditsCache.userId || null;
     if (!activeUid || isAdminBypassActive()) {
         return _creditsCache.remaining;
     }
 
-    const cost = getFeatureCreditCost(featureId);
+    const cost = resolveEffectiveCost(featureId, options);
     if (cost <= 0) {
         return _creditsCache.remaining;
     }
@@ -501,96 +570,104 @@ export const consumeAiCredits = async (featureId) => {
         console.warn('[AI Credits] Profile init step warning:', initErr?.message || initErr);
     }
 
-    // Step 2: Atomic Firestore transaction to deduct exact integer cost
-    try {
-        const committedCredits = await runTransaction(db, async (tx) => {
-            const snap = await tx.get(profileRef);
-            if (!snap.exists()) {
-                const startVal = Math.max(0, WELCOME_AI_CREDITS - Math.min(cost, MAX_SINGLE_DEDUCT));
-                tx.set(profileRef, { aiCreditsRemaining: startVal });
-                return startVal;
+    // Step 2: Atomic Firestore transaction(s), chunked <= MAX_SINGLE_DEDUCT (50)
+    const deductSingleChunk = async (chunkCost) => {
+        try {
+            return await runTransaction(db, async (tx) => {
+                const snap = await tx.get(profileRef);
+                if (!snap.exists()) {
+                    const startVal = Math.max(0, WELCOME_AI_CREDITS - Math.min(chunkCost, MAX_SINGLE_DEDUCT));
+                    tx.set(profileRef, { aiCreditsRemaining: startVal });
+                    return startVal;
+                }
+
+                const data = snap.data() || {};
+                const rawCurrent = data.aiCreditsRemaining;
+                const serverCurrent = typeof rawCurrent === 'number' && Number.isFinite(rawCurrent)
+                    ? Math.floor(rawCurrent)
+                    : WELCOME_AI_CREDITS;
+
+                if (serverCurrent <= 0) {
+                    return 0;
+                }
+
+                const actualDeduct = Math.min(serverCurrent, Math.min(chunkCost, MAX_SINGLE_DEDUCT));
+                const nextValue = Math.max(0, Math.floor(serverCurrent - actualDeduct));
+                if (actualDeduct > 0 && nextValue < serverCurrent) {
+                    tx.update(profileRef, { aiCreditsRemaining: nextValue });
+                }
+                return nextValue;
+            });
+        } catch (txError) {
+            console.warn('[AI Credits] Transaction retry fallback:', txError?.message || txError);
+            let serverBalanceOnError = null;
+            try {
+                const freshSnap = await getDoc(profileRef);
+                if (freshSnap.exists()) {
+                    const rawCur = freshSnap.data()?.aiCreditsRemaining;
+                    const cur = typeof rawCur === 'number' && Number.isFinite(rawCur)
+                        ? Math.floor(rawCur)
+                        : WELCOME_AI_CREDITS;
+                    serverBalanceOnError = cur;
+                    const actualDeduct = Math.min(cur, Math.min(chunkCost, MAX_SINGLE_DEDUCT));
+                    const nextVal = Math.max(0, Math.floor(cur - actualDeduct));
+                    if (actualDeduct > 0 && nextVal < cur) {
+                        await updateDoc(profileRef, { aiCreditsRemaining: nextVal });
+                        return nextVal;
+                    }
+                    return cur;
+                }
+            } catch (fallbackErr) {
+                const isPermDenied = fallbackErr?.code === 'permission-denied' || txError?.code === 'permission-denied';
+                if (isPermDenied) {
+                    console.error(
+                        '[AI Credits] Firestore từ chối trừ Credit (permission-denied). Vui lòng Publish file firestore.rules mới lên Firebase Console (Firestore Database → Rules).',
+                        fallbackErr?.message || fallbackErr
+                    );
+                    if (typeof serverBalanceOnError === 'number') {
+                        _lastLocalDeduction = { userId: null, remaining: null, at: 0 };
+                        _creditsCache = {
+                            ..._creditsCache,
+                            userId: activeUid,
+                            remaining: serverBalanceOnError,
+                            isUnlimited: false,
+                            initialized: true
+                        };
+                        emitCreditsEvent();
+                        return serverBalanceOnError;
+                    }
+                } else {
+                    console.error('[AI Credits] Fallback deduction failed:', fallbackErr?.message || fallbackErr);
+                }
             }
+            return null;
+        }
+    };
 
-            const data = snap.data() || {};
-            const rawCurrent = data.aiCreditsRemaining;
-            const serverCurrent = typeof rawCurrent === 'number' && Number.isFinite(rawCurrent)
-                ? Math.floor(rawCurrent)
-                : WELCOME_AI_CREDITS;
+    let remainingToDeduct = cost;
+    let latestCommitted = null;
+    while (remainingToDeduct > 0) {
+        const chunk = Math.min(remainingToDeduct, MAX_SINGLE_DEDUCT);
+        const committed = await deductSingleChunk(chunk);
+        if (committed === null) {
+            return optimisticNext;
+        }
+        latestCommitted = committed;
+        remainingToDeduct -= chunk;
+        if (latestCommitted <= 0) break;
+    }
 
-            if (serverCurrent <= 0) {
-                return 0;
-            }
-
-            const actualDeduct = Math.min(serverCurrent, Math.min(cost, MAX_SINGLE_DEDUCT));
-            const nextValue = Math.max(0, Math.floor(serverCurrent - actualDeduct));
-            if (actualDeduct > 0 && nextValue < serverCurrent) {
-                tx.update(profileRef, { aiCreditsRemaining: nextValue });
-            }
-            return nextValue;
-        });
-
-        _lastLocalDeduction = { userId: activeUid, remaining: committedCredits, at: Date.now() };
+    if (latestCommitted !== null) {
+        _lastLocalDeduction = { userId: activeUid, remaining: latestCommitted, at: Date.now() };
         _creditsCache = {
             ..._creditsCache,
             userId: activeUid,
-            remaining: committedCredits,
+            remaining: latestCommitted,
             isUnlimited: false,
             initialized: true
         };
         emitCreditsEvent();
-        return committedCredits;
-    } catch (txError) {
-        console.warn('[AI Credits] Transaction retry fallback:', txError?.message || txError);
-        // Step 3: Direct read + updateDoc fallback if transaction aborted due to concurrent profile write
-        let serverBalanceOnError = null;
-        try {
-            const freshSnap = await getDoc(profileRef);
-            if (freshSnap.exists()) {
-                const rawCur = freshSnap.data()?.aiCreditsRemaining;
-                const cur = typeof rawCur === 'number' && Number.isFinite(rawCur)
-                    ? Math.floor(rawCur)
-                    : WELCOME_AI_CREDITS;
-                serverBalanceOnError = cur;
-                const actualDeduct = Math.min(cur, Math.min(cost, MAX_SINGLE_DEDUCT));
-                const nextVal = Math.max(0, Math.floor(cur - actualDeduct));
-                if (actualDeduct > 0 && nextVal < cur) {
-                    await updateDoc(profileRef, { aiCreditsRemaining: nextVal });
-                    _lastLocalDeduction = { userId: activeUid, remaining: nextVal, at: Date.now() };
-                    _creditsCache = {
-                        ..._creditsCache,
-                        userId: activeUid,
-                        remaining: nextVal,
-                        isUnlimited: false,
-                        initialized: true
-                    };
-                    emitCreditsEvent();
-                    return nextVal;
-                }
-            }
-        } catch (fallbackErr) {
-            const isPermDenied = fallbackErr?.code === 'permission-denied' || txError?.code === 'permission-denied';
-            if (isPermDenied) {
-                console.error(
-                    '[AI Credits] Firestore từ chối trừ Credit (permission-denied). Vui lòng Publish file firestore.rules mới lên Firebase Console (Firestore Database → Rules).',
-                    fallbackErr?.message || fallbackErr
-                );
-                // Re-sync local cache back to server balance so UI does not show a fake temporary drop
-                if (typeof serverBalanceOnError === 'number') {
-                    _lastLocalDeduction = { userId: null, remaining: null, at: 0 };
-                    _creditsCache = {
-                        ..._creditsCache,
-                        userId: activeUid,
-                        remaining: serverBalanceOnError,
-                        isUnlimited: false,
-                        initialized: true
-                    };
-                    emitCreditsEvent();
-                    return serverBalanceOnError;
-                }
-            } else {
-                console.error('[AI Credits] Fallback deduction failed:', fallbackErr?.message || fallbackErr);
-            }
-        }
-        return optimisticNext;
+        return latestCommitted;
     }
+    return optimisticNext;
 };

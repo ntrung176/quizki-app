@@ -14,7 +14,8 @@ import { showToast } from '../../utils/toast';
 import { useLanguage } from '../../context/LanguageContext';
 import { ensureFuriganaFormat } from '../../utils/furiganaHelper';
 import { sortStudySetsOldToNew } from '../../utils/studySetSorter';
-import { AiCreditPill } from '../ui/AiCreditBadge';
+import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
+import { assertCanAffordAi } from '../../utils/aiCreditManager';
 
 const getCleanWord = (text) => {
     if (!text) return '';
@@ -176,6 +177,7 @@ const DictionaryModal = ({
 
         setAiLoadingWord(entry.w || entry.r);
         try {
+            assertCanAffordAi('vocab_gen');
             const wordToAssist = entry.w || entry.r;
             const posStr = entry.p && entry.p.length > 0 ? entry.p[0] : '';
             const levelStr = entry.j || '';
@@ -231,7 +233,11 @@ const DictionaryModal = ({
             showToast(t('dictionary.aiSavedToFolder', 'Đã dùng AI tạo và lưu "{word}" vào {folder}!').replace('{word}', front.split('（')[0]).replace('{folder}', folderName), 'success');
         } catch (err) {
             console.error('AI Card creation error:', err);
-            // Fallback to quick save if AI fails
+            // Do NOT silently fall back to quick save when credits are insufficient
+            if (err?.code === 'INSUFFICIENT_AI_CREDITS') {
+                return;
+            }
+            // Fallback to quick save if AI fails for network/model reasons
             executeSave(entry, folderId);
         } finally {
             setAiLoadingWord(null);
@@ -914,6 +920,7 @@ const DictionaryModal = ({
                                     <>
                                         <Wand2 className="w-3.5 h-3.5 text-amber-200" />
                                         <span>{t('dictionary.picker.aiSaveBtn', 'Tạo thẻ AI & Lưu')}</span>
+                                        <AiCostTag featureId="vocab_gen" darkBg />
                                     </>
                                 ) : (
                                     <>

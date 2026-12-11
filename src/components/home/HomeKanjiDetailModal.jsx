@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Heart, BookOpen, Layers, ExternalLink } from 'lucide-react';
+import { X, Heart, Layers, ExternalLink, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import openjlptKanjiVocab from '../../data/openjlptKanjiVocab.json' with { type: 'json' };
 
@@ -8,6 +8,8 @@ export default function HomeKanjiDetailModal({
     onClose,
     kanji,
     isBookmarked = false,
+    isLockedForSave = false,
+    onRequestUpgrade,
     onToggleBookmark
 }) {
     const navigate = useNavigate();
@@ -166,32 +168,47 @@ export default function HomeKanjiDetailModal({
                     </button>
 
                     <div className="flex items-center gap-2">
-                        {/* Bookmark to SRS Button */}
+                        {/* Bookmark to SRS Button (Locked for N4+ on Free accounts) */}
                         <button
                             type="button"
                             onClick={() => onToggleBookmark(kanji)}
                             className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer active:scale-95 ${
                                 isBookmarked
                                     ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-500 border border-rose-200 dark:border-rose-800'
-                                    : 'bg-amber-500 hover:bg-amber-400 text-white shadow-xs'
+                                    : isLockedForSave
+                                        ? 'bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 shadow-xs'
+                                        : 'bg-amber-500 hover:bg-amber-400 text-white shadow-xs'
                             }`}
                         >
-                            <Heart className={`w-4 h-4 ${isBookmarked ? 'fill-rose-500 text-rose-500' : ''}`} />
-                            <span>{isBookmarked ? 'Đã lưu SRS' : 'Lưu vào SRS'}</span>
+                            {isLockedForSave && !isBookmarked ? (
+                                <>
+                                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Mở khóa lưu ({level || 'N4+'})</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Heart className={`w-4 h-4 ${isBookmarked ? 'fill-rose-500 text-rose-500' : ''}`} />
+                                    <span>{isBookmarked ? 'Đã lưu SRS' : 'Lưu vào SRS'}</span>
+                                </>
+                            )}
                         </button>
 
                         {/* Full Screen View Button */}
                         <button
                             type="button"
                             onClick={() => {
+                                if (isLockedForSave && onRequestUpgrade) {
+                                    onRequestUpgrade();
+                                    return;
+                                }
                                 onClose();
                                 navigate(`/kanji/list/${encodeURIComponent(char)}?from=list`);
                             }}
                             className="px-3.5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-750 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer active:scale-95"
-                            title="Mở toàn màn hình"
+                            title={isLockedForSave ? 'Nâng cấp Premium để xem trang học đầy đủ Kanji N4+' : 'Mở toàn màn hình'}
                         >
                             <span className="hidden sm:inline">Trang đầy đủ</span>
-                            <ExternalLink className="w-3.5 h-3.5" />
+                            {isLockedForSave ? <Lock className="w-3.5 h-3.5 text-amber-500" /> : <ExternalLink className="w-3.5 h-3.5" />}
                         </button>
                     </div>
                 </div>

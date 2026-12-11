@@ -180,7 +180,9 @@ const AiCreditPacksSection = ({
                                         ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
                                         : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                             }`}>
-                                {item.cost} ⚡
+                                {item.cardsPerUnit
+                                    ? `${item.cost} ⚡ / ${item.cardsPerUnit} ${item.id === 'json_import_grammar' ? 'mẫu' : 'từ'}`
+                                    : `${item.cost} ⚡`}
                             </span>
                         </div>
                     ))}

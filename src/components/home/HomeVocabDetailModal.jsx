@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { X, Volume2, Sparkles, Plus, Check, BookOpen, ChevronRight } from 'lucide-react';
-import { speakJapanese, speakExampleSentence } from '../../utils/audio';
+import { speakDictionaryWord, speakExampleSentence } from '../../utils/audio';
 import { formatJlptLevel, formatPosTag } from './HomeSearchCards';
+import { AiCostTag } from '../ui/AiCreditBadge';
 
 export default function HomeVocabDetailModal({
     isOpen,
@@ -28,7 +29,7 @@ export default function HomeVocabDetailModal({
 
     const handlePlayWord = () => {
         setIsPlayingWord(true);
-        speakJapanese(word, null, null, null, reading);
+        speakDictionaryWord(word, reading);
         setTimeout(() => setIsPlayingWord(false), 800);
     };
 
@@ -171,6 +172,7 @@ export default function HomeVocabDetailModal({
                             >
                                 <Sparkles className="w-4 h-4" />
                                 <span className="hidden sm:inline">AI Giải Nghĩa & Lưu</span>
+                                <AiCostTag featureId="vocab_gen" darkBg />
                             </button>
                         )}
 

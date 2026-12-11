@@ -119,6 +119,10 @@ const DEFAULT_ADMIN_CONFIG = {
     },
     aiFeatureCosts: {
         vocab_gen: 1,
+        json_import_vocab: 1,
+        json_import_grammar: 1,
+        audio_regen: 1,
+        whisper_stt: 1,
         grammar_gen: 2,
         vocab_sino_viet: 1,
         more_examples: 1,

@@ -176,19 +176,55 @@ const alignFurigana = (base, reading) => {
     return [{ type: 'ruby', kanji: b, reading: r }];
 };
 
+const KANJI_CHAR_REGEX = /[\u4E00-\u9FAF\u3400-\u4DBF\u3005]/;
+const OPTIONAL_PARTICLES = new Set(['に', 'で', 'を', 'が', 'は', 'の', 'と', 'も', 'へ', 'か', 'て', 'だ', 'な', 'よ', 'ね', 'ば']);
+const GRAMMAR_OPTIONAL_PARTICLE_KANJI = new Set([
+    '際', '上', '中', '前', '後', '度', '毎', '元', '下', '為', '様', '程', '位', '折', '訳', '筈', '機', '末', '先', '内', '外'
+]);
+
+/**
+ * Detect whether a `base(reading)` token is actually a grammar optional particle
+ * (e.g. `〜際(に)`, `〜途端(に)`, `〜通り(に)`, `〜うち(に)`, `V-ない(で)`, `N(の)`)
+ * rather than a genuine Kanji furigana annotation.
+ */
+const isOptionalParticleNotation = (base, reading) => {
+    const b = (base || '').trim();
+    const r = (reading || '').trim();
+    if (!b || !r) return true;
+    // Must contain at least one Kanji to have furigana
+    if (!KANJI_CHAR_REGEX.test(b)) return true;
+
+    const rHira = toHiragana(r);
+    if (!OPTIONAL_PARTICLES.has(rHira)) return false;
+
+    // 1. If base ends in kana (e.g., 通り(に), 代わり(に), 限り(で)), a 1-kana particle in parens is NEVER its reading
+    if (isKana(b[b.length - 1])) return true;
+
+    // 2. A multi-kanji compound (e.g., 途端(に), 次第(に), 以上(は), 中心(に)) can NEVER have a 1-kana reading
+    const kanjiCount = (b.match(/[\u4E00-\u9FAF\u3400-\u4DBF\u3005]/g) || []).length;
+    if (kanjiCount >= 2) return true;
+
+    // 3. Common 1-kanji grammar nouns followed by an optional particle (e.g. 際(に), 上(で), 中(で), 度(に))
+    const lastChar = b[b.length - 1];
+    if (GRAMMAR_OPTIONAL_PARTICLE_KANJI.has(lastChar)) return true;
+
+    return false;
+};
+
 // Main parser to tokenize text into text blocks and aligned ruby annotations
-const parseFuriganaText = (text) => {
+export const parseFuriganaText = (text) => {
     if (!text) return [];
     
     // 1. Match single words with parentheses at the end: e.g. "食べる（たべる）", "消しゴム（けしごむ）"
-    const singleWordRegex = /^([^\s（\(\[）\)\]]+)[（\(\[]([\u3040-\u309F\u30A0-\u30FF\s]+)[）\)\]]$/;
+    const singleWordRegex = /^([^\s（([）)\]]+)[（([]([\u3040-\u309F\u30A0-\u30FF\s]+)[）)\]]$/;
     const singleMatch = text.match(singleWordRegex);
-    if (singleMatch) {
+    if (singleMatch && !isOptionalParticleNotation(singleMatch[1], singleMatch[2])) {
         return alignFurigana(singleMatch[1], singleMatch[2]);
     }
     
     // 2. Parse inline words or multi-word annotations: e.g. "顔(かお)認証(にんしょう)"
-    const blockRegex = /([A-Za-z0-9\u4E00-\u9FAF\u3400-\u4DBF\u3040-\u309F\u30A0-\u30FF\uFF66-\uFF9F\uFF10-\uFF19]+?)[（\(\[]([\u3040-\u309F\u30A0-\u30FF\s]+?)[）\)\]]/g;
+    // Require base segment to consist of Japanese chars only (never absorb ASCII formula tokens like V-る / N / いA)
+    const blockRegex = /([\u4E00-\u9FAF\u3400-\u4DBF\u3005\u3040-\u309F\u30A0-\u30FF]+?)[（([]([\u3040-\u309F\u30A0-\u30FF\s]+?)[）)\]]/g;
     
     const parts = [];
     let lastIndex = 0;
@@ -205,8 +241,15 @@ const parseFuriganaText = (text) => {
         const base = match[1];
         const reading = match[2];
         
-        const aligned = alignFurigana(base, reading);
-        parts.push(...aligned);
+        if (isOptionalParticleNotation(base, reading)) {
+            parts.push({
+                type: 'text',
+                content: match[0]
+            });
+        } else {
+            const aligned = alignFurigana(base, reading);
+            parts.push(...aligned);
+        }
         
         lastIndex = match.index + match[0].length;
     }
@@ -223,6 +266,18 @@ const parseFuriganaText = (text) => {
     }
     
     return parts;
+};
+
+/**
+ * Strip ONLY genuine Kanji furigana brackets (`漢字(かんじ)`) while preserving
+ * grammar optional particles like `際(に)` and formula explanations like `(Naだ→な)`.
+ */
+export const stripOnlyFuriganaBrackets = (text) => {
+    if (!text) return '';
+    return parseFuriganaText(String(text))
+        .map(p => (p.type === 'ruby' ? p.kanji : p.content))
+        .join('')
+        .trim();
 };
 
 const getInitialProcessedText = (txt, reading) => {
@@ -311,9 +366,10 @@ const FuriganaText = ({ text, knownReading = '', className = '', forceHide = fal
             return;
         }
 
-        const hasKanji = /[\u4E00-\u9FAF\u3400-\u4DBF]/.test(trimmedText);
-        const hasFuriganaBrackets = /[（\(\[]([\u3040-\u309F\u30A0-\u30FF\s]+)[）\)\]]/.test(trimmedText);
-        const needsFuriganaGeneration = (furiganaEnabled || showReadingOnly) && hasKanji && !hasFuriganaBrackets;
+        const hasKanji = KANJI_CHAR_REGEX.test(trimmedText);
+        // Only treat as pre-annotated furigana if at least one genuine ruby pair exists (not merely optional particles like 際(に))
+        const hasRealFurigana = parseFuriganaText(trimmedText).some(p => p.type === 'ruby');
+        const needsFuriganaGeneration = (furiganaEnabled || showReadingOnly) && hasKanji && !hasRealFurigana;
 
         if (needsFuriganaGeneration) {
             let isMounted = true;

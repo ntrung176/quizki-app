@@ -5,7 +5,8 @@ import PremiumLockedModal from './PremiumLockedModal';
 import { aiAssistVocab, aiTranslateSentence } from '../../utils/aiProvider';
 import { getSinoVietnamese } from '../../utils/kanjiHVLookup';
 import { ensureFuriganaFormat } from '../../utils/furiganaHelper';
-import { playAudio } from '../../utils/audio';
+import { speakDictionaryWord, speakExampleSentence } from '../../utils/audio';
+import { assertCanAffordAi } from '../../utils/aiCreditManager';
 import { convertToDictionaryForm } from '../../utils/textProcessing';
 import { db } from '../../config/firebase';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
@@ -420,7 +421,11 @@ const VocabularySelectionLookup = ({ allCards = [], folders = [], handleAddCard,
     const handlePlayAudio = (e) => {
         e.stopPropagation();
         if (pendingWord) {
-            playAudio(null, pendingWord);
+            if (isLongSentence(pendingWord)) {
+                speakExampleSentence(pendingWord, 'ja');
+            } else {
+                speakDictionaryWord(pendingWord);
+            }
         }
     };
 
@@ -599,6 +604,7 @@ const VocabularySelectionLookup = ({ allCards = [], folders = [], handleAddCard,
             // If user chose "Tạo thẻ với AI", distill Mazii definitions into a concise, easy-to-learn meaning (1-8 words)
             // and generate a short, natural everyday collocation example (5-12 words).
             if (isAiSaveAction) {
+                assertCanAffordAi('vocab_gen');
                 try {
                     const maziiMeaning = cardData?.meaning || '';
                     const aiRefined = await aiAssistVocab(
@@ -618,6 +624,9 @@ const VocabularySelectionLookup = ({ allCards = [], folders = [], handleAddCard,
                         setAiResult(cardData);
                     }
                 } catch (aiErr) {
+                    if (aiErr?.code === 'INSUFFICIENT_AI_CREDITS') {
+                        return;
+                    }
                     console.warn('AI assist on save failed, falling back to current card data:', aiErr);
                 }
             }

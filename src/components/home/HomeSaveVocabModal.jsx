@@ -4,6 +4,8 @@ import { useLanguage } from '../../context/LanguageContext';
 import { showToast } from '../../utils/toast';
 import { ensureFuriganaFormat } from '../../utils/furiganaHelper';
 import { sortStudySetsOldToNew } from '../../utils/studySetSorter';
+import { assertCanAffordAi } from '../../utils/aiCreditManager';
+import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
 
 const getCleanWord = (text) => {
     if (!text) return '';
@@ -71,6 +73,7 @@ const HomeSaveVocabModal = ({
 
         try {
             if (isAiAction && canUserUseAI && onGeminiAssist) {
+                assertCanAffordAi('vocab_gen');
                 // Call Gemini Assist to create a rich card
                 const wordToAssist = targetEntry.w || targetEntry.r;
                 const posStr = targetEntry.p && targetEntry.p.length > 0 ? targetEntry.p[0] : '';
@@ -142,7 +145,9 @@ const HomeSaveVocabModal = ({
             onClose();
         } catch (err) {
             console.error('Save card error:', err);
-            showToast(`Lỗi lưu thẻ: ${err.message}`, 'error');
+            if (err?.code !== 'INSUFFICIENT_AI_CREDITS') {
+                showToast(`Lỗi lưu thẻ: ${err.message}`, 'error');
+            }
         } finally {
             setIsSaving(false);
         }
@@ -162,19 +167,22 @@ const HomeSaveVocabModal = ({
 
                 {/* Header */}
                 <div className="pr-10 mb-4">
-                    <div className="flex items-center gap-2">
-                        <span className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
-                            {isAiAction ? <Sparkles className="w-5 h-5" /> : <BookPlus className="w-5 h-5" />}
-                        </span>
-                        <div>
-                            <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                                {isAiAction ? 'Tạo thẻ với AI & Lưu' : 'Lưu từ vựng vào sổ tay'}
-                            </h3>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
-                                Chọn sổ tay để lưu từ: <span className="font-black text-emerald-600 dark:text-emerald-400">{targetEntry.w || targetEntry.r}</span>
-                                {targetEntry.hv && <span className="text-slate-400 ml-1">({targetEntry.hv})</span>}
-                            </p>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                            <span className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+                                {isAiAction ? <Sparkles className="w-5 h-5" /> : <BookPlus className="w-5 h-5" />}
+                            </span>
+                            <div>
+                                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                                    {isAiAction ? 'Tạo thẻ với AI & Lưu' : 'Lưu từ vựng vào sổ tay'}
+                                </h3>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
+                                    Chọn sổ tay để lưu từ: <span className="font-black text-emerald-600 dark:text-emerald-400">{targetEntry.w || targetEntry.r}</span>
+                                    {targetEntry.hv && <span className="text-slate-400 ml-1">({targetEntry.hv})</span>}
+                                </p>
+                            </div>
                         </div>
+                        {isAiAction && <AiCreditPill featureId="vocab_gen" compact />}
                     </div>
                 </div>
 
@@ -394,6 +402,7 @@ const HomeSaveVocabModal = ({
                     >
                         {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                         <span>{isAiAction ? 'Tạo AI & Lưu' : 'Xác nhận Lưu'}</span>
+                        {isAiAction && !isSaving && <AiCostTag featureId="vocab_gen" darkBg />}
                     </button>
                 </div>
             </div>

@@ -65,7 +65,7 @@ QUY TẮC BẮT BUỘC KHI TRÍCH XUẤT TỪ VỰNG:
 1. "front": Chữ viết chính (Kanji hoặc từ tiếng Anh/Nhật). Nếu có cách đọc Furigana thì định dạng như "学校（がっこう）" hoặc để "reading" riêng.
 2. "back": Nghĩa tiếng Việt rõ ràng, ngắn gọn, chuẩn xác.
 3. "sinoVietnamese": Âm Hán Việt viết HOA (ví dụ: "HỌC HIỆU" cho 学校). Nếu là tiếng Anh thì bỏ trống "".
-4. "pos": Từ loại ('noun', 'verb', 'suru_verb', 'adjective_i', 'adjective_na', 'adverb', 'pronoun', 'phrase', 'other').
+4. "pos": Bắt buộc chọn ĐÚNG 1 mã cố định: 'noun', 'verb', 'suru_verb', 'adj-i', 'adj-na', 'noun/adj-na', 'adverb', 'conjunction', 'particle', 'phrase', 'other'.
 5. "level": Cấp độ JLPT (N1, N2, N3, N4, N5) hoặc CEFR (A1, A2, B1, B2, C1).
 6. "example": Câu ví dụ tiếng Nhật/Anh có chứa từ vựng đó.
 7. "exampleMeaning": Bản dịch tiếng Việt của câu ví dụ.

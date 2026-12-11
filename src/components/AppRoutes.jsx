@@ -388,6 +388,7 @@ const AppRoutes = ({
 
     // Flags
     isAdmin,
+    hasPremium = false,
     isDarkMode,
     adminConfig,
     canUserUseAI,
@@ -710,6 +711,9 @@ const AppRoutes = ({
                                 onSaveCard={handleSaveNewCard}
                                 onGeminiAssist={canUserUseAI ? handleGeminiAssist : null}
                                 canUserUseAI={canUserUseAI}
+                                profile={profile}
+                                isAdmin={userHasAdminPrivileges}
+                                hasPremium={hasPremium}
                             />
                         )
                     }

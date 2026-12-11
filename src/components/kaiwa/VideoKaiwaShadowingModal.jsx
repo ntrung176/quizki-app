@@ -208,7 +208,11 @@ const VideoKaiwaShadowingModal = ({
                         }
                     } catch (err) {
                         console.warn('Whisper fallback error:', err);
-                        setErrorMessage(t('videoKaiwa.shadowingNoAudio', 'Chưa nhận được âm thanh. Hãy thử nói lại to và rõ hơn.'));
+                        setErrorMessage(
+                            err?.code === 'INSUFFICIENT_AI_CREDITS'
+                                ? err.message
+                                : t('videoKaiwa.shadowingNoAudio', 'Chưa nhận được âm thanh. Hãy thử nói lại to và rõ hơn.')
+                        );
                     } finally {
                         setIsTranscribing(false);
                     }

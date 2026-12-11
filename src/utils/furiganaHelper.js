@@ -97,6 +97,31 @@ export const preloadKuroshiro = () => {
 
 const furiganaCache = new Map();
 
+// Common JLPT grammar Kanji reading fixes that Kuroshiro frequently misreads in short fragments
+const GRAMMAR_READING_CORRECTIONS = [
+    [/上\((?:じょう|かみ|あ)\)(?=(?:は|で|に|の))/g, '上(うえ)'],
+    [/際\((?:きわ|ぎわ)\)(?=(?:に|は|の|\(|（|$))/g, '際(さい)'],
+    [/気味\((?:きみ)\)/g, '気味(ぎみ)'],
+    [/通\((?:つう)\)(?=り)/g, '通(とお)'],
+    [/途端\((?:とばた|とたん)\)/g, '途端(とたん)'],
+    [/最中\((?:もなか)\)/g, '最中(さいちゅう)'],
+    [/次第\((?:じだい)\)/g, '次第(しだい)'],
+    [/普通形\([^)]+\)/g, '普通形(ふつうけい)'],
+    [/意向形\([^)]+\)/g, '意向形(いこうけい)'],
+    [/可能形\([^)]+\)/g, '可能形(かのうけい)'],
+    [/命令形\([^)]+\)/g, '命令形(めいれいけい)'],
+    [/辞書形\([^)]+\)/g, '辞書形(じしょけい)'],
+];
+
+const fixKuroshiroGrammarReadings = (text) => {
+    if (!text) return text;
+    let out = text;
+    for (const [regex, replacement] of GRAMMAR_READING_CORRECTIONS) {
+        out = out.replace(regex, replacement);
+    }
+    return out;
+};
+
 /**
  * Converts standard Japanese text to furigana format: 漢字(かんじ)
  * Example: 食べ物 -> 食(た)べ物(もの)
@@ -124,7 +149,8 @@ export const generateFuriganaText = async (text, knownReading = '') => {
             return await kuro.convert(text, { mode: "okurigana", to: "hiragana" });
         })();
 
-        const result = await Promise.race([kuroPromise, timeoutPromise]);
+        const rawResult = await Promise.race([kuroPromise, timeoutPromise]);
+        const result = fixKuroshiroGrammarReadings(rawResult);
         furiganaCache.set(text, result);
         return result;
     } catch (e) {

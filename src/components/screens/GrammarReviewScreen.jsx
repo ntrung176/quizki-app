@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import LoadingIndicator from '../ui/LoadingIndicator';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Calendar, Clock, Target, ChevronLeft, RotateCcw, BarChart3, Volume2, Cpu, Repeat2, Settings, Play, Zap, ArrowLeftRight } from 'lucide-react';
+import { Calendar, Clock, Target, ChevronLeft, RotateCcw, RotateCw, BarChart3, Volume2, Cpu, Repeat2, Settings, Play, Zap } from 'lucide-react';
+import useMobileKeyboardViewport from '../../hooks/useMobileKeyboardViewport';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { db, appId } from '../../config/firebase';
 import { collection, getDocs, doc, setDoc, increment, deleteDoc } from 'firebase/firestore';
@@ -192,6 +194,7 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
     const isTypingMode = reviewType === 'typing';
     const isMultipleChoiceMode = reviewType === 'multiple_choice';
     const isQuizOrTyping = isTypingMode || isMultipleChoiceMode;
+    const { isMobileTyping, containerStyle: mobileTypingStyle } = useMobileKeyboardViewport(reviewMode && isTypingMode);
 
     useEffect(() => {
         setHasCheckedAnswer(false);
@@ -604,8 +607,7 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
         setIsFlipped(false);
         setReviewHistory([]);
 
-        // Show calculating & prewarming screen before Card #1
-        setIsPreparingSession(true);
+        const effectiveReviewMode = explicitMode ? normalizeGrammarReviewType(explicitMode) : reviewType;
 
         // Pre-warm audio asynchronously in background without blocking UI
         try {
@@ -618,6 +620,22 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
                 }
             }
         } catch (_) { }
+
+        if (effectiveReviewMode === 'typing') {
+            flushSync(() => {
+                setIsPreparingSession(false);
+                setReviewMode(true);
+            });
+            if (setIsReviewActive) {
+                setIsReviewActive(true);
+            }
+            const inputEl = document.querySelector('[data-tour-id="SRS_TYPING_PANEL"] input');
+            if (inputEl) inputEl.focus({ preventScroll: true });
+            return;
+        }
+
+        // Show calculating & prewarming screen before Card #1
+        setIsPreparingSession(true);
 
         setTimeout(() => {
             setIsPreparingSession(false);
@@ -1144,10 +1162,19 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
         const progress = reviewQueue.length > 0 ? Math.min(100, Math.round((currentReviewIndex / reviewQueue.length) * 100)) : 100;
 
         return (
-            <div className="w-full min-h-[100dvh] flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-4 animate-fade-in overflow-y-auto">
-                <div className="w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300">
+            <div
+                style={mobileTypingStyle}
+                className={isMobileTyping
+                    ? 'w-full flex flex-col justify-between items-center px-3 pt-2 pb-2 bg-slate-50/98 dark:bg-slate-950/98 backdrop-blur-md animate-fade-in'
+                    : 'w-full min-h-[100dvh] flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-4 animate-fade-in overflow-y-auto'
+                }
+            >
+                <div className={isMobileTyping
+                    ? 'w-full max-w-[600px] mx-auto flex-1 min-h-0 flex flex-col justify-between gap-2'
+                    : 'w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300'
+                }>
                     {/* Single Minimal Dungmori-style Top Header Bar */}
-                    <div className="w-full space-y-2">
+                    <div className="w-full space-y-1.5 sm:space-y-2 shrink-0">
                         <div className="w-full flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5">
                                 <button
@@ -1178,7 +1205,7 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
                                 <span className="text-slate-500 dark:text-slate-400 text-sm">{reviewQueue.length}</span>
                             </div>
 
-                            {/* Right: Direction Toggle & Settings */}
+                            {/* Right: Circular Swap Icon (matching Vocab) & Settings */}
                             <div className="flex items-center gap-1.5">
                                 <button
                                     type="button"
@@ -1190,11 +1217,14 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
                                         });
                                         setIsFlipped(false);
                                     }}
-                                    className="h-9 px-2.5 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1 text-[11px] font-black transition-all active:scale-95 cursor-pointer shadow-2xs"
-                                    title={flashcardSettings.studyMode === 'vi_to_ja' ? 'Đang học: VN ➔ JP (Bấm để đổi sang JP ➔ VN)' : 'Đang học: JP ➔ VN (Bấm để đổi sang VN ➔ JP)'}
+                                    className={`w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 border cursor-pointer shadow-2xs ${flashcardSettings.studyMode === 'vi_to_ja'
+                                        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-400/80 dark:border-amber-600'
+                                        : 'bg-white/90 dark:bg-slate-800/90 border-slate-200/80 dark:border-slate-700/80 text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                        }`}
+                                    title={flashcardSettings.studyMode === 'vi_to_ja' ? 'Đang hiện Nghĩa trước (VN ➔ JP) — nhấn để đổi' : 'Đổi mặt trước / sau (JP ➔ VN)'}
+                                    aria-label="Đổi chiều câu hỏi"
                                 >
-                                    <ArrowLeftRight className="w-3.5 h-3.5" />
-                                    <span>{flashcardSettings.studyMode === 'vi_to_ja' ? 'VN→JP' : 'JP→VN'}</span>
+                                    <RotateCw className="w-4 h-4" />
                                 </button>
 
                                 <button
@@ -1215,27 +1245,31 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
                     </div>
 
                     {/* Rich Grammar SRS Flashcard */}
-                    <GrammarFlashcard
-                        key={`${currentCard.id}_${currentReviewIndex}_${flashcardSettings.studyMode}_${reviewType}`}
-                        card={currentCard}
-                        isFlipped={isFlipped}
-                        disableFrontClick={isQuizOrTyping && !hasCheckedAnswer}
-                        compact={isQuizOrTyping}
-                        onFlip={() => {
-                            setIsFlipped(f => !f);
-                            playFlipSound();
-                        }}
-                        isAnimatingFlip={isAnimatingFlip}
-                        slideDirection={slideDirection}
-                        settings={flashcardSettings}
-                        onSpeak={speakText}
-                    />
+                    <div className={isMobileTyping ? 'w-full flex-1 min-h-0 flex flex-col justify-center' : 'w-full'}>
+                        <GrammarFlashcard
+                            key={`${currentCard.id}_${currentReviewIndex}_${flashcardSettings.studyMode}_${reviewType}`}
+                            card={currentCard}
+                            isFlipped={isFlipped}
+                            disableFrontClick={isQuizOrTyping && !hasCheckedAnswer}
+                            compact={isQuizOrTyping}
+                            mobileTyping={isMobileTyping}
+                            onFlip={() => {
+                                setIsFlipped(f => !f);
+                                playFlipSound();
+                            }}
+                            isAnimatingFlip={isAnimatingFlip}
+                            slideDirection={slideDirection}
+                            settings={flashcardSettings}
+                            onSpeak={speakText}
+                        />
+                    </div>
 
                     {/* Typing Input Component for Grammar */}
                     {isTypingMode && (
-                        <div className="w-full mt-1 sm:mt-2">
+                        <div className={`w-full shrink-0 ${isMobileTyping ? 'mt-0' : 'mt-1 sm:mt-2'}`}>
                             <SrsTypingInput
-                                key={`${currentCard.id}_${currentReviewIndex}_${reviewUndoNonce}_${flashcardSettings.studyMode}`}
+                                resetKey={`${currentCard.id}_${currentReviewIndex}_${reviewUndoNonce}_${flashcardSettings.studyMode}`}
+                                compactMobile={isMobileTyping}
                                 card={currentCard}
                                 isFlipped={isFlipped}
                                 isReversed={resolveGrammarStudyDirection(currentCard, flashcardSettings.studyMode) === 'vi_to_ja'}
@@ -1282,7 +1316,7 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
 
                     {/* Rating Buttons: Hidden in typing / multiple_choice mode until user checks answer */}
                     {(!isQuizOrTyping || hasCheckedAnswer) && (
-                        <div className="w-full space-y-1.5 animate-fade-in">
+                        <div className="w-full space-y-1.5 animate-fade-in shrink-0">
                             <div className="grid grid-cols-4 gap-2 sm:gap-3 w-full">
                                 {[
                                     { key: 'again', num: '1', label: t('srs.again', 'Quên rồi'), interval: intervals.again, bg: 'bg-rose-500 hover:bg-rose-400 active:bg-rose-600 border-b-4 border-rose-700 shadow-md shadow-rose-500/25' },
@@ -1290,7 +1324,14 @@ const GrammarReviewScreen = ({ awardXP, setIsReviewActive }) => {
                                     { key: 'good', num: '3', label: t('srs.good', 'Tốt'), interval: intervals.good, bg: 'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 border-b-4 border-emerald-700 shadow-md shadow-emerald-500/25' },
                                     { key: 'easy', num: '4', label: t('srs.easy', 'Dễ'), interval: intervals.easy, bg: 'bg-sky-500 hover:bg-sky-400 active:bg-sky-600 border-b-4 border-sky-700 shadow-md shadow-sky-500/25' },
                                 ].map(btn => (
-                                    <button key={btn.key} onClick={(e) => { e.stopPropagation(); handleRating(btn.key); }}
+                                    <button key={btn.key} onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (isTypingMode) {
+                                            const inputEl = document.querySelector('[data-tour-id="SRS_TYPING_PANEL"] input');
+                                            if (inputEl) inputEl.focus({ preventScroll: true });
+                                        }
+                                        handleRating(btn.key);
+                                    }}
                                         className={`relative flex flex-col justify-center items-center py-2.5 sm:py-3 px-1.5 sm:px-2 min-h-[52px] sm:min-h-[58px] rounded-2xl text-white ${btn.bg} text-center transition-all active:translate-y-0.5 active:border-b-0 cursor-pointer select-none`}>
                                         <span className="absolute top-1.5 right-1.5 px-1.5 py-0.2 rounded-md bg-black/20 text-white/95 text-[9px] font-mono font-bold hidden sm:block">
                                             {btn.num}

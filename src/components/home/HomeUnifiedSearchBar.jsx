@@ -39,8 +39,10 @@ import HomeKanjiDetailModal from './HomeKanjiDetailModal';
 import HomeGrammarDetailModal from './HomeGrammarDetailModal';
 import HomeKanjiHandwritingModal from './HomeKanjiHandwritingModal';
 import HomeSentenceTranslateCard from './HomeSentenceTranslateCard';
+import PremiumLockedModal from '../ui/PremiumLockedModal';
 import { isSentenceCandidate } from '../../services/sentenceTranslationService';
 import { computeSinoVietnameseForWord, getSinoVietnamese } from '../../utils/kanjiHVLookup';
+import { hasKanjiPremiumAccess, isKanjiLevelLockedForFree, normalizeKanjiJlptLevel } from '../../utils/kanjiAccessHelper';
 
 const removeTones = (str) => {
     if (!str) return '';
@@ -71,8 +73,16 @@ export default function HomeUnifiedSearchBar({
     onSaveCard,
     onGeminiAssist,
     canUserUseAI = true,
-    awardXP
+    awardXP,
+    profile = null,
+    isAdmin = false,
+    hasPremium = false
 }) {
+    const canAccessAllKanji = useMemo(
+        () => hasKanjiPremiumAccess({ isAdmin, hasPremium, profile }),
+        [isAdmin, hasPremium, profile]
+    );
+    const [showPremiumKanjiModal, setShowPremiumKanjiModal] = useState(false);
     const [query, setQuery] = useState('');
     // Default to 'vocab' (Mazii-style, no 'all')
     const [activeTab, setActiveTab] = useState('vocab'); // 'vocab' | 'kanji' | 'grammar'
@@ -523,6 +533,18 @@ export default function HomeUnifiedSearchBar({
         return () => clearTimeout(timer);
     }, [query, allKanjiEntries, corporaVersion, allCards, ensureCorporaAndDictionaryLoaded]);
 
+    const getKanjiLockStatus = useCallback((kanji) => {
+        if (!kanji || canAccessAllKanji) return { isLocked: false, level: '' };
+        const char = kanji.literal || kanji.character;
+        const canonicalDoc = char ? canonicalKanjiMapRef.current.get(char) : null;
+        const rawLevel = canonicalDoc?.level ?? kanji.level ?? kanji.jlpt;
+        const normalized = normalizeKanjiJlptLevel(rawLevel);
+        return {
+            isLocked: isKanjiLevelLockedForFree(normalized),
+            level: normalized
+        };
+    }, [canAccessAllKanji]);
+
     // Quick Kanji SRS bookmark toggle
     const handleToggleKanjiBookmark = async (kanji) => {
         if (!userId) {
@@ -539,6 +561,19 @@ export default function HomeUnifiedSearchBar({
             (docId && userKanjiSRS.has(docId)) ||
             (canonicalId && userKanjiSRS.has(canonicalId))
         );
+
+        // Lock adding new Kanji from N4 and above (N4, N3, N2, N1, extended) for Free users
+        if (!isSaved) {
+            const { isLocked, level } = getKanjiLockStatus(kanji);
+            if (isLocked) {
+                setShowPremiumKanjiModal(true);
+                showToast(
+                    `Nâng cấp Premium để thêm Kanji cấp độ ${level || 'N4 trở lên'} vào SRS ôn tập!`,
+                    'warning'
+                );
+                return;
+            }
+        }
 
         try {
             const targetDocId = canonicalId || docId;
@@ -858,11 +893,13 @@ export default function HomeUnifiedSearchBar({
                                             (canonicalId && userKanjiSRS.has(canonicalId)) ||
                                             (k.id && userKanjiSRS.has(k.id))
                                         );
+                                        const { isLocked: isKanjiLocked } = getKanjiLockStatus(k);
                                         return (
                                             <KanjiResultCard
                                                 key={`kanji-${char}`}
                                                 kanji={k}
                                                 isBookmarked={isBookmarked}
+                                                isLockedForSave={isKanjiLocked}
                                                 onToggleBookmark={handleToggleKanjiBookmark}
                                                 onSelectKanji={(kanjiData) => setSelectedKanjiForDetail(kanjiData)}
                                             />
@@ -950,7 +987,16 @@ export default function HomeUnifiedSearchBar({
                     (canonicalKanjiMapRef.current.get(selectedKanjiForDetail.literal || selectedKanjiForDetail.character)?.id && 
                      userKanjiSRS.has(canonicalKanjiMapRef.current.get(selectedKanjiForDetail.literal || selectedKanjiForDetail.character).id))
                 ) : false}
+                isLockedForSave={selectedKanjiForDetail ? getKanjiLockStatus(selectedKanjiForDetail).isLocked : false}
+                onRequestUpgrade={() => setShowPremiumKanjiModal(true)}
                 onToggleBookmark={handleToggleKanjiBookmark}
+            />
+
+            {/* Premium Locked Modal for N4+ Kanji */}
+            <PremiumLockedModal
+                isOpen={showPremiumKanjiModal}
+                onClose={() => setShowPremiumKanjiModal(false)}
+                pkgName="Thư viện Kanji (N4 - N1)"
             />
 
             {/* Grammar Detail Pop up Modal */}

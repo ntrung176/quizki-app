@@ -6,6 +6,7 @@ import { getLanguageService } from '../../languages';
 import { compressImage } from '../../utils/image';
 import { showToast } from '../../utils/toast';
 import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
+import { assertCanAffordAi } from '../../utils/aiCreditManager';
 
 const BatchAiModal = ({
     isOpen,
@@ -125,6 +126,13 @@ const BatchAiModal = ({
             return;
         }
 
+        // Fail fast if user has 0 credits before starting batch loop
+        try {
+            assertCanAffordAi('vocab_gen');
+        } catch (_) {
+            return;
+        }
+
         setIsGenerating(true);
         isCancelledRef.current = false;
         setProgress({ current: 0, total: words.length, currentWord: '' });
@@ -208,6 +216,10 @@ const BatchAiModal = ({
                 }
             } catch (error) {
                 console.error(`Error generating: ${word}`, error);
+                if (error?.code === 'INSUFFICIENT_AI_CREDITS') {
+                    isCancelledRef.current = true;
+                    break;
+                }
                 generatedCards.push({
                     id: `new_${Date.now()}_${i}_${Math.random()}`,
                     isNew: true,

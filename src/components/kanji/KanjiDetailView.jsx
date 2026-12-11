@@ -16,6 +16,8 @@ import { computeSinoVietnameseForWord, getSinoVietnamese } from '../../utils/kan
 import { searchDictionary } from '../../services/dictionaryService';
 import { sortStudySetsOldToNew } from '../../utils/studySetSorter';
 import { aiAssistVocab } from '../../utils/aiProvider';
+import { assertCanAffordAi } from '../../utils/aiCreditManager';
+import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
 import { ensureFuriganaFormat } from '../../utils/furiganaHelper';
 import { showToast } from '../../utils/toast';
 
@@ -200,6 +202,7 @@ const KanjiDetailView = ({
             };
 
             if (saveModal.mode === 'ai') {
+                assertCanAffordAi('vocab_gen');
                 try {
                     const rawMeaning = targetVocab.fullMeaning || targetVocab.meaning || '';
                     const aiRefined = await aiAssistVocab(
@@ -221,6 +224,10 @@ const KanjiDetailView = ({
                         };
                     }
                 } catch (aiErr) {
+                    if (aiErr?.code === 'INSUFFICIENT_AI_CREDITS') {
+                        setSaveModal(prev => ({ ...prev, isSaving: false }));
+                        return;
+                    }
                     console.warn('AI assist failed during save, falling back to current vocab data:', aiErr);
                     cardData.front = await ensureFuriganaFormat(cardData.front, cardData.reading);
                 }
@@ -237,7 +244,9 @@ const KanjiDetailView = ({
             handleCloseSaveModal();
         } catch (err) {
             console.error('Error saving vocab from Kanji detail:', err);
-            showToast('Không thể lưu từ vựng: ' + (err.message || 'Lỗi không xác định'), 'error');
+            if (err?.code !== 'INSUFFICIENT_AI_CREDITS') {
+                showToast('Không thể lưu từ vựng: ' + (err.message || 'Lỗi không xác định'), 'error');
+            }
             setSaveModal(prev => ({ ...prev, isSaving: false }));
         }
     };
@@ -907,9 +916,12 @@ const KanjiDetailView = ({
 
                         {/* Mode Selector: 2 tactile Duolingo 3D buttons */}
                         <div>
-                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1.5">
-                                Hình thức lưu thẻ
-                            </label>
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                    Hình thức lưu thẻ
+                                </label>
+                                {saveModal.mode === 'ai' && <AiCreditPill featureId="vocab_gen" compact />}
+                            </div>
                             <div className="grid grid-cols-2 gap-2">
                                 <button
                                     type="button"
@@ -935,6 +947,7 @@ const KanjiDetailView = ({
                                 >
                                     <Wand2 className="w-3.5 h-3.5 text-amber-200 stroke-[2.5]" />
                                     <span>Tạo thẻ với AI</span>
+                                    <AiCostTag featureId="vocab_gen" darkBg={saveModal.mode === 'ai'} />
                                 </button>
                             </div>
                             <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 italic">

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
+import useMobileKeyboardViewport from '../../hooks/useMobileKeyboardViewport';
 import { Layers, ArrowRight, CheckCircle2, RotateCw, RotateCcw, BookOpen, Calendar, Play, Plus, Zap, Award, ChevronLeft, ChevronRight, Target, Volume2, Settings, Headphones, Edit2, Lightbulb, Clock, Cpu, Repeat2 } from 'lucide-react'
 import { TopTabBar, SrsPrewarmLoader, PersonalMnemonicModal, SrsCountdownTimer } from '../ui';
 import SrsTypingInput from '../srs/SrsTypingInput';
@@ -353,6 +354,7 @@ const SRSVocabScreen = ({
     const [slideDirection, setSlideDirection] = useState('');
     const [reviewMode, setReviewModeState] = useState(false);
     const [reviewUndoNonce, setReviewUndoNonce] = useState(0);
+    const { isMobileTyping, containerStyle: mobileTypingStyle } = useMobileKeyboardViewport(reviewMode && cardSettings?.reviewType === 'typing');
     const setReviewMode = (val) => {
         reviewModeTickRef.current = val;
         setReviewModeState(val);
@@ -586,13 +588,14 @@ const SRSVocabScreen = ({
         setIsFlipped(false);
         setReviewHistory([]);
 
+        let resolvedReviewTypeForLaunch = explicitReviewType || cardSettings?.reviewType || 'flashcard';
         // Re-sync freshest card settings from localStorage so Card #1 always applies latest user settings
         try {
             const loaded = loadVocabCardSettings();
-            const resolvedReviewType = explicitReviewType || loaded.reviewType || cardSettings?.reviewType || 'flashcard';
+            resolvedReviewTypeForLaunch = explicitReviewType || loaded.reviewType || cardSettings?.reviewType || 'flashcard';
             const mergedSettings = {
                 ...loaded,
-                reviewType: resolvedReviewType,
+                reviewType: resolvedReviewTypeForLaunch,
             };
             saveVocabCardSettings(mergedSettings);
             setCardSettings(mergedSettings);
@@ -603,9 +606,6 @@ const SRSVocabScreen = ({
         uniqueDueCards.forEach(c => {
             intervalCacheRef.current[c.id] = getPreviewIntervals(c, sessionSrsData.current[c.id] || null);
         });
-
-        // Show calculating & prewarming screen before Card #1
-        setIsPreparingSession(true);
 
         // Pre-warm Kuroshiro dictionary and WebKit AudioContext
         try {
@@ -619,6 +619,22 @@ const SRSVocabScreen = ({
                 }
             }
         } catch (_) { }
+
+        if (resolvedReviewTypeForLaunch === 'typing') {
+            flushSync(() => {
+                setIsPreparingSession(false);
+                setReviewMode(true);
+            });
+            if (setIsReviewActive) {
+                setIsReviewActive(true);
+            }
+            const inputEl = document.querySelector('[data-tour-id="SRS_TYPING_PANEL"] input');
+            if (inputEl) inputEl.focus({ preventScroll: true });
+            return;
+        }
+
+        // Show calculating & prewarming screen before Card #1
+        setIsPreparingSession(true);
 
         // Transition seamlessly to Card #1 after pre-warming phase
         setTimeout(() => {
@@ -1383,10 +1399,19 @@ const SRSVocabScreen = ({
 
         const progress = reviewQueue.length > 0 ? Math.min(100, Math.round((currentReviewIndex / reviewQueue.length) * 100)) : 100;
         return (
-            <div className="w-full flex-1 min-h-0 flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-3 bg-transparent animate-fade-in overflow-y-auto">
-                <div className="w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300">
+            <div
+                style={mobileTypingStyle}
+                className={isMobileTyping
+                    ? 'w-full flex flex-col justify-between items-center px-3 pt-2 pb-2 bg-slate-50/98 dark:bg-slate-950/98 backdrop-blur-md animate-fade-in'
+                    : 'w-full flex-1 min-h-0 flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-3 bg-transparent animate-fade-in overflow-y-auto'
+                }
+            >
+                <div className={isMobileTyping
+                    ? 'w-full max-w-[600px] mx-auto flex-1 min-h-0 flex flex-col justify-between gap-2'
+                    : 'w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300'
+                }>
                     {/* Single Minimal Dungmori-style Top Header Bar */}
-                    <div className="w-full space-y-2">
+                    <div className="w-full space-y-1.5 sm:space-y-2 shrink-0">
                         <div className="w-full flex items-center justify-between gap-2">
                             {/* Left: Compact Exit + optional Undo */}
                             <div className="flex items-center gap-1.5">
@@ -1470,9 +1495,9 @@ const SRSVocabScreen = ({
                     </div>
 
                     {/* Flashcard Container Wrapper */}
-                    <div className="w-full relative flex-shrink-0" data-tour-id="FLASHCARD_CONTAINER">
+                    <div className={`w-full relative ${isMobileTyping ? 'flex-1 min-h-0 flex flex-col justify-center' : 'flex-shrink-0'}`} data-tour-id="FLASHCARD_CONTAINER">
                         <div
-                            className={`w-full relative ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
+                            className={`w-full relative ${isMobileTyping ? 'h-full flex flex-col justify-center' : ''} ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
                             style={{
                                 transition: slideDirection ? 'transform 0.16s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.16s ease' : undefined,
                             }}
@@ -1483,6 +1508,7 @@ const SRSVocabScreen = ({
                                 cardSettings={cardSettings}
                                 isFlipped={isFlipped}
                                 hasCheckedTyping={hasCheckedTyping}
+                                mobileTyping={isMobileTyping}
                                 onFlip={() => {
                                     setIsAnimatingFlip(true);
                                     setIsFlipped(!isFlipped);
@@ -1523,9 +1549,10 @@ const SRSVocabScreen = ({
 
                     {/* Typing Input Component */}
                     {cardSettings.reviewType === 'typing' && (
-                        <div className="w-full mt-1 sm:mt-2">
+                        <div className={`w-full shrink-0 ${isMobileTyping ? 'mt-0' : 'mt-1 sm:mt-2'}`}>
                             <SrsTypingInput
-                                key={`${currentCard.id}_${currentReviewIndex}_${reviewUndoNonce}`}
+                                resetKey={`${currentCard.id}_${currentReviewIndex}_${reviewUndoNonce}`}
+                                compactMobile={isMobileTyping}
                                 card={currentCard}
                                 isFlipped={isFlipped}
                                 isReversed={cardSettings.swapSides}
@@ -1570,7 +1597,7 @@ const SRSVocabScreen = ({
 
                     {/* SRS Rating Buttons: Hidden in typing / multiple_choice mode until user checks answer */}
                     {((cardSettings.reviewType !== 'typing' && cardSettings.reviewType !== 'multiple_choice') || hasCheckedTyping) && (
-                        <div className="w-full space-y-1.5 animate-fade-in">
+                        <div className="w-full space-y-1.5 animate-fade-in shrink-0">
                             <div className="grid grid-cols-4 gap-2 sm:gap-3 w-full" data-tour-id="RATING_PANEL">
                                 {[
                                     { key: 'again', num: '1', label: t('studyModes.again', 'Quên rồi'), interval: intervals.again, bg: 'bg-rose-500 hover:bg-rose-400 active:bg-rose-600 text-white border-b-4 border-rose-700 shadow-md shadow-rose-500/25' },
@@ -1578,7 +1605,14 @@ const SRSVocabScreen = ({
                                     { key: 'good', num: '3', label: t('studyModes.good', 'Tốt'), interval: intervals.good, bg: 'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-white border-b-4 border-emerald-700 shadow-md shadow-emerald-500/25' },
                                     { key: 'easy', num: '4', label: t('studyModes.easy', 'Dễ'), interval: intervals.easy, bg: 'bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-white border-b-4 border-sky-700 shadow-md shadow-sky-500/25' },
                                 ].map(btn => (
-                                    <button key={btn.key} onClick={(e) => { e.stopPropagation(); handleRating(btn.key); }}
+                                    <button key={btn.key} onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (cardSettings?.reviewType === 'typing') {
+                                            const inputEl = document.querySelector('[data-tour-id="SRS_TYPING_PANEL"] input');
+                                            if (inputEl) inputEl.focus({ preventScroll: true });
+                                        }
+                                        handleRating(btn.key);
+                                    }}
                                         className={`relative flex flex-col justify-center items-center py-2.5 sm:py-3 px-1.5 sm:px-2 min-h-[52px] sm:min-h-[58px] rounded-2xl ${btn.bg} text-center transition-all active:translate-y-0.5 active:border-b-0 cursor-pointer select-none`}>
                                         <span className="absolute top-1.5 right-1.5 px-1.5 py-0.2 rounded-md bg-black/20 text-white/95 text-[9px] font-mono font-bold hidden sm:block">
                                             {btn.num}

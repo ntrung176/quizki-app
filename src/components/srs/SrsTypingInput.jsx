@@ -12,7 +12,9 @@ const SrsTypingInput = ({
     isReversed = false,
     expectedLanguage = 'auto',
     onQuickRate,
-    placeholder = 'Nhập câu trả lời (cách đọc / nghĩa)...'
+    placeholder = 'Nhập câu trả lời (cách đọc / nghĩa)...',
+    compactMobile = false,
+    resetKey = ''
 }) => {
     const [input, setInput] = useState('');
     const [hasChecked, setHasChecked] = useState(false);
@@ -28,7 +30,7 @@ const SrsTypingInput = ({
             inputRef.current.value = '';
             inputRef.current.focus({ preventScroll: true });
         }
-    }, [card?.id, card?.character, card?.front]);
+    }, [card?.id, card?.character, card?.front, resetKey]);
 
     useEffect(() => {
         const focusInput = () => {
@@ -133,15 +135,23 @@ const SrsTypingInput = ({
 
     return (
         <div className="w-full space-y-2.5 sm:space-y-3.5 animate-fade-in" data-tour-id="SRS_TYPING_PANEL">
-            {/* Form nhập liệu: Luôn duy trì trong DOM để giữ con trỏ chuột và hook Unikey liên tục 100% thời gian */}
-            <form onSubmit={handleSubmit} className={`relative w-full ${hasChecked ? 'hidden' : 'block'}`}>
+            {/* Form nhập liệu: Luôn duy trì trong DOM (không dùng display:none) để giữ focus & tự mở bàn phím mobile mượt giữa các thẻ */}
+            <form onSubmit={handleSubmit} className={`relative w-full ${hasChecked ? 'h-0 overflow-hidden opacity-0 pointer-events-none m-0' : 'block'}`}>
                 <div className="relative flex items-center group">
                     <input
                         ref={inputRef}
                         type="text"
+                        autoFocus
+                        enterKeyHint="done"
                         value={input}
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
+                        onFocus={() => {
+                            if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                                window.scrollTo(0, 0);
+                                setTimeout(() => window.scrollTo(0, 0), 80);
+                            }
+                        }}
                         onCompositionStart={() => { isComposingRef.current = true; }}
                         onCompositionEnd={(e) => {
                             isComposingRef.current = false;
@@ -153,7 +163,9 @@ const SrsTypingInput = ({
                         }}
                         placeholder={placeholder}
                         autoComplete="off"
-                        className="w-full py-3 sm:py-4 pl-4 sm:pl-5 pr-28 sm:pr-36 rounded-2xl bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-bold text-sm sm:text-base md:text-lg focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/15 shadow-md shadow-slate-200/40 dark:shadow-none transition-all cursor-text caret-emerald-600 dark:caret-emerald-400"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        className={`w-full ${compactMobile ? 'py-2.5 pl-3.5 pr-28 text-[16px]' : 'py-3 sm:py-4 pl-4 sm:pl-5 pr-28 sm:pr-36 text-[16px] sm:text-base md:text-lg'} rounded-2xl bg-white dark:bg-slate-900 border-2 border-b-4 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-bold focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/15 shadow-md shadow-slate-200/40 dark:shadow-none transition-all cursor-text caret-emerald-600 dark:caret-emerald-400`}
                     />
                     <div className="absolute right-2 sm:right-2.5 flex items-center gap-1.5">
                         <button
@@ -165,9 +177,11 @@ const SrsTypingInput = ({
                         </button>
                     </div>
                 </div>
-                <p className="text-center text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">
-                    ⌨️ Gõ đáp án và nhấn <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[9px] sm:text-[10px] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">Enter</kbd> để kiểm tra
-                </p>
+                {!compactMobile && (
+                    <p className="hidden sm:block text-center text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">
+                        ⌨️ Gõ đáp án và nhấn <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[9px] sm:text-[10px] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">Enter</kbd> để kiểm tra
+                    </p>
+                )}
             </form>
 
             {/* Hiển thị kết quả Đúng / Sai & Đáp án đúng trên cùng 1 hàng gọn gàng, hiển thị trọn vẹn 2 đáp án */}

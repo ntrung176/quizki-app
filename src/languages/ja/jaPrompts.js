@@ -44,8 +44,9 @@ QUY TẮC BẮT BUỘC:
 5. ${exampleRule}
 6. ${exampleMeaningRule || 'exampleMeaning: Dịch nghĩa câu ví dụ sang tiếng Việt ngắn gọn, tự nhiên, chuẩn ngữ cảnh.'}
 7. synonym: Chữ Hán/từ thuần túy (không chứa ngoặc phiên âm). Nếu không có để "".
-8. pos / level: Phải khớp ngữ cảnh nếu có.
-9. accent: Số biểu thị cao độ từ vựng (Pitch Accent), ví dụ: '0', '1', '2'.
+8. pos (CỐ ĐỊNH NGHIÊM NGẶT): BẮT BUỘC chọn ĐÚNG 1 trong các mã sau (viết thường y hệt, KHÔNG tự đặt chuỗi khác): "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "grammar", "phrase", "other".
+9. level: N5 / N4 / N3 / N2 / N1 (không rõ để "").
+10. accent: Số biểu thị cao độ từ vựng (Pitch Accent), ví dụ: '0', '1', '2'.
 
 Không trả lời gì ngoài JSON.`;
 };

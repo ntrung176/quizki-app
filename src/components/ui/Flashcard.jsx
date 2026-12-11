@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import FuriganaText from './FuriganaText';
 import { fetchJotobaWordData, accentNumberToPitchParts } from '../../utils/pitchAccent';
-import { getPosLabel } from '../../config/constants';
+import { getPosLabel, getPosShortLabel } from '../../config/constants';
 import { isLeechCard } from '../../utils/srs';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { formatIPA, isEnglishCard as checkIsEnglishCard } from '../../utils/englishVocab';
@@ -81,6 +81,7 @@ const Flashcard = ({
     transitionEnabled = true,
     showFlipHint = false,
     hasCheckedTyping = undefined,
+    mobileTyping = false,
 }) => {
     const { isEnglishMode, isKoreanMode } = useTargetLanguage();
     const [pitchData, setPitchData] = useState(null);
@@ -145,7 +146,7 @@ const Flashcard = ({
     const isTypingBlocked = isTypingMode && hasCheckedTyping === false;
 
     // Front example lines (Japanese / English / Korean) — ON by default unless explicitly false or swapSides
-    const frontExampleLines = (!isSwap && cardSettings?.front?.example !== false)
+    const frontExampleLines = (!isSwap && !mobileTyping && cardSettings?.front?.example !== false)
         ? splitExampleLines(card.example)
         : [];
     const hasFrontExamples = frontExampleLines.length > 0;
@@ -156,7 +157,11 @@ const Flashcard = ({
         : [];
     const hasBackMeanings = backMeaningLines.length > 0;
 
-    const hasImage = Boolean((card?.imageUrl || card?.imageBase64) && cardSettings?.back?.image !== false);
+    // Image is mandatory on back whenever the card has one
+    const hasImage = Boolean(card?.imageUrl || card?.imageBase64);
+    const posLang = isKoreanCard ? 'ko' : isEnglishCard ? 'en' : 'ja';
+    const shortPosText = card?.pos ? getPosShortLabel(card.pos, posLang) : '';
+    const fullPosText = card?.pos ? getPosLabel(card.pos, posLang) : '';
     const isLeech = isLeechCard(card) || Boolean(card?.isLeech) || (card?.srsLapseCount >= 3) || (card?.lapseCount >= 3);
     const mnemonicText = localMnemonicOverride !== null
         ? localMnemonicOverride
@@ -171,6 +176,24 @@ const Flashcard = ({
             card,
             null,
             onSaveCardAudio ? (b64, vid) => onSaveCardAudio(card.id, b64, vid) : null
+        );
+    };
+
+    const renderTopCenterPosBadge = () => {
+        if (!shortPosText) return null;
+        return (
+            <div
+                className="pointer-events-none absolute top-4 sm:top-4.5 left-1/2 -translate-x-1/2 z-20 max-w-[44%]"
+                title={fullPosText}
+            >
+                <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-black tracking-wide truncate max-w-full ${
+                    isGradientVariant
+                        ? 'bg-white/20 text-white border border-white/25'
+                        : 'bg-slate-100/95 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-2xs'
+                }`}>
+                    {shortPosText}
+                </span>
+            </div>
         );
     };
 
@@ -306,16 +329,8 @@ const Flashcard = ({
         // Swapped mode: Vietnamese meaning prompt on front
         if (isSwap) {
             return (
-                <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2.5 w-full h-full px-5 sm:px-7 pt-14 pb-6 overflow-y-auto no-scrollbar">
-                    {card.pos && (cardSettings?.front?.pos !== false) && (
-                        <span className={isGradientVariant
-                            ? 'inline-block px-2.5 py-0.5 bg-white/20 text-white text-xs font-bold rounded-full'
-                            : 'inline-block px-2.5 py-0.5 bg-slate-100 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700 rounded-full text-xs font-bold text-slate-500 dark:text-slate-400'
-                        }>
-                            {getPosLabel(card.pos)}
-                        </span>
-                    )}
-                    <div className={`${typo.frontWordSize} ${wordColorClass} select-none break-words max-w-full w-full text-center`}>
+                <div className={`flex-1 flex flex-col items-center justify-center text-center space-y-2 w-full h-full px-5 sm:px-7 ${mobileTyping ? 'pt-12 pb-3' : 'pt-14 pb-6'} overflow-y-auto no-scrollbar`}>
+                    <div className={`${mobileTyping ? 'text-xl sm:text-3xl font-extrabold leading-snug' : typo.frontWordSize} ${wordColorClass} select-none break-words max-w-full w-full text-center`}>
                         {card.back}
                     </div>
                     {isKoreanCard && card.reading && (cardSettings?.front?.reading !== false) && (
@@ -338,60 +353,39 @@ const Flashcard = ({
             );
         }
 
-        // Standard mode: Dungmori square style — centered big vocab + bottom-left Ví dụ with audio & orange highlight
+        // Standard mode: Dungmori square style — centered big vocab (always mandatory) + bottom-left Ví dụ
         return (
             <div className="flex flex-col w-full h-full min-h-0">
                 {/* Upper / Center Vocab Stage */}
-                <div className={`flex-1 min-h-0 flex flex-col items-center justify-center text-center px-5 sm:px-8 ${hasFrontExamples ? 'pt-12 pb-2' : 'pt-14 pb-6'} overflow-y-auto no-scrollbar space-y-2`}>
-                    {cardSettings?.front?.word !== false && (
-                        <div className={`${typo.frontWordSize} ${wordColorClass} select-none break-words max-w-full w-full text-center flex flex-col items-center justify-center gap-2`}>
-                            {(isKoreanCard || isEnglishCard) && card.pos && (cardSettings?.front?.pos !== false) && (
-                                <span className={isGradientVariant
-                                    ? 'inline-block px-2.5 py-0.5 bg-white/20 text-white text-xs font-bold rounded-full font-sans'
-                                    : 'inline-block px-2.5 py-0.5 bg-slate-100 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700 rounded-full text-xs font-bold text-slate-500 dark:text-slate-400 font-sans'
-                                }>
-                                    {getPosLabel(card.pos)}
-                                </span>
-                            )}
-                            {isKoreanCard ? (
-                                <>
-                                    <span>{card.front}</span>
-                                    {card.reading && (cardSettings?.front?.reading !== false) && (
-                                        <span className="text-sm sm:text-base font-mono font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/60">
-                                            {card.reading}
-                                        </span>
-                                    )}
-                                </>
-                            ) : isEnglishCard ? (
-                                <>
-                                    <span>{card.front}</span>
-                                    {formatIPA(card.ipa, card.front) && (cardSettings?.front?.ipa !== false) && (
-                                        <span className="text-sm sm:text-base font-mono font-semibold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-0.5 rounded-full border border-sky-200/60 dark:border-sky-800/60">
-                                            {formatIPA(card.ipa, card.front)}
-                                        </span>
-                                    )}
-                                </>
-                            ) : (
-                                <FuriganaText
-                                    text={card.frontWithFurigana || card.front}
-                                    knownReading={card.reading}
-                                    forceHide={!cardSettings?.front?.furigana}
-                                    className="font-japanese break-words whitespace-normal text-center"
-                                />
-                            )}
-                        </div>
-                    )}
-
-                    {!isEnglishCard && !isKoreanCard && !cardSettings?.front?.word && cardSettings?.front?.furigana && (
-                        <div className={`${typo.frontWordSize} ${wordColorClass} font-japanese select-none break-words max-w-full w-full text-center`}>
+                <div className={`flex-1 min-h-0 flex flex-col items-center justify-center text-center px-5 sm:px-8 ${mobileTyping ? 'pt-11 pb-3' : hasFrontExamples ? 'pt-12 pb-2' : 'pt-14 pb-6'} overflow-y-auto no-scrollbar space-y-2`}>
+                    <div className={`${mobileTyping ? 'text-3xl sm:text-4xl font-black leading-tight' : typo.frontWordSize} ${wordColorClass} select-none break-words max-w-full w-full text-center flex flex-col items-center justify-center gap-2`}>
+                        {isKoreanCard ? (
+                            <>
+                                <span>{card.front}</span>
+                                {card.reading && (cardSettings?.front?.reading !== false) && (
+                                    <span className="text-sm sm:text-base font-mono font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/60">
+                                        {card.reading}
+                                    </span>
+                                )}
+                            </>
+                        ) : isEnglishCard ? (
+                            <>
+                                <span>{card.front}</span>
+                                {formatIPA(card.ipa, card.front) && (cardSettings?.front?.ipa !== false) && (
+                                    <span className="text-sm sm:text-base font-mono font-semibold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-0.5 rounded-full border border-sky-200/60 dark:border-sky-800/60">
+                                        {formatIPA(card.ipa, card.front)}
+                                    </span>
+                                )}
+                            </>
+                        ) : (
                             <FuriganaText
                                 text={card.frontWithFurigana || card.front}
                                 knownReading={card.reading}
-                                showReadingOnly={true}
-                                className="break-words whitespace-normal text-center"
+                                forceHide={!cardSettings?.front?.furigana}
+                                className="font-japanese break-words whitespace-normal text-center"
                             />
-                        </div>
-                    )}
+                        )}
+                    </div>
 
                     {!isEnglishCard && cardSettings?.front?.hanviet && card.sinoVietnamese && (
                         <p className={`${hanvietColorClass} text-sm font-bold break-words`}>
@@ -467,7 +461,7 @@ const Flashcard = ({
         const meaningColorClass = isGradientVariant ? 'text-white' : 'text-emerald-700 dark:text-emerald-400';
 
         const showReading = Boolean(cardSettings?.back?.reading);
-        const showMeaning = !isSwap && (cardSettings?.back?.meaning !== false);
+        const showMeaning = !isSwap; // Meaning is always mandatory on the answer face
         const showHanviet = Boolean(cardSettings?.back?.hanviet);
         const showSynonym = Boolean(cardSettings?.back?.synonym);
         const showSynonymFurigana = cardSettings?.back?.synonymFurigana !== false;
@@ -475,7 +469,8 @@ const Flashcard = ({
         return (
             <div className="flex flex-col w-full h-full min-h-0">
                 {/* Upper / Center Answer Stage */}
-                <div className={`flex-1 min-h-0 flex flex-col items-center justify-center text-center px-5 sm:px-8 ${hasBackMeanings ? 'pt-14 pb-2' : 'pt-14 pb-6'} overflow-y-auto no-scrollbar space-y-2`}>
+                <div className={`flex-1 min-h-0 flex flex-col items-center text-center px-5 sm:px-8 ${hasBackMeanings ? 'pt-12 pb-2' : 'pt-14 pb-6'} overflow-y-auto no-scrollbar`}>
+                    <div className="my-auto w-full flex flex-col items-center justify-center space-y-1.5 sm:space-y-2">
                     {/* Compact clickable thumbnail image (centered, never colliding with corner controls) */}
                     {hasImage && (
                         <div
@@ -490,7 +485,7 @@ const Flashcard = ({
                                 <img
                                     src={card.imageUrl || card.imageBase64}
                                     alt={card.front}
-                                    className={`${hasBackMeanings ? 'w-16 h-16 sm:w-20 sm:h-20' : 'w-24 h-24 sm:w-28 sm:h-28'} object-cover`}
+                                    className={`${hasBackMeanings ? 'w-14 h-14 sm:w-18 sm:h-18' : 'w-24 h-24 sm:w-28 sm:h-28'} object-cover`}
                                 />
                                 <div className="absolute bottom-1 right-1 bg-black/45 backdrop-blur-xs rounded-full p-1 text-white">
                                     <Maximize2 className="w-3 h-3" />
@@ -515,55 +510,23 @@ const Flashcard = ({
                         </div>
                     )}
 
-                    {/* Reading / IPA / POS */}
+                    {/* Reading / IPA (POS badge moved cleanly to top-center of card!) */}
                     {isKoreanCard ? (
-                        ((card.reading && cardSettings?.back?.reading !== false) || card.pos) && (
-                            <div className="flex items-center justify-center gap-2 flex-wrap">
-                                {card.reading && (cardSettings?.back?.reading !== false) && (
-                                    <span className="text-sm sm:text-base font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/60">
-                                        {card.reading}
-                                    </span>
-                                )}
-                                {card.pos && (cardSettings?.back?.pos !== false) && (
-                                    <span className={isGradientVariant
-                                        ? 'inline-block px-2.5 py-0.5 bg-white/20 text-white text-xs font-semibold rounded-full'
-                                        : 'inline-block px-2.5 py-0.5 bg-slate-100 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700 rounded-full text-xs font-semibold text-slate-500 dark:text-slate-400'
-                                    }>
-                                        {getPosLabel(card.pos)}
-                                    </span>
-                                )}
-                            </div>
+                        card.reading && (cardSettings?.back?.reading !== false) && (
+                            <span className="text-sm sm:text-base font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/60">
+                                {card.reading}
+                            </span>
                         )
                     ) : isEnglishCard ? (
-                        (formatIPA(card.ipa, card.front) || card.pos) && (
-                            <div className="flex items-center justify-center gap-2 flex-wrap">
-                                {formatIPA(card.ipa, card.front) && (cardSettings?.back?.ipa !== false) && (
-                                    <span className="text-sm sm:text-base font-mono font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-0.5 rounded-full border border-sky-200/60 dark:border-sky-800/60">
-                                        {formatIPA(card.ipa, card.front)}
-                                    </span>
-                                )}
-                                {card.pos && (cardSettings?.back?.pos !== false) && (
-                                    <span className={isGradientVariant
-                                        ? 'inline-block px-2.5 py-0.5 bg-white/20 text-white text-xs font-semibold rounded-full'
-                                        : 'inline-block px-2.5 py-0.5 bg-slate-100 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700 rounded-full text-xs font-semibold text-slate-500 dark:text-slate-400'
-                                    }>
-                                        {getPosLabel(card.pos)}
-                                    </span>
-                                )}
-                            </div>
+                        formatIPA(card.ipa, card.front) && (cardSettings?.back?.ipa !== false) && (
+                            <span className="text-sm sm:text-base font-mono font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-0.5 rounded-full border border-sky-200/60 dark:border-sky-800/60">
+                                {formatIPA(card.ipa, card.front)}
+                            </span>
                         )
                     ) : (
                         showReading && (
-                            <div className={`${typo.readingSize} ${readingColorClass} font-japanese select-none flex items-center justify-center gap-2 flex-wrap max-w-full`}>
+                            <div className={`${typo.readingSize} ${readingColorClass} font-japanese select-none flex items-center justify-center flex-wrap max-w-full`}>
                                 {renderReadingWithPitchAccent(readingColorClass)}
-                                {card.pos && (
-                                    <span className={isGradientVariant
-                                        ? 'inline-block px-2 py-0.5 bg-white/20 text-white text-[10px] font-semibold rounded-full font-sans'
-                                        : 'inline-block px-2 py-0.5 bg-slate-100 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700 rounded-full text-[10px] font-semibold text-slate-500 dark:text-slate-400 font-sans'
-                                    }>
-                                        {getPosLabel(card.pos)}
-                                    </span>
-                                )}
                             </div>
                         )
                     )}
@@ -603,6 +566,7 @@ const Flashcard = ({
                             )}
                         </div>
                     )}
+                    </div>
                 </div>
 
                 {/* Bottom Vietnamese-ONLY Example Translations Section (Japanese removed on back, translated vocab highlighted!) */}
@@ -671,31 +635,37 @@ const Flashcard = ({
         pointerEvents: isFlipped ? 'auto' : 'none',
     };
 
-    // Square bigger proportions: true generous square in flashcard mode, slightly shorter when typing/quiz sits below
-    const stageSizeClass = isTypingMode
-        ? 'h-[340px] sm:h-[400px] md:h-[430px]'
-        : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
+    // Square bigger proportions: true generous square in flashcard mode, fluid inside mobile keyboard viewport
+    const stageSizeClass = mobileTyping
+        ? 'h-full min-h-[160px] max-h-[340px]'
+        : isTypingMode
+            ? 'h-[340px] sm:h-[400px] md:h-[430px]'
+            : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
 
     return (
-        <div className={`w-full max-w-[600px] mx-auto relative select-none ${isTypingBlocked ? 'cursor-default' : 'cursor-pointer'}`}>
+        <div className={`w-full max-w-[600px] mx-auto relative select-none ${mobileTyping ? 'h-full flex flex-col justify-center' : ''} ${isTypingBlocked ? 'cursor-default' : 'cursor-pointer'}`}>
             {/* Outer Deck Wrapper with stacked shadow layers behind */}
-            <div className="relative pb-3.5">
-                <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] border transition-colors ${
-                        isGradientVariant
-                            ? 'bg-sky-400/35 border-white/40'
-                            : 'bg-slate-100/90 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-700/60 shadow-sm'
-                    }`}
-                />
-                <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] border transition-colors ${
-                        isGradientVariant
-                            ? 'bg-sky-500/45 border-white/55'
-                            : 'bg-white/95 dark:bg-slate-800/85 border-slate-200/90 dark:border-slate-700/80 shadow-md'
-                    }`}
-                />
+            <div className={`relative ${mobileTyping ? 'h-full pb-1 flex flex-col justify-center' : 'pb-3.5'}`}>
+                {!mobileTyping && (
+                    <>
+                        <div
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] border transition-colors ${
+                                isGradientVariant
+                                    ? 'bg-sky-400/35 border-white/40'
+                                    : 'bg-slate-100/90 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-700/60 shadow-sm'
+                            }`}
+                        />
+                        <div
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] border transition-colors ${
+                                isGradientVariant
+                                    ? 'bg-sky-500/45 border-white/55'
+                                    : 'bg-white/95 dark:bg-slate-800/85 border-slate-200/90 dark:border-slate-700/80 shadow-md'
+                            }`}
+                        />
+                    </>
+                )}
 
                 {/* 3D Perspective Stage — DIRECT parent of the rotating card */}
                 <div
@@ -728,6 +698,7 @@ const Flashcard = ({
                         <div className={frontCardClass} style={frontFaceStyle}>
                             <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden flex flex-col">
                                 {renderSpeakerButton()}
+                                {renderTopCenterPosBadge()}
                                 {isLeech && (
                                     <div className="absolute top-4 right-4 z-20 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/90 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10.5px] font-bold shadow-xs">
                                         <span>🩸 Khó ({card.lapseCount || card.srsLapseCount || 3})</span>
@@ -741,6 +712,7 @@ const Flashcard = ({
                         <div className={backCardClass} style={backFaceStyle}>
                             <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden flex flex-col">
                                 {renderSpeakerButton()}
+                                {renderTopCenterPosBadge()}
                                 {renderBackContent()}
 
                                 {/* Top-Right Mnemonic Icon Button */}

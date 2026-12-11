@@ -293,6 +293,7 @@ const AppContent = () => {
                                 vocabCollectionPath={vocabCollectionPath}
                                 publicStatsCollectionPath={publicStatsCollectionPath}
                                 isAdmin={userHasAdminPrivileges}
+                                hasPremium={hasPremium}
                                 isDarkMode={isDarkMode}
                                 adminConfig={adminConfig}
                                 canUserUseAI={canUserUseAI}

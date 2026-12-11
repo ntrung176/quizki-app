@@ -51,8 +51,17 @@ export const loadVocabCardSettings = (overrides = {}) => {
             return {
                 ...defaults,
                 ...parsed,
-                front: { ...defaults.front, ...(parsed.front || {}) },
-                back: { ...defaults.back, ...(parsed.back || {}) },
+                front: {
+                    ...defaults.front,
+                    ...(parsed.front || {}),
+                    word: true, // Mandatory: word/kanji is always shown on front
+                },
+                back: {
+                    ...defaults.back,
+                    ...(parsed.back || {}),
+                    meaning: true, // Mandatory: Vietnamese meaning is always shown on back
+                    image: true,   // Mandatory: illustration image is always shown when present
+                },
                 autoPlayAudio: parsed.autoPlayAudio !== undefined ? parsed.autoPlayAudio : true,
                 audioEnabled: parsed.audioEnabled !== undefined ? parsed.audioEnabled : true,
                 reviewType: parsed.reviewType || defaults.reviewType || 'flashcard',

@@ -65,6 +65,9 @@ const HomeScreen = ({
     onSaveCard,
     onGeminiAssist,
     canUserUseAI = true,
+    profile = null,
+    isAdmin = false,
+    hasPremium = false,
 }) => {
     const { t, language } = useLanguage();
     const { isJapaneseMode, isEnglishMode, isKoreanMode, targetLanguage } = useTargetLanguage();
@@ -627,6 +630,9 @@ const HomeScreen = ({
                             onGeminiAssist={onGeminiAssist}
                             canUserUseAI={canUserUseAI}
                             awardXP={awardXP}
+                            profile={profile}
+                            isAdmin={isAdmin}
+                            hasPremium={hasPremium}
                         />
                     )}
 

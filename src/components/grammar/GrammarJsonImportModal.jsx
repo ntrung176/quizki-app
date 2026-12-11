@@ -1,49 +1,141 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Copy, Check, FileJson, AlertCircle, ArrowDownToLine } from 'lucide-react';
+import { X, Copy, Check, FileJson, AlertCircle, ArrowDownToLine, Zap, Loader2 } from 'lucide-react';
 import { showToast } from '../../utils/toast';
+import { useAiCredits } from '../../hooks/useAiCredits';
+import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
+import {
+    assertCanAffordAi,
+    consumeAiCredits,
+    calculateBatchImportCreditCost,
+    getFeatureCreditCost,
+    AI_FEATURE_CREDITS
+} from '../../utils/aiCreditManager';
 
 const GRAMMAR_SAMPLE_PROMPT = `Bạn là chuyên gia ngôn ngữ tiếng Nhật JLPT cho ứng dụng QuizKi.
 Nhiệm vụ: Chuyển đổi tài liệu hoặc danh sách ngữ pháp được cung cấp thành định dạng JSON chuẩn.
-CHỈ trả về JSON Array hợp lệ, KHÔNG markdown, KHÔNG code block (\`\`\`json).
+CHỈ trả về JSON Array hợp lệ, KHÔNG markdown, KHÔNG code block (\`\`\`json), KHÔNG thẻ HTML.
 
 Format output:
 [
   {
-    "pattern": "Mẫu ngữ pháp (có kanji thì ghi kèm cách đọc trong ngoặc đơn, ví dụ: 〜並(な)み, 〜込(こ)む, 〜際(さい)に)",
-    "meaning": "Ý nghĩa tiếng Việt ngắn gọn, súc tích (dưới 15 từ)",
-    "connection": "Công thức kết nối tối giản, gom thể bằng '/' (Ví dụ: 'V-る / Nの + うちに', 'N + 並(な)み')",
-    "usageScope": "Phạm vi & sắc thái sử dụng ngắn gọn 1-2 câu",
-    "notes": "Lưu ý hoặc mẹo phân biệt ngắn (để trống \"\" nếu không có)",
+    "pattern": "Mẫu ngữ pháp (có Kanji thì gắn đúng furigana dạng 漢字(かんじ), VD: 〜上(うえ)は, 〜並(な)み, 〜際(さい)に; KHÔNG viết ngoặc trợ từ như 際(に))",
+    "meaning": "Cụm TẠM DỊCH tiếng Việt siêu ngắn gọn (2–8 từ, VD: 'Ngày càng...', 'Một khi đã... thì phải...'). KHÔNG viết giải thích dài ở đây!",
+    "connection": "Công thức kết nối tối giản, gom thể bằng '/' (VD: 'V-る + ばかりだ', 'V-る / V-た / Nである + 上(うえ)は')",
+    "usageScope": "Giải thích chi tiết cách dùng, sắc thái (tích cực/tiêu cực, văn nói/viết) trong 1–2 câu súc tích",
+    "notes": "Chú ý hạn chế vế sau, từ đi kèm hoặc phân biệt mẫu tương đồng (1 câu ngắn, để \"\" nếu không có)",
     "examples": [
       {
-        "ja": "Câu ví dụ tiếng Nhật (có kanji thì kèm ngoặc cách đọc Hiragana ví dụ: 彼(かれ)は素人(しろうと)だが...)",
-        "vi": "Dịch nghĩa tiếng Việt tự nhiên"
+        "ja": "Câu ví dụ tiếng Nhật ngắn thực tế, gắn furigana chuẩn xác đúng âm đọc ngữ cảnh dạng 漢字(かんじ) (VD: 物価(ぶっか)は上(あ)がるばかりだ。)",
+        "vi": "Dịch tiếng Việt tự nhiên khớp với tạm dịch ở trường meaning"
       }
     ]
   }
-]`;
+]
+
+QUY TẮC BẮT BUỘC:
+1. meaning: Ưu tiên CÁCH DỊCH TẠM ngắn gọn (2–8 từ). Mọi giải thích sắc thái/ngữ cảnh PHẢI đưa xuống usageScope và notes.
+2. Furigana: Chỉ đặt Hiragana trong ngoặc đơn NGAY SAU cụm chữ Hán (漢字(かんじ)), tuyệt đối không bọc trợ từ/okurigana và không dùng ngoặc đơn cho trợ từ tùy chọn như 際(に).`;
 
 const SAMPLE_JSON_PREVIEW = `[
   {
-    "pattern": "〜並(な)み",
-    "meaning": "Ngang bằng với, tương đương...",
-    "connection": "N + 並(な)み",
-    "usageScope": "So sánh mức độ với người hoặc sự việc thông thường",
-    "notes": "Thường đi kèm với 世間(せけん), 人(ひと), プロ",
+    "pattern": "〜るばかりだ",
+    "meaning": "Ngày càng...",
+    "connection": "V-る + ばかりだ",
+    "usageScope": "Diễn tả trạng thái thay đổi liên tục theo một chiều hướng, thường mang sắc thái tiêu cực.",
+    "notes": "Thường đi với động từ chỉ sự biến đổi như 増(ふ)える, 減(へ)る, 上(あ)がる, 悪(わる)くなる.",
     "examples": [
       {
-        "ja": "彼(かれ)は素人(しろうと)だが、料理(りょうり)の腕(うで)はプロ並(な)みだ。",
-        "vi": "Anh ấy là người nghiệp dư nhưng tay nghề nấu ăn ngang ngửa đầu bếp chuyên nghiệp."
+        "ja": "最近(さいきん)、物価(ぶっか)は上(あ)がるばかりだ。",
+        "vi": "Gần đây vật giá ngày càng tăng."
       }
     ]
   }
 ]`;
 
+const parseGrammarJsonInput = (jsonInput) => {
+    let cleanJson = String(jsonInput || '').trim();
+    if (!cleanJson) return { empty: true, validItems: [] };
+    if (cleanJson.startsWith('```json')) cleanJson = cleanJson.slice(7);
+    if (cleanJson.startsWith('```')) cleanJson = cleanJson.slice(3);
+    if (cleanJson.endsWith('```')) cleanJson = cleanJson.slice(0, -3);
+    cleanJson = cleanJson.trim();
+
+    const parsed = JSON.parse(cleanJson);
+    const arrayData = Array.isArray(parsed) ? parsed : (parsed.items || parsed.grammars || [parsed]);
+
+    if (!Array.isArray(arrayData) || arrayData.length === 0) {
+        return { empty: false, validItems: [], notArray: true };
+    }
+
+    const validItems = [];
+    arrayData.forEach((it, idx) => {
+        if (!it || typeof it !== 'object') return;
+        const pattern = (it.pattern || it.title || it.name || it.grammar || '').trim();
+        const meaning = (it.meaning || it.meaningShort || it.mean || it.definition || '').trim();
+        const connection = (it.connection || it.structure || it.formula || '').trim();
+        const usageScope = (it.usageScope || it.usage || it.explanation || '').trim();
+        const notes = (it.notes || it.note || it.attention || '').trim();
+
+        let examples = [];
+        const rawEx = it.examples || it.example || [];
+        if (Array.isArray(rawEx)) {
+            examples = rawEx.map(ex => {
+                if (typeof ex === 'string') {
+                    const lines = ex.split('\n').map(l => l.trim()).filter(Boolean);
+                    return { ja: lines[0] || '', vi: lines[1] || '' };
+                }
+                if (ex && typeof ex === 'object') {
+                    return {
+                        ja: (ex.ja || ex.japanese || ex.sentence || '').trim(),
+                        vi: (ex.vi || ex.vietnamese || ex.meaning || '').trim()
+                    };
+                }
+                return null;
+            }).filter(ex => ex && (ex.ja || ex.vi));
+        }
+
+        if (pattern || meaning) {
+            validItems.push({
+                id: `item_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+                pattern,
+                meaning,
+                connection,
+                usageScope,
+                notes,
+                examples
+            });
+        }
+    });
+
+    return { empty: false, validItems, notArray: false };
+};
+
 const GrammarJsonImportModal = ({ isOpen, onClose, onImport }) => {
+    const { remaining: aiCreditsRemaining, isUnlimited } = useAiCredits();
     const [jsonInput, setJsonInput] = useState('');
     const [error, setError] = useState('');
     const [copied, setCopied] = useState(false);
+    const [isImporting, setIsImporting] = useState(false);
+
+    const unitCost = getFeatureCreditCost('json_import_grammar');
+    const itemsPerUnit = AI_FEATURE_CREDITS.json_import_grammar?.cardsPerUnit || 10;
+
+    const previewStats = useMemo(() => {
+        if (!jsonInput.trim()) return { valid: false, count: 0, creditCost: 0 };
+        try {
+            const { validItems } = parseGrammarJsonInput(jsonInput);
+            return {
+                valid: true,
+                count: validItems.length,
+                creditCost: calculateBatchImportCreditCost(validItems.length, 'json_import_grammar', unitCost)
+            };
+        } catch {
+            return { valid: false, count: 0, creditCost: 0 };
+        }
+    }, [jsonInput, unitCost]);
+
+    const isInsufficient = !isUnlimited && previewStats.creditCost > 0 && aiCreditsRemaining < previewStats.creditCost;
 
     if (!isOpen) return null;
 
@@ -62,77 +154,47 @@ const GrammarJsonImportModal = ({ isOpen, onClose, onImport }) => {
         setError('');
     };
 
-    const handleValidateAndImport = () => {
+    const handleValidateAndImport = async () => {
+        if (isImporting) return;
         setError('');
         if (!jsonInput.trim()) {
             setError('Vui lòng dán chuỗi JSON.');
             return;
         }
 
-        let cleanJson = jsonInput.trim();
-        if (cleanJson.startsWith('```json')) cleanJson = cleanJson.slice(7);
-        if (cleanJson.startsWith('```')) cleanJson = cleanJson.slice(3);
-        if (cleanJson.endsWith('```')) cleanJson = cleanJson.slice(0, -3);
-        cleanJson = cleanJson.trim();
-
         try {
-            const parsed = JSON.parse(cleanJson);
-            const arrayData = Array.isArray(parsed) ? parsed : (parsed.items || parsed.grammars || [parsed]);
+            const { validItems, notArray } = parseGrammarJsonInput(jsonInput);
 
-            if (!Array.isArray(arrayData) || arrayData.length === 0) {
+            if (notArray) {
                 setError('Dữ liệu JSON phải là một mảng [] chứa ít nhất 1 mẫu ngữ pháp.');
                 return;
             }
-
-            const validItems = [];
-            arrayData.forEach((it, idx) => {
-                if (!it || typeof it !== 'object') return;
-                const pattern = (it.pattern || it.title || it.name || it.grammar || '').trim();
-                const meaning = (it.meaning || it.meaningShort || it.mean || it.definition || '').trim();
-                const connection = (it.connection || it.structure || it.formula || '').trim();
-                const usageScope = (it.usageScope || it.usage || it.explanation || '').trim();
-                const notes = (it.notes || it.note || it.attention || '').trim();
-
-                let examples = [];
-                const rawEx = it.examples || it.example || [];
-                if (Array.isArray(rawEx)) {
-                    examples = rawEx.map(ex => {
-                        if (typeof ex === 'string') {
-                            const lines = ex.split('\n').map(l => l.trim()).filter(Boolean);
-                            return { ja: lines[0] || '', vi: lines[1] || '' };
-                        }
-                        if (ex && typeof ex === 'object') {
-                            return {
-                                ja: (ex.ja || ex.japanese || ex.sentence || '').trim(),
-                                vi: (ex.vi || ex.vietnamese || ex.meaning || '').trim()
-                            };
-                        }
-                        return null;
-                    }).filter(ex => ex && (ex.ja || ex.vi));
-                }
-
-                if (pattern || meaning) {
-                    validItems.push({
-                        id: `item_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
-                        pattern,
-                        meaning,
-                        connection,
-                        usageScope,
-                        notes,
-                        examples
-                    });
-                }
-            });
 
             if (validItems.length === 0) {
                 setError('Không tìm thấy mẫu ngữ pháp hợp lệ trong JSON (cần có ít nhất trường "pattern" hoặc "meaning").');
                 return;
             }
 
-            onImport(validItems);
-            showToast(`Đã nhập thành công ${validItems.length} mẫu ngữ pháp vào sổ tay!`, 'success');
-            onClose();
+            const totalCreditCost = calculateBatchImportCreditCost(validItems.length, 'json_import_grammar');
+            assertCanAffordAi('json_import_grammar', { customCost: totalCreditCost });
+
+            setIsImporting(true);
+            try {
+                if (totalCreditCost > 0) {
+                    await consumeAiCredits('json_import_grammar', { customCost: totalCreditCost });
+                }
+                onImport(validItems);
+                const costNote = (!isUnlimited && totalCreditCost > 0) ? ` (-${totalCreditCost}⚡ Credit)` : '';
+                showToast(`Đã nhập thành công ${validItems.length} mẫu ngữ pháp vào sổ tay${costNote}!`, 'success');
+                onClose();
+            } finally {
+                setIsImporting(false);
+            }
         } catch (e) {
+            if (e?.code === 'INSUFFICIENT_AI_CREDITS') {
+                setError(e.message);
+                return;
+            }
             setError(`Cú pháp JSON không hợp lệ: ${e.message}`);
         }
     };
@@ -155,17 +217,47 @@ const GrammarJsonImportModal = ({ isOpen, onClose, onImport }) => {
                             </p>
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <AiCreditPill
+                            featureId="json_import_grammar"
+                            cost={previewStats.creditCost > 0 ? previewStats.creditCost : unitCost}
+                            compact
+                        />
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Body */}
                 <div className="p-4 sm:p-6 overflow-y-auto space-y-4 custom-scrollbar flex-1">
+                    {unitCost > 0 && (
+                        <div className={`p-3 rounded-2xl border-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                            isInsufficient
+                                ? 'bg-rose-50 dark:bg-rose-950/35 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                                : 'bg-amber-50/80 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-200'
+                        }`}>
+                            <div className="flex items-center gap-2 min-w-0">
+                                <Zap className="w-4 h-4 fill-amber-400 text-amber-500 shrink-0" />
+                                <span className="font-bold">
+                                    Chi phí nhập JSON: <strong>{unitCost} Credit / {itemsPerUnit} mẫu</strong> (rẻ hơn ~90% so với tạo AI trong App).
+                                </span>
+                            </div>
+                            {previewStats.valid && previewStats.count > 0 && (
+                                <span className={`px-2.5 py-1 rounded-xl font-black text-[11px] shrink-0 border ${
+                                    isInsufficient
+                                        ? 'bg-rose-100 dark:bg-rose-900/60 border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-200'
+                                        : 'bg-white dark:bg-slate-900 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300'
+                                }`}>
+                                    {previewStats.count} mẫu → {isUnlimited ? 'Miễn phí (Admin)' : `${previewStats.creditCost}⚡`}
+                                </span>
+                            )}
+                        </div>
+                    )}
                     {/* Action banner: Copy prompt & paste sample */}
                     <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
                         <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
@@ -227,11 +319,14 @@ const GrammarJsonImportModal = ({ isOpen, onClose, onImport }) => {
                     <button
                         type="button"
                         onClick={handleValidateAndImport}
-                        disabled={!jsonInput.trim()}
+                        disabled={isImporting || !jsonInput.trim()}
                         className="px-6 py-2.5 text-xs font-black uppercase tracking-wider rounded-2xl text-white bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 shadow-sm transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer select-none"
                     >
-                        <ArrowDownToLine className="w-4 h-4" />
-                        <span>NHẬP VÀO SỔ TAY</span>
+                        {isImporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowDownToLine className="w-4 h-4" />}
+                        <span>{isImporting ? 'ĐANG NHẬP...' : 'NHẬP VÀO SỔ TAY'}</span>
+                        {!isImporting && previewStats.creditCost > 0 && (
+                            <AiCostTag cost={previewStats.creditCost} darkBg />
+                        )}
                     </button>
                 </div>
             </div>

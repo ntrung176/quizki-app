@@ -8,6 +8,7 @@ import {
     SlidersHorizontal, BookOpen
 } from 'lucide-react';
 import { callKaiwaAI, parseJsonFromAI, callWhisperSTT, callOpenAITTS } from '../../utils/aiProvider';
+import { assertCanAffordAi } from '../../utils/aiCreditManager';
 import { ROUTES } from '../../router';
 import AudioWaveformVisualizer from './AudioWaveformVisualizer';
 import { useLanguage } from '../../context/LanguageContext';
@@ -617,8 +618,13 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                 try {
                     let text = '';
                     try {
-                        text = await callWhisperSTT(audioBlob, isEnglishMode ? 'en' : 'ja');
+                        // Ensure user has enough credits for the upcoming Kaiwa turn before burning paid Whisper STT
+                        assertCanAffordAi('kaiwa_agent');
+                        text = await callWhisperSTT(audioBlob, isEnglishMode ? 'en' : 'ja', { skipCreditCharge: true });
                     } catch (sttErr) {
+                        if (sttErr?.code === 'INSUFFICIENT_AI_CREDITS') {
+                            throw sttErr;
+                        }
                         console.warn('Whisper STT failed or key not configured, checking Web Speech API fallback:', sttErr);
                         if (webSpeechText) {
                             text = webSpeechText;
@@ -659,7 +665,9 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                     handleSendUserMessage(clean, durationSec);
                 } catch (err) {
                     console.error('Speech transcription failed:', err);
-                    alert('Không thể chuyển giọng nói thành văn bản. Lỗi: ' + err.message);
+                    if (err?.code !== 'INSUFFICIENT_AI_CREDITS') {
+                        alert('Không thể chuyển giọng nói thành văn bản. Lỗi: ' + err.message);
+                    }
                 } finally {
                     setIsTranscribing(false);
                     setTranscript('');
@@ -764,7 +772,7 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
     };
 
     // Text-to-Speech (TTS) Reader
-    const speakText = async (text) => {
+    const speakText = async (text, ttsOptions = {}) => {
         if (isMuted || !text) return;
         setIsAiSpeaking(true);
 
@@ -789,7 +797,7 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                 audioRef.current.pause();
             }
 
-            const audioUrl = await callOpenAITTS(cleanText, gender, isEnglishMode ? 'en' : 'ja', teacher);
+            const audioUrl = await callOpenAITTS(cleanText, gender, isEnglishMode ? 'en' : 'ja', teacher, ttsOptions);
             if (!audioUrl) {
                 throw new Error('No premium neural TTS key configured');
             }
@@ -1006,7 +1014,7 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                     feedback: null
                 };
                 setConversation([aiMsg]);
-                speakText(parsed.replyJa);
+                speakText(parsed.replyJa, { fromPaidTurn: true });
             } else {
                 throw new Error('AI response empty or missing replyJa');
             }
@@ -1335,7 +1343,7 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
                     feedback: null
                 };
                 setConversation(prev => [...prev, aiReply]);
-                speakText(parsed.replyJa);
+                speakText(parsed.replyJa, { fromPaidTurn: true });
 
                 if (awardXP) {
                     awardXP(15);

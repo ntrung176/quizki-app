@@ -1,6 +1,6 @@
 import React, { useMemo, useEffect, useRef } from 'react';
-import { Volume2, Eye, RotateCcw } from 'lucide-react';
-import FuriganaText from '../ui/FuriganaText';
+import { Volume2 } from 'lucide-react';
+import FuriganaText, { stripOnlyFuriganaBrackets } from '../ui/FuriganaText';
 import { speakExampleSentence } from '../../utils/audio';
 
 /**
@@ -150,6 +150,7 @@ const GrammarFlashcard = ({
     onFlip,
     disableFrontClick = false,
     compact = false,
+    mobileTyping = false,
     isAnimatingFlip = true,
     slideDirection = '',
     settings = {},
@@ -211,15 +212,30 @@ const GrammarFlashcard = ({
 
     if (!card) return null;
 
-    const stageSizeClass = compact
-        ? 'h-[330px] sm:h-[385px] md:h-[415px]'
-        : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
+    const cleanPatternForSize = stripOnlyFuriganaBrackets(patternText);
+    const patternFontClass = mobileTyping
+        ? (cleanPatternForSize.length > 10 ? 'text-xl sm:text-3xl' : 'text-2xl sm:text-4xl')
+        : (cleanPatternForSize.length > 12
+            ? 'text-2xl sm:text-3xl md:text-4xl'
+            : cleanPatternForSize.length > 7
+                ? 'text-3xl sm:text-4xl md:text-[46px]'
+                : 'text-4xl sm:text-5xl md:text-[56px]');
+
+    const stageSizeClass = mobileTyping
+        ? 'h-full min-h-[160px] max-h-[340px]'
+        : compact
+            ? 'h-[330px] sm:h-[385px] md:h-[415px]'
+            : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
 
     return (
-        <div className="w-full max-w-[600px] mx-auto relative select-none pb-3.5">
+        <div className={`w-full max-w-[600px] mx-auto relative select-none ${mobileTyping ? 'h-full pb-1 flex flex-col justify-center' : 'pb-3.5'}`}>
             {/* Stacked Deck Depth Layers */}
-            <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] bg-slate-100/90 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700/60 shadow-sm" />
-            <div aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] bg-white/95 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700/80 shadow-md" />
+            {!mobileTyping && (
+                <>
+                    <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] bg-slate-100/90 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700/60 shadow-sm" />
+                    <div aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] bg-white/95 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700/80 shadow-md" />
+                </>
+            )}
 
             {/* Slide Wrapper */}
             <div
@@ -275,73 +291,72 @@ const GrammarFlashcard = ({
                             pointerEvents: isFlipped ? 'none' : 'auto',
                         }}
                     >
-                        <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden p-5 sm:p-7 flex flex-col justify-between">
+                        <div className={`relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden ${mobileTyping ? 'p-3.5 sm:p-6' : 'p-4 sm:p-7'} flex flex-col justify-between`}>
                             {/* Minimal Top Controls: Speaker left + JLPT badge right */}
                             <div className="flex items-center justify-between w-full shrink-0">
-                                {isJaToVi && settings.audioEnabled && settings.showAudioButton !== false ? (
+                                {isJaToVi && settings.audioEnabled !== false ? (
                                     <button
                                         type="button"
                                         onClick={(e) => handlePlayAudio(patternText, e)}
-                                        className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-sky-100/90 hover:bg-sky-200/90 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 border border-sky-200/60 dark:border-sky-500/30 text-sky-500 dark:text-sky-400 flex items-center justify-center transition-all active:scale-90 cursor-pointer shadow-2xs shrink-0"
+                                        className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-sky-100/90 hover:bg-sky-200/90 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 border border-sky-200/60 dark:border-sky-500/30 text-sky-500 dark:text-sky-400 flex items-center justify-center transition-all active:scale-90 cursor-pointer shadow-2xs shrink-0"
                                         title="Nghe phát âm mẫu câu"
                                     >
-                                        <Volume2 className="w-5 h-5" />
+                                        <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
                                     </button>
                                 ) : <div />}
 
-                                {settings.showLevel !== false && (
-                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-xl text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300">
-                                        JLPT {levelBadge}
-                                    </span>
-                                )}
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-xl text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300">
+                                    JLPT {levelBadge}
+                                </span>
                             </div>
 
-                            {/* Nội dung chính Mặt trước */}
-                            <div className="my-auto py-3 text-center space-y-4 flex-1 flex flex-col justify-center items-center">
-                                {isJaToVi ? (
-                                    <>
-                                        <h2 className="text-4xl sm:text-5xl md:text-[56px] font-black text-slate-900 dark:text-white font-japanese tracking-tight break-words px-2">
-                                            {settings.showFurigana !== false ? (
-                                                <FuriganaText text={patternText} />
-                                            ) : (
-                                                patternText.replace(/[(（[【][^）)\]】]+[)）\]】]/g, '').trim()
-                                            )}
-                                        </h2>
+                            {/* Nội dung chính Mặt trước (cuộn an toàn nếu dài — không bao giờ bị cắt mất khung Cách nối) */}
+                            <div className="flex-1 min-h-0 w-full overflow-y-auto custom-scrollbar flex flex-col items-center px-1 py-2">
+                                <div className="my-auto w-full text-center flex flex-col items-center justify-center gap-3 sm:gap-4 pb-1">
+                                    {isJaToVi ? (
+                                        <>
+                                            <h2 className={`${patternFontClass} font-black text-slate-900 dark:text-white font-japanese tracking-tight leading-snug break-words px-1 max-w-full`}>
+                                                {settings.showFurigana !== false ? (
+                                                    <FuriganaText text={patternText} compact={mobileTyping || cleanPatternForSize.length > 9} />
+                                                ) : (
+                                                    cleanPatternForSize
+                                                )}
+                                            </h2>
 
-                                        {/* Khung Cách nối (Cấu trúc liên kết) */}
-                                        {settings.showConnection !== false && connectionText && (
-                                            <div className="flex justify-center pt-1 w-full max-w-xl">
-                                                <div className={`inline-flex items-center gap-2 px-4 py-2 bg-sky-50/80 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/80 rounded-2xl font-japanese font-bold text-sky-700 dark:text-sky-300 shadow-2xs max-w-full text-center break-words ${
-                                                    connectionText.length > 70
-                                                        ? 'text-xs sm:text-sm leading-relaxed max-h-28 overflow-y-auto custom-scrollbar'
-                                                        : 'text-sm sm:text-base'
-                                                }`}>
-                                                    <span>
-                                                        {settings.showFurigana !== false ? (
-                                                            <FuriganaText text={connectionText} />
-                                                        ) : (
-                                                            renderFormattedContent(connectionText, 'conn-front')
-                                                        )}
-                                                    </span>
+                                            {/* Khung Cách nối (Cấu trúc liên kết) */}
+                                            {settings.showConnection !== false && connectionText && (
+                                                <div className="flex justify-center w-full max-w-xl px-1">
+                                                    <div className={`inline-flex items-center justify-center px-3.5 py-2 bg-sky-50/90 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/80 rounded-2xl font-japanese font-bold text-sky-700 dark:text-sky-300 shadow-2xs max-w-full text-center break-words leading-relaxed ${
+                                                        connectionText.length > 55
+                                                            ? 'text-xs sm:text-sm'
+                                                            : 'text-[13px] sm:text-base'
+                                                    }`}>
+                                                        <span className="max-w-full break-words">
+                                                            {settings.showFurigana !== false ? (
+                                                                <FuriganaText text={connectionText} compact={true} />
+                                                            ) : (
+                                                                renderFormattedContent(stripOnlyFuriganaBrackets(connectionText), 'conn-front')
+                                                            )}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        )}
-                                    </>
-                                ) : (
-                                    <>
-                                        <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-emerald-600 dark:text-emerald-400 leading-snug break-words max-w-xl">
-                                            {renderFormattedContent(meaningText, 'mean-front')}
-                                        </h2>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <>
+                                            <h2 className={`${mobileTyping ? 'text-xl sm:text-3xl' : 'text-2xl sm:text-3xl md:text-4xl'} font-black text-emerald-600 dark:text-emerald-400 leading-snug break-words max-w-xl`}>
+                                                {renderFormattedContent(meaningText, 'mean-front')}
+                                            </h2>
 
-                                        {usageText && (
-                                            <div className="max-w-md p-2.5 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-200/80 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-400 leading-relaxed italic break-words">
-                                                {renderFormattedContent(usageText, 'usage-front')}
-                                            </div>
-                                        )}
-                                    </>
-                                )}
+                                            {usageText && (
+                                                <div className="max-w-md p-2.5 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-200/80 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-400 leading-relaxed italic break-words">
+                                                    {renderFormattedContent(usageText, 'usage-front')}
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
                             </div>
-                            <div className="h-2 shrink-0" />
                         </div>
                     </div>
 
@@ -373,14 +388,12 @@ const GrammarFlashcard = ({
                                         </button>
                                     )}
                                     <span className="text-sm font-black text-slate-800 dark:text-white font-japanese truncate max-w-[260px] sm:max-w-[360px]">
-                                        {patternText.replace(/[(（[【][^）)\]】]+[)）\]】]/g, '').trim()}
+                                        {cleanPatternForSize}
                                     </span>
                                 </div>
-                                {settings.showLevel !== false && (
-                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-xl text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 shrink-0">
-                                        JLPT {levelBadge}
-                                    </span>
-                                )}
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-xl text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 shrink-0">
+                                    JLPT {levelBadge}
+                                </span>
                             </div>
 
                             {/* Vùng nội dung cuộn Mặt sau */}
@@ -397,9 +410,9 @@ const GrammarFlashcard = ({
                                         </span>
                                         <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-japanese break-words">
                                             {settings.showFurigana !== false ? (
-                                                <FuriganaText text={patternText} />
+                                                <FuriganaText text={patternText} compact={true} />
                                             ) : (
-                                                patternText.replace(/[\(（\[【][^\)）\]】]+[\)）\]】]/g, '').trim()
+                                                cleanPatternForSize
                                             )}
                                         </h2>
                                     </div>
@@ -416,17 +429,15 @@ const GrammarFlashcard = ({
                                 </div>
                             )}
 
-                            {/* Ý NGHĨA (luôn hiển thị rõ ràng nếu bật setting) */}
-                            {settings.showMeaning !== false && (
-                                <div className="space-y-1">
-                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-                                        Ý NGHĨA
-                                    </span>
-                                    <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 leading-snug break-words">
-                                        {renderFormattedContent(meaningText, 'mean-back')}
-                                    </p>
-                                </div>
-                            )}
+                            {/* Ý NGHĨA (Bắt buộc luôn hiển thị trên mặt sau) */}
+                            <div className="space-y-1">
+                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+                                    Ý NGHĨA
+                                </span>
+                                <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 leading-snug break-words">
+                                    {renderFormattedContent(meaningText, 'mean-back')}
+                                </p>
+                            </div>
 
                             {/* CÁCH NỐI / LIÊN KẾT (Hiển thị ở mặt sau khi học chiều VN -> JP) */}
                             {!isJaToVi && connectionText && (
@@ -480,17 +491,17 @@ const GrammarFlashcard = ({
                                                     <div className="flex items-start justify-between gap-2">
                                                         <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 font-japanese leading-relaxed break-words min-w-0 flex-1">
                                                             {settings.showFurigana !== false ? (
-                                                                <FuriganaText text={cleanJa} />
+                                                                <FuriganaText text={cleanJa} compact={true} />
                                                             ) : (
-                                                                cleanJa.replace(/[\(（\[【][^\)）\]】]+[\)）\]】]/g, '').trim()
+                                                                stripOnlyFuriganaBrackets(cleanJa)
                                                             )}
                                                         </div>
-                                                        {settings.audioEnabled && (
+                                                        {settings.audioEnabled !== false && (
                                                             <button
                                                                 type="button"
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
-                                                                    const audioJa = cleanJa.replace(/[\(（\[【][^\)）\]】]+[\)）\]】]/g, '').trim();
+                                                                    const audioJa = stripOnlyFuriganaBrackets(cleanJa);
                                                                     handlePlayAudio(audioJa || cleanJa, e);
                                                                 }}
                                                                 className="p-1.5 rounded-xl bg-white dark:bg-slate-800 text-slate-400 hover:text-sky-500 border border-slate-200 dark:border-slate-700 transition-colors shrink-0 cursor-pointer shadow-2xs active:translate-y-0.5"
@@ -500,7 +511,7 @@ const GrammarFlashcard = ({
                                                             </button>
                                                         )}
                                                     </div>
-                                                    {settings.showExampleVi !== false && cleanVi && (
+                                                    {cleanVi && (
                                                         <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed break-words">
                                                             {renderFormattedContent(cleanVi, `ex-vi-${exIdx}`)}
                                                         </p>

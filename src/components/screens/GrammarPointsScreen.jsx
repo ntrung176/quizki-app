@@ -70,28 +70,28 @@ Hãy giúp tôi tạo dữ liệu JSON cho các mẫu ngữ pháp tiếng Nhật
 4. ĐỊNH DẠNG JSON KẾT QUẢ:
 [
   {
-    "pattern": "~うちに",
-    "meaningShort": "Trong lúc... (chuyển biến tự nhiên)",
-    "meaning": "Trong lúc / Trong khi đang làm gì đó thì có sự thay đổi diễn ra một cách tự nhiên",
-    "meaningFull": "【意味・用法】\\n~ をしている間に自然に変わる。\\n\\n• Tiếng Việt: Dùng khi muốn nói rằng một sự thay đổi đã diễn ra một cách tự nhiên trong lúc một hành động khác đang diễn ra.",
-    "structureRaw": "V-る / V-ない / V-ている",
-    "tipsRaw": "💡 Lưu ý ngữ pháp: Vế sau biểu thị sự biến đổi diễn ra TỰ NHIÊN, không dùng với câu mang ý chí hay quyết định chủ quan của người nói.\\n💡 Tình huống sử dụng: Dùng khi miêu tả cảm xúc, thói quen, kỹ năng hoặc trạng thái dần thay đổi theo thời gian.\\n💡 Văn phong: Phổ biến trong cả văn nói giao tiếp hàng ngày lẫn văn viết.",
-    "examplesRaw": "住んでいるうちに日本の生活に慣れました。\\nTrong lúc sống ở Nhật, tôi đã dần quen với cuộc sống ở đây lúc nào không hay.",
+    "pattern": "〜るばかりだ",
+    "meaningShort": "Ngày càng...",
+    "meaning": "Ngày càng...",
+    "meaningFull": "Diễn tả trạng thái thay đổi liên tục theo một chiều hướng, thường mang sắc thái tiêu cực (vật giá tăng, bệnh nặng thêm...).",
+    "structureRaw": "[ V-る ] + ばかりだ",
+    "tipsRaw": "💡 Chú ý: Thường đi kèm với các động từ chỉ sự biến đổi như 増(ふ)える, 減(へ)る, 上(あ)がる, 悪(わる)くなる.",
+    "examplesRaw": "最近(さいきん)、物価(ぶっか)は上(あ)がるばかりだ。\\nGần đây vật giá ngày càng tăng.",
     "quizzes": [
       {
-        "question": "日本に住んでいる（　　）、日本語が上手になりました。",
-        "options": ["うちに", "あいだに", "ために", "かわりに"],
-        "answer": "うちに",
-        "explanation": "Dùng 'うちに' vì biểu thị sự thay đổi diễn ra tự nhiên trong lúc đang sống ở Nhật."
+        "question": "最近、物価は上がる（　　）。",
+        "options": ["ばかりだ", "はずだ", "わけだ", "つもりだ"],
+        "answer": "ばかりだ",
+        "explanation": "Dùng 'ばかりだ' để diễn tả sự biến đổi liên tục theo một chiều hướng (ngày càng tăng)."
       }
     ],
     "exercises": [
       {
-        "questionVi": "Trong lúc sống ở Nhật, tôi đã quen với cuộc sống ở đây.",
-        "hint": "住む, 慣れる",
+        "questionVi": "Gần đây vật giá ngày càng tăng.",
+        "hint": "最近, 物価, 上がる",
         "answers": [
-          "日本に住んでいるうちに、日本の生活に慣れました。",
-          "日本に住んでいるうちに日本の生活に慣れました。"
+          "最近、物価は上がるばかりだ。",
+          "最近物価は上がるばかりだ。"
         ]
       }
     ]

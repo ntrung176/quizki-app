@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { flushSync } from 'react-dom';
 import LoadingIndicator from '../ui/LoadingIndicator';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Calendar, Clock, Target, ChevronLeft, RotateCcw, RotateCw, BarChart3, Cpu, Play, Zap } from 'lucide-react'
+import useMobileKeyboardViewport from '../../hooks/useMobileKeyboardViewport';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import SrsTypingInput from '../srs/SrsTypingInput';
 import SrsMultipleChoicePanel from '../srs/SrsMultipleChoicePanel';
@@ -126,6 +128,7 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
     const typingMode = reviewModeType === 'typing';
     const multipleChoiceMode = reviewModeType === 'multiple_choice';
     const isQuizOrTyping = typingMode || multipleChoiceMode;
+    const { isMobileTyping, containerStyle: mobileTypingStyle } = useMobileKeyboardViewport(reviewMode && typingMode);
 
     useEffect(() => {
         setHasCheckedTyping(false);
@@ -699,8 +702,7 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
         setIsFlipped(false);
         setReviewHistory([]);
 
-        // Show calculating & prewarming screen before Card #1
-        setIsPreparingSession(true);
+        const effectiveMode = explicitMode ? normalizeKanjiReviewType(explicitMode) : reviewModeType;
 
         // Pre-warm audio asynchronously in background
         try {
@@ -713,6 +715,22 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
                 }
             }
         } catch (_) { }
+
+        if (effectiveMode === 'typing') {
+            flushSync(() => {
+                setIsPreparingSession(false);
+                setReviewMode(true);
+            });
+            if (setIsReviewActive) {
+                setIsReviewActive(true);
+            }
+            const inputEl = document.querySelector('[data-tour-id="SRS_TYPING_PANEL"] input');
+            if (inputEl) inputEl.focus({ preventScroll: true });
+            return;
+        }
+
+        // Show calculating & prewarming screen before Card #1
+        setIsPreparingSession(true);
 
         setTimeout(() => {
             setIsPreparingSession(false);
@@ -1319,15 +1337,26 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
         };
         const progress = reviewQueue.length > 0 ? Math.min(100, Math.round((currentReviewIndex / reviewQueue.length) * 100)) : 100;
 
-        const stageSizeClass = isQuizOrTyping
-            ? 'h-[330px] sm:h-[385px] md:h-[415px]'
-            : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
+        const stageSizeClass = isMobileTyping
+            ? 'h-full min-h-[150px] max-h-[340px]'
+            : isQuizOrTyping
+                ? 'h-[330px] sm:h-[385px] md:h-[415px]'
+                : 'aspect-[1.04/1] min-h-[395px] sm:min-h-[500px] max-h-[min(580px,calc(100dvh-185px))]';
 
         return (
-            <div className="w-full flex-1 min-h-0 flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-3 animate-fade-in overflow-y-auto">
-                <div className="w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300">
+            <div
+                style={mobileTypingStyle}
+                className={isMobileTyping
+                    ? 'w-full flex flex-col justify-between items-center px-3 pt-2 pb-2 bg-slate-50/98 dark:bg-slate-950/98 backdrop-blur-md animate-fade-in'
+                    : 'w-full flex-1 min-h-0 flex flex-col justify-center items-center px-3 sm:px-4 py-2 sm:py-3 animate-fade-in overflow-y-auto'
+                }
+            >
+                <div className={isMobileTyping
+                    ? 'w-full max-w-[600px] mx-auto flex-1 min-h-0 flex flex-col justify-between gap-2'
+                    : 'w-full max-w-[600px] mx-auto my-auto flex flex-col justify-center items-center space-y-2.5 sm:space-y-3 transition-all duration-300'
+                }>
                     {/* Single Minimal Dungmori-style Top Header Bar */}
-                    <div className="w-full space-y-2">
+                    <div className="w-full space-y-1.5 sm:space-y-2 shrink-0">
                         <div className="w-full flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5">
                                 <button
@@ -1384,10 +1413,14 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
                     </div>
 
                     {/* Flashcard — Big Square Deck Style with Slow Glitch-Free 3D Flip */}
-                    <div className="w-full max-w-[600px] mx-auto relative pb-3.5 select-none">
+                    <div className={`w-full max-w-[600px] mx-auto relative select-none ${isMobileTyping ? 'flex-1 min-h-0 pb-1 flex flex-col justify-center' : 'pb-3.5'}`}>
                         {/* Stacked Deck Layers */}
-                        <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] bg-slate-100/90 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700/60 shadow-sm" />
-                        <div aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] bg-white/95 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700/80 shadow-md" />
+                        {!isMobileTyping && (
+                            <>
+                                <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-6 right-6 h-10 rounded-b-[28px] bg-slate-100/90 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700/60 shadow-sm" />
+                                <div aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-3 right-3 h-10 rounded-b-[28px] bg-white/95 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700/80 shadow-md" />
+                            </>
+                        )}
                         <div
                             className={`relative z-10 w-full ${stageSizeClass} ${slideDirection === 'left' ? 'slide-out-left' : slideDirection === 'right' ? 'slide-out-right' : ''}`}
                             style={{
@@ -1425,15 +1458,15 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
                                         WebkitTransform: 'rotateY(0deg)',
                                         pointerEvents: isFlipped ? 'none' : 'auto',
                                     }}>
-                                    <div className="relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden flex flex-col items-center justify-center p-6">
+                                    <div className={`relative w-full h-full rounded-[28px] sm:rounded-[32px] overflow-hidden flex flex-col items-center justify-center ${isMobileTyping ? 'p-3' : 'p-6'}`}>
                                         {!kanjiSwapSides ? (
-                                            <div className="text-[160px] sm:text-[196px] leading-none font-bold text-slate-800 dark:text-white select-none font-japanese">{currentCard.character}</div>
+                                            <div className={`${isMobileTyping ? 'text-[92px]' : 'text-[160px] sm:text-[196px]'} leading-none font-bold text-slate-800 dark:text-white select-none font-japanese`}>{currentCard.character}</div>
                                         ) : (
-                                            <div className="text-center space-y-3 w-full px-4">
-                                                <div className="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                                            <div className="text-center space-y-2 sm:space-y-3 w-full px-4">
+                                                <div className={`${isMobileTyping ? 'text-2xl' : 'text-4xl sm:text-5xl'} font-extrabold text-emerald-600 dark:text-emerald-400`}>
                                                     {currentCard.sinoViet || '—'}
                                                 </div>
-                                                <div className="text-xl sm:text-2xl text-cyan-600 dark:text-cyan-400 font-semibold">
+                                                <div className={`${isMobileTyping ? 'text-base' : 'text-xl sm:text-2xl'} text-cyan-600 dark:text-cyan-400 font-semibold`}>
                                                     {currentCard.meaning || '—'}
                                                 </div>
                                             </div>
@@ -1551,9 +1584,10 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
 
                     {/* Typing Input Component for Kanji */}
                     {typingMode && (
-                        <div className="w-full mt-2">
+                        <div className={`w-full shrink-0 ${isMobileTyping ? 'mt-0' : 'mt-2'}`}>
                             <SrsTypingInput
-                                key={`${currentCard.id}_${currentReviewIndex}_${reviewUndoNonce}`}
+                                resetKey={`${currentCard.id}_${currentReviewIndex}_${reviewUndoNonce}`}
+                                compactMobile={isMobileTyping}
                                 card={currentCard}
                                 isFlipped={isFlipped}
                                 isReversed={kanjiSwapSides}
@@ -1597,7 +1631,7 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
 
                     {/* Rating buttons: Hidden in typing / multiple_choice mode until user checks answer */}
                     {(!isQuizOrTyping || hasCheckedTyping) && (
-                        <div className="w-full space-y-1.5 animate-fade-in">
+                        <div className="w-full space-y-1.5 animate-fade-in shrink-0">
                             <div className="grid grid-cols-4 gap-2 sm:gap-3 w-full">
                                 {[
                                     { key: 'again', num: '1', label: t('studyModes.again', 'Quên rồi'), interval: intervals.again, bg: 'bg-rose-500 hover:bg-rose-400 active:bg-rose-600 border-b-4 border-rose-700 shadow-md shadow-rose-500/25' },
@@ -1605,7 +1639,14 @@ const KanjiReviewScreen = ({ awardXP, setIsReviewActive, isAdmin = false }) => {
                                     { key: 'good', num: '3', label: t('studyModes.good', 'Tốt'), interval: intervals.good, bg: 'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 border-b-4 border-emerald-700 shadow-md shadow-emerald-500/25' },
                                     { key: 'easy', num: '4', label: t('studyModes.easy', 'Dễ'), interval: intervals.easy, bg: 'bg-sky-500 hover:bg-sky-400 active:bg-sky-600 border-b-4 border-sky-700 shadow-md shadow-sky-500/25' },
                                 ].map(btn => (
-                                    <button key={btn.key} onClick={(e) => { e.stopPropagation(); handleRating(btn.key); }}
+                                    <button key={btn.key} onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (typingMode) {
+                                            const inputEl = document.querySelector('[data-tour-id="SRS_TYPING_PANEL"] input');
+                                            if (inputEl) inputEl.focus({ preventScroll: true });
+                                        }
+                                        handleRating(btn.key);
+                                    }}
                                         className={`relative flex flex-col justify-center items-center py-2.5 sm:py-3 px-1.5 sm:px-2 min-h-[52px] sm:min-h-[58px] rounded-2xl text-white ${btn.bg} text-center transition-all active:translate-y-0.5 active:border-b-0 cursor-pointer select-none`}>
                                         <span className="absolute top-1.5 right-1.5 px-1.5 py-0.2 rounded-md bg-black/20 text-white/95 text-[9px] font-mono font-bold hidden sm:block">
                                             {btn.num}

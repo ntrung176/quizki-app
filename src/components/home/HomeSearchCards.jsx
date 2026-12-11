@@ -1,9 +1,23 @@
 import React from 'react';
-import { Volume2, Plus, Sparkles, Heart, ChevronRight, Check } from 'lucide-react';
-import { speakJapanese } from '../../utils/audio';
+import { Volume2, Plus, Sparkles, Heart, ChevronRight, Check, Lock } from 'lucide-react';
+import { speakDictionaryWord } from '../../utils/audio';
+import { AiCostTag } from '../ui/AiCreditBadge';
 
-// Map common Japanese POS abbreviations to friendly Vietnamese labels
+// Map common Japanese POS abbreviations & canonical QuizKi POS keys to friendly Vietnamese labels
 export const POS_VIETNAMESE_MAP = {
+    // Canonical QuizKi POS keys
+    'noun': 'Danh từ',
+    'verb': 'Động từ',
+    'suru_verb': 'Động từ Suru',
+    'noun/adj-na': 'Danh / Tính từ -na',
+    'adjective_i': 'Tính từ đuôi -i',
+    'adjective_na': 'Tính từ đuôi -na',
+    'adverb': 'Phó từ',
+    'conjunction': 'Liên từ',
+    'particle': 'Trợ từ',
+    'grammar': 'Ngữ pháp',
+    'phrase': 'Cụm từ',
+    'other': 'Khác',
     // Verbs
     'v1': 'Động từ nhóm 2',
     'v5': 'Động từ nhóm 1',
@@ -138,7 +152,7 @@ export const VocabResultCard = ({
 
     const handlePlayAudio = (e) => {
         e.stopPropagation();
-        speakJapanese(word, null, null, null, reading);
+        speakDictionaryWord(word, reading);
     };
 
     return (
@@ -200,10 +214,11 @@ export const VocabResultCard = ({
                             e.stopPropagation();
                             onOpenAiSave(entry);
                         }}
-                        title="AI tạo ví dụ & lưu vào sổ tay"
-                        className="w-9 h-9 rounded-xl flex items-center justify-center text-amber-600 dark:text-amber-400 hover:bg-amber-100/70 dark:hover:bg-amber-950/40 transition-colors cursor-pointer active:scale-95"
+                        title="AI tạo ví dụ & lưu vào sổ tay (Tốn Credit AI)"
+                        className="h-9 px-2 rounded-xl flex items-center justify-center gap-1 text-amber-600 dark:text-amber-400 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/80 dark:hover:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 transition-colors cursor-pointer active:scale-95"
                     >
-                        <Sparkles className="w-4 h-4" />
+                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                        <AiCostTag featureId="vocab_gen" />
                     </button>
                 )}
 
@@ -244,6 +259,7 @@ export const VocabResultCard = ({
 export const KanjiResultCard = ({
     kanji,
     isBookmarked = false,
+    isLockedForSave = false,
     onToggleBookmark,
     onSelectKanji
 }) => {
@@ -314,21 +330,33 @@ export const KanjiResultCard = ({
 
             {/* Quick Actions */}
             <div className="flex items-center gap-1.5 shrink-0">
-                {/* Heart Bookmark Button */}
+                {/* Heart Bookmark Button (Locked for N4+ on Free accounts) */}
                 <button
                     type="button"
                     onClick={(e) => {
                         e.stopPropagation();
                         onToggleBookmark(kanji);
                     }}
-                    title={isBookmarked ? "Đã lưu trong SRS ôn tập" : "Lưu vào SRS ôn tập"}
+                    title={
+                        isBookmarked
+                            ? "Đã lưu trong SRS ôn tập"
+                            : isLockedForSave
+                                ? `Nâng cấp Premium để lưu Kanji ${level || 'N4+'} vào SRS`
+                                : "Lưu vào SRS ôn tập"
+                    }
                     className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
                         isBookmarked
                             ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800'
-                            : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50/60 dark:hover:bg-slate-750'
+                            : isLockedForSave
+                                ? 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                                : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50/60 dark:hover:bg-slate-750'
                     }`}
                 >
-                    <Heart className={`w-4 h-4 ${isBookmarked ? 'fill-rose-500 text-rose-500' : ''}`} />
+                    {isLockedForSave && !isBookmarked ? (
+                        <Lock className="w-4 h-4" />
+                    ) : (
+                        <Heart className={`w-4 h-4 ${isBookmarked ? 'fill-rose-500 text-rose-500' : ''}`} />
+                    )}
                 </button>
 
                 {/* View Details Navigation Button */}

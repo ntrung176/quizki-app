@@ -21,6 +21,7 @@ import { computeSinoVietnameseForWord } from '../utils/kanjiHVLookup';
 import { generateVocabForKanjiWithAI, aiEnrichKanjiBatch } from '../utils/aiProvider';
 import { fetchKanjiSvg } from '../utils/kanjiStroke';
 import { ROUTES } from '../router';
+import { canSaveKanjiItem, isKanjiLevelLockedForFree, hasKanjiPremiumAccess } from '../utils/kanjiAccessHelper';
 
 export const useKanjiData = ({
     isAdmin = false,
@@ -399,6 +400,16 @@ export const useKanjiData = ({
         const isSRSAdded = userKanjiSRS.has(kanjiDoc.id) || userKanjiSRS.has(kanjiChar);
         if (isSRSAdded) return;
 
+        // Enforce N4+ Kanji Premium lock even if user reached detail page directly via URL/search
+        const jDataCheck = getJotobaKanjiData(kanjiChar);
+        const effectiveKanjiLevel = kanjiDoc.level || jDataCheck?.level || jDataCheck?.jlpt || '';
+        if (!canSaveKanjiItem(effectiveKanjiLevel, { isAdmin, isUserAdmin, profile })) {
+            setLockedPkgName('Thư viện Kanji Zen');
+            setShowPremiumModal(true);
+            showToast('Nâng cấp Premium để thêm Kanji từ cấp độ N4 trở lên vào SRS!', 'warning');
+            return;
+        }
+
         setUserKanjiSRS(prev => new Set([...prev, kanjiDoc.id, kanjiChar]));
         showToast(`Đã thêm ${kanjiChar} vào danh sách ôn tập SRS`);
 
@@ -452,8 +463,9 @@ export const useKanjiData = ({
     const openKanjiDetail = useCallback((char) => {
         const fbData = kanjiMap.get(char);
         const jData = getJotobaKanjiData(char);
-        const lvl = fbData?.level || jData?.level || 'N5';
-        const isLvlLocked = ['N3', 'N2', 'N1'].includes(lvl) && !isAdmin && !profile?.isPremiumUnlocked && !(profile?.unlockedSpecializedPackages || []).includes('kanji_zen');
+        const lvl = fbData?.level || jData?.level || jData?.jlpt || '';
+        const hasAccess = hasKanjiPremiumAccess({ isAdmin, isUserAdmin, profile });
+        const isLvlLocked = isKanjiLevelLockedForFree(lvl) && !hasAccess;
 
         if (isLvlLocked) {
             setLockedPkgName('Thư viện Kanji Zen');
@@ -464,7 +476,7 @@ export const useKanjiData = ({
         navigate(`/kanji/list/${char}?from=list`);
         setSelectedKanji(char);
         setShowDetailModal(true);
-    }, [navigate, kanjiMap, isAdmin, profile]);
+    }, [navigate, kanjiMap, isAdmin, isUserAdmin, profile]);
 
     const handleConfirmSaveVocab = async (folderId) => {
         if (!vocabToSave) return;

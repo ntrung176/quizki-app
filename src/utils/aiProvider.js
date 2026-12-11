@@ -11,7 +11,7 @@ import { normalizePosKey } from '../config/constants';
 import { isEnglishText } from './englishVocab';
 import { getLanguageService } from '../languages';
 import { getJotobaKanjiData } from '../data/jotobaKanjiData';
-import { assertCanAffordAi, consumeAiCredits } from './aiCreditManager';
+import { assertCanAffordAi, canAffordFeature, consumeAiCredits } from './aiCreditManager';
 // ============== KEY MANAGEMENT ==============
 
 export const getAiProxyUrl = () => {
@@ -479,7 +479,7 @@ QUY TẮC BẮT BUỘC:
 4. synonym (Từ đồng nghĩa): Chữ Hán/từ thuần túy (TUYỆT ĐỐI KHÔNG chứa ngoặc phiên âm, ví dụ "配管"). N5 hoặc không có -> "".
 5. meaning: ${isGrammar ? 'Định nghĩa ngữ pháp theo hướng dẫn ở trên.' : `BẮT BUỘC NGẮN GỌN DỄ HỌC (khoảng 1 - 8 từ tiếng Việt). CHỈ CHỌN 1 ĐẾN 2 NÉT NGHĨA PHỔ BIẾN / ĐẶC TRƯNG NHẤT trong đời sống thực tế (ngăn cách bởi dấu chấm phẩy ";" nếu có 2 nghĩa). TUYỆT ĐỐI KHÔNG sao chép nguyên cả bài từ điển dài dòng, không liệt kê nghĩa hiếm gặp, không viết các định nghĩa hàn lâm dài dòng khó nhớ.${hasMeaning ? ' [LƯU Ý ĐẶC BIỆT: Hãy dựa vào thông tin nghĩa tham khảo/Mazii được cung cấp ở trên để chắt lọc lấy 1-2 nghĩa thông dụng, ngắn gọn, tự nhiên và dễ nhớ nhất cho người học; TUYỆT ĐỐI KHÔNG sao chép y chang cả đoạn dài từ điển].' : ''} Đặc biệt, nếu từ gốc là một cụm từ dài, câu, collocation hoặc có pos là "phrase" (Ví dụ: "進学を契機にテニス部に入った"), thì trường "meaning" BẮT BUỘC phải là một bản dịch tiếng Việt tự nhiên, thoát ý duy nhất cho TOÀN BỘ cụm từ/câu đó. TUYỆT ĐỐI KHÔNG dịch tách nhỏ từng vế hoặc liệt kê nhiều nghĩa rời rạc phân cách bởi dấu chấm phẩy (;).`}
 6. pos/level: Phải khớp ngữ cảnh nếu đã chọn. Grammar→giải thích như ngữ pháp.
-   - pos: Bắt buộc chọn một trong các chuỗi sau: "noun" (danh từ), "verb" (động từ), "suru_verb" (danh động từ - suru verb), "adj-i" (tính từ -い), "adj-na" (tính từ -な), "noun/adj-na" (danh từ kiêm tính từ -な), "adverb" (trạng từ), "conjunction" (liên từ), "particle" (trợ từ), "grammar" (ngữ pháp), "phrase" (cụm từ), "other" (khác).
+   - pos (CỐ ĐỊNH NGHIÊM NGẶT — TUYỆT ĐỐI KHÔNG TỰ ĐẶT CHUỖI KHÁC): Bắt buộc trả về ĐÚNG 1 mã tiếng Anh viết thường trong 12 mã sau: "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "grammar", "phrase", "other". Không viết tiếng Việt hay biến thể tự do như "Na-adjective", "Godan verb".
 
 ${exampleRule}
 ${exampleMeaningRule}
@@ -1285,7 +1285,12 @@ export const getWhisperApiConfig = async () => {
     };
 };
 
-export const callWhisperSTT = async (audioBlob, langCode = 'ja') => {
+export const callWhisperSTT = async (audioBlob, langCode = 'ja', options = {}) => {
+    const { skipCreditCharge = false } = options || {};
+    if (!skipCreditCharge) {
+        assertCanAffordAi('whisper_stt');
+    }
+
     const { provider, url, apiKey, model } = await getWhisperApiConfig();
 
     const formData = new FormData();
@@ -1314,13 +1319,49 @@ export const callWhisperSTT = async (audioBlob, langCode = 'ja') => {
 
     const data = await response.json();
     console.log('🎙️ Whisper STT result:', data.text);
-    return data.text || '';
+    const transcribed = data.text || '';
+    if (!skipCreditCharge && transcribed.trim()) {
+        await consumeAiCredits('whisper_stt');
+    }
+    return transcribed;
 };
 
 // ============== OPENAI / AZURE TTS CALL ==============
-export const callOpenAITTS = async (text, gender = 'female', langCode = 'ja', teacherId = null) => {
+// Session cache to prevent duplicate paid Neural TTS API calls when replaying Kaiwa bubbles
+const kaiwaNeuralTtsCache = new Map();
+const MAX_KAIWA_TTS_CACHE = 120;
+
+export const callOpenAITTS = async (text, gender = 'female', langCode = 'ja', teacherId = null, options = {}) => {
+    const { fromPaidTurn = false } = options || {};
+    const cleanInput = String(text || '').trim();
+    if (!cleanInput) return null;
+
+    const cacheKey = `${langCode || 'ja'}:${teacherId || gender}:${cleanInput}`;
+    if (kaiwaNeuralTtsCache.has(cacheKey)) {
+        return kaiwaNeuralTtsCache.get(cacheKey);
+    }
+
     const azureProxyUrl = import.meta.env.VITE_AZURE_SPEECH_PROXY_URL;
     const openaiKey = import.meta.env.VITE_OPENAI_API_KEY;
+
+    // Anti-spam guard: if a non-admin user has 0 credits and this is NOT an auto-play from a freshly paid Kaiwa turn,
+    // use free Google Translate TTS instead of burning paid Azure/OpenAI Neural TTS API quota.
+    const creditStatus = canAffordFeature('audio_regen');
+    const allowPaidNeuralTts = fromPaidTurn || creditStatus.isUnlimited || creditStatus.allowed;
+
+    const storeInCache = (url) => {
+        if (!url) return url;
+        if (kaiwaNeuralTtsCache.size >= MAX_KAIWA_TTS_CACHE) {
+            const oldestKey = kaiwaNeuralTtsCache.keys().next().value;
+            const oldestUrl = kaiwaNeuralTtsCache.get(oldestKey);
+            if (typeof oldestUrl === 'string' && oldestUrl.startsWith('blob:')) {
+                try { URL.revokeObjectURL(oldestUrl); } catch (_) {}
+            }
+            kaiwaNeuralTtsCache.delete(oldestKey);
+        }
+        kaiwaNeuralTtsCache.set(cacheKey, url);
+        return url;
+    };
 
     // Per-persona Azure Neural Japanese & English Voices Map
     const AZURE_VOICE_MAP = {
@@ -1344,8 +1385,8 @@ export const callOpenAITTS = async (text, gender = 'female', langCode = 'ja', te
         emma: 'shimmer'                 // British female
     };
 
-    // 1. Try Azure Speech Proxy first if configured
-    if (azureProxyUrl) {
+    // 1. Try Azure Speech Proxy first if configured & allowed
+    if (allowPaidNeuralTts && azureProxyUrl) {
         try {
             const baseProxy = azureProxyUrl.replace(/\/+$/, '');
             const azureVoiceName = (teacherId && AZURE_VOICE_MAP[teacherId])
@@ -1360,14 +1401,14 @@ export const callOpenAITTS = async (text, gender = 'female', langCode = 'ja', te
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    text: text,
+                    text: cleanInput,
                     voiceName: azureVoiceName
                 })
             });
 
             if (response.ok) {
                 const blob = await response.blob();
-                return URL.createObjectURL(blob);
+                return storeInCache(URL.createObjectURL(blob));
             } else {
                 console.warn(`Azure TTS Proxy error status: ${response.status}`);
             }
@@ -1376,8 +1417,8 @@ export const callOpenAITTS = async (text, gender = 'female', langCode = 'ja', te
         }
     }
 
-    // 2. Fallback to OpenAI TTS if key is configured
-    if (openaiKey) {
+    // 2. Fallback to OpenAI TTS if key is configured & allowed
+    if (allowPaidNeuralTts && openaiKey) {
         const voice = (teacherId && OPENAI_VOICE_MAP[teacherId]) 
             ? OPENAI_VOICE_MAP[teacherId] 
             : (gender === 'female' ? 'nova' : 'onyx');
@@ -1391,14 +1432,14 @@ export const callOpenAITTS = async (text, gender = 'female', langCode = 'ja', te
                 },
                 body: JSON.stringify({
                     model: 'tts-1',
-                    input: text,
+                    input: cleanInput,
                     voice: voice
                 })
             });
 
             if (response.ok) {
                 const blob = await response.blob();
-                return URL.createObjectURL(blob);
+                return storeInCache(URL.createObjectURL(blob));
             } else {
                 throw new Error(`TTS API error: ${response.status}`);
             }
@@ -1408,9 +1449,9 @@ export const callOpenAITTS = async (text, gender = 'female', langCode = 'ja', te
     }
 
     // Fallback miễn phí: Google Translate TTS
-    if (text) {
+    if (cleanInput) {
         const lang = langCode || 'ja';
-        return `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(text)}`;
+        return `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(cleanInput)}`;
     }
 
     return null;
@@ -1748,7 +1789,7 @@ ${rawText}
 TRẢ VỀ CHỈ CÓ DUY NHẤT MẢNG JSON HỢP LỆ (ARRAY OF OBJECTS), KHÔNG DÙNG MARKDOWN BACKTICKS, KHÔNG CÓ THÊM BẤT KỲ VĂN BẢN NÀO KHÁC.`;
 
     try {
-        const text = await callWithRetry(prompt);
+        const text = await callAI(prompt, null, 'grammar_gen', 4096);
         if (!text) return [];
         let cleanText = text.trim();
         if (cleanText.startsWith('```json')) cleanText = cleanText.slice(7);

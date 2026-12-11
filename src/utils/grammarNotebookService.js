@@ -621,15 +621,26 @@ ${trimmedMeaning ? `- Ý nghĩa người dùng yêu cầu: "${trimmedMeaning}"` 
 ${dbMatchInfo}
 ${meaningInstruction}
 
-QUY TẮC BẮT BUỘC (CỰC KỲ QUAN TRỌNG):
-0. pattern: Chuẩn hóa mẫu ngữ pháp. Nếu mẫu có chứa chữ Hán Kanji, BẮT BUỘC ghi kèm cách đọc Hiragana trong ngoặc đơn ngay sau chữ Hán dạng 漢字(かんじ) (Ví dụ: '〜並(な)み', '〜込(こ)む', '〜際(さい)に', '〜得(え)る', '〜通(とお)して').
-1. meaning: Ý nghĩa tiếng Việt cốt lõi, ngắn gọn nhất (chỉ 1 câu, dưới 15 từ, tự nhiên, dễ hiểu, TUYỆT ĐỐI không viết dài dòng). ${trimmedMeaning ? `Bám sát ý nghĩa: "${trimmedMeaning}".` : ''}
-2. connection: Công thức kết nối TỐI GIẢN, GỌN GÀNG NHẤT (có Kanji thì kèm ngoặc cách đọc, ví dụ: 'N + 並(な)み'). Dùng dấu gạch chéo '/' để gom các thể từ loại. TUYỆT ĐỐI KHÔNG lặp lại tên mẫu ngữ pháp nhiều lần.
-   - Ví dụ ĐÚNG: "V-る / V-ない / Nの / A-い / A-な + うちに"
-   - Ví dụ SAI BỊ CẤM: "Vる + うちに Nの + うちに Aい + うちに..."
-3. usageScope: Tối đa 1-2 câu ngắn, nêu thẳng vào tình huống dùng cốt lõi nhất của đúng cách dùng này.
-4. notes: Mẹo nhớ hoặc lưu ý ngắn (tối đa 1 câu dưới 20 từ. Để trống "" nếu không có).
-5. examples: Đúng 2 câu ví dụ ngắn, giao tiếp thực tế đời thường. 'ja' là tiếng Nhật có kanji thì BẮT BUỘC kèm ngoặc cách đọc Hiragana cho các chữ Hán dạng 漢字(かんじ), ví dụ: '若(わか)い', '荷物(にもつ)をトランクに詰(つ)め込(こ)む'. 'vi' là dịch nghĩa tiếng Việt tự nhiên và PHẢI DỊCH THEO ĐÚNG Ý NGHĨA YÊU CẦU. TUYỆT ĐỐI KHÔNG chứa bất kỳ thẻ HTML nào như <b>, </b>, <i>.
+QUY TẮC CHUẨN HÓA BẮT BUỘC (CỰC KỲ QUAN TRỌNG):
+0. pattern (Mẫu ngữ pháp):
+   - Chuẩn hóa mẫu ngữ pháp gọn gàng.
+   - QUY TẮC FURIGANA CHÍNH XÁC: Chỉ gắn phiên âm Hiragana dạng 漢字(かんじ) NGAY SAU cụm chữ Hán (KHÔNG bọc okurigana/trợ từ vào trong cách đọc). Ví dụ ĐÚNG: '〜並(な)み', '〜込(こ)む', '〜際(さい)に', '〜上(うえ)は', '〜以上(いじょう)', '〜気味(ぎみ)', '〜次第(しだい)', '〜通(とお)り'.
+   - TUYỆT ĐỐI KHÔNG dùng ngoặc đơn cho trợ từ tùy chọn ngay sau chữ Hán như '際(に)' hay '上(で)' (sẽ bị hiển thị nhầm thành furigana); hãy viết liền tự nhiên như '〜際(さい)に' hoặc '〜上(うえ)で'.
+1. meaning (Ý nghĩa — ƯU TIÊN TẠM DỊCH SIÊU NGẮN):
+   - BẮT BUỘC chỉ là cụm TẠM DỊCH tiếng Việt ngắn gọn, tự nhiên nhất (từ 2 đến 8 từ), giúp người học liếc mắt là nhớ ngay.
+   - Ví dụ ĐÚNG: "〜るばかりだ" → "Ngày càng...", "〜上(うえ)は" → "Một khi đã... thì phải...", "〜並(な)み" → "Ngang bằng với...", "〜わけがない" → "Làm gì có chuyện...".
+   - TUYỆT ĐỐI KHÔNG viết câu giải thích dài dòng, không đưa ngữ cảnh hay sắc thái vào trường "meaning" — toàn bộ giải thích hãy chuyển sang "usageScope" và "notes". ${trimmedMeaning ? `Bám sát ý nghĩa: "${trimmedMeaning}".` : ''}
+2. connection (Cách kết hợp):
+   - Công thức kết nối TỐI GIẢN, gom thể từ loại bằng dấu '/'. TUYỆT ĐỐI KHÔNG lặp lại tên mẫu nhiều lần.
+   - Chỉ gắn furigana chuẩn cho chữ Hán thực sự có trong mẫu (ví dụ: 'V-る / V-ない / Nの + うちに', 'V-る + ばかりだ', 'V-る / V-た / Nである + 上(うえ)は').
+3. usageScope (Cách dùng & giải thích chi tiết):
+   - Đưa TOÀN BỘ phần giải thích bản chất ngữ pháp, sắc thái (tích cực/tiêu cực, văn nói/văn viết) và bối cảnh dùng vào đây (1-2 câu súc tích, dễ hiểu). Ví dụ với "〜るばかりだ": "Diễn tả trạng thái biến đổi liên tục theo một chiều hướng, thường mang sắc thái tiêu cực (giá tăng, bệnh nặng thêm...)."
+4. notes (Chú ý & phân biệt):
+   - Ghi lưu ý quan trọng về hạn chế vế sau, từ đi kèm quen thuộc hoặc phân biệt với mẫu dễ nhầm (1 câu ngắn gọn, để "" nếu không có).
+5. examples (Ví dụ minh họa):
+   - Đúng 2 câu ví dụ ngắn, thực tế đời sống.
+   - 'ja': Gắn furigana chuẩn xác theo đúng ngữ cảnh đọc của từng từ Kanji dạng 漢字(かんじ) (KHÔNG gắn sai âm On/Kun, KHÔNG bọc trợ từ, KHÔNG chứa thẻ HTML <b>/<i>). Ví dụ ĐÚNG: '物価(ぶっか)は上(あ)がるばかりだ。', '彼(かれ)は素人(しろうと)だが、料理(りょうり)の腕(うで)はプロ並(な)みだ。'.
+   - 'vi': Dịch tiếng Việt tự nhiên, khớp chính xác với tạm dịch trong "meaning".
 
 ĐỊNH DẠNG TRẢ VỀ:
 Chỉ trả về DUY NHẤT một chuỗi JSON hợp lệ, KHÔNG có thẻ markdown bọc ngoài (\`\`\`json):
@@ -686,13 +697,13 @@ export const aiBatchGenerateGrammarNotebook = async (topicOrText, count = 5) => 
 Hãy tạo danh sách khoảng ${count} mẫu ngữ pháp tiếng Nhật dựa trên chủ đề hoặc văn bản sau:
 "${topicOrText.trim()}"
 
-QUY TẮC BẮT BUỘC:
-- pattern: Mẫu ngữ pháp. Nếu có chữ Hán Kanji, BẮT BUỘC ghi kèm cách đọc Hiragana trong ngoặc đơn ngay sau chữ Hán (Ví dụ: '〜並(な)み', '〜込(こ)む', '〜際(さい)に')
-- meaning: Ý nghĩa tiếng Việt cốt lõi, ngắn gọn (chỉ 1 câu, dưới 15 từ)
-- connection: Công thức tối giản, gom thể bằng '/' (VD: "V-る / V-ない / Nの + うちに", "N + 並(な)み"), có Kanji thì kèm ngoặc cách đọc
-- usageScope: Tối đa 1-2 câu ngắn gọn
-- notes: Tối đa 1 câu ngắn hoặc để trống ""
-- examples: 1-2 câu ví dụ ngắn, thực tế, câu tiếng Nhật 'ja' nếu có chữ Hán Kanji thì BẮT BUỘC kèm ngoặc cách đọc Hiragana trong ngoặc đơn (Ví dụ: '彼(かれ)は素人(しろうと)だが...'), KHÔNG chứa bất kỳ thẻ HTML nào (<b>, </b>)
+QUY TẮC CHUẨN HÓA BẮT BUỘC:
+- pattern: Mẫu ngữ pháp. Nếu có chữ Hán Kanji, chỉ gắn furigana đúng cụm Kanji dạng 漢字(かんじ) (VD: '〜並(な)み', '〜込(こ)む', '〜際(さい)に', '〜上(うえ)は', '〜気味(ぎみ)'). TUYỆT ĐỐI KHÔNG viết trợ từ tùy chọn trong ngoặc sau Kanji như '際(に)'.
+- meaning: BẮT BUỘC là cụm TẠM DỊCH tiếng Việt siêu ngắn gọn (2–8 từ, VD: '〜るばかりだ' → 'Ngày càng...', '〜上(うえ)は' → 'Một khi đã... thì phải...'). TUYỆT ĐỐI KHÔNG viết giải thích dài dòng trong trường meaning — đưa giải thích sang usageScope và notes.
+- connection: Công thức tối giản, gom thể bằng '/' (VD: "V-る / V-ない / Nの + うちに", "V-る + ばかりだ"), có Kanji thì kèm furigana chuẩn.
+- usageScope: Đưa toàn bộ giải thích chi tiết ý nghĩa, sắc thái và hoàn cảnh dùng vào đây (1-2 câu súc tích).
+- notes: Lưu ý hạn chế vế sau, từ đi kèm hoặc mẹo phân biệt ngắn (1 câu ngắn hoặc để "").
+- examples: 1-2 câu ví dụ ngắn thực tế. 'ja' gắn furigana chuẩn xác đúng âm đọc theo ngữ cảnh dạng 漢字(かんじ) (KHÔNG bọc trợ từ, KHÔNG chứa thẻ HTML <b>/<i>). 'vi' dịch tự nhiên khớp với nghĩa tạm dịch.
 
 ĐỊNH DẠNG TRẢ VỀ:
 Chỉ trả về DUY NHẤT một chuỗi JSON hợp lệ là một mảng [] các object, KHÔNG có thẻ markdown:

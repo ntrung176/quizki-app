@@ -82,25 +82,24 @@ QUY TẮC BẮT BUỘC KHI XÂY DỰNG CÔNG THỨC KẾT NỐI (ĐẶC BIỆT C
    - Danh từ: N, N-の, N-である, N-で, N-な, N-に
    - Các trường hợp cùng thể gộp lại cách nhau bởi dấu gạch chéo '/': [ V-る / V-ない / N-の ]
 
-3. NGHĨA VÀ GIẢI THÍCH (NGẮN GỌN, DỄ HỌC NHƯ SÁCH):
-   - "meaningShort": Cực ngắn gọn (Ví dụ: "Rất...", "Sau một hồi... rốt cuộc lại (kết quả xấu)", "Không hẳn là...").
-   - "meaning": Ý nghĩa súc tích 1 câu.
-   - "meaningFull": Giải thích sư phạm ngắn gọn (2-3 câu, tối đa 200 chữ):
-     • Nêu rõ: Ý nghĩa cách dùng cốt lõi + Sắc thái hoàn cảnh (văn viết/nói, tích cực/tiêu cực) + Lưu ý/dấu hiệu nhận biết.
-     • Tuyệt đối không để tiếng Anh hoặc dịch máy rườm rà.
+3. NGHĨA TẠM DỊCH & GIẢI THÍCH (CHUẨN SƯ PHẠM DỄ HỌC):
+   - "meaningShort" và "meaning": ƯU TIÊN CỤM TẠM DỊCH TIẾNG VIỆT SIÊU NGẮN (2–8 từ, ví dụ: "〜るばかりだ" → "Ngày càng...", "〜上は" → "Một khi đã... thì phải...", "〜わけではない" → "Không hẳn là..."). TUYỆT ĐỐI KHÔNG viết giải thích dài dòng trong "meaning" — đưa toàn bộ giải thích xuống "meaningFull" và "tips"!
+   - "meaningFull" (Cách dùng): Giải thích sư phạm ngắn gọn (1–2 câu, tối đa 180 chữ) nêu rõ bản chất, sắc thái (văn viết/nói, tích cực/tiêu cực) và hoàn cảnh sử dụng.
+   - "tips" (Chú ý): Lưu ý hạn chế vế sau, từ đi kèm hoặc phân biệt mẫu dễ nhầm.
+   - FURIGANA: Nếu gắn furigana cho chữ Hán trong pattern/connection, chỉ đặt dạng 漢字(かんじ) ngay sau chữ Hán đúng âm đọc ngữ cảnh; TUYỆT ĐỐI KHÔNG viết trợ từ tùy chọn trong ngoặc sau Kanji như '際(に)'.
 
 TRẢ VỀ DUY NHẤT 1 OBJECT JSON HỢP LỆ (KHÔNG DÙNG MARKDOWN BACKTICKS, KHÔNG GIẢI THÍCH THÊM):
 {
   "pattern": "${pattern || ''}",
-  "meaningShort": "Rất...",
-  "meaning": "Rất, chỉ mức độ cao đi với tính từ",
-  "meaningFull": "Là một phó từ chỉ mức độ cao, đứng trước tính từ để bổ nghĩa và nhấn mạnh mức độ cho tính từ đó. Luôn dùng trong câu khẳng định.",
-  "structureRaw": "とても + [ いA / なA ]",
+  "meaningShort": "Ngày càng...",
+  "meaning": "Ngày càng...",
+  "meaningFull": "Diễn tả trạng thái thay đổi liên tục theo một chiều hướng, thường mang sắc thái tiêu cực.",
+  "structureRaw": "[ V-る ] + ばかりだ",
   "connection": [
-    "とても + [ いA / なA ]"
+    "[ V-る ] + ばかりだ"
   ],
   "tips": [
-    "Đứng trước tính từ để bổ nghĩa. Luôn dùng trong câu khẳng định, không dùng trong câu phủ định."
+    "Thường đi với các động từ chỉ biến đổi như 増える, 減る, 上がる, 悪くなる."
   ]
 }`;
 };

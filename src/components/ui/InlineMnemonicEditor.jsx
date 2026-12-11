@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Lightbulb, Check, X, Loader2 } from 'lucide-react';
 import { showToast } from '../../utils/toast';
+import { AiCostTag } from './AiCreditBadge';
 
 const InlineMnemonicEditor = ({
     initialText = '',
@@ -60,7 +61,9 @@ const InlineMnemonicEditor = ({
             }
         } catch (err) {
             console.warn('AI mnemonic error:', err);
-            showToast('Không thể kết nối AI, bạn có thể tự nhập mẹo nhớ.', 'warning');
+            if (err?.code !== 'INSUFFICIENT_AI_CREDITS') {
+                showToast('Không thể kết nối AI, bạn có thể tự nhập mẹo nhớ.', 'warning');
+            }
         } finally {
             setIsGeneratingAi(false);
         }
@@ -86,7 +89,8 @@ const InlineMnemonicEditor = ({
                     ) : (
                         <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
                     )}
-                    AI Gợi ý
+                    <span>AI Gợi ý</span>
+                    {!isGeneratingAi && onGeminiAssist && <AiCostTag featureId="vocab_gen" />}
                 </button>
             </div>
 

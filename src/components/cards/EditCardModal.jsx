@@ -4,6 +4,8 @@ import { POS_TYPES, ENGLISH_POS_TYPES, KOREAN_POS_TYPES, JLPT_LEVELS, getPosLabe
 import { compressImage } from '../../utils/image';
 import { showToast } from '../../utils/toast';
 import { playAudio, generateAudioSilent, clearAudioCache, saveSharedAudio, getTTSVoice } from '../../utils/audio';
+import { assertCanAffordAi, consumeAiCredits } from '../../utils/aiCreditManager';
+import { AiCostTag } from '../ui/AiCreditBadge';
 
 import PremiumLockedModal from '../ui/PremiumLockedModal';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
@@ -71,17 +73,22 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
 
         setIsGeneratingAudio(true);
         try {
+            // Enforce AI credit check before invoking paid Azure Neural TTS regeneration
+            assertCanAffordAi('audio_regen');
+
             // Xóa cache cũ cả theo front lẫn reading
             clearAudioCache(front, trimmedReading);
 
             // Tạo audio mới với timeout dài & fallback Google TTS tự động
-            const textToSpeak = (!cardIsEnglish && !cardIsKorean) ? trimmedReading : (front || trimmedReading);
             const result = await generateAudioSilent(front || trimmedReading, trimmedReading, null, {
                 forceRegenerate: true,
                 skipNative: false
             });
 
             if (result && result.base64) {
+                if (!result.fromGoogle) {
+                    await consumeAiCredits('audio_regen');
+                }
                 setCustomAudio(result.base64);
                 setAudioFixed(true);
                 if (!cardIsEnglish) {
@@ -103,7 +110,9 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
             }
         } catch (err) {
             console.error("Audio generation error:", err);
-            showToast((language === "vi" ? "Lỗi khi tạo audio: " : "Error generating audio: ") + err.message, "error");
+            if (err?.code !== 'INSUFFICIENT_AI_CREDITS') {
+                showToast((language === "vi" ? "Lỗi khi tạo audio: " : "Error generating audio: ") + err.message, "error");
+            }
         } finally {
             setIsGeneratingAudio(false);
         }
@@ -181,45 +190,50 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
         }
 
         setIsAiLoading(true);
-        const aiData = await onGeminiAssist(front, pos, level, back);
-        if (aiData) {
-            const isEng = cardIsEnglish || aiData.targetLanguage === 'en';
-            const isKo = cardIsKorean || aiData.targetLanguage === 'ko';
-            if (isKo) {
-                setFront(aiData.front || front);
-                setReading(aiData.reading || '');
-                setSinoVietnamese(aiData.sinoVietnamese || '');
-                setIpa('');
-                setAccent('');
-            } else if (isEng) {
-                setFront(aiData.front || front);
-                setIpa(aiData.ipa || '');
-                setSinoVietnamese('');
-                setReading('');
-                setAccent('');
-            } else {
-                const rawFront = (aiData.front || aiData.frontWithFurigana || front).trim();
-                const bracketMatch = rawFront.match(/^([^（\(]+)[（\(]([^）\)]+)[）\)]/);
-                const cleanFront = bracketMatch ? bracketMatch[1].trim() : rawFront.replace(/[（\(][^）\)]+[）\)]/g, '').trim();
-                const cleanReading = aiData.reading || (bracketMatch ? bracketMatch[2].trim() : '');
-                setFront(cleanFront);
-                if (aiData.sinoVietnamese) setSinoVietnamese(aiData.sinoVietnamese);
-                if (cleanReading) {
-                    setReading(cleanReading);
-                    setCustomHiragana(cleanReading);
+        try {
+            const aiData = await onGeminiAssist(front, pos, level, back);
+            if (aiData) {
+                const isEng = cardIsEnglish || aiData.targetLanguage === 'en';
+                const isKo = cardIsKorean || aiData.targetLanguage === 'ko';
+                if (isKo) {
+                    setFront(aiData.front || front);
+                    setReading(aiData.reading || '');
+                    setSinoVietnamese(aiData.sinoVietnamese || '');
+                    setIpa('');
+                    setAccent('');
+                } else if (isEng) {
+                    setFront(aiData.front || front);
+                    setIpa(aiData.ipa || '');
+                    setSinoVietnamese('');
+                    setReading('');
+                    setAccent('');
+                } else {
+                    const rawFront = (aiData.front || aiData.frontWithFurigana || front).trim();
+                    const bracketMatch = rawFront.match(/^([^（\(]+)[（\(]([^）\)]+)[）\)]/);
+                    const cleanFront = bracketMatch ? bracketMatch[1].trim() : rawFront.replace(/[（\(][^）\)]+[）\)]/g, '').trim();
+                    const cleanReading = aiData.reading || (bracketMatch ? bracketMatch[2].trim() : '');
+                    setFront(cleanFront);
+                    if (aiData.sinoVietnamese) setSinoVietnamese(aiData.sinoVietnamese);
+                    if (cleanReading) {
+                        setReading(cleanReading);
+                        setCustomHiragana(cleanReading);
+                    }
+                    if (aiData.accent !== undefined) setAccent(String(aiData.accent));
                 }
-                if (aiData.accent !== undefined) setAccent(String(aiData.accent));
+                if (aiData.meaning) setBack(aiData.meaning);
+                if (aiData.synonym) setSynonym((aiData.synonym || '').replace(/[（\(][^）\)]+[）\)]/g, '').trim());
+                if (aiData.synonymSinoVietnamese && !isEng) setSynonymSinoVietnamese(aiData.synonymSinoVietnamese);
+                if (aiData.example) setExample(aiData.example);
+                if (aiData.exampleMeaning) setExampleMeaning(aiData.exampleMeaning);
+                if (aiData.nuance) setNuance(aiData.nuance);
+                if (aiData.pos) setPos(aiData.pos);
+                if (aiData.level) setLevel(aiData.level);
             }
-            if (aiData.meaning) setBack(aiData.meaning);
-            if (aiData.synonym) setSynonym((aiData.synonym || '').replace(/[（\(][^）\)]+[）\)]/g, '').trim());
-            if (aiData.synonymSinoVietnamese && !isEng) setSynonymSinoVietnamese(aiData.synonymSinoVietnamese);
-            if (aiData.example) setExample(aiData.example);
-            if (aiData.exampleMeaning) setExampleMeaning(aiData.exampleMeaning);
-            if (aiData.nuance) setNuance(aiData.nuance);
-            if (aiData.pos) setPos(aiData.pos);
-            if (aiData.level) setLevel(aiData.level);
+        } catch (err) {
+            console.warn('AI assist in EditCardModal failed:', err?.message || err);
+        } finally {
+            setIsAiLoading(false);
         }
-        setIsAiLoading(false);
     };
 
     useEffect(() => {
@@ -274,10 +288,11 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
                                         <button 
                                             type="button" 
                                             onClick={handleAiAssist}
-                                            className="px-4 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-2 border-2 border-b-4 border-emerald-700 text-white rounded-2xl font-black text-xs transition-all flex items-center gap-1.5 shrink-0 cursor-pointer select-none shadow-xs"
+                                            className="px-3.5 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-2 border-2 border-b-4 border-emerald-700 text-white rounded-2xl font-black text-xs transition-all flex items-center gap-1.5 shrink-0 cursor-pointer select-none shadow-xs"
                                         >
                                             {isAiLoading ? <Loader2 className="animate-spin w-4 h-4" /> : <Sparkles className="w-3.5 h-3.5" />}
                                             <span>AI</span>
+                                            {!isAiLoading && <AiCostTag featureId="vocab_gen" darkBg />}
                                         </button>
                                     )}
                                 </div>
@@ -587,6 +602,7 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
                                                     <RefreshCw className="w-3.5 h-3.5 stroke-[2.5]" />
                                                 )}
                                                 <span>{isGeneratingAudio ? 'Đang tạo...' : (customAudio || audioFixed ? t('forms.regenerateAudio', 'Tạo lại audio') : t('forms.generateAudio', 'Tạo audio'))}</span>
+                                                {!isGeneratingAudio && <AiCostTag featureId="audio_regen" darkBg />}
                                             </button>
                                         </div>
                                     </div>

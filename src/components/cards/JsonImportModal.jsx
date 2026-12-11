@@ -1,10 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Copy, Check, FileJson, Sparkles, AlertCircle, ArrowDownToLine } from 'lucide-react';
+import { X, Copy, Check, FileJson, Sparkles, AlertCircle, ArrowDownToLine, Zap, Loader2 } from 'lucide-react';
 import { showToast } from '../../utils/toast';
 import { cleanJapaneseExampleSentence } from '../../utils/furiganaHelper';
+import { normalizePosKey } from '../../config/constants';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAiCredits } from '../../hooks/useAiCredits';
+import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
+import {
+    assertCanAffordAi,
+    consumeAiCredits,
+    calculateBatchImportCreditCost,
+    getFeatureCreditCost,
+    AI_FEATURE_CREDITS
+} from '../../utils/aiCreditManager';
 
 const SAMPLE_PROMPT_JA = `Bạn là chuyên gia ngôn ngữ và công cụ trích xuất/chuyển đổi từ vựng tiếng Nhật chuẩn cho ứng dụng Flashcard QuizKi.
 
@@ -18,7 +28,7 @@ Format output:
     "reading": "cách đọc Hiragana (Katakana giữ nguyên)",
     "sinoVietnamese": "ÂM HÁN VIỆT VIẾT HOA (để trống \"\" nếu không có Kanji)",
     "meaning": "Nghĩa tiếng Việt ngắn gọn cốt lõi (1 - 5 từ)",
-    "pos": "noun / verb / adj-i / adj-na / adverb / phrase / other",
+    "pos": "CHỈ CHỌN ĐÚNG 1 MÃ TRONG: noun | verb | suru_verb | adj-i | adj-na | noun/adj-na | adverb | conjunction | particle | phrase | other",
     "level": "N5 / N4 / N3 / N2 / N1",
     "example": "Câu ví dụ tiếng Nhật ngắn thông dụng (5 - 10 từ)",
     "exampleMeaning": "Nghĩa câu ví dụ tiếng Việt",
@@ -61,8 +71,19 @@ QUY TẮC BẮT BUỘC ĐỂ THẺ ĐƠN GIẢN, DỄ HỌC NHẤT:
    - Viết 1 - 2 câu tiếng Việt ngắn gọn, thực chiến nêu rõ sắc thái (văn nói / văn viết / trang trọng / thân mật / tích cực / tiêu cực), trợ từ hoặc cụm đi kèm hay gặp, hoặc phân biệt nhanh với từ gần nghĩa dễ nhầm (vd: "Thân mật hơn 申しわけありません; dùng khi xin lỗi nhẹ hoặc nhờ vả hằng ngày.").
    - TUYỆT ĐỐI KHÔNG bỏ trống trường "nuance" hoặc bỏ qua trường này trong JSON.
 
-7. pos & level:
-   - pos: Chọn 1 trong các giá trị: "noun", "verb", "adj-i", "adj-na", "adverb", "phrase", "other".
+7. pos & level (CỐ ĐỊNH NGHIÊM NGẶT — KHÔNG TỰ ĐẶT TÊN KHÁC):
+   - pos: BẮT BUỘC chọn ĐÚNG 1 trong 11 mã cố định sau (viết thường đúng y hệt, TUYỆT ĐỐI KHÔNG viết tiếng Việt hay tiếng Anh tự do như "Na-adjective", "Tính từ đuôi な", "Godan verb"):
+     • "noun" (Danh từ)
+     • "verb" (Động từ)
+     • "suru_verb" (Danh động từ đi với する)
+     • "adj-i" (Tính từ đuôi い)
+     • "adj-na" (Tính từ đuôi な)
+     • "noun/adj-na" (Danh từ kiêm Tính từ đuôi な)
+     • "adverb" (Trạng từ / Phó từ)
+     • "conjunction" (Liên từ)
+     • "particle" (Trợ từ)
+     • "phrase" (Cụm từ / Quán dụng ngữ)
+     • "other" (Khác)
    - level: Điền cấp độ JLPT từ "N5", "N4", "N3", "N2", "N1". Nếu không rõ ghi "".
 
 8. Bảo toàn dữ liệu:
@@ -116,8 +137,135 @@ Rules:
 3. example: 1 natural collocation/sentence without blanks or underscores.
 4. nuance (REQUIRED): Always fill 1-2 concise Vietnamese sentences explaining tone/register, practical usage context, or quick distinction from similar words.`;
 
+const normalizeFrontText = (str) => {
+    if (!str) return '';
+    return String(str).split('（')[0].split('(')[0].trim().toLowerCase();
+};
+
+const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode, isKoreanMode) => {
+    let cleaned = String(jsonInput || '').trim();
+    if (!cleaned) return { empty: true, formattedCards: [], duplicateCount: 0, error: null };
+
+    if (cleaned.startsWith('```')) {
+        cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    }
+
+    const parsed = JSON.parse(cleaned);
+    let items = [];
+    if (Array.isArray(parsed)) {
+        items = parsed;
+    } else if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.cards)) items = parsed.cards;
+        else if (Array.isArray(parsed.vocabularies)) items = parsed.vocabularies;
+        else if (Array.isArray(parsed.words)) items = parsed.words;
+        else if (Array.isArray(parsed.data)) items = parsed.data;
+        else items = [parsed];
+    }
+
+    if (items.length === 0) {
+        return { empty: false, formattedCards: [], duplicateCount: 0, error: 'NO_VALID_ITEMS' };
+    }
+
+    const existingFrontSet = new Set(
+        (existingCards || [])
+            .map(c => normalizeFrontText(c.front || c.word || c.character || ''))
+            .filter(Boolean)
+    );
+
+    const formattedCards = [];
+    const seenInBatch = new Set();
+    let duplicateCount = 0;
+
+    items.forEach((item, idx) => {
+        if (!item || typeof item !== 'object') return;
+        const rawFront = String(item.front || item.word || item.kanji || item.vocabulary || item.term || '').trim();
+        if (!rawFront) return;
+
+        const norm = normalizeFrontText(rawFront);
+        if (existingFrontSet.has(norm) || seenInBatch.has(norm)) {
+            duplicateCount++;
+            return; // Skip duplicate vocabulary!
+        }
+        seenInBatch.add(norm);
+
+        const reading = String(item.reading || item.furigana || item.kana || item.pronunciation || item.ipa || item.romaji || '').trim();
+        const back = String(item.back || item.meaning || item.definition || item.vietnamese || item.definition_vi || '').trim();
+        const sinoVietnamese = String(item.sinoVietnamese || item.hanviet || item.hanViet || item.sino_vietnamese || '').trim();
+        const rawPos = String(item.pos || item.partOfSpeech || item.type || '').trim();
+        const pos = (isEnglishMode || isKoreanMode) ? rawPos.toLowerCase() : (normalizePosKey(rawPos) || 'other');
+        const level = String(item.level || item.jlpt || item.jlptLevel || item.cefr || '').trim();
+
+        let rawExample = '';
+        let rawExampleMeaning = '';
+
+        if (Array.isArray(item.examples) && item.examples.length > 0) {
+            const exList = [];
+            const exMeanList = [];
+            item.examples.forEach((ex, exIdx) => {
+                if (typeof ex === 'string') {
+                    exList.push(ex.match(/^\d+\./) ? ex : `${exIdx + 1}. ${ex}`);
+                } else if (ex && typeof ex === 'object') {
+                    const sentence = ex.sentence || ex.ja || ex.en || ex.japanese || ex.english || ex.example || ex.text || '';
+                    const meaning = ex.meaning || ex.vi || ex.vietnamese || ex.exampleMeaning || ex.translation || '';
+                    if (sentence) exList.push(sentence.match(/^\d+\./) ? sentence : `${exIdx + 1}. ${sentence}`);
+                    if (meaning) exMeanList.push(meaning.match(/^\d+\./) ? meaning : `${exIdx + 1}. ${meaning}`);
+                }
+            });
+            rawExample = exList.join('\n');
+            rawExampleMeaning = exMeanList.join('\n');
+        } else {
+            rawExample = Array.isArray(item.example)
+                ? item.example.map((ex, exIdx) => (String(ex).match(/^\d+\./) ? String(ex) : `${exIdx + 1}. ${ex}`)).join('\n')
+                : String(item.example || item.exampleSentence || item.sentence || '').trim();
+            rawExampleMeaning = Array.isArray(item.exampleMeaning)
+                ? item.exampleMeaning.map((exM, exMIdx) => (String(exM).match(/^\d+\./) ? String(exM) : `${exMIdx + 1}. ${exM}`)).join('\n')
+                : String(item.exampleMeaning || item.exampleTranslation || item.example_meaning || item.sentence_meaning || '').trim();
+        }
+
+        const example = (isEnglishMode || isKoreanMode) ? rawExample.trim() : cleanJapaneseExampleSentence(rawExample);
+        const exampleMeaning = rawExampleMeaning.trim();
+        const synonym = String(item.synonym || item.synonyms || item.antonym || item.antonyms || '').trim();
+        const synonymSinoVietnamese = String(item.synonymSinoVietnamese || item.synonymHanViet || item.synonym_sino_vietnamese || '').trim();
+        const nuance = String(
+            item.nuance
+            || item.nuances
+            || item.note
+            || item.notes
+            || item.usageNote
+            || item.usage_note
+            || item.usage
+            || item.ghiChu
+            || item.sacThai
+            || ''
+        ).trim();
+
+        formattedCards.push({
+            id: Date.now() + Math.random().toString(36).substr(2, 9) + idx,
+            isNew: true,
+            front: rawFront,
+            reading: reading,
+            back: back,
+            sinoVietnamese: sinoVietnamese,
+            pos: pos,
+            level: level,
+            example: example,
+            exampleMeaning: exampleMeaning,
+            synonym: synonym,
+            synonymSinoVietnamese: synonymSinoVietnamese,
+            nuance: nuance,
+            accent: String(item.accent || '0'),
+            targetLanguage: isKoreanMode ? 'ko' : (isEnglishMode ? 'en' : 'ja'),
+            imageBase64: null,
+            audioBase64: null
+        });
+    });
+
+    return { empty: false, formattedCards, duplicateCount, error: null };
+};
+
 const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
     const { t } = useLanguage();
+    const { remaining: aiCreditsRemaining, isUnlimited } = useAiCredits();
     let isEnglishMode = false;
     let isKoreanMode = false;
     try {
@@ -134,6 +282,34 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
     const [jsonInput, setJsonInput] = useState('');
     const [copiedPrompt, setCopiedPrompt] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
+    const [isImporting, setIsImporting] = useState(false);
+
+    const unitCost = getFeatureCreditCost('json_import_vocab');
+    const cardsPerUnit = AI_FEATURE_CREDITS.json_import_vocab?.cardsPerUnit || 5;
+    const inAppAiUnitCost = getFeatureCreditCost('vocab_gen');
+
+    const previewStats = useMemo(() => {
+        if (!jsonInput.trim()) {
+            return { valid: false, newCount: 0, duplicateCount: 0, creditCost: 0, inAppCost: 0 };
+        }
+        try {
+            const parsed = parseVocabJsonInput(jsonInput, existingCards, isEnglishMode, isKoreanMode);
+            const newCount = parsed.formattedCards.length;
+            const creditCost = calculateBatchImportCreditCost(newCount, 'json_import_vocab', unitCost);
+            const inAppCost = newCount * inAppAiUnitCost;
+            return {
+                valid: true,
+                newCount,
+                duplicateCount: parsed.duplicateCount,
+                creditCost,
+                inAppCost
+            };
+        } catch {
+            return { valid: false, newCount: 0, duplicateCount: 0, creditCost: 0, inAppCost: 0 };
+        }
+    }, [jsonInput, existingCards, isEnglishMode, isKoreanMode, unitCost, inAppAiUnitCost]);
+
+    const isInsufficient = !isUnlimited && previewStats.creditCost > 0 && aiCreditsRemaining < previewStats.creditCost;
 
     if (!isOpen) return null;
 
@@ -144,12 +320,8 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
         setTimeout(() => setCopiedPrompt(false), 2000);
     };
 
-    const normalizeFrontText = (str) => {
-        if (!str) return '';
-        return str.split('（')[0].split('(')[0].trim().toLowerCase();
-    };
-
-    const handleImportSubmit = () => {
+    const handleImportSubmit = async () => {
+        if (isImporting) return;
         setErrorMsg('');
         if (!jsonInput.trim()) {
             setErrorMsg(t('jsonImport.emptyInputError', 'Vui lòng nhập hoặc dán nội dung JSON vào ô bên dưới!'));
@@ -157,119 +329,17 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
         }
 
         try {
-            let cleaned = jsonInput.trim();
-            if (cleaned.startsWith('```')) {
-                cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-            }
+            const { formattedCards, duplicateCount, error } = parseVocabJsonInput(
+                jsonInput,
+                existingCards,
+                isEnglishMode,
+                isKoreanMode
+            );
 
-            const parsed = JSON.parse(cleaned);
-            let items = [];
-            if (Array.isArray(parsed)) {
-                items = parsed;
-            } else if (parsed && typeof parsed === 'object') {
-                if (Array.isArray(parsed.cards)) items = parsed.cards;
-                else if (Array.isArray(parsed.vocabularies)) items = parsed.vocabularies;
-                else if (Array.isArray(parsed.words)) items = parsed.words;
-                else if (Array.isArray(parsed.data)) items = parsed.data;
-                else items = [parsed];
-            }
-
-            if (items.length === 0) {
+            if (error === 'NO_VALID_ITEMS') {
                 setErrorMsg(t('jsonImport.noValidCardsError', 'Không tìm thấy danh sách từ vựng hợp lệ trong chuỗi JSON!'));
                 return;
             }
-
-            const existingFrontSet = new Set(
-                (existingCards || [])
-                    .map(c => normalizeFrontText(c.front || c.word || c.character || ''))
-                    .filter(Boolean)
-            );
-
-            const formattedCards = [];
-            const seenInBatch = new Set();
-            let duplicateCount = 0;
-
-            items.forEach((item, idx) => {
-                const rawFront = String(item.front || item.word || item.kanji || item.vocabulary || item.term || '').trim();
-                if (!rawFront) return;
-
-                const norm = normalizeFrontText(rawFront);
-                if (existingFrontSet.has(norm) || seenInBatch.has(norm)) {
-                    duplicateCount++;
-                    return; // Skip duplicate vocabulary!
-                }
-                seenInBatch.add(norm);
-
-                const reading = String(item.reading || item.furigana || item.kana || item.pronunciation || item.ipa || item.romaji || '').trim();
-                const back = String(item.back || item.meaning || item.definition || item.vietnamese || item.definition_vi || '').trim();
-                const sinoVietnamese = String(item.sinoVietnamese || item.hanviet || item.hanViet || item.sino_vietnamese || '').trim();
-                const pos = String(item.pos || item.partOfSpeech || item.type || '').trim();
-                const level = String(item.level || item.jlpt || item.jlptLevel || item.cefr || '').trim();
-
-                let rawExample = '';
-                let rawExampleMeaning = '';
-
-                if (Array.isArray(item.examples) && item.examples.length > 0) {
-                    const exList = [];
-                    const exMeanList = [];
-                    item.examples.forEach((ex, exIdx) => {
-                        if (typeof ex === 'string') {
-                            exList.push(ex.match(/^\d+\./) ? ex : `${exIdx + 1}. ${ex}`);
-                        } else if (ex && typeof ex === 'object') {
-                            const sentence = ex.sentence || ex.ja || ex.en || ex.japanese || ex.english || ex.example || ex.text || '';
-                            const meaning = ex.meaning || ex.vi || ex.vietnamese || ex.exampleMeaning || ex.translation || '';
-                            if (sentence) exList.push(sentence.match(/^\d+\./) ? sentence : `${exIdx + 1}. ${sentence}`);
-                            if (meaning) exMeanList.push(meaning.match(/^\d+\./) ? meaning : `${exIdx + 1}. ${meaning}`);
-                        }
-                    });
-                    rawExample = exList.join('\n');
-                    rawExampleMeaning = exMeanList.join('\n');
-                } else {
-                    rawExample = Array.isArray(item.example)
-                        ? item.example.map((ex, exIdx) => (String(ex).match(/^\d+\./) ? String(ex) : `${exIdx + 1}. ${ex}`)).join('\n')
-                        : String(item.example || item.exampleSentence || item.sentence || '').trim();
-                    rawExampleMeaning = Array.isArray(item.exampleMeaning)
-                        ? item.exampleMeaning.map((exM, exMIdx) => (String(exM).match(/^\d+\./) ? String(exM) : `${exMIdx + 1}. ${exM}`)).join('\n')
-                        : String(item.exampleMeaning || item.exampleTranslation || item.example_meaning || item.sentence_meaning || '').trim();
-                }
-
-                const example = (isEnglishMode || isKoreanMode) ? rawExample.trim() : cleanJapaneseExampleSentence(rawExample);
-                const exampleMeaning = rawExampleMeaning.trim();
-                const synonym = String(item.synonym || item.synonyms || item.antonym || item.antonyms || '').trim();
-                const synonymSinoVietnamese = String(item.synonymSinoVietnamese || item.synonymHanViet || item.synonym_sino_vietnamese || '').trim();
-                const nuance = String(
-                    item.nuance
-                    || item.nuances
-                    || item.note
-                    || item.notes
-                    || item.usageNote
-                    || item.usage_note
-                    || item.usage
-                    || item.ghiChu
-                    || item.sacThai
-                    || ''
-                ).trim();
-
-                formattedCards.push({
-                    id: Date.now() + Math.random().toString(36).substr(2, 9) + idx,
-                    isNew: true,
-                    front: rawFront,
-                    reading: reading,
-                    back: back,
-                    sinoVietnamese: sinoVietnamese,
-                    pos: pos,
-                    level: level,
-                    example: example,
-                    exampleMeaning: exampleMeaning,
-                    synonym: synonym,
-                    synonymSinoVietnamese: synonymSinoVietnamese,
-                    nuance: nuance,
-                    accent: String(item.accent || '0'),
-                    targetLanguage: isKoreanMode ? 'ko' : (isEnglishMode ? 'en' : 'ja'),
-                    imageBase64: null,
-                    audioBase64: null
-                });
-            });
 
             if (formattedCards.length === 0) {
                 setErrorMsg(duplicateCount > 0 
@@ -278,15 +348,31 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
                 return;
             }
 
-            onImport(formattedCards);
-            onClose();
+            const totalCreditCost = calculateBatchImportCreditCost(formattedCards.length, 'json_import_vocab');
+            assertCanAffordAi('json_import_vocab', { customCost: totalCreditCost });
 
-            if (duplicateCount > 0) {
-                showToast(`Đã nhập thành công ${formattedCards.length} từ! (Bỏ qua ${duplicateCount} từ bị trùng)`, 'warning');
-            } else {
-                showToast(`Đã nhập thành công ${formattedCards.length} từ vựng! 🎉`, 'success');
+            setIsImporting(true);
+            try {
+                if (totalCreditCost > 0) {
+                    await consumeAiCredits('json_import_vocab', { customCost: totalCreditCost });
+                }
+                onImport(formattedCards);
+                onClose();
+
+                const costNote = (!isUnlimited && totalCreditCost > 0) ? ` (-${totalCreditCost}⚡ Credit)` : '';
+                if (duplicateCount > 0) {
+                    showToast(`Đã nhập ${formattedCards.length} từ${costNote}! (Bỏ qua ${duplicateCount} từ trùng)`, 'warning');
+                } else {
+                    showToast(`Đã nhập thành công ${formattedCards.length} từ vựng${costNote}! 🎉`, 'success');
+                }
+            } finally {
+                setIsImporting(false);
             }
         } catch (err) {
+            if (err?.code === 'INSUFFICIENT_AI_CREDITS') {
+                setErrorMsg(err.message);
+                return;
+            }
             setErrorMsg(`Cú pháp JSON không hợp lệ: ${err.message}`);
         }
     };
@@ -315,17 +401,53 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
                             </p>
                         </div>
                     </div>
-                    <button 
-                        type="button"
-                        onClick={onClose} 
-                        className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <AiCreditPill
+                            featureId="json_import_vocab"
+                            cost={previewStats.creditCost > 0 ? previewStats.creditCost : unitCost}
+                            compact
+                        />
+                        <button 
+                            type="button"
+                            onClick={onClose} 
+                            className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Body Content */}
-                <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+                    {/* Audio AI Credit Info Banner */}
+                    {unitCost > 0 && (
+                        <div className={`p-3 rounded-2xl border-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                            isInsufficient
+                                ? 'bg-rose-50 dark:bg-rose-950/35 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                                : 'bg-amber-50/80 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-200'
+                        }`}>
+                            <div className="flex items-center gap-2 min-w-0">
+                                <Zap className="w-4 h-4 fill-amber-400 text-amber-500 shrink-0" />
+                                <span className="font-bold leading-snug">
+                                    Phí tạo Audio AI: <strong>{unitCost} Credit / {cardsPerUnit} từ</strong> (rẻ hơn ~80% so với tạo AI trong App — chỉ tính cho từ mới không trùng).
+                                </span>
+                            </div>
+                            {previewStats.valid && previewStats.newCount > 0 && (
+                                <span className={`px-2.5 py-1 rounded-xl font-black text-[11px] shrink-0 border ${
+                                    isInsufficient
+                                        ? 'bg-rose-100 dark:bg-rose-900/60 border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-200'
+                                        : 'bg-white dark:bg-slate-900 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300'
+                                }`}>
+                                    {previewStats.newCount} từ mới{previewStats.duplicateCount > 0 ? ` (-${previewStats.duplicateCount} trùng)` : ''} → {isUnlimited ? 'Miễn phí (Admin)' : `${previewStats.creditCost}⚡`}
+                                    {!isUnlimited && previewStats.inAppCost > previewStats.creditCost && (
+                                        <span className="ml-1 text-emerald-600 dark:text-emerald-400">
+                                            (tiết kiệm {previewStats.inAppCost - previewStats.creditCost}⚡)
+                                        </span>
+                                    )}
+                                </span>
+                            )}
+                        </div>
+                    )}
                     {/* Prompt Box */}
                     <div className="rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border-2 border-sky-200 dark:border-sky-800/60 p-4 space-y-3">
                         <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -401,10 +523,14 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
                     <button
                         type="button"
                         onClick={handleImportSubmit}
-                        className="px-6 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider text-white bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 transition shadow-md flex items-center gap-2 cursor-pointer"
+                        disabled={isImporting || !jsonInput.trim()}
+                        className="px-6 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider text-white bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 transition shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
                     >
-                        <ArrowDownToLine className="w-4 h-4" />
-                        <span>Nhập từ vựng vào bài</span>
+                        {isImporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowDownToLine className="w-4 h-4" />}
+                        <span>{isImporting ? 'Đang nhập...' : 'Nhập từ vựng vào bài'}</span>
+                        {!isImporting && previewStats.creditCost > 0 && (
+                            <AiCostTag cost={previewStats.creditCost} darkBg />
+                        )}
                     </button>
                 </div>
             </div>
