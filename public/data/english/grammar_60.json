@@ -1,0 +1,3917 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-16T11:16:19.924Z",
+  "provider": "groq",
+  "totalPoints": 60,
+  "totalQuiz": 120,
+  "modules": [
+    {
+      "id": "foundation",
+      "title": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+      "level": "A1–A2",
+      "badge": "Nền tảng bắt buộc",
+      "color": "emerald",
+      "items": [
+        {
+          "id": "en_g01",
+          "title": "Present Simple (Hiện tại đơn)",
+          "level": "A1",
+          "summary": "Dùng để diễn tả thói quen, sự thật hiển nhiên và lịch trình cố định.",
+          "formulas": [
+            {
+              "name": "Affirmative",
+              "pattern": "S + V (base) [+ s/es for 3rd person singular]",
+              "signal": "thói quen, lịch trình, sự thật"
+            },
+            {
+              "name": "Negative",
+              "pattern": "S + do/does + not + V (base)",
+              "signal": "câu phủ định"
+            },
+            {
+              "name": "Question",
+              "pattern": "Do/does + S + V (base) + ?",
+              "signal": "đặt câu hỏi"
+            }
+          ],
+          "traps": [
+            "Không dùng hiện tại đơn để diễn tả hành động đang diễn ra ngay bây giờ.",
+            "Không dùng hiện tại đơn để miêu tả sự kiện đã xảy ra trong quá khứ."
+          ],
+          "examples": [
+            {
+              "en": "I usually go to the office by bus.",
+              "vi": "Tôi thường đi làm bằng xe buýt."
+            },
+            {
+              "en": "The meeting starts at 9 a.m. tomorrow.",
+              "vi": "Cuộc họp bắt đầu lúc 9 giờ sáng ngày mai."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She ____ to the gym every Sunday.",
+              "options": [
+                "go",
+                "goes",
+                "going",
+                "gone"
+              ],
+              "answer": 1,
+              "explain": "Câu khẳng định với chủ ngữ số ít thứ ba, nên thêm s."
+            },
+            {
+              "q": "The train ____ at 6 p.m. on Mondays.",
+              "options": [
+                "leaves",
+                "leave",
+                "leaving",
+                "left"
+              ],
+              "answer": 0,
+              "explain": "Lịch trình cố định, dùng hiện tại đơn với động từ nguyên thể."
+            }
+          ],
+          "moduleId": "foundation",
+          "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+          "badge": "Nền tảng bắt buộc"
+        },
+        {
+          "id": "en_g02",
+          "title": "Present Continuous (Hiện tại tiếp diễn)",
+          "level": "A1",
+          "summary": "Diễn tả hành động đang diễn ra ngay bây giờ hoặc kế hoạch đã chốt trong tương lai.",
+          "formulas": [
+            {
+              "name": "Affirmative",
+              "pattern": "S + am/is/are + V+ing",
+              "signal": "hành động đang diễn ra"
+            },
+            {
+              "name": "Negative",
+              "pattern": "S + am/is/are + not + V+ing",
+              "signal": "phủ định hành động hiện tại"
+            },
+            {
+              "name": "Question",
+              "pattern": "Am/is/are + S + V+ing + ?",
+              "signal": "đặt câu hỏi về hành động hiện tại"
+            }
+          ],
+          "traps": [
+            "Không dùng hiện tại tiếp diễn để diễn tả thói quen thường xuyên.",
+            "Không dùng hiện tại tiếp diễn khi nói về hành động trong tương lai nếu không có thời gian cụ thể."
+          ],
+          "examples": [
+            {
+              "en": "She is studying for the TOEIC exam.",
+              "vi": "Cô ấy đang học cho kỳ thi TOEIC."
+            },
+            {
+              "en": "We are meeting with the client next Monday.",
+              "vi": "Chúng tôi sẽ gặp khách hàng vào thứ Hai tới."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "They ____ a new project this week.",
+              "options": [
+                "are working",
+                "work",
+                "working",
+                "worked"
+              ],
+              "answer": 0,
+              "explain": "Hành động đang diễn ra trong tuần này, dùng am/are/is + V+ing."
+            },
+            {
+              "q": "I ____ my homework right now.",
+              "options": [
+                "am doing",
+                "do",
+                "doing",
+                "does"
+              ],
+              "answer": 0,
+              "explain": "Câu khẳng định hiện tại tiếp diễn, cần am + V+ing."
+            }
+          ],
+          "moduleId": "foundation",
+          "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+          "badge": "Nền tảng bắt buộc"
+        },
+        {
+          "id": "en_g03",
+          "title": "Past Simple (Quá khứ đơn)",
+          "level": "A1",
+          "summary": "Diễn tả hành động đã hoàn thành trong quá khứ hoặc dữ liệu cũ trong IELTS Task 1.",
+          "formulas": [
+            {
+              "name": "Affirmative",
+              "pattern": "S + V-ed (regular) / V-irregular",
+              "signal": "hành động đã hoàn thành"
+            },
+            {
+              "name": "Negative",
+              "pattern": "S + did not + V (base)",
+              "signal": "phủ định trong quá khứ"
+            },
+            {
+              "name": "Question",
+              "pattern": "Did + S + V (base) + ?",
+              "signal": "đặt câu hỏi về quá khứ"
+            }
+          ],
+          "traps": [
+            "Không dùng quá khứ đơn để diễn tả hành động đang diễn ra trong quá khứ.",
+            "Không dùng quá khứ đơn khi nói về trạng thái hiện tại."
+          ],
+          "examples": [
+            {
+              "en": "I visited Paris last summer.",
+              "vi": "Tôi đã thăm Paris vào mùa hè năm ngoái."
+            },
+            {
+              "en": "The company launched its new product in 2018.",
+              "vi": "Công ty đã ra mắt sản phẩm mới vào năm 2018."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She ____ to the conference yesterday.",
+              "options": [
+                "attended",
+                "attend",
+                "attending",
+                "attendeds"
+              ],
+              "answer": 0,
+              "explain": "Quá khứ đơn, động từ regular, không thêm s."
+            },
+            {
+              "q": "They ____ a new office last month.",
+              "options": [
+                "opened",
+                "open",
+                "opening",
+                "openeds"
+              ],
+              "answer": 0,
+              "explain": "Quá khứ đơn, động từ regular, dùng dạng đã hoàn thành."
+            }
+          ],
+          "moduleId": "foundation",
+          "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+          "badge": "Nền tảng bắt buộc"
+        },
+        {
+          "id": "en_g04",
+          "title": "Past Continuous (Quá khứ tiếp diễn)",
+          "level": "A2",
+          "summary": "Diễn tả hành động đang diễn ra tại một thời điểm cụ thể trong quá khứ, thường kèm while/when.",
+          "formulas": [
+            {
+              "name": "Affirmative",
+              "pattern": "S + was/were + V+ing",
+              "signal": "hành động đang diễn ra trong quá khứ"
+            },
+            {
+              "name": "Negative",
+              "pattern": "S + was/were + not + V+ing",
+              "signal": "phủ định hành động trong quá khứ"
+            },
+            {
+              "name": "Question",
+              "pattern": "Was/were + S + V+ing + ?",
+              "signal": "đặt câu hỏi về hành động trong quá khứ"
+            }
+          ],
+          "traps": [
+            "Không dùng quá khứ tiếp diễn để diễn tả hành động đã hoàn thành.",
+            "Không dùng quá khứ tiếp diễn khi không có thời gian cụ thể."
+          ],
+          "examples": [
+            {
+              "en": "I was reading a book when the phone rang.",
+              "vi": "Tôi đang đọc sách khi điện thoại reo."
+            },
+            {
+              "en": "They were watching a movie while we were cooking.",
+              "vi": "Họ đang xem phim trong khi chúng tôi đang nấu ăn."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She ____ a letter at 8 p.m. last night.",
+              "options": [
+                "was writing",
+                "write",
+                "writing",
+                "wrote"
+              ],
+              "answer": 0,
+              "explain": "Hành động đang diễn ra lúc 8 giờ tối, dùng was + V+ing."
+            },
+            {
+              "q": "We ____ dinner when the news came.",
+              "options": [
+                "were having",
+                "have",
+                "having",
+                "had"
+              ],
+              "answer": 0,
+              "explain": "Hành động đang diễn ra khi tin tức đến, dùng were + V+ing."
+            }
+          ],
+          "moduleId": "foundation",
+          "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+          "badge": "Nền tảng bắt buộc"
+        },
+        {
+          "id": "en_g05",
+          "title": "Present Perfect (Hiện tại hoàn thành)",
+          "level": "A2",
+          "summary": "Diễn tả hành động bắt đầu trong quá khứ và kéo dài đến hiện tại, kinh nghiệm, hoặc kết quả có liên quan đến hiện tại.",
+          "formulas": [
+            {
+              "name": "Affirmative",
+              "pattern": "S + have/has + V3",
+              "signal": "kết quả liên quan đến hiện tại"
+            },
+            {
+              "name": "Negative",
+              "pattern": "S + have/has + not + V3",
+              "signal": "phủ định kết quả"
+            },
+            {
+              "name": "Question",
+              "pattern": "Have/has + S + V3 + ?",
+              "signal": "đặt câu hỏi về kinh nghiệm"
+            }
+          ],
+          "traps": [
+            "Không dùng hiện tại hoàn thành để miêu tả sự kiện đã xảy ra trong một thời điểm cụ thể trong quá khứ.",
+            "Không dùng hiện tại hoàn thành khi hành động đã hoàn thành và không còn liên quan đến hiện tại."
+          ],
+          "examples": [
+            {
+              "en": "I have lived in Hanoi for five years.",
+              "vi": "Tôi đã sống ở Hà Nội trong năm năm."
+            },
+            {
+              "en": "She has finished the report already.",
+              "vi": "Cô ấy đã hoàn thành báo cáo rồi."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "They ____ to Paris many times.",
+              "options": [
+                "have been",
+                "been",
+                "been to",
+                "been"
+              ],
+              "answer": 0,
+              "explain": "Kinh nghiệm, dùng have + V3."
+            },
+            {
+              "q": "He ____ the meeting yet.",
+              "options": [
+                "has not attended",
+                "hasn't attended",
+                "has not attend",
+                "has not attends"
+              ],
+              "answer": 1,
+              "explain": "Phủ định hiện tại hoàn thành, dạng ngắn gọn."
+            }
+          ],
+          "moduleId": "foundation",
+          "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+          "badge": "Nền tảng bắt buộc"
+        },
+        {
+          "id": "en_g06",
+          "title": "Tương Lai: Future Simple & Be going to",
+          "level": "A2",
+          "summary": "Sử dụng Future Simple để dự đoán, quyết định ngay; Be going to cho dự định có kế hoạch.",
+          "formulas": [
+            {
+              "name": "Future Simple",
+              "pattern": "S + will + V",
+              "signal": "đưa ra quyết định ngay tại thời điểm nói"
+            },
+            {
+              "name": "Be going to",
+              "pattern": "S + be (am/is/are) + going to + V",
+              "signal": "kế hoạch đã được lên trước"
+            },
+            {
+              "name": "Question",
+              "pattern": "Will + S + V?",
+              "signal": "đặt câu hỏi về tương lai"
+            }
+          ],
+          "traps": [
+            "Sử dụng will thay vì going to khi nói kế hoạch đã lên",
+            "Sử dụng going to thay vì will khi dự đoán ngẫu nhiên"
+          ],
+          "examples": [
+            {
+              "en": "I will finish the report by 5 p.m.",
+              "vi": "Tôi sẽ hoàn thành báo cáo trước 5 giờ chiều."
+            },
+            {
+              "en": "She is going to visit her parents next weekend.",
+              "vi": "Cô ấy sẽ đi thăm bố mẹ vào cuối tuần tới."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "I ____ go to the conference tomorrow.",
+              "options": [
+                "will",
+                "am going to",
+                "have going to",
+                "going to"
+              ],
+              "answer": 0,
+              "explain": "Future Simple \"will\" dùng khi quyết định ngay tại thời điểm nói."
+            },
+            {
+              "q": "She ____ visit her grandparents next week.",
+              "options": [
+                "will",
+                "is going to",
+                "has going to",
+                "going to"
+              ],
+              "answer": 1,
+              "explain": "\"is going to\" dùng cho kế hoạch đã lên trước."
+            }
+          ],
+          "moduleId": "foundation",
+          "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+          "badge": "Nền tảng bắt buộc"
+        },
+        {
+          "id": "en_g07",
+          "title": "Mạo từ: a / an / the / Ø",
+          "level": "A2",
+          "summary": "Chọn mạo từ phù hợp trong văn viết học thuật và TOEIC.",
+          "formulas": [
+            {
+              "name": "a / an",
+              "pattern": "S + a/an + singular countable noun",
+              "signal": "đối tượng chưa được xác định"
+            },
+            {
+              "name": "the",
+              "pattern": "S + the + specific noun",
+              "signal": "đối tượng đã được đề cập"
+            },
+            {
+              "name": "Ø",
+              "pattern": "S + Ø + uncountable noun",
+              "signal": "đối tượng chung, không đếm được"
+            }
+          ],
+          "traps": [
+            "Sử dụng a trước từ bắt đầu bằng phụ âm ngữ âm",
+            "Quên bỏ mạo từ khi nói về danh từ chung"
+          ],
+          "examples": [
+            {
+              "en": "She bought a new laptop.",
+              "vi": "Cô ấy đã mua một chiếc laptop mới."
+            },
+            {
+              "en": "The meeting will start at 9 a.m.",
+              "vi": "Cuộc họp sẽ bắt đầu lúc 9 giờ sáng."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She bought ____ new laptop.",
+              "options": [
+                "a",
+                "an",
+                "the",
+                "Ø"
+              ],
+              "answer": 0,
+              "explain": "\"a\" dùng với danh từ đếm được số ít chưa xác định."
+            },
+            {
+              "q": "We will start ____ meeting at 9 a.m.",
+              "options": [
+                "a",
+                "an",
+                "the",
+                "Ø"
+              ],
+              "answer": 2,
+              "explain": "\"the\" dùng với danh từ đã được đề cập."
+            }
+          ],
+          "moduleId": "foundation",
+          "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+          "badge": "Nền tảng bắt buộc"
+        },
+        {
+          "id": "en_g08",
+          "title": "Lượng từ: Countable, Uncountable & Quantifiers",
+          "level": "A2",
+          "summary": "Sử dụng much/many, some/any, a lot of, và danh từ không đếm được.",
+          "formulas": [
+            {
+              "name": "many",
+              "pattern": "many + countable noun",
+              "signal": "đếm được"
+            },
+            {
+              "name": "much",
+              "pattern": "much + uncountable noun",
+              "signal": "không đếm được"
+            },
+            {
+              "name": "a lot of",
+              "pattern": "a lot of + noun",
+              "signal": "có thể dùng cho cả hai"
+            }
+          ],
+          "traps": [
+            "Sử dụng many với uncountable",
+            "Sử dụng much với countable"
+          ],
+          "examples": [
+            {
+              "en": "I have many books.",
+              "vi": "Tôi có nhiều cuốn sách."
+            },
+            {
+              "en": "There is much information about the project.",
+              "vi": "Có nhiều thông tin về dự án."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "There are ____ books on the shelf.",
+              "options": [
+                "many",
+                "much",
+                "a lot of",
+                "some"
+              ],
+              "answer": 0,
+              "explain": "\"books\" là danh từ đếm được, dùng \"many\"."
+            },
+            {
+              "q": "There is ____ information about the project.",
+              "options": [
+                "many",
+                "much",
+                "a lot of",
+                "some"
+              ],
+              "answer": 1,
+              "explain": "\"information\" là danh từ không đếm được, dùng \"much\"."
+            }
+          ],
+          "moduleId": "foundation",
+          "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+          "badge": "Nền tảng bắt buộc"
+        },
+        {
+          "id": "en_g09",
+          "title": "Đại từ & Sở hữu",
+          "level": "A2",
+          "summary": "Phân biệt Subject pronoun, Object pronoun, Possessive adjective, Possessive pronoun.",
+          "formulas": [
+            {
+              "name": "Subject pronoun",
+              "pattern": "I, you, he, she, it, we, they",
+              "signal": "đối tượng nói"
+            },
+            {
+              "name": "Object pronoun",
+              "pattern": "me, you, him, her, it, us, them",
+              "signal": "đối tượng nhận hành động"
+            },
+            {
+              "name": "Possessive adjective",
+              "pattern": "my, your, his, her, its, our, their",
+              "signal": "định danh sở hữu"
+            },
+            {
+              "name": "Possessive pronoun",
+              "pattern": "mine, yours, his, hers, ours, theirs",
+              "signal": "định danh sở hữu thay thế"
+            }
+          ],
+          "traps": [
+            "Sử dụng possessive adjective thay vì possessive pronoun",
+            "Sử dụng object pronoun khi là chủ ngữ"
+          ],
+          "examples": [
+            {
+              "en": "This is my car.",
+              "vi": "Đây là chiếc xe của tôi."
+            },
+            {
+              "en": "The car is mine.",
+              "vi": "Chiếc xe là của tôi."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "This is ____ car.",
+              "options": [
+                "my",
+                "mine",
+                "I",
+                "me"
+              ],
+              "answer": 0,
+              "explain": "\"my\" là possessive adjective dùng trước danh từ."
+            },
+            {
+              "q": "The car is ____.",
+              "options": [
+                "my",
+                "mine",
+                "I",
+                "me"
+              ],
+              "answer": 1,
+              "explain": "\"mine\" là possessive pronoun dùng thay thế danh từ."
+            }
+          ],
+          "moduleId": "foundation",
+          "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+          "badge": "Nền tảng bắt buộc"
+        },
+        {
+          "id": "en_g10",
+          "title": "Giới từ thời gian & địa điểm",
+          "level": "A2",
+          "summary": "Sử dụng in, on, at, by, until trong email TOEIC.",
+          "formulas": [
+            {
+              "name": "in",
+              "pattern": "in + month, year, long period",
+              "signal": "thời gian dài"
+            },
+            {
+              "name": "on",
+              "pattern": "on + day, date",
+              "signal": "ngày cụ thể"
+            },
+            {
+              "name": "at",
+              "pattern": "at + specific time, place",
+              "signal": "giờ cụ thể, địa điểm"
+            },
+            {
+              "name": "by",
+              "pattern": "by + deadline",
+              "signal": "hạn chót"
+            },
+            {
+              "name": "until",
+              "pattern": "until + time",
+              "signal": "đến khi"
+            }
+          ],
+          "traps": [
+            "Sử dụng on thay vì at trong thời gian cụ thể",
+            "Quên by khi nói hạn chót"
+          ],
+          "examples": [
+            {
+              "en": "Please submit the report by 5 p.m.",
+              "vi": "Vui lòng nộp báo cáo trước 5 giờ chiều."
+            },
+            {
+              "en": "We will meet on Monday at 10 a.m.",
+              "vi": "Chúng ta sẽ gặp nhau vào thứ Hai lúc 10 giờ sáng."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "Please submit the report ____ 5 p.m.",
+              "options": [
+                "by",
+                "at",
+                "on",
+                "until"
+              ],
+              "answer": 0,
+              "explain": "\"by\" chỉ thời hạn phải hoàn thành trước 5 giờ."
+            },
+            {
+              "q": "The meeting will be held ____ Monday at 10 a.m.",
+              "options": [
+                "in",
+                "on",
+                "at",
+                "by"
+              ],
+              "answer": 1,
+              "explain": "\"on\" dùng cho ngày cụ thể."
+            }
+          ],
+          "moduleId": "foundation",
+          "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
+          "badge": "Nền tảng bắt buộc"
+        }
+      ]
+    },
+    {
+      "id": "verbs_tenses",
+      "title": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+      "level": "B1–B2",
+      "badge": "TOEIC 550–700",
+      "color": "sky",
+      "items": [
+        {
+          "id": "en_g11",
+          "title": "Past Perfect (Quá khứ hoàn thành)",
+          "level": "B1",
+          "summary": "Sử dụng để diễn tả hành động đã hoàn thành trước một thời điểm hoặc hành động khác trong quá khứ.",
+          "formulas": [
+            {
+              "name": "S + had + V3",
+              "pattern": "S + had + V3",
+              "signal": "Trước một hành động khác trong quá khứ (e.g., before, after, when)"
+            },
+            {
+              "name": "S + had + not + V3",
+              "pattern": "S + had + not + V3",
+              "signal": "Diễn tả phủ định trong quá khứ hoàn thành"
+            },
+            {
+              "name": "S + had + been + V-ing",
+              "pattern": "S + had + been + V-ing",
+              "signal": "Diễn tả hành động kéo dài đã hoàn thành trước thời điểm khác"
+            }
+          ],
+          "traps": [
+            "Sử dụng simple past thay vì past perfect khi nói về hai hành động trong quá khứ",
+            "Nhầm lẫn giữa past perfect và past perfect continuous khi diễn tả thời gian kéo dài"
+          ],
+          "examples": [
+            {
+              "en": "She had finished her report before the meeting started.",
+              "vi": "Cô ấy đã hoàn thành báo cáo trước khi cuộc họp bắt đầu."
+            },
+            {
+              "en": "By the time I arrived, they had already left.",
+              "vi": "Khi tôi đến, họ đã rời đi rồi."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She _______ the presentation before the manager arrived.",
+              "options": [
+                "had finished",
+                "finished",
+                "had been finished",
+                "finishes"
+              ],
+              "answer": 0,
+              "explain": "Câu cần thể hiện hành động đã hoàn thành trước một thời điểm trong quá khứ, nên dùng past perfect: had finished."
+            },
+            {
+              "q": "They _______ the project when the deadline passed.",
+              "options": [
+                "had completed",
+                "completed",
+                "had been completing",
+                "completed"
+              ],
+              "answer": 0,
+              "explain": "Câu mô tả hành động đã hoàn thành trước khi thời hạn trôi qua, nên dùng past perfect: had completed."
+            }
+          ],
+          "moduleId": "verbs_tenses",
+          "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+          "badge": "TOEIC 550–700"
+        },
+        {
+          "id": "en_g12",
+          "title": "Present Perfect Continuous (HTHT Tiếp diễn)",
+          "level": "B1",
+          "summary": "Diễn tả hành động bắt đầu trong quá khứ và vẫn tiếp tục đến hiện tại, nhấn mạnh tính liên tục.",
+          "formulas": [
+            {
+              "name": "S + have/has + been + V-ing",
+              "pattern": "S + have/has + been + V-ing",
+              "signal": "Từ khóa since, for, all day, lately"
+            },
+            {
+              "name": "S + have/has + not + been + V-ing",
+              "pattern": "S + have/has + not + been + V-ing",
+              "signal": "Phủ định trong thời gian liên tục"
+            },
+            {
+              "name": "S + have/has + been + V-ing + for/since",
+              "pattern": "S + have/has + been + V-ing + for/since",
+              "signal": "Thời gian kéo dài"
+            }
+          ],
+          "traps": [
+            "Nhầm lẫn với present perfect (đã làm) khi muốn nhấn mạnh thời gian kéo dài",
+            "Sử dụng past continuous thay vì present perfect continuous khi nói về thời gian hiện tại"
+          ],
+          "examples": [
+            {
+              "en": "I have been studying English for three years.",
+              "vi": "Tôi đã học tiếng Anh liên tục trong ba năm."
+            },
+            {
+              "en": "She hasn't been sleeping well lately.",
+              "vi": "Cô ấy gần đây chưa ngủ ngon."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "They _______ working on the project since Monday.",
+              "options": [
+                "have been",
+                "have",
+                "had been",
+                "has been"
+              ],
+              "answer": 0,
+              "explain": "Câu diễn tả hành động kéo dài từ thứ Hai đến hiện tại, nên dùng have been."
+            },
+            {
+              "q": "He _______ playing football all afternoon.",
+              "options": [
+                "has been",
+                "has",
+                "had been",
+                "have been"
+              ],
+              "answer": 0,
+              "explain": "Câu mô tả hành động kéo dài trong buổi chiều, nên dùng has been."
+            }
+          ],
+          "moduleId": "verbs_tenses",
+          "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+          "badge": "TOEIC 550–700"
+        },
+        {
+          "id": "en_g13",
+          "title": "Future Perfect (Tương lai hoàn thành)",
+          "level": "B2",
+          "summary": "Diễn tả hành động sẽ hoàn thành trước một thời điểm hoặc sự kiện trong tương lai.",
+          "formulas": [
+            {
+              "name": "S + will have + V3",
+              "pattern": "S + will have + V3",
+              "signal": "By + future time, before + future event"
+            },
+            {
+              "name": "S + will have + not + V3",
+              "pattern": "S + will have + not + V3",
+              "signal": "Phủ định trong tương lai hoàn thành"
+            },
+            {
+              "name": "S + will have + been + V-ing",
+              "pattern": "S + will have + been + V-ing",
+              "signal": "Diễn tả hành động kéo dài đã hoàn thành trước thời điểm tương lai"
+            }
+          ],
+          "traps": [
+            "Sử dụng simple future thay vì future perfect khi nói về thời điểm hoàn thành trước một sự kiện"
+          ],
+          "examples": [
+            {
+              "en": "By next month, I will have finished the course.",
+              "vi": "Tới tháng tới, tôi sẽ đã hoàn thành khóa học."
+            },
+            {
+              "en": "She will have been working here for five years by 2025.",
+              "vi": "Cô ấy sẽ đã làm việc tại đây được năm năm vào năm 2025."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "By 6 p.m., they _______ the meeting.",
+              "options": [
+                "will have finished",
+                "will finish",
+                "will have been finishing",
+                "finished"
+              ],
+              "answer": 0,
+              "explain": "Câu nói về hành động hoàn thành trước 6 giờ chiều, nên dùng future perfect: will have finished."
+            },
+            {
+              "q": "She _______ the report by the time the boss arrives.",
+              "options": [
+                "will have written",
+                "will write",
+                "will have been writing",
+                "writes"
+              ],
+              "answer": 0,
+              "explain": "Câu diễn tả hoàn thành trước thời điểm tới, nên dùng future perfect: will have written."
+            }
+          ],
+          "moduleId": "verbs_tenses",
+          "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+          "badge": "TOEIC 550–700"
+        },
+        {
+          "id": "en_g14",
+          "title": "Sequence of Tenses (Phối hợp Thì)",
+          "level": "B1",
+          "summary": "Quy tắc phối hợp thì khi dùng before, after, when, as soon as, until để liên kết các mệnh đề.",
+          "formulas": [
+            {
+              "name": "before/after + simple past",
+              "pattern": "before/after + simple past",
+              "signal": "Mệnh đề phụ diễn tả hành động trước/đi sau hành động chính"
+            },
+            {
+              "name": "when/as soon as + simple present",
+              "pattern": "when/as soon as + simple present",
+              "signal": "Mệnh đề phụ diễn tả thời điểm ngay khi hành động chính xảy ra"
+            },
+            {
+              "name": "until + simple present",
+              "pattern": "until + simple present",
+              "signal": "Mệnh đề phụ diễn tả thời điểm cho đến khi hành động chính xảy ra"
+            }
+          ],
+          "traps": [
+            "Sử dụng simple future trong mệnh đề phụ khi cần simple past"
+          ],
+          "examples": [
+            {
+              "en": "I will call you when I arrive.",
+              "vi": "Tôi sẽ gọi cho bạn khi tôi đến."
+            },
+            {
+              "en": "She left the office before the meeting started.",
+              "vi": "Cô ấy rời văn phòng trước khi cuộc họp bắt đầu."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She will finish the report _______ the manager arrives.",
+              "options": [
+                "before",
+                "after",
+                "when",
+                "until"
+              ],
+              "answer": 0,
+              "explain": "Mệnh đề phụ diễn tả hành động trước khi manager đến, nên dùng before."
+            },
+            {
+              "q": "They will stay until the concert _______.",
+              "options": [
+                "ends",
+                "end",
+                "ending",
+                "ended"
+              ],
+              "answer": 0,
+              "explain": "Mệnh đề phụ diễn tả thời điểm cho đến khi buổi hòa nhạc kết thúc, nên dùng ends."
+            }
+          ],
+          "moduleId": "verbs_tenses",
+          "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+          "badge": "TOEIC 550–700"
+        },
+        {
+          "id": "en_g15",
+          "title": "Modal Verbs (must / have to / should / may / might)",
+          "level": "B1",
+          "summary": "Sử dụng modal verbs để diễn tả nghĩa vụ, khuyên nhủ, xin phép và khả năng xảy ra.",
+          "formulas": [
+            {
+              "name": "must / have to",
+              "pattern": "must / have to + V",
+              "signal": "Nghĩa vụ, bắt buộc"
+            },
+            {
+              "name": "should",
+              "pattern": "should + V",
+              "signal": "Khuyên nhủ, đề nghị"
+            },
+            {
+              "name": "may / might",
+              "pattern": "may / might + V",
+              "signal": "Khả năng, xin phép"
+            }
+          ],
+          "traps": [
+            "Sử dụng must thay vì have to khi muốn nhấn mạnh quy định bên ngoài"
+          ],
+          "examples": [
+            {
+              "en": "You must submit the form by Friday.",
+              "vi": "Bạn phải nộp mẫu đơn trước thứ Sáu."
+            },
+            {
+              "en": "It might rain tomorrow, so bring an umbrella.",
+              "vi": "Có thể trời mưa ngày mai, nên mang theo ô."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She _______ finish the assignment before the deadline.",
+              "options": [
+                "must",
+                "has to",
+                "should",
+                "might"
+              ],
+              "answer": 1,
+              "explain": "Câu yêu cầu nghĩa vụ, nên dùng have to."
+            },
+            {
+              "q": "They _______ go to the meeting if they are available.",
+              "options": [
+                "may",
+                "might",
+                "must",
+                "should"
+              ],
+              "answer": 0,
+              "explain": "Câu diễn tả khả năng, nên dùng may."
+            }
+          ],
+          "moduleId": "verbs_tenses",
+          "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+          "badge": "TOEIC 550–700"
+        },
+        {
+          "id": "en_g16",
+          "title": "Perfect Modals",
+          "level": "B2",
+          "summary": "Sử dụng để suy đoán logic hoặc tiếc nuối về hành động đã xảy ra trong quá khứ.",
+          "formulas": [
+            {
+              "name": "must have",
+              "pattern": "S + must have + V3",
+              "signal": "đánh giá chắc chắn về quá khứ"
+            },
+            {
+              "name": "should have",
+              "pattern": "S + should have + V3",
+              "signal": "đánh giá lỗi hoặc tiếc nuối"
+            },
+            {
+              "name": "might have",
+              "pattern": "S + might have + V3",
+              "signal": "đánh giá khả năng không chắc chắn"
+            }
+          ],
+          "traps": [
+            "Sử dụng hiện tại hoàn thành thay vì perfect modal: *She has left early* (đúng là đã đi), nhưng *She must have left early* (đánh giá chắc chắn).",
+            "Nhầm lẫn giữa *must have* và *must be*: *She must be tired* (đang mệt) vs *She must have been tired* (đã mệt)."
+          ],
+          "examples": [
+            {
+              "en": "She must have left early because the meeting was cancelled.",
+              "vi": "Cô ấy chắc chắn đã rời đi sớm vì cuộc họp đã bị hủy."
+            },
+            {
+              "en": "They should have finished the report by now.",
+              "vi": "Họ nên đã hoàn thành báo cáo rồi."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She ____ finished the assignment before the deadline.",
+              "options": [
+                "must have",
+                "should have",
+                "might have",
+                "will have"
+              ],
+              "answer": 0,
+              "explain": "Câu diễn tả suy đoán chắc chắn về hành động đã hoàn thành trong quá khứ, nên dùng *must have*."
+            },
+            {
+              "q": "He ____ taken the wrong train, so he was late.",
+              "options": [
+                "must have",
+                "should have",
+                "might have",
+                "will have"
+              ],
+              "answer": 2,
+              "explain": "Câu diễn tả khả năng không chắc chắn, nên dùng *might have*."
+            }
+          ],
+          "moduleId": "verbs_tenses",
+          "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+          "badge": "TOEIC 550–700"
+        },
+        {
+          "id": "en_g17",
+          "title": "Gerunds & Preposition \"to + V-ing\"",
+          "level": "B1",
+          "summary": "Sử dụng V-ing sau các cụm động từ và giới từ \"to\" trong các cấu trúc như look forward to, committed to.",
+          "formulas": [
+            {
+              "name": "look forward to",
+              "pattern": "look forward to + V-ing",
+              "signal": "đợi chờ một hành động"
+            },
+            {
+              "name": "committed to",
+              "pattern": "committed to + V-ing",
+              "signal": "cam kết thực hiện hành động"
+            }
+          ],
+          "traps": [
+            "Sử dụng động từ nguyên thể sau look forward to: *look forward to meeting* (đúng) nhưng *look forward to meet* (sai).",
+            "Nhầm lẫn giữa to + V-ing và to + V: *committed to improve* (sai) vs *committed to improving* (đúng)."
+          ],
+          "examples": [
+            {
+              "en": "We look forward to meeting you at the conference.",
+              "vi": "Chúng tôi rất mong được gặp bạn tại hội nghị."
+            },
+            {
+              "en": "She is committed to improving her English skills.",
+              "vi": "Cô ấy cam kết cải thiện kỹ năng tiếng Anh của mình."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "They are _______ to launch the new product next month.",
+              "options": [
+                "looking forward to launch",
+                "looking forward to launching",
+                "looking forward to launch",
+                "looking forward to launch"
+              ],
+              "answer": 1,
+              "explain": "Sau look forward to phải dùng V-ing, nên *launching*."
+            },
+            {
+              "q": "He is _______ to finish the project by Friday.",
+              "options": [
+                "committed to finish",
+                "committed to finishing",
+                "committed to finish",
+                "committed to finishing"
+              ],
+              "answer": 1,
+              "explain": "Sau committed to phải dùng V-ing, nên *finishing*."
+            }
+          ],
+          "moduleId": "verbs_tenses",
+          "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+          "badge": "TOEIC 550–700"
+        },
+        {
+          "id": "en_g18",
+          "title": "Infinitives (to V / V-bare)",
+          "level": "B1",
+          "summary": "Sử dụng infinitive sau một số động từ và sai khiến make/let/have.",
+          "formulas": [
+            {
+              "name": "to V",
+              "pattern": "S + V + to + V",
+              "signal": "động từ tri giác"
+            },
+            {
+              "name": "V-bare",
+              "pattern": "S + V + V",
+              "signal": "động từ sai khiến"
+            }
+          ],
+          "traps": [
+            "Sử dụng to + V sau động từ sai khiến: *make him to leave* (sai) thay vì *make him leave*.",
+            "Nhầm lẫn giữa to + V và V-bare sau động từ tri giác: *want to go* (đúng) vs *want go* (sai)."
+          ],
+          "examples": [
+            {
+              "en": "I want to study abroad next year.",
+              "vi": "Tôi muốn học tập ở nước ngoài vào năm tới."
+            },
+            {
+              "en": "She made me clean the room before guests arrived.",
+              "vi": "Cô ấy bắt tôi dọn phòng trước khi khách đến."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "He asked her _______ the documents before the meeting.",
+              "options": [
+                "to bring",
+                "bring",
+                "to bring",
+                "bring"
+              ],
+              "answer": 0,
+              "explain": "Sau động từ *ask* cần dùng infinitive *to bring*."
+            },
+            {
+              "q": "They let us _______ early to avoid traffic.",
+              "options": [
+                "leave",
+                "to leave",
+                "leave",
+                "to leave"
+              ],
+              "answer": 0,
+              "explain": "Sau động từ *let* dùng V-bare, nên *leave*."
+            }
+          ],
+          "moduleId": "verbs_tenses",
+          "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+          "badge": "TOEIC 550–700"
+        },
+        {
+          "id": "en_g19",
+          "title": "Passive Voice (Câu bị động chuẩn & 2 tân ngữ)",
+          "level": "B1",
+          "summary": "Chuyển câu chủ động sang bị động và nhận diện thiếu tân ngữ trong TOEIC.",
+          "formulas": [
+            {
+              "name": "Standard passive",
+              "pattern": "S + be + V3/ed + by + N",
+              "signal": "động từ bị động"
+            },
+            {
+              "name": "Two objects",
+              "pattern": "S + be + V3/ed + to + N + by + N",
+              "signal": "động từ có hai tân ngữ"
+            }
+          ],
+          "traps": [
+            "Bỏ phần *by + N* khi cần thiết: *The book was given to me* (đúng) nhưng *The book was given to me by the teacher* (cần thêm *by*).",
+            "Nhầm lẫn giữa *by* và *to* trong câu bị động có hai tân ngữ: *given to me by the teacher* (đúng) vs *given by me to the teacher* (sai)."
+          ],
+          "examples": [
+            {
+              "en": "The report was submitted by John yesterday.",
+              "vi": "Báo cáo đã được John nộp vào ngày hôm qua."
+            },
+            {
+              "en": "The cake was given to her by her mother.",
+              "vi": "Bánh đã được mẹ cô ấy tặng."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The letter _______ by the manager last week.",
+              "options": [
+                "was sent",
+                "was sent by",
+                "was sent to",
+                "was sent by"
+              ],
+              "answer": 1,
+              "explain": "Câu bị động chuẩn cần *by + N*."
+            },
+            {
+              "q": "The project _______ to the team by the supervisor.",
+              "options": [
+                "was assigned",
+                "was assigned to",
+                "was assigned by",
+                "was assigned to"
+              ],
+              "answer": 1,
+              "explain": "Câu có hai tân ngữ: *to + N* và *by + N*."
+            }
+          ],
+          "moduleId": "verbs_tenses",
+          "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+          "badge": "TOEIC 550–700"
+        },
+        {
+          "id": "en_g20",
+          "title": "Impersonal & Process Passive",
+          "level": "B2",
+          "summary": "Sử dụng cấu trúc bị động mô tả quy trình và các mẫu impersonal trong IELTS Task 1 & 2.",
+          "formulas": [
+            {
+              "name": "It is widely believed that",
+              "pattern": "It is widely believed that + clause",
+              "signal": "định kiến chung"
+            },
+            {
+              "name": "be expected to",
+              "pattern": "S + be expected to + V",
+              "signal": "định hướng tương lai"
+            }
+          ],
+          "traps": [
+            "Sử dụng dạng chủ động thay vì bị động trong mô tả quy trình: *The data is collected* (đúng) nhưng *The data is collected by the system* (cần *is collected*).",
+            "Nhầm lẫn giữa *be expected to* và *will be expected to*: *The new policy is expected to reduce costs* (đúng) vs *will be expected to reduce costs* (sai)."
+          ],
+          "examples": [
+            {
+              "en": "It is widely believed that the company will expand its operations next year.",
+              "vi": "Nhiều người tin rằng công ty sẽ mở rộng hoạt động vào năm tới."
+            },
+            {
+              "en": "The new policy is expected to reduce costs by 20% within the first year.",
+              "vi": "Chính sách mới được kỳ vọng sẽ giảm chi phí 20% trong năm đầu tiên."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "It is widely believed that _______ the new regulations will improve safety.",
+              "options": [
+                "the implementation of",
+                "the implementation of",
+                "the implementation of",
+                "the implementation of"
+              ],
+              "answer": 0,
+              "explain": "Cấu trúc *It is widely believed that + clause* cần *the implementation of*."
+            },
+            {
+              "q": "The project is expected to _______ by the end of the month.",
+              "options": [
+                "be completed",
+                "completed",
+                "be completed",
+                "completed"
+              ],
+              "answer": 0,
+              "explain": "Cấu trúc *be expected to + V* dùng infinitive *be completed*."
+            }
+          ],
+          "moduleId": "verbs_tenses",
+          "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
+          "badge": "TOEIC 550–700"
+        }
+      ]
+    },
+    {
+      "id": "toeic_core",
+      "title": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+      "level": "TOEIC 600–850",
+      "badge": "Ăn điểm nhanh Part 5",
+      "color": "teal",
+      "items": [
+        {
+          "id": "en_g21",
+          "title": "Quy tắc Danh – Động – Tính – Trạng",
+          "level": "B1",
+          "summary": "Quy tắc xác định dạng từ (danh từ, động từ, tính từ, trạng từ) giúp nhanh chóng điền vào chỗ trống Part 5 trong 5 giây.",
+          "formulas": [
+            {
+              "name": "Plural Noun",
+              "pattern": "N + s / es",
+              "signal": "Từ có đuôi -s/-es khi số nhiều"
+            },
+            {
+              "name": "Gerund",
+              "pattern": "V + ing",
+              "signal": "Động từ chuyển thành danh từ khi đứng sau to, for, etc."
+            },
+            {
+              "name": "Adverbial -ly",
+              "pattern": "Adj + ly",
+              "signal": "Từ có đuôi -ly dùng làm trạng từ"
+            }
+          ],
+          "traps": [
+            "1. Nhầm lẫn dạng -ed là quá khứ với tính từ -ed (ex: *worked* vs *worked*).",
+            "2. Dùng dạng -ing làm động từ khi nó thực chất là danh từ (ex: *working* as noun)."
+          ],
+          "examples": [
+            {
+              "en": "The manager will ___ the report tomorrow.",
+              "vi": "Quản lý sẽ ___ báo cáo vào ngày mai."
+            },
+            {
+              "en": "They are ___ a new project.",
+              "vi": "Họ đang ___ một dự án mới."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The team of employees ___ ready for the presentation.",
+              "options": [
+                "is",
+                "are",
+                "was",
+                "were"
+              ],
+              "answer": 1,
+              "explain": "Chủ ngữ chính là \"team\" (đơn số) nhưng có cụm giới từ \"of employees\" chèn vào; vì vậy động từ phải ở dạng số nhiều \"are\"."
+            },
+            {
+              "q": "A ___ of students were invited to the seminar.",
+              "options": [
+                "number",
+                "number of",
+                "a number of",
+                "the number of"
+              ],
+              "answer": 2,
+              "explain": "\"A number of\" luôn đi kèm với danh từ số nhiều và động từ số nhiều; vì vậy \"were\" là đúng."
+            }
+          ],
+          "moduleId": "toeic_core",
+          "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+          "badge": "Ăn điểm nhanh Part 5"
+        },
+        {
+          "id": "en_g22",
+          "title": "Bẫy tính từ đuôi -ly",
+          "level": "B2",
+          "summary": "Tính từ có đuôi -ly có thể dùng làm tính từ hoặc trạng từ; hiểu đúng ngữ cảnh giúp tránh lỗi Part 5.",
+          "formulas": [
+            {
+              "name": "Adj as Adverb",
+              "pattern": "Adj + ly",
+              "signal": "Dùng sau động từ để chỉ cách thức"
+            },
+            {
+              "name": "Adj as Adj",
+              "pattern": "Adj + ly",
+              "signal": "Dùng trước danh từ để mô tả tính chất"
+            },
+            {
+              "name": "Adverbial use",
+              "pattern": "Adj + ly + V",
+              "signal": "Từ -ly làm trạng từ đi kèm động từ"
+            }
+          ],
+          "traps": [
+            "1. Dùng tính từ -ly như trạng từ khi nó thực chất là tính từ (ex: *costly* làm tính từ).",
+            "2. Nhầm lẫn giữa *friendly* (tính từ) và *friendlyly* (không tồn tại)."
+          ],
+          "examples": [
+            {
+              "en": "The meeting was held ___ to accommodate everyone.",
+              "vi": "Cuộc họp được tổ chức ___ để phù hợp với mọi người."
+            },
+            {
+              "en": "The new policy is ___ expensive for small businesses.",
+              "vi": "Chính sách mới là ___ đắt đỏ đối với các doanh nghiệp nhỏ."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The project was completed ___.",
+              "options": [
+                "timely",
+                "timelyly",
+                "timelying",
+                "timelyed"
+              ],
+              "answer": 0,
+              "explain": "Từ đúng là \"timely\" (tính từ) dùng làm trạng từ; các dạng khác không tồn tại."
+            },
+            {
+              "q": "The cost was ___ for the company.",
+              "options": [
+                "costly",
+                "costlyly",
+                "costlying",
+                "costlyed"
+              ],
+              "answer": 0,
+              "explain": "\"Costly\" là tính từ; dạng -ly không tồn tại."
+            }
+          ],
+          "moduleId": "toeic_core",
+          "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+          "badge": "Ăn điểm nhanh Part 5"
+        },
+        {
+          "id": "en_g23",
+          "title": "Cụm danh từ ghép công sở",
+          "level": "B2",
+          "summary": "Cụm danh từ ghép (N + N) thường dùng trong văn phong công sở; biết cấu trúc giúp nhận dạng nhanh trong Part 5.",
+          "formulas": [
+            {
+              "name": "Noun + Noun",
+              "pattern": "N + N",
+              "signal": "Hai danh từ ghép thành một khái niệm"
+            },
+            {
+              "name": "Noun + Noun + Noun",
+              "pattern": "N + N + N",
+              "signal": "Ba danh từ liên kết thành cụm dài"
+            },
+            {
+              "name": "Noun + Noun + Noun + Noun",
+              "pattern": "N + N + N + N",
+              "signal": "Bốn danh từ liên kết"
+            }
+          ],
+          "traps": [
+            "1. Phân chia sai thành hai danh từ riêng (ex: *safety regulations* thành *safety* và *regulations*).",
+            "2. Dùng dấu gạch ngang khi không cần (ex: *customer-satisfaction*)."
+          ],
+          "examples": [
+            {
+              "en": "The company follows strict ___ to ensure compliance.",
+              "vi": "Công ty tuân thủ các ___ nghiêm ngặt để đảm bảo tuân thủ."
+            },
+            {
+              "en": "We aim to improve ___ by 10% this year.",
+              "vi": "Chúng tôi muốn cải thiện ___ 10% trong năm nay."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The ___ of the new software was praised by the team.",
+              "options": [
+                "safety regulations",
+                "safety regulation",
+                "safety regulation's",
+                "safety regulation"
+              ],
+              "answer": 0,
+              "explain": "Cụm đúng là \"safety regulations\" (định danh nhiều)."
+            },
+            {
+              "q": "Customer ___ is a top priority for the company.",
+              "options": [
+                "satisfaction",
+                "satisfactions",
+                "satisfy",
+                "satisfying"
+              ],
+              "answer": 0,
+              "explain": "Cụm đúng là \"customer satisfaction\" (tính từ + danh từ)."
+            }
+          ],
+          "moduleId": "toeic_core",
+          "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+          "badge": "Ăn điểm nhanh Part 5"
+        },
+        {
+          "id": "en_g24",
+          "title": "Hòa hợp Chủ ngữ – Động từ",
+          "level": "B1",
+          "summary": "Khi có cụm giới từ chèn giữa, chủ ngữ chính vẫn là từ trước giới từ; động từ phải phù hợp với chủ ngữ đó.",
+          "formulas": [
+            {
+              "name": "Subject before prepositional phrase",
+              "pattern": "Subject + prepositional phrase + verb",
+              "signal": "Chủ ngữ chính là từ trước giới từ"
+            },
+            {
+              "name": "Plural subject",
+              "pattern": "Subject (plural) + verb (plural)",
+              "signal": "Động từ số nhiều khi chủ ngữ số nhiều"
+            },
+            {
+              "name": "Singular subject",
+              "pattern": "Subject (singular) + verb (singular)",
+              "signal": "Động từ số ít khi chủ ngữ số ít"
+            }
+          ],
+          "traps": [
+            "1. Nhầm lẫn cụm giới từ là chủ ngữ (ex: \"The list of items\" bị hiểu là danh sách).",
+            "2. Dùng động từ số ít với chủ ngữ số nhiều (ex: \"The team of employees is ready\")."
+          ],
+          "examples": [
+            {
+              "en": "The team of employees ___ ready for the audit.",
+              "vi": "Đội ngũ nhân viên ___ sẵn sàng cho cuộc kiểm toán."
+            },
+            {
+              "en": "The list of items ___ on the table.",
+              "vi": "Danh sách các mục ___ trên bàn."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The committee of staff ___ to approve the proposal.",
+              "options": [
+                "has",
+                "have",
+                "had",
+                "having"
+              ],
+              "answer": 1,
+              "explain": "Chủ ngữ \"committee\" là số ít, nhưng có cụm \"of staff\" chèn vào; động từ phải số nhiều \"have\"."
+            },
+            {
+              "q": "The group of investors ___ interested in the project.",
+              "options": [
+                "is",
+                "are",
+                "was",
+                "were"
+              ],
+              "answer": 1,
+              "explain": "Chủ ngữ \"group\" là số ít, nhưng có cụm \"of investors\" chèn vào; động từ phải số nhiều \"are\"."
+            }
+          ],
+          "moduleId": "toeic_core",
+          "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+          "badge": "Ăn điểm nhanh Part 5"
+        },
+        {
+          "id": "en_g25",
+          "title": "A number of vs The number of & Indefinite Pronouns",
+          "level": "B2",
+          "summary": "Sử dụng \"a number of\" với danh từ số nhiều và động từ số nhiều; \"the number of\" với danh từ số ít và động từ số ít; \"each/every/neither\" với danh từ số ít và động từ số ít.",
+          "formulas": [
+            {
+              "name": "A number of + plural noun",
+              "pattern": "A number of + N (plural) + V (plural)",
+              "signal": "Số lượng nhiều"
+            },
+            {
+              "name": "The number of + singular noun",
+              "pattern": "The number of + N (singular) + V (singular)",
+              "signal": "Số lượng ít"
+            },
+            {
+              "name": "Each/Every/Neither + singular noun",
+              "pattern": "Each/Every/Neither + N (singular) + V (singular)",
+              "signal": "Mỗi/đều/không một"
+            }
+          ],
+          "traps": [
+            "1. Dùng động từ số ít với \"a number of\" (ex: \"A number of employees was invited\").",
+            "2. Dùng động từ số nhiều với \"the number of\" (ex: \"The number of employees invited were high\")."
+          ],
+          "examples": [
+            {
+              "en": "A number of employees were invited to the meeting.",
+              "vi": "Một số nhân viên đã được mời tham dự cuộc họp."
+            },
+            {
+              "en": "The number of employees invited was high.",
+              "vi": "Số lượng nhân viên được mời là cao."
+            },
+            {
+              "en": "Each employee was given a handbook.",
+              "vi": "Mỗi nhân viên được cấp một sổ tay."
+            },
+            {
+              "en": "Neither employee was present at the conference.",
+              "vi": "Không có nhân viên nào có mặt tại hội nghị."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "A number of customers ___ satisfied with the service.",
+              "options": [
+                "is",
+                "are",
+                "was",
+                "were"
+              ],
+              "answer": 1,
+              "explain": "\"A number of\" luôn đi kèm động từ số nhiều; vì vậy \"are\" là đúng."
+            },
+            {
+              "q": "The number of complaints ___ received yesterday was low.",
+              "options": [
+                "is",
+                "are",
+                "was",
+                "were"
+              ],
+              "answer": 2,
+              "explain": "\"The number of\" là danh từ số ít, nên động từ phải số ít \"was\"."
+            }
+          ],
+          "moduleId": "toeic_core",
+          "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+          "badge": "Ăn điểm nhanh Part 5"
+        },
+        {
+          "id": "en_g26",
+          "title": "Đại từ phản thân (myself, themselves, by oneself)",
+          "level": "B1",
+          "summary": "Đại từ phản thân dùng để nhấn mạnh hành động do chính chủ ngữ thực hiện hoặc sau giới từ.",
+          "formulas": [
+            {
+              "name": "Subject + Verb + Reflexive",
+              "pattern": "S + V + reflexive pronoun",
+              "signal": "Nhấn mạnh hành động của chính chủ ngữ"
+            },
+            {
+              "name": "After preposition",
+              "pattern": "preposition + reflexive pronoun",
+              "signal": "Sau giới từ như by, with, to"
+            },
+            {
+              "name": "Emphasis",
+              "pattern": "S + V + reflexive pronoun",
+              "signal": "Nhấn mạnh tự làm"
+            }
+          ],
+          "traps": [
+            "1. Sử dụng đại từ phản thân làm tân ngữ (ví dụ: \"I saw myself\" thay vì \"I saw me\").",
+            "2. Nhầm lẫn với tính từ sở hữu (my, his)."
+          ],
+          "examples": [
+            {
+              "en": "I will finish the report myself.",
+              "vi": "Tôi sẽ hoàn thành báo cáo một mình."
+            },
+            {
+              "en": "They solved the problem by themselves.",
+              "vi": "Họ đã giải quyết vấn đề một cách độc lập."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She will handle the situation ____.",
+              "options": [
+                "herself",
+                "her",
+                "she",
+                "her's"
+              ],
+              "answer": 0,
+              "explain": "Đại từ phản thân \"herself\" dùng để nhấn mạnh hành động của cô ấy."
+            },
+            {
+              "q": "The students completed the assignment ____.",
+              "options": [
+                "by themselves",
+                "by them",
+                "by themself",
+                "by them"
+              ],
+              "answer": 0,
+              "explain": "Sau giới từ \"by\" cần dùng đại từ phản thân \"themselves\"."
+            }
+          ],
+          "moduleId": "toeic_core",
+          "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+          "badge": "Ăn điểm nhanh Part 5"
+        },
+        {
+          "id": "en_g27",
+          "title": "So sánh hơn + far/much/slightly",
+          "level": "B1",
+          "summary": "Sử dụng so sánh hơn với trạng từ nhấn mạnh trước so sánh hơn, không dùng very.",
+          "formulas": [
+            {
+              "name": "Adjective + than",
+              "pattern": "adj + than + noun/subject",
+              "signal": "So sánh hơn"
+            },
+            {
+              "name": "Adverb + adjective + than",
+              "pattern": "adv + adj + than",
+              "signal": "Trạng từ trước tính từ"
+            },
+            {
+              "name": "far/much/slightly + adj + than",
+              "pattern": "far/much/slightly + adj + than",
+              "signal": "Nhấn mạnh mức độ"
+            }
+          ],
+          "traps": [
+            "1. Dùng \"very\" trước so sánh hơn (ví dụ: \"very more\").",
+            "2. Dùng \"than\" sai cách với \"as\" (ví dụ: \"as more\")."
+          ],
+          "examples": [
+            {
+              "en": "She is far more experienced than his colleague.",
+              "vi": "Cô ấy có kinh nghiệm xa hơn đồng nghiệp của anh ấy."
+            },
+            {
+              "en": "The test is slightly harder than the previous one.",
+              "vi": "Bài kiểm tra hơi khó hơn bài trước."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The flight is ____ than the train.",
+              "options": [
+                "more expensive",
+                "more expensive than",
+                "more expensive than the",
+                "more expensive than the train"
+              ],
+              "answer": 0,
+              "explain": "Câu cần so sánh hơn, nên dùng \"more expensive\"."
+            },
+            {
+              "q": "The exam is ____ than the last one.",
+              "options": [
+                "much harder",
+                "much harder than",
+                "much harder than the",
+                "much harder than the last one"
+              ],
+              "answer": 0,
+              "explain": "Câu cần so sánh hơn, nên dùng \"much harder\"."
+            }
+          ],
+          "moduleId": "toeic_core",
+          "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+          "badge": "Ăn điểm nhanh Part 5"
+        },
+        {
+          "id": "en_g28",
+          "title": "So sánh nhất & gấp bội (twice as... as)",
+          "level": "B2",
+          "summary": "Sử dụng superlatives và so sánh gấp bội, cũng như cấu trúc that of / those of.",
+          "formulas": [
+            {
+              "name": "Superlative",
+              "pattern": "the most + adj + noun",
+              "signal": "So sánh nhất"
+            },
+            {
+              "name": "Twice as + adj + as",
+              "pattern": "twice as + adj + as + noun",
+              "signal": "So sánh gấp bội"
+            },
+            {
+              "name": "that of / those of",
+              "pattern": "adj + that of / those of + noun",
+              "signal": "So sánh với sở hữu"
+            }
+          ],
+          "traps": [
+            "1. Dùng \"most\" sai cách với so sánh hơn (ví dụ: \"most more\").",
+            "2. Nhầm lẫn \"twice as\" với \"twice as many\" vs \"twice as big\"."
+          ],
+          "examples": [
+            {
+              "en": "She is the most talented student in the class.",
+              "vi": "Cô ấy là học sinh tài năng nhất trong lớp."
+            },
+            {
+              "en": "The new model is twice as fast as the old one.",
+              "vi": "Mô hình mới nhanh gấp đôi so với mô hình cũ."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "This is ____ book I have ever read.",
+              "options": [
+                "the most",
+                "most",
+                "the most of",
+                "most of"
+              ],
+              "answer": 0,
+              "explain": "Câu cần superlative, nên dùng \"the most\"."
+            },
+            {
+              "q": "The new phone is ____ battery life as the old one.",
+              "options": [
+                "twice as long",
+                "twice as long as",
+                "twice as long as the",
+                "twice as long as the old one"
+              ],
+              "answer": 3,
+              "explain": "Câu cần \"twice as long as the old one\"."
+            }
+          ],
+          "moduleId": "toeic_core",
+          "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+          "badge": "Ăn điểm nhanh Part 5"
+        },
+        {
+          "id": "en_g29",
+          "title": "Cặp liên từ tương quan (both...and / neither...nor)",
+          "level": "B1",
+          "summary": "Sử dụng cặp liên từ tương quan và quy tắc chia động từ theo chủ ngữ gần nhất.",
+          "formulas": [
+            {
+              "name": "Both...and",
+              "pattern": "both + noun + and + noun",
+              "signal": "Cặp liên từ"
+            },
+            {
+              "name": "Neither...nor",
+              "pattern": "neither + noun + nor + noun",
+              "signal": "Cặp liên từ"
+            },
+            {
+              "name": "Subject-verb agreement",
+              "pattern": "subject + verb (agree with nearest noun)",
+              "signal": "Động từ theo chủ ngữ gần nhất"
+            }
+          ],
+          "traps": [
+            "1. Dùng \"both\" với chủ ngữ số ít sai cách (ví dụ: \"Both the manager is\").",
+            "2. Động từ không đồng bộ với chủ ngữ gần nhất (ví dụ: \"Neither the manager nor the staff are\")."
+          ],
+          "examples": [
+            {
+              "en": "Both the manager and the staff are present.",
+              "vi": "Cả quản lý và nhân viên đều có mặt."
+            },
+            {
+              "en": "Neither the manager nor the staff is present.",
+              "vi": "Không quản lý nào cũng không có mặt."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "Both the manager ____ the staff are present.",
+              "options": [
+                "and",
+                "or",
+                "but",
+                "nor"
+              ],
+              "answer": 0,
+              "explain": "Cặp liên từ \"both...and\"."
+            },
+            {
+              "q": "Neither the manager ____ the staff is present.",
+              "options": [
+                "and",
+                "or",
+                "but",
+                "nor"
+              ],
+              "answer": 3,
+              "explain": "Cặp liên từ \"neither...nor\"."
+            }
+          ],
+          "moduleId": "toeic_core",
+          "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+          "badge": "Ăn điểm nhanh Part 5"
+        },
+        {
+          "id": "en_g30",
+          "title": "So sánh nhóm + mệnh đề vs nhóm + cụm danh từ",
+          "level": "B1",
+          "summary": "Phân biệt nhóm + mệnh đề (S+V) và nhóm + cụm danh từ, ví dụ Although/Despite, Because/Due to.",
+          "formulas": [
+            {
+              "name": "Although + clause",
+              "pattern": "Although + S + V",
+              "signal": "Nhóm + mệnh đề"
+            },
+            {
+              "name": "Despite + noun phrase",
+              "pattern": "Despite + NP",
+              "signal": "Nhóm + cụm danh từ"
+            },
+            {
+              "name": "Because + clause",
+              "pattern": "Because + S + V",
+              "signal": "Nhóm + mệnh đề"
+            },
+            {
+              "name": "Due to + noun phrase",
+              "pattern": "Due to + NP",
+              "signal": "Nhóm + cụm danh từ"
+            }
+          ],
+          "traps": [
+            "1. Dùng \"although\" với cụm danh từ (ví dụ: \"Although the rain\").",
+            "2. Nhầm lẫn \"because\" với \"due to\" (đều là lý do)."
+          ],
+          "examples": [
+            {
+              "en": "Although it was raining, we went out.",
+              "vi": "Mặc dù trời mưa, chúng tôi vẫn ra ngoài."
+            },
+            {
+              "en": "Due to the traffic, we were late.",
+              "vi": "Do giao thông, chúng tôi đến muộn."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "____ the rain, we went out.",
+              "options": [
+                "Although",
+                "Despite",
+                "Because",
+                "Due to"
+              ],
+              "answer": 1,
+              "explain": "Câu cần giới từ \"Despite\" để chỉ mối quan hệ với cụm danh từ."
+            },
+            {
+              "q": "We were late ____ the traffic.",
+              "options": [
+                "although",
+                "despite",
+                "because",
+                "due to"
+              ],
+              "answer": 3,
+              "explain": "Câu cần \"due to\" để chỉ nguyên nhân."
+            }
+          ],
+          "moduleId": "toeic_core",
+          "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
+          "badge": "Ăn điểm nhanh Part 5"
+        }
+      ]
+    },
+    {
+      "id": "clauses_b2",
+      "title": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+      "level": "B2",
+      "badge": "IELTS 6.5 / TOEIC 750",
+      "color": "amber",
+      "items": [
+        {
+          "id": "en_g31",
+          "title": "Mệnh đề quan hệ xác định và không xác định",
+          "level": "B1",
+          "summary": "Mệnh đề quan hệ giới thiệu thông tin bổ sung về danh từ, dùng who, whom, which, whose, where.",
+          "formulas": [
+            {
+              "name": "S + relative pronoun + V",
+              "pattern": "S + who/whom/which/whose/where + V",
+              "signal": "được giới thiệu bởi who/whom/which/whose/where"
+            },
+            {
+              "name": "N + relative pronoun + V",
+              "pattern": "N + who/whom/which/whose/where + V",
+              "signal": "được giới thiệu bởi relative pronoun"
+            }
+          ],
+          "traps": [
+            "Sử dụng who thay vì whom khi là tân ngữ",
+            "Nhầm lẫn which với who khi nói về người"
+          ],
+          "examples": [
+            {
+              "en": "The manager who approved the budget will attend the meeting.",
+              "vi": "Quản lý đã phê duyệt ngân sách sẽ tham dự cuộc họp."
+            },
+            {
+              "en": "The city where I was born is famous for its cuisine.",
+              "vi": "Thành phố nơi tôi sinh ra nổi tiếng với ẩm thực."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The book ____ I bought yesterday is on the table.",
+              "options": [
+                "who",
+                "whom",
+                "which",
+                "whose"
+              ],
+              "answer": 2,
+              "explain": "‘Book’ là vật, nên dùng which."
+            },
+            {
+              "q": "The person ____ called you is my brother.",
+              "options": [
+                "who",
+                "whom",
+                "which",
+                "whose"
+              ],
+              "answer": 0,
+              "explain": "‘Person’ là chủ ngữ, nên dùng who."
+            }
+          ],
+          "moduleId": "clauses_b2",
+          "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+          "badge": "IELTS 6.5 / TOEIC 750"
+        },
+        {
+          "id": "en_g32",
+          "title": "Rút gọn mệnh đề quan hệ (V-ing / V3 / to V)",
+          "level": "B2",
+          "summary": "Rút gọn mệnh đề quan hệ bằng V-ing, V3 hoặc to V, giữ nguyên nghĩa nhưng ngắn gọn hơn.",
+          "formulas": [
+            {
+              "name": "N + V-ing",
+              "pattern": "N + V-ing",
+              "signal": "được rút gọn bằng V-ing"
+            },
+            {
+              "name": "N + V3",
+              "pattern": "N + V3",
+              "signal": "được rút gọn bằng V3"
+            },
+            {
+              "name": "N + to V",
+              "pattern": "N + to V",
+              "signal": "được rút gọn bằng to V"
+            }
+          ],
+          "traps": [
+            "Sử dụng V-ing khi mệnh đề gốc là bị động",
+            "Quên dùng to V sau the first/only"
+          ],
+          "examples": [
+            {
+              "en": "The report written by the analyst was accurate.",
+              "vi": "Báo cáo được viết bởi nhà phân tích là chính xác."
+            },
+            {
+              "en": "The first person to arrive received a prize.",
+              "vi": "Người đầu tiên đến nhận được một giải thưởng."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The house ____ built in 1920 is now a museum.",
+              "options": [
+                "who",
+                "whom",
+                "which",
+                "built"
+              ],
+              "answer": 3,
+              "explain": "Mệnh đề rút gọn dùng V3: built."
+            },
+            {
+              "q": "The job ____ to finish by Friday is urgent.",
+              "options": [
+                "who",
+                "whom",
+                "which",
+                "to finish"
+              ],
+              "answer": 3,
+              "explain": "Mệnh đề rút gọn dùng to V: to finish."
+            }
+          ],
+          "moduleId": "clauses_b2",
+          "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+          "badge": "IELTS 6.5 / TOEIC 750"
+        },
+        {
+          "id": "en_g33",
+          "title": "Preposition + Which/Whom & Sentential \", which\"",
+          "level": "B2",
+          "summary": "Sử dụng preposition + which/whom và mệnh đề \"which\" để bổ nghĩa cho danh từ.",
+          "formulas": [
+            {
+              "name": "Preposition + which/whom",
+              "pattern": "Preposition + which/whom",
+              "signal": "được giới thiệu bởi preposition + which/whom"
+            },
+            {
+              "name": "Sentential \", which\"",
+              "pattern": ", which ...",
+              "signal": "được giới thiệu bởi , which"
+            }
+          ],
+          "traps": [
+            "Sử dụng who thay vì whom sau preposition",
+            "Sử dụng \", which\" khi mệnh đề không ràng buộc"
+          ],
+          "examples": [
+            {
+              "en": "The conference was held in which the keynote speaker was absent.",
+              "vi": "Hội nghị được tổ chức trong khi diễn giả chính vắng mặt."
+            },
+            {
+              "en": "The report, which I reviewed last week, was comprehensive.",
+              "vi": "Báo cáo, mà tôi đã xem xét tuần trước, rất toàn diện."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The city ____ I visited last summer is beautiful.",
+              "options": [
+                "who",
+                "whom",
+                "in which",
+                "by which"
+              ],
+              "answer": 2,
+              "explain": "Cần preposition + which: in which."
+            },
+            {
+              "q": "The book, ____ I read, was thrilling.",
+              "options": [
+                "who",
+                "whom",
+                "which",
+                "whose"
+              ],
+              "answer": 2,
+              "explain": "Mệnh đề sentential: , which."
+            }
+          ],
+          "moduleId": "clauses_b2",
+          "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+          "badge": "IELTS 6.5 / TOEIC 750"
+        },
+        {
+          "id": "en_g34",
+          "title": "Mệnh đề danh từ (That / What / Whether / Wh-words)",
+          "level": "B2",
+          "summary": "Mệnh đề danh từ làm chủ ngữ hoặc tân ngữ, được giới thiệu bởi that, what, whether, wh-words.",
+          "formulas": [
+            {
+              "name": "That + clause",
+              "pattern": "That + S + V",
+              "signal": "được giới thiệu bởi that"
+            },
+            {
+              "name": "What + clause",
+              "pattern": "What + S + V",
+              "signal": "được giới thiệu bởi what"
+            },
+            {
+              "name": "Whether + clause",
+              "pattern": "Whether + S + V",
+              "signal": "được giới thiệu bởi whether"
+            },
+            {
+              "name": "Wh-words + clause",
+              "pattern": "Wh-words + S + V",
+              "signal": "được giới thiệu bởi wh-words"
+            }
+          ],
+          "traps": [
+            "Sử dụng that làm relative pronoun thay vì mệnh đề danh từ",
+            "Nhầm lẫn whether với if trong mệnh đề danh từ"
+          ],
+          "examples": [
+            {
+              "en": "I know that she will arrive tomorrow.",
+              "vi": "Tôi biết rằng cô ấy sẽ đến vào ngày mai."
+            },
+            {
+              "en": "What you said surprised me.",
+              "vi": "Những gì bạn nói đã làm tôi ngạc nhiên."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "I don't know ____ he will come.",
+              "options": [
+                "that",
+                "whether",
+                "what",
+                "who"
+              ],
+              "answer": 1,
+              "explain": "Mệnh đề danh từ dùng whether."
+            },
+            {
+              "q": "She asked ____ the meeting would be postponed.",
+              "options": [
+                "if",
+                "whether",
+                "that",
+                "who"
+              ],
+              "answer": 1,
+              "explain": "Mệnh đề danh từ dùng whether."
+            }
+          ],
+          "moduleId": "clauses_b2",
+          "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+          "badge": "IELTS 6.5 / TOEIC 750"
+        },
+        {
+          "id": "en_g35",
+          "title": "Câu điều kiện chuẩn (Type 0,1,2,3)",
+          "level": "B1",
+          "summary": "Bài học công thức 4 loại câu điều kiện và cách dùng unless / provided that.",
+          "formulas": [
+            {
+              "name": "Type 0",
+              "pattern": "If + present simple, present simple",
+              "signal": "đối với thực tế luôn đúng"
+            },
+            {
+              "name": "Type 1",
+              "pattern": "If + present simple, will + base",
+              "signal": "đối với khả năng trong tương lai"
+            },
+            {
+              "name": "Type 2",
+              "pattern": "If + past simple, would + base",
+              "signal": "đối với giả thuyết hiện tại"
+            },
+            {
+              "name": "Type 3",
+              "pattern": "If + past perfect, would have + V3",
+              "signal": "đối với giả thuyết quá khứ"
+            }
+          ],
+          "traps": [
+            "Sử dụng will trong if-clause của Type 2",
+            "Sử dụng unless / provided that sai ngữ cảnh"
+          ],
+          "examples": [
+            {
+              "en": "If you heat ice, it melts.",
+              "vi": "Nếu bạn làm nóng băng, nó tan."
+            },
+            {
+              "en": "If it rains tomorrow, we will cancel the picnic.",
+              "vi": "Nếu ngày mai mưa, chúng ta sẽ hủy tiệc."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "If I ___ you, I would not do that.",
+              "options": [
+                "am",
+                "was",
+                "were",
+                "be"
+              ],
+              "answer": 2,
+              "explain": "Type 2: if + past simple, would + base."
+            },
+            {
+              "q": "If he had studied, he ___ passed the exam.",
+              "options": [
+                "will",
+                "would",
+                "would have",
+                "would be"
+              ],
+              "answer": 2,
+              "explain": "Type 3: if + past perfect, would have + V3."
+            }
+          ],
+          "moduleId": "clauses_b2",
+          "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+          "badge": "IELTS 6.5 / TOEIC 750"
+        },
+        {
+          "id": "en_g36",
+          "title": "Mixed Conditionals (Câu điều kiện hỗn hợp)",
+          "level": "B2",
+          "summary": "Sử dụng để diễn tả một điều kiện trong quá khứ có ảnh hưởng đến hiện tại hoặc quá khứ.",
+          "formulas": [
+            {
+              "name": "Past condition – Present result",
+              "pattern": "If + had V3, would V",
+              "signal": "giả thuyết quá khứ ảnh hưởng hiện tại"
+            },
+            {
+              "name": "Past condition – Past result",
+              "pattern": "If + had V3, would have V3",
+              "signal": "giả thuyết quá khứ ảnh hưởng quá khứ"
+            }
+          ],
+          "traps": [
+            "Sử dụng would V thay vì would have V3 khi kết quả là quá khứ",
+            "Sử dụng past simple thay vì had V3 trong mệnh đề điều kiện"
+          ],
+          "examples": [
+            {
+              "en": "If I had studied harder, I would have passed the exam.",
+              "vi": "Nếu tôi đã học chăm chỉ hơn, tôi đã sẽ vượt qua kỳ thi."
+            },
+            {
+              "en": "If she had left earlier, she would be on time now.",
+              "vi": "Nếu cô ấy đã rời đi sớm hơn, cô ấy sẽ đến kịp giờ bây giờ."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "If he had saved money, he ____ a new car.",
+              "options": [
+                "would buy",
+                "would have bought",
+                "will buy",
+                "will have bought"
+              ],
+              "answer": 1,
+              "explain": "Kết quả là quá khứ nên dùng would have bought."
+            },
+            {
+              "q": "If we had known the traffic, we ____ earlier.",
+              "options": [
+                "would leave",
+                "would have left",
+                "will leave",
+                "will have left"
+              ],
+              "answer": 1,
+              "explain": "Điều kiện quá khứ, kết quả quá khứ nên dùng would have left."
+            }
+          ],
+          "moduleId": "clauses_b2",
+          "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+          "badge": "IELTS 6.5 / TOEIC 750"
+        },
+        {
+          "id": "en_g37",
+          "title": "Conditional Inversion (Should / Were / Had đầu câu)",
+          "level": "B2",
+          "summary": "Sử dụng đảo ngữ trong câu điều kiện để tăng tính trang trọng, thường thấy trong email thương mại TOEIC.",
+          "formulas": [
+            {
+              "name": "Should + V",
+              "pattern": "Should + V, ...",
+              "signal": "đối với điều kiện loại 1"
+            },
+            {
+              "name": "Were + V-ed",
+              "pattern": "Were + V-ed, ...",
+              "signal": "đối với điều kiện loại 2"
+            },
+            {
+              "name": "Had + V3",
+              "pattern": "Had + V3, ...",
+              "signal": "đối với điều kiện loại 3"
+            }
+          ],
+          "traps": [
+            "Sử dụng should + V3 thay vì should + V trong điều kiện loại 1",
+            "Sử dụng were + V thay vì were + V-ed trong điều kiện loại 2"
+          ],
+          "examples": [
+            {
+              "en": "Should you need assistance, please contact us.",
+              "vi": "Nếu bạn cần hỗ trợ, vui lòng liên hệ với chúng tôi."
+            },
+            {
+              "en": "Were you to encounter any issues, let us know immediately.",
+              "vi": "Nếu bạn gặp bất kỳ vấn đề nào, hãy cho chúng tôi biết ngay lập tức."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "Had you ___ the policy, you would have avoided the penalty.",
+              "options": [
+                "read",
+                "reading",
+                "reads",
+                "readed"
+              ],
+              "answer": 0,
+              "explain": "Mệnh đề điều kiện loại 3, nên dùng had + V3."
+            },
+            {
+              "q": "Should the meeting be postponed, we ___ reschedule.",
+              "options": [
+                "will",
+                "would",
+                "shall",
+                "should"
+              ],
+              "answer": 0,
+              "explain": "Đảo ngữ should + V, nên dùng will."
+            }
+          ],
+          "moduleId": "clauses_b2",
+          "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+          "badge": "IELTS 6.5 / TOEIC 750"
+        },
+        {
+          "id": "en_g38",
+          "title": "Wish & If only (Câu ước hiện tại & quá khứ)",
+          "level": "B1",
+          "summary": "Diễn tả ước muốn hiện tại hoặc quá khứ, kèm theo than phiền.",
+          "formulas": [
+            {
+              "name": "Wish + V2",
+              "pattern": "Wish + V2",
+              "signal": "ước hiện tại"
+            },
+            {
+              "name": "Wish + V3",
+              "pattern": "Wish + V3",
+              "signal": "ước quá khứ"
+            },
+            {
+              "name": "If only + had V3",
+              "pattern": "If only + had V3",
+              "signal": "than phiền"
+            }
+          ],
+          "traps": [
+            "Sử dụng wish + V3 khi muốn diễn tả hiện tại",
+            "Sử dụng if only + V2 thay vì had V3"
+          ],
+          "examples": [
+            {
+              "en": "I wish I knew the answer.",
+              "vi": "Tôi ước mình biết câu trả lời."
+            },
+            {
+              "en": "If only I had studied earlier, I would have passed.",
+              "vi": "Nếu tôi đã học sớm hơn, tôi đã sẽ vượt qua."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "I wish I ___ more time to finish the report.",
+              "options": [
+                "have",
+                "had",
+                "has",
+                "having"
+              ],
+              "answer": 1,
+              "explain": "Ước hiện tại, nên dùng wish + V2 (had)."
+            },
+            {
+              "q": "If only we ___ the deadline, we could have shipped the product.",
+              "options": [
+                "meet",
+                "met",
+                "meets",
+                "meeting"
+              ],
+              "answer": 1,
+              "explain": "Than phiền, nên dùng if only + had V3 (met)."
+            }
+          ],
+          "moduleId": "clauses_b2",
+          "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+          "badge": "IELTS 6.5 / TOEIC 750"
+        },
+        {
+          "id": "en_g39",
+          "title": "Reported Speech (Câu tường thuật & lùi thì)",
+          "level": "B1",
+          "summary": "Chuyển câu nói thành câu tường thuật, lùi thì theo quy tắc.",
+          "formulas": [
+            {
+              "name": "Statement",
+              "pattern": "He said that he was tired.",
+              "signal": "câu kể"
+            },
+            {
+              "name": "Yes/No Question",
+              "pattern": "She asked if I had finished.",
+              "signal": "câu hỏi yes/no"
+            },
+            {
+              "name": "Wh- Question",
+              "pattern": "They asked where the meeting was.",
+              "signal": "câu hỏi wh"
+            },
+            {
+              "name": "Imperative",
+              "pattern": "He told me to submit the form.",
+              "signal": "mệnh lệnh"
+            }
+          ],
+          "traps": [
+            "Không lùi thì trong câu hỏi wh",
+            "Sử dụng to do thay vì do trong mệnh lệnh"
+          ],
+          "examples": [
+            {
+              "en": "She said that she would arrive at 5 p.m.",
+              "vi": "Cô ấy nói rằng cô ấy sẽ đến lúc 5 giờ chiều."
+            },
+            {
+              "en": "They asked where the conference was held.",
+              "vi": "Họ hỏi hội nghị được tổ chức ở đâu."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "He told me ____ the report by Friday.",
+              "options": [
+                "to submit",
+                "submit",
+                "submitted",
+                "submitting"
+              ],
+              "answer": 0,
+              "explain": "Mệnh lệnh trong reported speech, nên dùng to + V."
+            },
+            {
+              "q": "She asked if we ____ the new policy.",
+              "options": [
+                "have read",
+                "had read",
+                "has read",
+                "reading"
+              ],
+              "answer": 1,
+              "explain": "Câu hỏi yes/no trong reported speech, lùi thì past perfect."
+            }
+          ],
+          "moduleId": "clauses_b2",
+          "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+          "badge": "IELTS 6.5 / TOEIC 750"
+        },
+        {
+          "id": "en_g40",
+          "title": "Causatives (Have/Get sth done & Have sb do sth)",
+          "level": "B2",
+          "summary": "Diễn tả việc nhờ người khác làm việc, thường dùng trong TOEIC.",
+          "formulas": [
+            {
+              "name": "Have + V3 + done",
+              "pattern": "I had the manager check the report.",
+              "signal": "nhờ người khác làm việc"
+            },
+            {
+              "name": "Get + V3 + done",
+              "pattern": "She got the technician fix the issue.",
+              "signal": "nhờ người khác làm việc"
+            },
+            {
+              "name": "Have + sb + V",
+              "pattern": "We have the team prepare the presentation.",
+              "signal": "đặt người làm việc"
+            }
+          ],
+          "traps": [
+            "Sử dụng get + V thay vì have + V3 + done trong câu chính thức",
+            "Sử dụng have + V3 + done thay vì have + sb + V"
+          ],
+          "examples": [
+            {
+              "en": "We had the IT department upgrade the software.",
+              "vi": "Chúng tôi đã nhờ bộ phận IT nâng cấp phần mềm."
+            },
+            {
+              "en": "They got the contractor finish the renovation on time.",
+              "vi": "Họ đã nhờ nhà thầu hoàn thành công trình sửa chữa đúng hạn."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "I will have the accountant ___ the financial statements.",
+              "options": [
+                "prepare",
+                "prepared",
+                "preparing",
+                "prepares"
+              ],
+              "answer": 0,
+              "explain": "Cấu trúc have + sb + V, nên dùng V nguyên thể."
+            },
+            {
+              "q": "She got the mechanic ___ the car before the trip.",
+              "options": [
+                "repair",
+                "repaired",
+                "repairing",
+                "repaired"
+              ],
+              "answer": 1,
+              "explain": "Cấu trúc get + V3 + done, nên dùng V3."
+            }
+          ],
+          "moduleId": "clauses_b2",
+          "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
+          "badge": "IELTS 6.5 / TOEIC 750"
+        }
+      ]
+    },
+    {
+      "id": "ielts_c1",
+      "title": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+      "level": "C1 • IELTS 7.5+",
+      "badge": "Band 7.5–9.0 Grammar",
+      "color": "emerald",
+      "items": [
+        {
+          "id": "en_g41",
+          "title": "Negative Inversion (Đảo ngữ phủ định)",
+          "level": "C1",
+          "summary": "Cấu trúc đảo ngữ bắt buộc khi câu bắt đầu bằng các trạng từ mang nghĩa phủ định hoặc hạn chế (Not only, Rarely, Seldom, Little). Đây là điểm nhấn quan trọng để nâng cao điểm Grammatical Range & Accuracy trong IELTS Writing và Speaking.",
+          "formulas": [
+            {
+              "name": "Đảo ngữ với trạng từ phủ định",
+              "pattern": "Negative Adverb + Auxiliary Verb + S + Main Verb",
+              "signal": "Not only, Rarely, Seldom, Never, Under no circumstances, At no time, In no way, Little, Hardly, Scarcely."
+            },
+            {
+              "name": "Đảo ngữ với 'Not only... but also'",
+              "pattern": "Not only + Aux + S + V, but S + also + V",
+              "signal": "Dùng để nhấn mạnh hai vế tương đương, vế đầu đảo ngữ, vế sau giữ nguyên thứ tự."
+            }
+          ],
+          "traps": [
+            "Lỗi phổ biến nhất là quên đảo ngữ (Auxiliary) lên trước chủ ngữ sau trạng từ phủ định đầu câu. Ví dụ: 'Rarely I have seen...' là SAI, phải là 'Rarely have I seen...'.",
+            "Khi dùng 'Not only', nếu vế đầu là hiện tại đơn/quá khứ đơn, phải thêm trợ động từ 'do/does/did' để đảo ngữ. Ví dụ: 'Not only does he work hard, but he also studies well.' (Không dùng 'Not only he works...')."
+          ],
+          "examples": [
+            {
+              "en": "Not only did the company reduce its carbon footprint, but it also increased its profit margin by 15%.",
+              "vi": "Không chỉ công ty đã giảm lượng khí thải carbon, mà còn tăng biên lợi nhuận lên 15%."
+            },
+            {
+              "en": "Rarely have I encountered such a complex logistical challenge in my career.",
+              "vi": "Hiếm khi tôi gặp phải một thách thức hậu cần phức tạp đến vậy trong sự nghiệp của mình."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "______ has the board of directors approved such a risky investment strategy before.",
+              "options": [
+                "Never",
+                "Not",
+                "No",
+                "None"
+              ],
+              "answer": 0,
+              "explain": "Câu bắt đầu bằng trạng từ phủ định 'Never' nên phải đảo ngữ: Never + has (aux) + S + V3. Các từ 'Not', 'No', 'None' không đứng đầu câu để tạo cấu trúc đảo ngữ này."
+            },
+            {
+              "q": "Little ______ about the potential risks involved in the new market expansion.",
+              "options": [
+                "did the management know",
+                "the management knew",
+                "the management did know",
+                "know the management did"
+              ],
+              "answer": 0,
+              "explain": "'Little' mang nghĩa phủ định (ít ỏi/không đáng kể). Khi đứng đầu câu, nó yêu cầu đảo ngữ: Little + did (aux) + S + V. Đáp án B và C sai vì không đảo ngữ. Đáp án D sai thứ tự từ."
+            }
+          ],
+          "moduleId": "ielts_c1",
+          "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+          "badge": "Band 7.5–9.0 Grammar"
+        },
+        {
+          "id": "en_g42",
+          "title": "Inversion with Only (Đảo ngữ với Only)",
+          "level": "C1",
+          "summary": "Đảo ngữ xảy ra ở mệnh đề chính (main clause) khi mệnh đề phụ hoặc cụm từ bắt đầu bằng 'Only' (Only by, Only after, Only when) đứng trước. Cấu trúc này thể hiện sự nhấn mạnh điều kiện tiên quyết, rất phổ biến trong IELTS Writing Task 2.",
+          "formulas": [
+            {
+              "name": "Only + Cụm từ + Mệnh đề phụ, + Đảo ngữ mệnh đề chính",
+              "pattern": "Only + [by/after/when] + S + V, + Aux + S + V",
+              "signal": "Only by doing X, only after X, only when X. Lưu ý: Chỉ đảo ngữ ở mệnh đề chính (sau dấu phẩy), không đảo ở mệnh đề phụ."
+            },
+            {
+              "name": "Under no circumstances (Không bao giờ/Dưới bất kỳ hoàn cảnh nào)",
+              "pattern": "Under no circumstances + Aux + S + V",
+              "signal": "Tương đương với 'Never' nhưng trang trọng hơn. Bắt buộc đảo ngữ ngay sau cụm từ này."
+            }
+          ],
+          "traps": [
+            "Nhiều thí sinh nhầm lẫn và đảo ngữ cả mệnh đề phụ. Ví dụ: 'Only after he had finished the report did he leave.' (ĐÚNG). Sai nếu viết: 'Only after did he finish the report, he left.' (Sai vì đảo ở mệnh đề phụ).",
+            "Với 'Only + Noun/Adverb' (ví dụ: Only John, Only yesterday), KHÔNG đảo ngữ. Chỉ đảo ngữ khi 'Only' đi kèm với giới từ/trạng từ chỉ thời gian/phương thức (by, after, when, if, in, on...) tạo thành cụm từ."
+          ],
+          "examples": [
+            {
+              "en": "Only by implementing strict quality control measures can the manufacturer ensure product consistency.",
+              "vi": "Chỉ bằng cách áp dụng các biện pháp kiểm soát chất lượng nghiêm ngặt, nhà sản xuất mới có thể đảm bảo tính nhất quán của sản phẩm."
+            },
+            {
+              "en": "Under no circumstances should employees share confidential client data with third parties.",
+              "vi": "Dưới bất kỳ hoàn cảnh nào, nhân viên cũng không được chia sẻ dữ liệu khách hàng bí mật với bên thứ ba."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "Only after the audit was completed ______ the discrepancies in the financial statements.",
+              "options": [
+                "were the discrepancies found",
+                "the discrepancies were found",
+                "did the discrepancies find",
+                "the discrepancies found"
+              ],
+              "answer": 0,
+              "explain": "Cấu trúc: Only after + mệnh đề phụ, + đảo ngữ mệnh đề chính. Mệnh đề chính bị động (discrepancies được phát hiện), nên đảo ngữ là: were (aux) + S + V3. Đáp án B sai vì không đảo. Đáp án C sai vì chủ ngữ 'discrepancies' không thể tự 'find' (tự tìm thấy)."
+            },
+            {
+              "q": "______ will the project be delayed if the funding is not secured by next month.",
+              "options": [
+                "Under no circumstances",
+                "Only by",
+                "Not only",
+                "Rarely"
+              ],
+              "answer": 0,
+              "explain": "Câu cần một cụm từ phủ định mạnh để đảo ngữ 'will the project be delayed'. 'Under no circumstances' (Không bao giờ) phù hợp ngữ cảnh và cấu trúc. 'Only by' cần đi kèm V-ing. 'Not only' cần vế 'but also'. 'Rarely' không phù hợp ngữ nghĩa với 'if' ở đây bằng 'Under no circumstances' trong văn phong trang trọng."
+            }
+          ],
+          "moduleId": "ielts_c1",
+          "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+          "badge": "Band 7.5–9.0 Grammar"
+        },
+        {
+          "id": "en_g43",
+          "title": "Subjunctive Mood (Thức giả định)",
+          "level": "C1",
+          "summary": "Dùng để diễn đạt lời khuyên, yêu cầu, hoặc điều kiện cần thiết mang tính trang trọng. Cấu trúc đặc trưng là 'It is essential/recommended that S + V-bare' (không chia động từ theo ngôi/số). Đây là điểm cộng lớn cho tính chính xác ngữ pháp (Accuracy) trong IELTS.",
+          "formulas": [
+            {
+              "name": "Thức giả định chủ động",
+              "pattern": "It is + adjective/noun (essential, important, recommended, imperative) + that + S + V-bare",
+              "signal": "Các từ khóa: essential, important, necessary, recommended, suggested, imperative, vital, crucial. Động từ sau 'that' luôn ở dạng nguyên thể (bare infinitive), không chia 's/es' ở ngôi 3 số ít."
+            },
+            {
+              "name": "Thức giả định bị động",
+              "pattern": "It is + adjective/noun + that + S + be + V3",
+              "signal": "Dùng khi chủ ngữ của mệnh đề 'that' là đối tượng chịu tác động. 'Be' không chia theo ngôi (không dùng 'is/are/was/were')."
+            }
+          ],
+          "traps": [
+            "Lỗi chia động từ: Nhiều người học tiếng Anh Mỹ hoặc Anh Anh thường bỏ qua thức giả định và chia động từ bình thường (ví dụ: 'It is essential that he goes...'). Trong IELTS, dạng 'go' (bare) là chuẩn mực trang trọng và được ưu tiên hơn.",
+            "Nhầm lẫn với 'It is important that S + should + V'. Mặc dù 'should' có thể chấp nhận được trong một số ngữ cảnh, nhưng dạng 'V-bare' (không có should) là an toàn và trang trọng hơn, thể hiện trình độ C1."
+          ],
+          "examples": [
+            {
+              "en": "It is imperative that the CEO attends the emergency board meeting tomorrow.",
+              "vi": "Việc CEO tham dự cuộc họp khẩn cấp của hội đồng quản trị vào ngày mai là điều bắt buộc."
+            },
+            {
+              "en": "It is recommended that all employees be trained on the new software before the launch.",
+              "vi": "Khuyến nghị rằng tất cả nhân viên phải được đào tạo về phần mềm mới trước khi ra mắt."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "It is essential that the data ______ securely before the system is updated.",
+              "options": [
+                "is backed up",
+                "be backed up",
+                "was backed up",
+                "backed up"
+              ],
+              "answer": 1,
+              "explain": "Cấu trúc thức giả định bị động: It is essential that + S + be + V3. 'Data' là chủ ngữ, 'backed up' là V3. Do đó, dùng 'be backed up'. Đáp án A và C sai vì chia 'is/was' (thức chỉ tả). Đáp án D thiếu trợ động từ."
+            },
+            {
+              "q": "The committee suggested that the budget ______ by 10% to accommodate new hires.",
+              "options": [
+                "is increased",
+                "be increased",
+                "was increased",
+                "increases"
+              ],
+              "answer": 1,
+              "explain": "Động từ 'suggested' (khuyến nghị) kích hoạt thức giả định. Cấu trúc: S + suggested + that + S + V-bare (hoặc be + V3 nếu bị động). Ở đây 'budget' chịu tác động, nên dùng 'be increased'. Đáp án A, C, D đều là dạng chia bình thường, không đúng thức giả định trang trọng."
+            }
+          ],
+          "moduleId": "ielts_c1",
+          "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+          "badge": "Band 7.5–9.0 Grammar"
+        },
+        {
+          "id": "en_g44",
+          "title": "Participle Clauses (Mệnh đề phân từ)",
+          "level": "C1",
+          "summary": "Kỹ thuật gộp câu bằng cách biến mệnh đề phụ thành cụm phân từ (V-ing, V3, Having V3) đứng đầu câu. Giúp câu văn mạch lạc, tránh lặp từ và thể hiện khả năng kiểm soát cấu trúc phức tạp (Complex Sentence Structures).",
+          "formulas": [
+            {
+              "name": "Phân từ hiện tại (V-ing)",
+              "pattern": "V-ing + O, + S + V",
+              "signal": "Dùng khi chủ ngữ của cả hai mệnh đề giống nhau và hành động ở mệnh đề phụ xảy ra đồng thời hoặc trước hành động chính. Ví dụ: 'Having finished the report, he went home.' (Hoặc 'Finishing the report, he went home.' nếu nhấn mạnh quá trình)."
+            },
+            {
+              "name": "Phân từ quá khứ (V3) & Hoàn thành (Having V3)",
+              "pattern": "V3 + O, + S + V / Having V3 + O, + S + V",
+              "signal": "V3 dùng cho bị động hoặc trạng thái. Having V3 dùng khi hành động ở mệnh đề phụ xảy ra RÕ RÀNG trước hành động chính. Ví dụ: 'Having been promoted, she moved to a bigger office.'"
+            }
+          ],
+          "traps": [
+            "Lỗi phân từ treo (Dangling Participle): Chủ ngữ của mệnh đề chính phải là người/thứ thực hiện hành động trong cụm phân từ. Ví dụ SAI: 'Walking to the office, the rain started.' (Mưa không thể đi bộ). ĐÚNG: 'Walking to the office, I got wet.'",
+            "Nhầm lẫn giữa V-ing và Having V3. Nếu hành động phụ xảy ra trước hành động chính một khoảng thời gian đáng kể, nên dùng 'Having V3' để rõ nghĩa hơn. Ví dụ: 'Having analyzed the data, we concluded...' (Phân tích xong rồi mới kết luận)."
+          ],
+          "examples": [
+            {
+              "en": "Having reviewed the quarterly financial reports, the board decided to postpone the dividend payment.",
+              "vi": "Sau khi xem xét các báo cáo tài chính quý, hội đồng quản trị đã quyết định hoãn việc chi trả cổ tức."
+            },
+            {
+              "en": "Located in the heart of the financial district, the new headquarters offers state-of-the-art facilities.",
+              "vi": "Nằm ở trung tâm khu tài chính, trụ sở mới cung cấp các tiện nghi hiện đại nhất."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "______ the contract, the lawyer sent it to the client for signature.",
+              "options": [
+                "Reviewing",
+                "Having reviewed",
+                "Reviewed",
+                "To review"
+              ],
+              "answer": 1,
+              "explain": "Hành động 'review' (xem xét) xảy ra TRƯỚC hành động 'sent' (gửi). Do đó, dùng 'Having V3' (Having reviewed) để thể hiện thứ tự thời gian rõ ràng. 'Reviewing' có thể chấp nhận được nhưng kém chính xác hơn về mặt thời gian. 'Reviewed' sai vì chủ ngữ 'lawyer' là người xem xét (chủ động), không phải bị xem xét. 'To review' thể hiện mục đích, không phù hợp ngữ cảnh."
+            },
+            {
+              "q": "______ by the sudden power outage, the factory had to halt all production lines.",
+              "options": [
+                "Affected",
+                "Affecting",
+                "Having affected",
+                "To affect"
+              ],
+              "answer": 0,
+              "explain": "Chủ ngữ 'the factory' chịu tác động của 'power outage' (mất điện). Do đó, dùng phân từ quá khứ (V3) 'Affected' (Bị ảnh hưởng). 'Affecting' sai vì chủ động. 'Having affected' sai vì chủ động và thời gian. 'To affect' sai ngữ pháp."
+            }
+          ],
+          "moduleId": "ielts_c1",
+          "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+          "badge": "Band 7.5–9.0 Grammar"
+        },
+        {
+          "id": "en_g45",
+          "title": "Parallelism (Cấu trúc song song)",
+          "level": "B2",
+          "summary": "Nguyên tắc vàng trong viết học thuật: Các thành phần liệt kê hoặc so sánh phải có cùng từ loại và dạng ngữ pháp (cùng là danh từ, cùng là V-ing, cùng là mệnh đề...). Giúp câu văn cân đối, dễ đọc và chuyên nghiệp.",
+          "formulas": [
+            {
+              "name": "Song song danh từ/cụm danh từ",
+              "pattern": "Noun + and + Noun / Noun Phrase + and + Noun Phrase",
+              "signal": "Khi liệt kê các đối tượng, đảm bảo chúng cùng loại. Ví dụ: 'The company focuses on innovation, efficiency, and customer satisfaction.' (Đều là danh từ trừu tượng)."
+            },
+            {
+              "name": "Song song động từ (Gerund/Infinitive)",
+              "pattern": "V-ing + and + V-ing / to V + and + to V",
+              "signal": "Khi liệt kê các hành động, đảm bảo cùng dạng. Ví dụ: 'The goal is to reduce costs and to increase revenue.' (Cùng to V) HOẶC 'The goal is reducing costs and increasing revenue.' (Cùng V-ing). KHÔNG trộn lẫn: 'to reduce costs and increasing revenue' (SAI)."
+            }
+          ],
+          "traps": [
+            "Lỗi trộn lẫn dạng động từ: Ví dụ SAI: 'The manager is responsible for planning the budget and to approve the expenses.' (Trộn V-ing và to V). ĐÚNG: '...planning the budget and approving the expenses.' hoặc '...to plan the budget and to approve the expenses.'",
+            "Lỗi song song trong so sánh: Khi dùng 'not only... but also' hoặc 'either... or', các thành phần sau liên từ phải song song. Ví dụ SAI: 'The project is not only expensive but also it is risky.' (Trộn tính từ và mệnh đề). ĐÚNG: 'The project is not only expensive but also risky.'"
+          ],
+          "examples": [
+            {
+              "en": "The strategy involves analyzing market trends, identifying key competitors, and developing a unique value proposition.",
+              "vi": "Chiến lược bao gồm việc phân tích xu hướng thị trường, xác định các đối thủ cạnh tranh chính và phát triển một đề xuất giá trị độc đáo."
+            },
+            {
+              "en": "The report highlights both the financial benefits and the operational risks of the merger.",
+              "vi": "Báo cáo làm nổi bật cả lợi ích tài chính lẫn rủi ro vận hành của vụ sáp nhập."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The new policy aims to improve employee morale and ______ productivity.",
+              "options": [
+                "increasing",
+                "to increase",
+                "increase",
+                "increased"
+              ],
+              "answer": 1,
+              "explain": "Cụm 'aims to improve' sử dụng dạng 'to V'. Để song song, thành phần thứ hai sau 'and' cũng phải là 'to V'. Do đó, 'to increase' là đúng. 'Increasing' (V-ing) và 'increase' (V-bare) phá vỡ cấu trúc song song."
+            },
+            {
+              "q": "The committee is responsible for ______ the annual budget and ______ the quarterly reports.",
+              "options": [
+                "approving, reviewing",
+                "approve, review",
+                "to approve, reviewing",
+                "approving, to review"
+              ],
+              "answer": 0,
+              "explain": "Cụm 'responsible for' đi kèm với V-ing (hoặc danh từ). Do đó, cả hai hành động sau 'for' phải ở dạng V-ing để song song: 'approving' và 'reviewing'. Các đáp án khác trộn lẫn dạng động từ, gây lỗi song song."
+            }
+          ],
+          "moduleId": "ielts_c1",
+          "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+          "badge": "Band 7.5–9.0 Grammar"
+        },
+        {
+          "id": "en_g46",
+          "title": "Câu chẻ nhấn mạnh (Cleft Sentences)",
+          "level": "C1",
+          "summary": "Câu chẻ dùng để nhấn mạnh một phần trong câu, thường xuất hiện trong IELTS Writing và Speaking.",
+          "formulas": [
+            {
+              "name": "It is + N + that + clause",
+              "pattern": "It is X that Y",
+              "signal": "Nhấn mạnh X"
+            },
+            {
+              "name": "It was + adj + that + clause",
+              "pattern": "It was X that Y",
+              "signal": "Nhấn mạnh tính chất"
+            },
+            {
+              "name": "What + N + is + clause",
+              "pattern": "What X is Y",
+              "signal": "Nhấn mạnh X"
+            }
+          ],
+          "traps": [
+            "Sử dụng \"It is that\" thay vì \"It is X that\"",
+            "Quên dùng \"that\" sau \"It is\""
+          ],
+          "examples": [
+            {
+              "en": "It is the high cost that makes the project difficult.",
+              "vi": "Đó là chi phí cao khiến dự án trở nên khó khăn."
+            },
+            {
+              "en": "What I need is a clear plan.",
+              "vi": "Điều tôi cần là một kế hoạch rõ ràng."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "____ the main reason for the delay is the lack of funding.",
+              "options": [
+                "It is",
+                "It was",
+                "What",
+                "The"
+              ],
+              "answer": 0,
+              "explain": "Câu chẻ bắt đầu bằng \"It is\" để nhấn mạnh lý do chính."
+            },
+            {
+              "q": "____ the meeting will be postponed until next week.",
+              "options": [
+                "It is",
+                "It was",
+                "What",
+                "The"
+              ],
+              "answer": 0,
+              "explain": "Câu chẻ bắt đầu bằng \"It is\" để nhấn mạnh thời gian."
+            }
+          ],
+          "moduleId": "ielts_c1",
+          "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+          "badge": "Band 7.5–9.0 Grammar"
+        },
+        {
+          "id": "en_g47",
+          "title": "Cấu trúc Càng... Càng... (Double Comparatives)",
+          "level": "B2",
+          "summary": "Cấu trúc \"The more... the more...\" diễn tả nguyên nhân – hệ quả trong tiếng Anh.",
+          "formulas": [
+            {
+              "name": "The more + noun/adj, the more + noun/verb",
+              "pattern": "The more X, the more Y",
+              "signal": "Nguyên nhân – hệ quả"
+            },
+            {
+              "name": "The less + noun/adj, the less + noun/verb",
+              "pattern": "The less X, the less Y",
+              "signal": "Nguyên nhân – hệ quả"
+            },
+            {
+              "name": "The sooner + noun/verb, the sooner + noun/verb",
+              "pattern": "The sooner X, the sooner Y",
+              "signal": "Nguyên nhân – hệ quả"
+            }
+          ],
+          "traps": [
+            "Nhầm lẫn \"more\" với \"most\"",
+            "Sử dụng \"the more\" với danh từ số ít không đúng ngữ cảnh"
+          ],
+          "examples": [
+            {
+              "en": "The more you practice, the better your English will become.",
+              "vi": "Càng luyện tập, tiếng Anh của bạn càng tốt hơn."
+            },
+            {
+              "en": "The less time we waste, the more we can achieve.",
+              "vi": "Càng ít lãng phí thời gian, chúng ta càng đạt được nhiều hơn."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "____ we start early, ____ we finish on time.",
+              "options": [
+                "The more / the more",
+                "The more / the less",
+                "The less / the more",
+                "The less / the less"
+              ],
+              "answer": 0,
+              "explain": "Cấu trúc \"the more... the more...\" diễn tả nguyên nhân – hệ quả."
+            },
+            {
+              "q": "____ we reduce costs, ____ we increase profit.",
+              "options": [
+                "The more / the more",
+                "The less / the more",
+                "The more / the less",
+                "The less / the less"
+              ],
+              "answer": 1,
+              "explain": "Cấu trúc \"the less... the more...\" diễn tả nguyên nhân – hệ quả."
+            }
+          ],
+          "moduleId": "ielts_c1",
+          "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+          "badge": "Band 7.5–9.0 Grammar"
+        },
+        {
+          "id": "en_g48",
+          "title": "Nhượng bộ tinh tế (Advanced Concession)",
+          "level": "C1",
+          "summary": "Sử dụng \"Adj/Adv + as/though + S + V\" và \"Much as\" để diễn tả nhượng bộ thay thế \"Although\".",
+          "formulas": [
+            {
+              "name": "Adj/Adv + as + S + V",
+              "pattern": "As X as S V",
+              "signal": "Nhượng bộ tinh tế"
+            },
+            {
+              "name": "Much as + S + V",
+              "pattern": "Much as S V",
+              "signal": "Nhượng bộ thay thế \"Although\""
+            }
+          ],
+          "traps": [
+            "Sử dụng \"as\" như liên từ sai ngữ cảnh",
+            "Nhầm lẫn \"much as\" với \"as much as\""
+          ],
+          "examples": [
+            {
+              "en": "As skilled as he is, he still needs practice.",
+              "vi": "Mặc dù anh ấy giỏi, anh ấy vẫn cần thực hành."
+            },
+            {
+              "en": "Much as I appreciate your help, I must decline.",
+              "vi": "Mặc dù tôi trân trọng sự giúp đỡ của bạn, tôi phải từ chối."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "____ he is an expert, he still seeks feedback.",
+              "options": [
+                "As",
+                "Much as",
+                "Although",
+                "Even though"
+              ],
+              "answer": 0,
+              "explain": "Cấu trúc \"As + adj + as + S + V\" dùng để nhượng bộ."
+            },
+            {
+              "q": "____ I love the city, I prefer to stay at home.",
+              "options": [
+                "As",
+                "Much as",
+                "Although",
+                "Even though"
+              ],
+              "answer": 1,
+              "explain": "Cấu trúc \"Much as + S + V\" thay thế \"Although\"."
+            }
+          ],
+          "moduleId": "ielts_c1",
+          "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+          "badge": "Band 7.5–9.0 Grammar"
+        },
+        {
+          "id": "en_g49",
+          "title": "Dấu câu chuẩn và liên kết mạch (Academic Discourse Markers)",
+          "level": "B2",
+          "summary": "Sử dụng \"However, Nevertheless, Consequently\" với dấu chấm phẩy và liên kết mạch trong IELTS Task 2.",
+          "formulas": [
+            {
+              "name": "However",
+              "pattern": "; however, ...",
+              "signal": "Liên kết mâu thuẫn"
+            },
+            {
+              "name": "Nevertheless",
+              "pattern": "; nevertheless, ...",
+              "signal": "Liên kết mâu thuẫn"
+            },
+            {
+              "name": "Consequently",
+              "pattern": "; consequently, ...",
+              "signal": "Liên kết nguyên nhân – hệ quả"
+            }
+          ],
+          "traps": [
+            "Sử dụng dấu phẩy thay vì dấu chấm phẩy",
+            "Đặt marker ở đầu câu mà không có câu trước"
+          ],
+          "examples": [
+            {
+              "en": "The data were inconclusive; however, the trend remained.",
+              "vi": "Dữ liệu không rõ ràng; tuy nhiên, xu hướng vẫn tồn tại."
+            },
+            {
+              "en": "The project faced delays; nevertheless, the team delivered on time.",
+              "vi": "Dự án gặp trễ; tuy nhiên, đội ngũ vẫn giao hàng đúng hạn."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The results were promising; ____ the study continues.",
+              "options": [
+                "however",
+                "nevertheless",
+                "consequently",
+                "although"
+              ],
+              "answer": 2,
+              "explain": "Marker \"consequently\" cần đứng sau dấu chấm phẩy."
+            },
+            {
+              "q": "The budget was tight; ____ we still managed to hire staff.",
+              "options": [
+                "however",
+                "nevertheless",
+                "consequently",
+                "although"
+              ],
+              "answer": 1,
+              "explain": "Marker \"nevertheless\" dùng để chuyển tiếp mối quan hệ mâu thuẫn."
+            }
+          ],
+          "moduleId": "ielts_c1",
+          "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+          "badge": "Band 7.5–9.0 Grammar"
+        },
+        {
+          "id": "en_g50",
+          "title": "Hedging trong văn phong học thuật (Academic Hedging)",
+          "level": "C1",
+          "summary": "Sử dụng \"tend to, appear to, be likely to, arguably\" để tránh khẳng định tuyệt đối trong IELTS Band 8.0.",
+          "formulas": [
+            {
+              "name": "tend to",
+              "pattern": "X tends to Y",
+              "signal": "Diễn tả xu hướng"
+            },
+            {
+              "name": "appear to",
+              "pattern": "X appears to Y",
+              "signal": "Diễn tả sự không chắc chắn"
+            },
+            {
+              "name": "be likely to",
+              "pattern": "X is likely to Y",
+              "signal": "Diễn tả khả năng"
+            },
+            {
+              "name": "arguably",
+              "pattern": "arguably X",
+              "signal": "Diễn tả quan điểm có thể tranh cãi"
+            }
+          ],
+          "traps": [
+            "Sử dụng các từ hedging như tuyên bố chắc chắn",
+            "Quá mức sử dụng khiến câu trở nên mơ hồ"
+          ],
+          "examples": [
+            {
+              "en": "The study tends to show a positive correlation.",
+              "vi": "Nghiên cứu có xu hướng cho thấy mối tương quan tích cực."
+            },
+            {
+              "en": "It appears to be a promising approach.",
+              "vi": "Có vẻ là một phương pháp hứa hẹn."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The results ______ indicate a significant difference.",
+              "options": [
+                "tend to",
+                "appear to",
+                "be likely to",
+                "arguably"
+              ],
+              "answer": 1,
+              "explain": "Câu \"appear to\" diễn tả sự không chắc chắn."
+            },
+            {
+              "q": "The policy ______ be implemented next year.",
+              "options": [
+                "tend to",
+                "appear to",
+                "be likely to",
+                "arguably"
+              ],
+              "answer": 2,
+              "explain": "Câu \"be likely to\" diễn tả khả năng."
+            }
+          ],
+          "moduleId": "ielts_c1",
+          "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
+          "badge": "Band 7.5–9.0 Grammar"
+        }
+      ]
+    },
+    {
+      "id": "confusable_traps",
+      "title": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+      "level": "B1–C1",
+      "badge": "Chống mất điểm oan",
+      "color": "rose",
+      "items": [
+        {
+          "id": "en_g51",
+          "title": "Which vs That: Bẫy dấu phẩy & giới từ",
+          "level": "B1",
+          "summary": "Sử dụng that cho mệnh đề quan hệ quan trọng (cần thiết) và which cho mệnh đề quan hệ không quan trọng (được tách bằng dấu phẩy).",
+          "formulas": [
+            {
+              "name": "Essential clause",
+              "pattern": "S + that + relative clause",
+              "signal": "Không có dấu phẩy, thông tin cần thiết"
+            },
+            {
+              "name": "Non‑essential clause",
+              "pattern": "S + which + relative clause",
+              "signal": "Có dấu phẩy, thông tin bổ sung"
+            },
+            {
+              "name": "Comma rule",
+              "pattern": "Essential clause – no comma; Non‑essential clause – comma"
+            },
+            {
+              "name": "Pronoun for person",
+              "pattern": "S + who + relative clause",
+              "signal": "Dùng cho người"
+            }
+          ],
+          "traps": [
+            "Sử dụng which thay vì that trong câu quan hệ quan trọng",
+            "Bỏ dấu phẩy khi mệnh đề là non‑essential"
+          ],
+          "examples": [
+            {
+              "en": "The book that I bought yesterday is on the table.",
+              "vi": "Cuốn sách mà tôi mua hôm qua đang trên bàn."
+            },
+            {
+              "en": "The book, which I bought yesterday, is on the table.",
+              "vi": "Cuốn sách, mà tôi mua hôm qua, đang trên bàn."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "I saw a man ____ left the building.",
+              "options": [
+                "which",
+                "that",
+                "who",
+                "whom"
+              ],
+              "answer": 2,
+              "explain": "‘who’ là đại từ quan hệ dùng cho người; ‘which’ và ‘that’ dùng cho vật."
+            },
+            {
+              "q": "The report, ____ was submitted last week, needs review.",
+              "options": [
+                "which",
+                "that",
+                "who",
+                "whom"
+              ],
+              "answer": 0,
+              "explain": "Mệnh đề không quan trọng, có dấu phẩy → dùng ‘which’."
+            }
+          ],
+          "moduleId": "confusable_traps",
+          "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+          "badge": "Chống mất điểm oan"
+        },
+        {
+          "id": "en_g52",
+          "title": "Used to V vs Be/Get used to V‑ing",
+          "level": "B1",
+          "summary": "Used to + V diễn tả thói quen đã bỏ trong quá khứ; Be used to / Get used to + V‑ing diễn tả việc quen với điều gì.",
+          "formulas": [
+            {
+              "name": "Past habit",
+              "pattern": "S + used to + V",
+              "signal": "Thói quen đã qua"
+            },
+            {
+              "name": "Present state of being accustomed",
+              "pattern": "S + be + used to + V‑ing",
+              "signal": "Quen với điều gì"
+            },
+            {
+              "name": "Getting accustomed",
+              "pattern": "S + get + used to + V‑ing",
+              "signal": "Quá trình quen"
+            }
+          ],
+          "traps": [
+            "Sử dụng used to thay vì be used to khi nói về thói quen hiện tại",
+            "Nhầm lẫn giữa get used to và used to khi nói về quá khứ"
+          ],
+          "examples": [
+            {
+              "en": "I used to play football every weekend.",
+              "vi": "Tôi đã từng chơi bóng đá mỗi cuối tuần."
+            },
+            {
+              "en": "I am used to working late hours.",
+              "vi": "Tôi đã quen làm việc muộn."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She ____ live in Paris before she moved to London.",
+              "options": [
+                "used to",
+                "is used to",
+                "gets used to",
+                "be used to"
+              ],
+              "answer": 0,
+              "explain": "‘used to’ diễn tả thói quen trong quá khứ."
+            },
+            {
+              "q": "He ____ the noise after living in the city for years.",
+              "options": [
+                "used to",
+                "is used to",
+                "gets used to",
+                "be used to"
+              ],
+              "answer": 1,
+              "explain": "‘is used to’ diễn tả trạng thái hiện tại quen với tiếng ồn."
+            }
+          ],
+          "moduleId": "confusable_traps",
+          "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+          "badge": "Chống mất điểm oan"
+        },
+        {
+          "id": "en_g53",
+          "title": "Remember / Forget / Stop / Try + to V vs V‑ing",
+          "level": "B2",
+          "summary": "Remember + V‑ing nhớ hành động đã làm; Remember + to V nhớ phải làm; Forget + V‑ing quên đã làm; Forget + to V quên phải làm. Các động từ khác có quy tắc tương tự.",
+          "formulas": [
+            {
+              "name": "Remember + V‑ing",
+              "pattern": "S + remember + V‑ing",
+              "signal": "Nhớ hành động đã làm"
+            },
+            {
+              "name": "Remember + to V",
+              "pattern": "S + remember + to + V",
+              "signal": "Nhớ phải làm"
+            },
+            {
+              "name": "Forget + V‑ing",
+              "pattern": "S + forget + V‑ing",
+              "signal": "Quên đã làm"
+            },
+            {
+              "name": "Forget + to V",
+              "pattern": "S + forget + to + V",
+              "signal": "Quên phải làm"
+            }
+          ],
+          "traps": [
+            "Sử dụng remember + to V khi muốn nhắc nhớ làm gì",
+            "Nhầm lẫn giữa try + to V và try + V‑ing khi nói về nỗ lực"
+          ],
+          "examples": [
+            {
+              "en": "I remembered locking the door.",
+              "vi": "Tôi đã nhớ rằng tôi đã khóa cửa."
+            },
+            {
+              "en": "I tried to finish the report on time.",
+              "vi": "Tôi đã cố gắng hoàn thành báo cáo đúng hạn."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "She ____ to finish the assignment before the deadline.",
+              "options": [
+                "remembered",
+                "remembered to",
+                "remembers",
+                "remembers to"
+              ],
+              "answer": 1,
+              "explain": "‘remembered to’ diễn tả nhớ phải làm."
+            },
+            {
+              "q": "They ____ the meeting after the manager left.",
+              "options": [
+                "forgot",
+                "forgot to",
+                "forgotting",
+                "forget"
+              ],
+              "answer": 1,
+              "explain": "‘forgot to’ diễn tả quên phải tham dự."
+            }
+          ],
+          "moduleId": "confusable_traps",
+          "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+          "badge": "Chống mất điểm oan"
+        },
+        {
+          "id": "en_g54",
+          "title": "Few / A few vs Little / A little",
+          "level": "B1",
+          "summary": "Few / a few dùng với danh từ đếm được; little / a little dùng với danh từ không đếm được. ‘few’ và ‘little’ mang ý tiêu cực, ‘a few’ và ‘a little’ mang ý tích cực.",
+          "formulas": [
+            {
+              "name": "Few (negative)",
+              "pattern": "S + verb + few + noun",
+              "signal": "Số lượng ít, không đủ"
+            },
+            {
+              "name": "A few (positive)",
+              "pattern": "S + verb + a few + noun",
+              "signal": "Số lượng ít nhưng đủ"
+            },
+            {
+              "name": "Little (negative)",
+              "pattern": "S + verb + little + noun",
+              "signal": "Lượng ít, không đủ"
+            },
+            {
+              "name": "A little (positive)",
+              "pattern": "S + verb + a little + noun",
+              "signal": "Lượng ít nhưng đủ"
+            }
+          ],
+          "traps": [
+            "Sử dụng few thay vì a few khi muốn nhấn mạnh số lượng nhỏ nhưng vẫn đủ",
+            "Nhầm lẫn little với a little khi nói về lượng không đếm được"
+          ],
+          "examples": [
+            {
+              "en": "There are few students in the class.",
+              "vi": "Có ít học sinh trong lớp."
+            },
+            {
+              "en": "I have a little money left.",
+              "vi": "Tôi còn một ít tiền."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "There are ____ people at the meeting.",
+              "options": [
+                "few",
+                "a few",
+                "little",
+                "a little"
+              ],
+              "answer": 1,
+              "explain": "‘people’ là danh từ đếm được, dùng ‘a few’ để chỉ số lượng nhỏ nhưng đủ."
+            },
+            {
+              "q": "She has ____ time to finish the task.",
+              "options": [
+                "few",
+                "a few",
+                "little",
+                "a little"
+              ],
+              "answer": 3,
+              "explain": "‘time’ là danh từ không đếm được, dùng ‘a little’ để chỉ thời gian ít nhưng đủ."
+            }
+          ],
+          "moduleId": "confusable_traps",
+          "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+          "badge": "Chống mất điểm oan"
+        },
+        {
+          "id": "en_g55",
+          "title": "Another / Other / The other / Others",
+          "level": "B2",
+          "summary": "Another + danh từ dùng cho một thứ khác; other + danh từ dùng cho những thứ khác; the other + danh từ dùng cho phần còn lại; others + danh từ dùng cho những người/đối tượng còn lại.",
+          "formulas": [
+            {
+              "name": "Another + noun",
+              "pattern": "S + another + noun",
+              "signal": "Một thứ khác"
+            },
+            {
+              "name": "Other + noun",
+              "pattern": "S + other + noun",
+              "signal": "Những thứ khác"
+            },
+            {
+              "name": "The other + noun",
+              "pattern": "S + the other + noun",
+              "signal": "Phần còn lại"
+            },
+            {
+              "name": "Others + noun",
+              "pattern": "S + others + noun",
+              "signal": "Những người/đối tượng còn lại"
+            }
+          ],
+          "traps": [
+            "Sử dụng another thay vì other khi nói về một thứ khác",
+            "Nhầm lẫn between the other and others khi chỉ số lượng"
+          ],
+          "examples": [
+            {
+              "en": "I need another pen.",
+              "vi": "Tôi cần một cây bút khác."
+            },
+            {
+              "en": "There are two other options.",
+              "vi": "Có hai lựa chọn khác."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "Can you give me ____ book?",
+              "options": [
+                "another",
+                "other",
+                "the other",
+                "others"
+              ],
+              "answer": 0,
+              "explain": "‘another’ dùng khi yêu cầu thêm một cuốn sách."
+            },
+            {
+              "q": "We have ____ people left to interview.",
+              "options": [
+                "another",
+                "other",
+                "the other",
+                "others"
+              ],
+              "answer": 3,
+              "explain": "‘others’ dùng để chỉ những người còn lại."
+            }
+          ],
+          "moduleId": "confusable_traps",
+          "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+          "badge": "Chống mất điểm oan"
+        },
+        {
+          "id": "en_g56",
+          "title": "Say / Tell / Speak / Talk",
+          "level": "B1",
+          "summary": "Sự khác nhau về tân ngữ: say thường kèm to + người, tell kèm người trực tiếp, speak/law không cần tân ngữ",
+          "formulas": [
+            {
+              "name": "Say to",
+              "pattern": "S + say + V + to + sb",
+              "signal": "động từ say + to + người"
+            },
+            {
+              "name": "Tell sb",
+              "pattern": "S + tell + sb + V",
+              "signal": "động từ tell + người"
+            },
+            {
+              "name": "Speak to",
+              "pattern": "S + speak + to + sb",
+              "signal": "speak + to + người"
+            }
+          ],
+          "traps": [
+            "Sử dụng say + sb thay vì tell sb",
+            "Nhầm lẫn say to với tell sb"
+          ],
+          "examples": [
+            {
+              "en": "She said to him that the meeting was postponed.",
+              "vi": "Cô ấy nói với anh ấy rằng cuộc họp đã bị hoãn."
+            },
+            {
+              "en": "He told me the news about the promotion.",
+              "vi": "Anh ấy đã kể cho tôi tin tức về việc thăng chức."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "He ____ me the news.",
+              "options": [
+                "told",
+                "said to",
+                "spoke to",
+                "talked to"
+              ],
+              "answer": 0,
+              "explain": "‘Tell’ được dùng với tân ngữ trực tiếp, vì vậy ‘told’ là duy nhất đúng."
+            },
+            {
+              "q": "She ____ me the instructions.",
+              "options": [
+                "said to",
+                "told",
+                "spoke to",
+                "talked to"
+              ],
+              "answer": 1,
+              "explain": "‘Tell’ luôn đi kèm với người nhận, nên ‘told’ là đáp án chính xác."
+            }
+          ],
+          "moduleId": "confusable_traps",
+          "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+          "badge": "Chống mất điểm oan"
+        },
+        {
+          "id": "en_g57",
+          "title": "Make vs Do (Collocations công sở & học thuật)",
+          "level": "B1",
+          "summary": "Make dùng cho quyết định, lợi nhuận, tiến triển; Do dùng cho nghiên cứu, kinh doanh, thiệt hại",
+          "formulas": [
+            {
+              "name": "Make a decision",
+              "pattern": "S + make + a + decision",
+              "signal": "động từ make + quyết định"
+            },
+            {
+              "name": "Do research",
+              "pattern": "S + do + research",
+              "signal": "động từ do + nghiên cứu"
+            },
+            {
+              "name": "Make profit",
+              "pattern": "S + make + profit",
+              "signal": "động từ make + lợi nhuận"
+            }
+          ],
+          "traps": [
+            "Sử dụng make cho research",
+            "Sử dụng do cho profit"
+          ],
+          "examples": [
+            {
+              "en": "They made a decision to expand the product line.",
+              "vi": "Họ đã quyết định mở rộng dòng sản phẩm."
+            },
+            {
+              "en": "The team did research on consumer behavior.",
+              "vi": "Đội ngũ đã thực hiện nghiên cứu về hành vi người tiêu dùng."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "They ____ a profit this quarter.",
+              "options": [
+                "made",
+                "did",
+                "made a",
+                "did a"
+              ],
+              "answer": 0,
+              "explain": "‘Profit’ là kết quả, nên dùng ‘make’."
+            },
+            {
+              "q": "She ____ a presentation for the meeting.",
+              "options": [
+                "made",
+                "did",
+                "made a",
+                "did a"
+              ],
+              "answer": 1,
+              "explain": "‘Presentation’ là hành động, nên dùng ‘do’."
+            }
+          ],
+          "moduleId": "confusable_traps",
+          "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+          "badge": "Chống mất điểm oan"
+        },
+        {
+          "id": "en_g58",
+          "title": "Hard vs Hardly & Late vs Lately",
+          "level": "B1",
+          "summary": "Hard là tính từ, Hardly là trạng từ phủ định; Late là tính từ, Lately là trạng từ chỉ thời gian gần đây",
+          "formulas": [
+            {
+              "name": "Hard + V+ed",
+              "pattern": "S + hard + V+ed",
+              "signal": "hard + V+ed"
+            },
+            {
+              "name": "Hardly + V",
+              "pattern": "S + hardly + V",
+              "signal": "hardly + V"
+            },
+            {
+              "name": "Late + V",
+              "pattern": "S + late + V",
+              "signal": "late + V"
+            },
+            {
+              "name": "Lately + V",
+              "pattern": "S + lately + V",
+              "signal": "lately + V"
+            }
+          ],
+          "traps": [
+            "Nhầm hard với hardly",
+            "Nhầm late với lately"
+          ],
+          "examples": [
+            {
+              "en": "He worked hard to finish the project on time.",
+              "vi": "Anh ấy làm việc chăm chỉ để hoàn thành dự án đúng hạn."
+            },
+            {
+              "en": "She hardly worked at all during the week.",
+              "vi": "Cô ấy hiếm khi làm việc trong tuần."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "He ____ finished the report.",
+              "options": [
+                "hard",
+                "hardly",
+                "late",
+                "lately"
+              ],
+              "answer": 1,
+              "explain": "‘Hardly’ nghĩa là hiếm khi, phù hợp với câu."
+            },
+            {
+              "q": "She has been studying ____.",
+              "options": [
+                "late",
+                "lately",
+                "hard",
+                "hardly"
+              ],
+              "answer": 1,
+              "explain": "‘Lately’ chỉ thời gian gần đây, đúng ngữ cảnh."
+            }
+          ],
+          "moduleId": "confusable_traps",
+          "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+          "badge": "Chống mất điểm oan"
+        },
+        {
+          "id": "en_g59",
+          "title": "Economic vs Economical & Historic vs Historical",
+          "level": "B2",
+          "summary": "Economic liên quan đến kinh tế, Economical liên quan đến tiết kiệm; Historic liên quan đến sự kiện quan trọng, Historical liên quan đến lịch sử",
+          "formulas": [
+            {
+              "name": "Economic + noun",
+              "pattern": "S + economic + noun",
+              "signal": "economic + danh từ"
+            },
+            {
+              "name": "Economical + verb",
+              "pattern": "S + economical + verb",
+              "signal": "economical + động từ"
+            },
+            {
+              "name": "Historic + noun",
+              "pattern": "S + historic + noun",
+              "signal": "historic + danh từ"
+            },
+            {
+              "name": "Historical + adjective",
+              "pattern": "S + historical + adjective",
+              "signal": "historical + tính từ"
+            }
+          ],
+          "traps": [
+            "Nhầm economic với economical",
+            "Nhầm historic với historical"
+          ],
+          "examples": [
+            {
+              "en": "The economic growth was strong this year.",
+              "vi": "Sự tăng trưởng kinh tế mạnh mẽ trong năm nay."
+            },
+            {
+              "en": "We used an economical method to reduce waste.",
+              "vi": "Chúng tôi đã sử dụng phương pháp tiết kiệm để giảm lãng phí."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The company adopted an ____ approach to reduce costs.",
+              "options": [
+                "economic",
+                "economical",
+                "historic",
+                "historical"
+              ],
+              "answer": 1,
+              "explain": "‘Economical’ nghĩa là tiết kiệm chi phí."
+            },
+            {
+              "q": "The ____ event marked a turning point.",
+              "options": [
+                "economic",
+                "economical",
+                "historic",
+                "historical"
+              ],
+              "answer": 2,
+              "explain": "‘Historic’ chỉ sự kiện có ý nghĩa quan trọng."
+            }
+          ],
+          "moduleId": "confusable_traps",
+          "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+          "badge": "Chống mất điểm oan"
+        },
+        {
+          "id": "en_g60",
+          "title": "Raise vs Rise & Lay vs Lie",
+          "level": "B2",
+          "summary": "Raise là động từ ngoại động (có tân ngữ), Rise là nội động (không tân ngữ); Lay là ngoại động, Lie là nội động",
+          "formulas": [
+            {
+              "name": "Raise + object",
+              "pattern": "S + raise + object",
+              "signal": "raise + tân ngữ"
+            },
+            {
+              "name": "Rise (no object)",
+              "pattern": "S + rise",
+              "signal": "rise không có tân ngữ"
+            },
+            {
+              "name": "Lay + object",
+              "pattern": "S + lay + object",
+              "signal": "lay + tân ngữ"
+            },
+            {
+              "name": "Lie (no object)",
+              "pattern": "S + lie",
+              "signal": "lie không có tân ngữ"
+            }
+          ],
+          "traps": [
+            "Sử dụng raise cho bản thân",
+            "Sử dụng lay khi không có tân ngữ"
+          ],
+          "examples": [
+            {
+              "en": "They raised the flag at dawn.",
+              "vi": "Họ đã giơ cờ lúc bình minh."
+            },
+            {
+              "en": "The flag rose as the anthem played.",
+              "vi": "Cờ đã lên khi bài quốc ca phát ra."
+            }
+          ],
+          "quiz": [
+            {
+              "q": "The company ____ its prices.",
+              "options": [
+                "raised",
+                "risen",
+                "raise",
+                "rise"
+              ],
+              "answer": 0,
+              "explain": "‘Raise’ là động từ ngoại động, cần tân ngữ; vì vậy ‘raised’ là đúng."
+            },
+            {
+              "q": "The cat ____ on the sofa.",
+              "options": [
+                "lay",
+                "lied",
+                "lies",
+                "layed"
+              ],
+              "answer": 2,
+              "explain": "‘Lie’ là động từ nội động, nên dùng ‘lies’ ở hiện tại đơn."
+            }
+          ],
+          "moduleId": "confusable_traps",
+          "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
+          "badge": "Chống mất điểm oan"
+        }
+      ]
+    }
+  ]
+}

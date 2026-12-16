@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { callKaiwaAI, parseJsonFromAI, callWhisperSTT, callOpenAITTS } from '../../utils/aiProvider';
 import { assertCanAffordAi } from '../../utils/aiCreditManager';
+import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
 import { ROUTES } from '../../router';
 import AudioWaveformVisualizer from './AudioWaveformVisualizer';
 import { useLanguage } from '../../context/LanguageContext';
@@ -144,8 +145,8 @@ const ENGLISH_TEACHERS = [
         name: 'Teacher Alex (US)',
         gender: 'male',
         avatar: '👨🏼‍🏫',
-        role: 'American Voice Accent',
-        desc: 'Giọng Anh-Mỹ chuẩn New York, phong cách hiện đại, năng động & tự nhiên.',
+        role: 'American Voice Accent (US)',
+        desc: 'Giọng Anh-Mỹ chuẩn New York, hiện đại, năng động & tự nhiên cho giao tiếp và TOEIC.',
         systemName: 'Alex',
         avatarBg: 'bg-sky-100 text-sky-600 dark:bg-sky-950/70 dark:text-sky-300 border-sky-300 dark:border-sky-700',
         activeClass: 'border-sky-500 bg-sky-50/80 dark:border-sky-400 dark:bg-sky-950/40 text-sky-950 dark:text-sky-100 ring-2 ring-sky-500/30',
@@ -156,21 +157,50 @@ const ENGLISH_TEACHERS = [
         name: 'Teacher Emma (UK)',
         gender: 'female',
         avatar: '👩🏼‍🏫',
-        role: 'British Voice Accent',
-        desc: 'Giọng Anh-Anh thanh lịch, phát âm chuẩn London, rõ ràng & trang trọng.',
+        role: 'British Voice Accent (UK)',
+        desc: 'Giọng Anh-Anh thanh lịch chuẩn London, rất thích hợp luyện IELTS Speaking.',
         systemName: 'Emma',
         avatarBg: 'bg-rose-100 text-rose-600 dark:bg-rose-950/70 dark:text-rose-300 border-rose-300 dark:border-rose-700',
         activeClass: 'border-rose-500 bg-rose-50/80 dark:border-rose-400 dark:bg-rose-950/40 text-rose-950 dark:text-rose-100 ring-2 ring-rose-400/30',
         badgeBg: 'bg-rose-500'
+    },
+    {
+        id: 'liam',
+        name: 'Examiner Liam (AU)',
+        gender: 'male',
+        avatar: '👨🏻‍💼',
+        role: 'IELTS Examiner • Australia',
+        desc: 'Giám khảo giọng Úc thân thiện nhưng sắc bén, hay hỏi đào sâu Part 3 và nâng cấp từ vựng Band 7.5+.',
+        systemName: 'Liam',
+        avatarBg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700',
+        activeClass: 'border-emerald-500 bg-emerald-50/80 dark:border-emerald-400 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 ring-2 ring-emerald-500/30',
+        badgeBg: 'bg-emerald-500'
+    },
+    {
+        id: 'maya',
+        name: 'Coach Maya (CA)',
+        gender: 'female',
+        avatar: '👩🏽‍💼',
+        role: 'Business Coach • Canada',
+        desc: 'Chuyên gia Tiếng Anh công sở & phỏng vấn quốc tế, giúp luyện phản xạ thuyết trình và email nói chuẩn TOEIC.',
+        systemName: 'Maya',
+        avatarBg: 'bg-amber-100 text-amber-600 dark:bg-amber-950/70 dark:text-amber-300 border-amber-300 dark:border-amber-700',
+        activeClass: 'border-amber-500 bg-amber-50/80 dark:border-amber-400 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 ring-2 ring-amber-400/30',
+        badgeBg: 'bg-amber-500'
     }
 ];
 
 const ENGLISH_TOPICS = [
-    { id: 'free_talk', name: '💬 Free Conversation', desc: 'Trao đổi tự do về cuộc sống, sở thích, âm nhạc và sở trường.' },
-    { id: 'job_interview', name: '💼 Global Job Interview', desc: 'Luyện tập trả lời câu hỏi phỏng vấn công ty đa quốc gia & startup.' },
-    { id: 'coffee_order', name: '☕ Coffee Shop & Restaurant', desc: 'Gọi đồ uống tại Starbucks, đặt bàn nhà hàng & yêu cầu thanh toán.' },
-    { id: 'airport_travel', name: '✈️ Airport & Hotel Check-in', desc: 'Giao tiếp khi đi du lịch, thủ tục tại sân bay & khách sạn.' },
-    { id: 'business_meeting', name: '📊 Business Presentation', desc: 'Thuyết trình ý tưởng, đàm phán hợp đồng & làm việc nhóm bằng Tiếng Anh.' },
+    { id: 'free_talk', name: '💬 Free Conversation', desc: 'Trao đổi tự do về cuộc sống, sở thích, công việc và mục tiêu học Tiếng Anh.' },
+    { id: 'ielts_part1_3', name: '🎓 IELTS Speaking Warm-up (Part 1 & 3)', desc: 'Trả lời các câu hỏi quen thuộc và mở rộng quan điểm chuẩn tiêu chí IELTS Band 7.0+.' },
+    { id: 'job_interview', name: '💼 Global Job Interview', desc: 'Luyện trả lời phỏng vấn công ty đa quốc gia, giới thiệu dự án và xử lý câu hỏi khó.' },
+    { id: 'business_meeting', name: '📊 Business Meeting & Negotiation', desc: 'Họp dự án, đề xuất giải pháp, đàm phán ngân sách và báo cáo tiến độ chuẩn TOEIC.' },
+    { id: 'coffee_order', name: '☕ Coffee Shop & Restaurant', desc: 'Gọi đồ uống, đặt bàn nhà hàng, hỏi thành phần món và yêu cầu thanh toán.' },
+    { id: 'airport_travel', name: '✈️ Airport, Immigration & Hotel', desc: 'Làm thủ tục sân bay, qua hải quan, nhận phòng khách sạn và xử lý sự cố chuyến bay.' },
+    { id: 'tech_ai_debate', name: '🤖 Technology & AI Debate (IELTS)', desc: 'Thảo luận mặt lợi - hại của AI, mạng xã hội và làm việc từ xa (chủ đề tủ IELTS).' },
+    { id: 'customer_service', name: '📞 Customer Support & Complaints', desc: 'Khiếu nại đơn hàng giao chậm, yêu cầu đổi trả/hoàn tiền lịch sự bằng Tiếng Anh.' },
+    { id: 'health_clinic', name: '🏥 Doctor & Pharmacy Visit', desc: 'Mô tả triệu chứng sức khỏe, đặt lịch khám và hỏi hướng dẫn dùng thuốc.' },
+    { id: 'daily_smalltalk', name: '🌤️ Office Small Talk & Networking', desc: 'Bắt chuyện tự nhiên với đồng nghiệp nước ngoài trong giờ giải lao hoặc hội thảo.' },
 ];
 
 const DAILY_KAIWA_LIMIT_SECONDS = 600; // 10 minutes limit per day
@@ -825,7 +855,9 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
             try {
                 window.speechSynthesis.cancel();
                 const utterance = new SpeechSynthesisUtterance(cleanText);
-                utterance.lang = isEnglishMode ? (teacher === 'emma' ? 'en-GB' : 'en-US') : 'ja-JP';
+                utterance.lang = isEnglishMode
+                    ? (teacher === 'emma' ? 'en-GB' : teacher === 'liam' ? 'en-AU' : teacher === 'maya' ? 'en-CA' : 'en-US')
+                    : 'ja-JP';
 
                 // Pitch & Rate tuning per AI Persona for distinct voice identity
                 let personaPitch = 1.0;
@@ -1001,8 +1033,20 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
             }`;
         }
 
+        const kaiwaEnglishOverride = isEnglishExplanation()
+            ? (isEnglishMode
+                ? `\n\nCRITICAL EXPLANATION LANGUAGE OVERRIDE (ENGLISH-TO-ENGLISH MODE ACTIVE):
+The learner chose ENGLISH explanations (EN → EN).
+- Write "replyVi" as a concise, simpler plain-English paraphrase or key phrase tip (DO NOT use Vietnamese).
+- Write "feedback.explanationVi" and "speechAnalytics.pronunciationTips" strictly in clear, concise ENGLISH (NO Vietnamese). Keep exact JSON key names.`
+                : `\n\nCRITICAL EXPLANATION LANGUAGE OVERRIDE (ENGLISH MODE ACTIVE):
+The user is studying Japanese via ENGLISH explanations.
+- Keep "replyJa", "correctedJa", and "suggestions" in natural Japanese with Chữ[Furigana] format as instructed above.
+- MUST write "replyVi", "feedback.explanationVi", "speechAnalytics.fluencyLabel" (e.g., "Excellent" / "Fluent" / "Natural"), and "speechAnalytics.pronunciationTips" strictly in concise, natural ENGLISH! Keep the exact JSON key names ("replyVi", "explanationVi", etc.).`)
+            : '';
+
         try {
-            const resultText = await callKaiwaAI(systemPrompt, [], "Bắt đầu hội thoại.");
+            const resultText = await callKaiwaAI(systemPrompt + kaiwaEnglishOverride, [], isEnglishExplanation() ? "Start the conversation." : "Bắt đầu hội thoại.");
             const parsed = parseJsonFromAI(resultText);
 
             if (parsed && parsed.replyJa) {
@@ -1024,7 +1068,9 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
             setConversation([{
                 sender: 'ai',
                 textJa: isInsufficient
-                    ? 'クレジットが不足しています。アップグレードページから追加してください。'
+                    ? (isEnglishMode
+                        ? 'You have run out of AI credits. Please upgrade or top up to continue speaking practice.'
+                        : 'クレジットが不足しています。アップグレードページから追加してください。')
                     : (isEnglishMode ? "Hello! It seems there was a network connection issue. Please try again." : 'こんにちは！接続に問題が発生したようです。もう一度やり直してください。'),
                 textVi: isInsufficient
                     ? `⚠️ ${error.message}`
@@ -1278,8 +1324,20 @@ const JLPTKaiwaScreen = ({ profile, isAdmin, awardXP }) => {
             content: msg.textJa
         }));
 
+        const kaiwaTurnEnglishOverride = isEnglishExplanation()
+            ? (isEnglishMode
+                ? `\n\nCRITICAL EXPLANATION LANGUAGE OVERRIDE (ENGLISH-TO-ENGLISH MODE ACTIVE):
+The learner chose ENGLISH explanations (EN → EN).
+- Write "replyVi" as a concise, simpler plain-English paraphrase or vocabulary tip (NO Vietnamese).
+- MUST write "feedback.explanationVi", "speechAnalytics.fluencyLabel" ("Excellent" / "Fluent" / "Natural" / "Great improvement"), and "speechAnalytics.pronunciationTips" strictly in concise, encouraging ENGLISH! Keep the exact JSON key names ("replyVi", "explanationVi", etc.).`
+                : `\n\nCRITICAL EXPLANATION LANGUAGE OVERRIDE (ENGLISH MODE ACTIVE):
+The user is studying Japanese via ENGLISH explanations.
+- Keep "replyJa", "correctedJa", and "suggestions" in natural Japanese with Chữ[Furigana] format as instructed above.
+- MUST write "replyVi", "feedback.explanationVi", "speechAnalytics.fluencyLabel" (e.g., "Excellent" / "Fluent" / "Natural" / "Great improvement"), and "speechAnalytics.pronunciationTips" strictly in concise, natural ENGLISH! Keep the exact JSON key names ("replyVi", "explanationVi", etc.).`)
+            : '';
+
         try {
-            const resultText = await callKaiwaAI(systemPrompt, historyForAI, messageText);
+            const resultText = await callKaiwaAI(systemPrompt + kaiwaTurnEnglishOverride, historyForAI, messageText);
             const parsed = parseJsonFromAI(resultText);
 
             if (parsed) {

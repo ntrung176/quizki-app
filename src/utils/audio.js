@@ -3,7 +3,6 @@
 
 // Convert base64 to ArrayBuffer
 import { isEnglishText } from '../languages/en/ipa';
-import { isKoreanText } from '../languages/ko/hangul';
 const base64ToArrayBuffer = (base64) => {
     const binaryString = atob(base64);
     const len = binaryString.length;
@@ -144,23 +143,18 @@ const lookupSharedAudio = async (text, gender, reading = '') => {
     try {
         const { db, sharedVocabPath, getDoc, doc, disabled } = _sharedAudioDeps;
         if (disabled?.current) return null;
-        const isKor = isKoreanText(text || reading);
-        const isEng = !isKor && isEnglishText(text || reading);
+        const isEng = isEnglishText(text || reading);
         const encodedKey = encodeURIComponent(key);
-        const targetPath = isKor
-            ? sharedVocabPath.replace(/shared_vocab$/, 'shared_vocab_ko')
-            : (isEng ? sharedVocabPath.replace(/shared_vocab$/, 'shared_vocab_en') : sharedVocabPath);
+        const targetPath = isEng ? sharedVocabPath.replace(/shared_vocab$/, 'shared_vocab_en') : sharedVocabPath;
         const vocabRef = doc(db, targetPath, encodedKey);
         
         const fetchSnap = async () => {
             const snap = await getDoc(vocabRef);
             if (snap && snap.exists()) {
                 const data = snap.data();
-                const audioField = isKor
-                    ? (gender === 'male' ? 'audioBase64_ko_male' : 'audioBase64_ko_female')
-                    : (isEng 
-                        ? (gender === 'male' ? 'audioBase64_en_male' : 'audioBase64_en_female')
-                        : (gender === 'male' ? 'audioBase64_male' : 'audioBase64_female'));
+                const audioField = isEng
+                    ? (gender === 'male' ? 'audioBase64_en_male' : 'audioBase64_en_female')
+                    : (gender === 'male' ? 'audioBase64_male' : 'audioBase64_female');
                 if (data[audioField]) {
                     sharedAudioMemCache.set(memKey, data[audioField]);
                     return data[audioField];
@@ -181,7 +175,7 @@ const lookupSharedAudio = async (text, gender, reading = '') => {
 
 /**
  * Lưu audio vào shared vocab (theo giọng nam/nữ)
- * @param {string} text - Text tiếng Nhật / Tiếng Anh / Tiếng Hàn
+ * @param {string} text - Text tiếng Nhật / Tiếng Anh
  * @param {string} base64 - Audio base64
  * @param {string} gender - 'male' hoặc 'female'
  * @param {string} reading - Phiên âm kana (nếu có)
@@ -191,21 +185,16 @@ export const saveSharedAudio = async (text, base64, gender, reading = '') => {
     try {
         const { db, sharedVocabPath, setDoc, doc, disabled } = _sharedAudioDeps;
         if (disabled?.current) return;
-        const isKor = isKoreanText(text || reading);
-        const isEng = !isKor && isEnglishText(text || reading);
+        const isEng = isEnglishText(text || reading);
         const key = getSharedAudioKey(text, reading);
         const encodedKey = encodeURIComponent(key);
-        const targetPath = isKor
-            ? sharedVocabPath.replace(/shared_vocab$/, 'shared_vocab_ko')
-            : (isEng ? sharedVocabPath.replace(/shared_vocab$/, 'shared_vocab_en') : sharedVocabPath);
+        const targetPath = isEng ? sharedVocabPath.replace(/shared_vocab$/, 'shared_vocab_en') : sharedVocabPath;
         const vocabRef = doc(db, targetPath, encodedKey);
-        const audioField = isKor
-            ? (gender === 'male' ? 'audioBase64_ko_male' : 'audioBase64_ko_female')
-            : (isEng 
-                ? (gender === 'male' ? 'audioBase64_en_male' : 'audioBase64_en_female')
-                : (gender === 'male' ? 'audioBase64_male' : 'audioBase64_female'));
+        const audioField = isEng
+            ? (gender === 'male' ? 'audioBase64_en_male' : 'audioBase64_en_female')
+            : (gender === 'male' ? 'audioBase64_male' : 'audioBase64_female');
         await setDoc(vocabRef, { [audioField]: base64 }, { merge: true });
-        console.log(`💾 Saved shared audio (${isKor ? 'KO' : (isEng ? 'EN' : 'JA')} ${gender}): "${key}"`);
+        console.log(`💾 Saved shared audio (${isEng ? 'EN' : 'JA'} ${gender}): "${key}"`);
     } catch (e) {
         if (e?.code === 'permission-denied' || e?.message?.includes('permissions')) {
             if (_sharedAudioDeps?.disabled) _sharedAudioDeps.disabled.current = true;
@@ -430,9 +419,8 @@ export const azureTTS = async (text, reading = '', forceVoice = null, options = 
     if (!textToSpeak) return null;
     if (textToSpeak.length > MAX_AZURE_WORD_LENGTH) return null;
 
-    const isKor = isKoreanText(textToSpeak);
-    const isEng = !isKor && isEnglishText(textToSpeak);
-    const langKey = isKor ? 'ko' : (isEng ? 'en' : 'ja');
+    const isEng = isEnglishText(textToSpeak);
+    const langKey = isEng ? 'en' : 'ja';
     const cacheKey = `azure:${voiceId}:${langKey}:${speed}:${volume}:${word}:${kanaReading}`;
     if (!forceRegenerate && ttsCache.has(cacheKey)) {
         return ttsCache.get(cacheKey);
@@ -476,18 +464,14 @@ export const azureTTS = async (text, reading = '', forceVoice = null, options = 
         en: {
             female: 'en-US-JennyNeural',
             male: 'en-US-GuyNeural'
-        },
-        ko: {
-            female: 'ko-KR-SunHiNeural',
-            male: 'ko-KR-InJoonNeural'
         }
     };
 
-    const azureVoiceName = (voiceMap[langKey] && voiceMap[langKey][voiceId]) || (isKor ? 'ko-KR-SunHiNeural' : (isEng ? 'en-US-JennyNeural' : 'ja-JP-NanamiNeural'));
+    const azureVoiceName = (voiceMap[langKey] && voiceMap[langKey][voiceId]) || (isEng ? 'en-US-JennyNeural' : 'ja-JP-NanamiNeural');
 
     try {
         const fetchAzurePromise = (async () => {
-            const xmlLang = isKor ? 'ko-KR' : (isEng ? 'en-US' : 'ja-JP');
+            const xmlLang = isEng ? 'en-US' : 'ja-JP';
             const hasKanji = /[\u4E00-\u9FAF\u3400-\u4DBF\u3005]/.test(word);
 
             let ssmlBody = escapeXml(word);
@@ -609,14 +593,14 @@ export const extractReadingText = (text, reading = '') => {
 };
 
 const loadWebVoice = (langKey, voiceId) => {
-    const langPrefix = langKey === 'ko' ? 'ko' : (langKey === 'en' ? 'en' : 'ja');
-    const langCode = langKey === 'ko' ? 'ko-KR' : (langKey === 'en' ? 'en-US' : 'ja-JP');
+    const langPrefix = langKey === 'en' ? 'en' : 'ja';
+    const langCode = langKey === 'en' ? 'en-US' : 'ja-JP';
     const voices = window.speechSynthesis?.getVoices() || [];
 
     let matchedVoice = voices.find(v => (v.lang === langCode || v.lang.startsWith(langPrefix)) && (
         voiceId === 'male'
-            ? (v.name.includes('Male') || v.name.includes('Guy') || v.name.includes('David') || v.name.includes('George') || v.name.includes('Keita') || v.name.includes('InJoon') || v.name.includes('Heami'))
-            : (v.name.includes('Female') || v.name.includes('Jenny') || v.name.includes('Zira') || v.name.includes('Mayu') || v.name.includes('SunHi') || v.name.includes('Google 한국의') || v.name.includes('Google US English'))
+            ? (v.name.includes('Male') || v.name.includes('Guy') || v.name.includes('David') || v.name.includes('George') || v.name.includes('Keita'))
+            : (v.name.includes('Female') || v.name.includes('Jenny') || v.name.includes('Zira') || v.name.includes('Mayu') || v.name.includes('Google US English'))
     ));
 
     if (!matchedVoice) {
@@ -661,14 +645,13 @@ const speakWithWebSpeech = (text, reading = '') => {
             if (match) cleanText = match[1];
         }
 
-        const isKor = isKoreanText(cleanText);
-        const isEng = !isKor && isEnglishText(cleanText);
-        const langKey = isKor ? 'ko' : (isEng ? 'en' : 'ja');
+        const isEng = isEnglishText(cleanText);
+        const langKey = isEng ? 'en' : 'ja';
         const voiceId = getTTSVoice();
 
         const utterance = new SpeechSynthesisUtterance(cleanText);
-        utterance.lang = isKor ? 'ko-KR' : (isEng ? 'en-US' : 'ja-JP');
-        utterance.rate = isEng ? 1.0 : (isKor ? 0.95 : 0.92);
+        utterance.lang = isEng ? 'en-US' : 'ja-JP';
+        utterance.rate = isEng ? 1.0 : 0.92;
         utterance.pitch = 1;
 
         const webVoice = loadWebVoice(langKey, voiceId);
@@ -744,9 +727,8 @@ const speakWithTTS = (text, onAudioGenerated = null, sessionId = null, reading =
         // 1. Fast In-Memory Cache Check (0ms)
         const voiceId = getTTSVoice();
         const { word, reading: kanaReading } = getWordAndReading(text, reading);
-        const isKor = isKoreanText(word || kanaReading);
-        const isEng = !isKor && isEnglishText(word || kanaReading);
-        const langKey = isKor ? 'ko' : (isEng ? 'en' : 'ja');
+        const isEng = isEnglishText(word || kanaReading);
+        const langKey = isEng ? 'en' : 'ja';
         const cacheKey = `azure:${voiceId}:${langKey}:1.0:default:${word}:${kanaReading}`;
 
         let result = ttsCache.get(cacheKey) || null;
@@ -756,7 +738,7 @@ const speakWithTTS = (text, onAudioGenerated = null, sessionId = null, reading =
             try {
                 result = await azureTTS(text, reading);
             } catch (e) {}
-            if (!result && !isEng && !isKor) {
+            if (!result && !isEng) {
                 try {
                     result = await fetchNativeJapaneseAudio(text, reading);
                 } catch (e) {}
@@ -829,9 +811,8 @@ export const preloadAudio = async (cardOrText, reading = '', forceVoice = null) 
         const textToSpeak = word || kanaReading || text;
         if (!textToSpeak) return null;
 
-        const isKor = isKoreanText(textToSpeak);
-        const isEng = !isKor && isEnglishText(textToSpeak);
-        const langKey = isKor ? 'ko' : (isEng ? 'en' : 'ja');
+        const isEng = isEnglishText(textToSpeak);
+        const langKey = isEng ? 'en' : 'ja';
         const cacheKey = `azure:${voiceId}:${langKey}:1.0:default:${word}:${kanaReading}`;
 
         // If already in memory, instant return
@@ -853,7 +834,7 @@ export const preloadAudio = async (cardOrText, reading = '', forceVoice = null) 
 
         // Otherwise prefetch in background via azureTTS with fallback to native
         let result = await azureTTS(text, cardReading, voiceId);
-        if (!result && !isEng && !isKor) {
+        if (!result && !isEng) {
             result = await fetchNativeJapaneseAudio(text, cardReading);
         }
         return result;
@@ -985,11 +966,10 @@ export const generateAudioSilent = async (text, reading = '', forceVoice = null,
     const { forceRegenerate = false, preferNative = false } = options;
 
     const { word, reading: kanaReading } = getWordAndReading(text, reading);
-    const isKor = isKoreanText(text || reading);
-    const isEng = !isKor && isEnglishText(text || reading);
+    const isEng = isEnglishText(text || reading);
 
     // 1. Nếu preferNative = true, thử lấy native audio trước
-    if (preferNative && !isEng && !isKor && !forceRegenerate) {
+    if (preferNative && !isEng && !forceRegenerate) {
         try {
             const nativeResult = await fetchNativeJapaneseAudio(text, reading);
             if (nativeResult && nativeResult.base64) {
@@ -1019,7 +999,7 @@ export const generateAudioSilent = async (text, reading = '', forceVoice = null,
     }
 
     // 3. Fallback to Native Japanese Audio (Jotoba/Wadoku) if Azure was unavailable or failed
-    if (!isEng && !isKor) {
+    if (!isEng) {
         try {
             const nativeResult = await fetchNativeJapaneseAudio(text, reading);
             if (nativeResult && nativeResult.base64) {
@@ -1040,7 +1020,7 @@ export const generateAudioSilent = async (text, reading = '', forceVoice = null,
     try {
         const textForGoogle = kanaReading || word || text;
         if (textForGoogle) {
-            const targetLang = isKor ? 'ko' : (isEng ? 'en' : 'ja');
+            const targetLang = isEng ? 'en' : 'ja';
             const googleResult = await googleTTS(textForGoogle, targetLang);
             if (googleResult && googleResult.base64) {
                 return {
@@ -1142,9 +1122,8 @@ export const speakExampleSentence = (text, lang = 'ja') => {
             }
         } catch (_) {}
 
-        const isKor = isKoreanText(cleanText);
-        const isEng = !isKor && isEnglishText(cleanText);
-        const targetLang = isKor ? 'ko' : (isEng ? 'en' : (lang || 'ja'));
+        const isEng = isEnglishText(cleanText);
+        const targetLang = isEng ? 'en' : (lang || 'ja');
 
         // Detect mobile / touch environment
         const isMobile = typeof navigator !== 'undefined' && (
@@ -1205,9 +1184,8 @@ export const speakDictionaryWord = async (text, reading = '') => {
     const lookupKeyText = word || kanaReading || String(text || '').trim();
     if (!lookupKeyText) return;
 
-    const isKor = isKoreanText(lookupKeyText);
-    const isEng = !isKor && isEnglishText(lookupKeyText);
-    const langKey = isKor ? 'ko' : (isEng ? 'en' : 'ja');
+    const isEng = isEnglishText(lookupKeyText);
+    const langKey = isEng ? 'en' : 'ja';
     const cacheKey = `azure:${voiceId}:${langKey}:1.0:default:${word}:${kanaReading}`;
 
     // 1. Play from in-memory session cache if already present
@@ -1225,23 +1203,165 @@ export const speakDictionaryWord = async (text, reading = '') => {
     } catch (_) {}
 
     // 3. Zero-cost fallback via Google TTS / Web Speech API (never calls paid Azure API)
-    const fallbackText = (!isEng && !isKor && kanaReading) ? kanaReading : lookupKeyText;
+    const fallbackText = (!isEng && kanaReading) ? kanaReading : lookupKeyText;
     return speakExampleSentence(fallbackText, langKey);
 };
 
 /**
- * Phát âm ký tự hoặc từ vựng tiếng Hàn chuẩn (ko)
+ * Multi-accent English pronunciation support (TOEIC & IELTS Listening: US / UK / AU / CA)
  */
-export const speakKorean = (text) => {
-    if (!text) return Promise.resolve();
-    return speakExampleSentence(text, 'ko');
+export const ENGLISH_ACCENTS = [
+    { id: 'en-US', label: 'Mỹ (US)', short: 'US', flag: '🇺🇸', googleTl: 'en-US' },
+    { id: 'en-GB', label: 'Anh (UK)', short: 'UK', flag: '🇬🇧', googleTl: 'en-GB' },
+    { id: 'en-AU', label: 'Úc (AU)', short: 'AU', flag: '🇦🇺', googleTl: 'en-AU' },
+    { id: 'en-CA', label: 'Canada (CA)', short: 'CA', flag: '🇨🇦', googleTl: 'en-CA' },
+];
+
+const ENGLISH_ACCENT_STORAGE_KEY = 'quizki_en_accent';
+
+export const getEnglishAccent = () => {
+    try {
+        const saved = localStorage.getItem(ENGLISH_ACCENT_STORAGE_KEY);
+        if (saved === 'random' || ENGLISH_ACCENTS.some(a => a.id === saved)) {
+            return saved;
+        }
+    } catch (_) {}
+    return 'en-US';
+};
+
+export const setEnglishAccent = (accentId) => {
+    const valid = accentId === 'random' || ENGLISH_ACCENTS.some(a => a.id === accentId) ? accentId : 'en-US';
+    try {
+        localStorage.setItem(ENGLISH_ACCENT_STORAGE_KEY, valid);
+    } catch (_) {}
+    return valid;
+};
+
+export const resolveEnglishAccent = (accentOverride = null) => {
+    const pref = accentOverride || getEnglishAccent();
+    if (pref === 'random') {
+        const idx = Math.floor(Math.random() * ENGLISH_ACCENTS.length);
+        return ENGLISH_ACCENTS[idx].id;
+    }
+    return ENGLISH_ACCENTS.some(a => a.id === pref) ? pref : 'en-US';
+};
+
+/**
+ * Phát âm từ vựng hoặc câu tiếng Anh theo giọng vùng miền (US / UK / AU / CA) + tốc độ tuỳ chỉnh.
+ * Trả về mã giọng thực tế đã phát (vd: 'en-GB') để UI hiển thị khi ở chế độ Random 4 giọng thi thật.
+ */
+export const speakEnglishWithAccent = (text, accentOverride = null, rate = 1.0) => {
+    const resolvedAccent = resolveEnglishAccent(accentOverride);
+    if (!text) return Promise.resolve(resolvedAccent);
+
+    const cleanText = String(text).replace(/[\n\r]+/g, ' ').trim();
+    if (!cleanText) return Promise.resolve(resolvedAccent);
+
+    return new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+            if (!settled) {
+                settled = true;
+                clearTimeout(safetyTimer);
+                resolve(resolvedAccent);
+            }
+        };
+        const safetyTimer = setTimeout(done, 12000);
+
+        if (currentAudioObj) {
+            try { currentAudioObj.pause(); currentAudioObj.currentTime = 0; } catch (_) {}
+            currentAudioObj = null;
+        }
+        safeCancelSpeechSynthesis();
+
+        const tryWebSpeech = () => {
+            if (typeof window === 'undefined' || !window.speechSynthesis) {
+                done();
+                return;
+            }
+            try {
+                if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+                window.speechSynthesis.cancel();
+            } catch (_) {}
+
+            const voices = window.speechSynthesis.getVoices() || [];
+            const gender = getTTSVoice();
+            const exactLocale = resolvedAccent.toLowerCase();
+            const matched =
+                voices.find(v => v.lang.toLowerCase() === exactLocale && (
+                    gender === 'male'
+                        ? /male|guy|david|george|ryan|william|liam|daniel/i.test(v.name)
+                        : /female|jenny|sonia|natasha|clara|samantha|zira|libby|karen/i.test(v.name)
+                )) ||
+                voices.find(v => v.lang.toLowerCase() === exactLocale) ||
+                voices.find(v => v.lang.toLowerCase().startsWith('en'));
+
+            const utt = new SpeechSynthesisUtterance(cleanText);
+            utt.lang = resolvedAccent;
+            utt.rate = Math.max(0.6, Math.min(1.4, Number(rate) || 1.0));
+            if (matched) utt.voice = matched;
+            window._activeUtterances = window._activeUtterances || [];
+            window._activeUtterances.push(utt);
+            utt.onend = () => {
+                window._activeUtterances = (window._activeUtterances || []).filter(u => u !== utt);
+                done();
+            };
+            utt.onerror = () => {
+                window._activeUtterances = (window._activeUtterances || []).filter(u => u !== utt);
+                done();
+            };
+            try {
+                window.speechSynthesis.speak(utt);
+            } catch (_) {
+                done();
+            }
+        };
+
+        const isMobile = typeof navigator !== 'undefined' && (
+            /iPhone|iPad|iPod|Android|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+            (navigator.maxTouchPoints && navigator.maxTouchPoints > 1)
+        );
+
+        // Mobile or custom speed != 1.0: prefer Web Speech API for immediate regional voice & smooth rate control
+        if (isMobile) {
+            tryWebSpeech();
+            return;
+        }
+
+        // Desktop: try Google TTS with regional locale (en-US / en-GB / en-AU / en-CA) + smooth playbackRate, fallback WebSpeech
+        const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${encodeURIComponent(resolvedAccent)}&client=tw-ob&q=${encodeURIComponent(cleanText)}`;
+        const audio = new Audio(googleUrl);
+        audio.playbackRate = Math.max(0.6, Math.min(1.4, Number(rate) || 1.0));
+        currentAudioObj = audio;
+
+        let fallbackStarted = false;
+        const triggerFallback = () => {
+            if (fallbackStarted) return;
+            fallbackStarted = true;
+            currentAudioObj = null;
+            tryWebSpeech();
+        };
+
+        audio.onended = () => {
+            currentAudioObj = null;
+            done();
+        };
+        audio.onerror = triggerFallback;
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+            p.catch(triggerFallback);
+        }
+    });
 };
 
 /**
  * Phát âm từ vựng hoặc ngữ âm tiếng Anh chuẩn (en)
  */
-export const speakEnglish = (text) => {
+export const speakEnglish = (text, accentOverride = null, rate = 1.0) => {
     if (!text) return Promise.resolve();
+    if (accentOverride || rate !== 1.0) {
+        return speakEnglishWithAccent(text, accentOverride, rate);
+    }
     return speakExampleSentence(text, 'en');
 };
 

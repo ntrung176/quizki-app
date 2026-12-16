@@ -1,0 +1,59 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-16T11:04:34.405Z",
+  "totalWords": 6532,
+  "packs": [
+    {
+      "id": "tsl",
+      "file": "tsl.json",
+      "track": "toeic",
+      "badge": "TOEIC 650–800 • TSL 1.1",
+      "level": "TOEIC 700",
+      "title": "Trọn bộ TSL — TOEIC Service List",
+      "subtitle": "Kho từ vựng chuyên biệt phủ ~99% đề thi TOEIC thực tế (đã lọc từ chức năng)",
+      "accent": "emerald",
+      "total": 1187,
+      "unitSize": 25,
+      "source": "TSL 1.1 (CC BY-SA 4.0) + IPA US/UK"
+    },
+    {
+      "id": "nawl",
+      "file": "nawl.json",
+      "track": "ielts",
+      "badge": "IELTS 6.5–8.5 • NAWL 1.0",
+      "level": "IELTS 7.5",
+      "title": "Trọn bộ NAWL — IELTS Academic Word List",
+      "subtitle": "Kho từ vựng học thuật chuẩn đại học cho IELTS Reading & Writing Task 2",
+      "accent": "teal",
+      "total": 946,
+      "unitSize": 25,
+      "source": "NAWL 1.0 (CC BY-SA 4.0) + IPA US/UK"
+    },
+    {
+      "id": "bsl",
+      "file": "bsl.json",
+      "track": "toeic",
+      "badge": "TOEIC 800+ • BSL 1.01",
+      "level": "TOEIC 850",
+      "title": "Trọn bộ BSL — Business Service List",
+      "subtitle": "Từ vựng Thương mại, Tài chính, Hợp đồng & Quản trị doanh nghiệp cao cấp",
+      "accent": "sky",
+      "total": 1700,
+      "unitSize": 25,
+      "source": "BSL 1.01 (CC BY-SA 4.0) + IPA US/UK"
+    },
+    {
+      "id": "ngsl",
+      "file": "ngsl.json",
+      "track": "toeic",
+      "badge": "Nền tảng A2–B2 • NGSL 1.01",
+      "level": "TOEIC 500 / IELTS 5.5",
+      "title": "Trọn bộ NGSL — Từ Cốt Lõi Tiếng Anh",
+      "subtitle": "Từ vựng nền tảng tần suất cao nhất cho giao tiếp, TOEIC 500+ và IELTS 5.5+",
+      "accent": "amber",
+      "total": 2699,
+      "unitSize": 25,
+      "source": "NGSL 1.01 (CC BY-SA 4.0) + IPA US/UK"
+    }
+  ]
+}

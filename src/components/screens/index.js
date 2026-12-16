@@ -40,6 +40,9 @@ export { default as GrammarNotebookEditScreen } from './GrammarNotebookEditScree
 export { default as GrammarNotebookStudyScreen } from './GrammarNotebookStudyScreen';
 export { default as VideoKaiwaScreen } from './VideoKaiwaScreen';
 export { default as KanaScreen } from './KanaScreen';
-export { default as HangulScreen } from './HangulScreen';
 export { default as IpaScreen } from './IpaScreen';
+export { default as EnglishVocabLibraryScreen } from './EnglishVocabLibraryScreen';
+export { default as EnglishGrammarScreen } from './EnglishGrammarScreen';
+export { default as EnglishSpeakingScreen } from './EnglishSpeakingScreen';
+export { default as EnglishExamHubScreen } from './EnglishExamHubScreen';
 

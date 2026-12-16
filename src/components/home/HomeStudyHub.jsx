@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     BookOpen, Languages, Layers, Video, FileCheck, MessageSquare,
-    Library, Trophy, ChevronRight, Compass
+    Library, Trophy, ChevronRight, Compass, GraduationCap, Headphones, Zap, PenTool
 } from 'lucide-react';
 import { ROUTES } from '../../router';
 import { useLanguage } from '../../context/LanguageContext';
@@ -67,36 +67,52 @@ const HomeStudyHub = ({ isJapaneseMode = true }) => {
         },
     ] : [
         {
-            id: 'vocab-library',
-            title: t('home.hubLibraryTitle', 'Thư viện Từ vựng'),
-            subtitle: t('home.hubLibrarySub', 'Quản lý thư mục & sổ tay cá nhân'),
-            icon: Library,
-            iconClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
-            route: ROUTES.VOCAB_LIST,
-        },
-        {
-            id: 'books',
-            title: t('home.hubBooksTitle', 'Kho Giáo trình'),
-            subtitle: t('home.hubBooksSub', 'Bộ từ vựng chuẩn theo chủ đề'),
-            icon: BookOpen,
+            id: 'english-vocab-hub',
+            title: 'Kho Từ TOEIC & IELTS',
+            subtitle: '24 chủ đề chuẩn + 6.5K từ mở Word Family',
+            icon: GraduationCap,
             iconClass: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
-            route: ROUTES.BOOKS,
+            route: ROUTES.ENGLISH_VOCAB,
         },
         {
-            id: 'video-kaiwa',
-            title: t('home.hubShadowingTitle', 'Video Shadowing'),
-            subtitle: t('home.hubShadowingSub', 'Luyện phản xạ nghe & phát âm'),
-            icon: Video,
-            iconClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
-            route: ROUTES.VIDEO_KAIWA,
+            id: 'english-grammar',
+            title: '60 Chuyên Đề Ngữ Pháp',
+            subtitle: 'Lộ trình A1→C1 + 10 cặp bẫy & Ôn SRS',
+            icon: Layers,
+            iconClass: 'bg-teal-500/12 text-teal-600 dark:text-teal-400 border-teal-500/25',
+            route: ROUTES.ENGLISH_GRAMMAR,
         },
         {
-            id: 'hub',
-            title: t('home.hubLeaderboardTitle', 'Bảng xếp hạng'),
-            subtitle: t('home.hubLeaderboardSub', 'Cộng đồng & tiến độ thi đua'),
-            icon: Trophy,
+            id: 'english-dictation',
+            title: 'Nghe Dictation 4 giọng',
+            subtitle: '100 câu US / UK / AU / CA chấm từng từ',
+            icon: Headphones,
+            iconClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
+            route: `${ROUTES.ENGLISH_EXAM}?tab=listening`,
+        },
+        {
+            id: 'english-speaking',
+            title: 'Speaking & IELTS Mock',
+            subtitle: '12 bộ IELTS Part 1–3 + Chat AI 1-1',
+            icon: MessageSquare,
+            iconClass: 'bg-cyan-500/12 text-cyan-600 dark:text-cyan-400 border-cyan-500/25',
+            route: ROUTES.ENGLISH_SPEAKING,
+        },
+        {
+            id: 'english-writing',
+            title: 'Chấm Writing AI (Band)',
+            subtitle: '20 đề IELTS Task 1/2 & TOEIC chấm 4 tiêu chí',
+            icon: PenTool,
             iconClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
-            route: ROUTES.HUB,
+            route: `${ROUTES.ENGLISH_EXAM}?tab=writing`,
+        },
+        {
+            id: 'english-minitest',
+            title: 'Thi thử Ước lượng Điểm',
+            subtitle: '6 đề TOEIC 0–990 & IELTS Band 4.0–9.0',
+            icon: FileCheck,
+            iconClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
+            route: `${ROUTES.ENGLISH_EXAM}?tab=minitest`,
         },
     ];
 

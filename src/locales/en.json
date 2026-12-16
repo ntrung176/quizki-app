@@ -1362,6 +1362,11 @@
       "by": "By:"
     },
     "general": {
+      "explanationLangTitle": "Explanation & AI Content Language",
+      "explanationLangSub": "Choose the language for definitions, AI cards, JSON prompts, Grammar, and AI Kaiwa (independent of UI language)",
+      "explanationLangViDesc": "Definitions, example translations, Sino-Vietnamese & grammar notes in Vietnamese",
+      "explanationLangEnDesc": "Study Japanese in English: concise English definitions, examples, nuances & grammar notes",
+      "explanationLangApplies": "Applies to:",
       "furiganaTitle": "Kanji Phonetics (Furigana)",
       "furiganaSub": "Customize phonetic text color and font size across the entire platform",
       "furiganaColor": "Phonetic text color",

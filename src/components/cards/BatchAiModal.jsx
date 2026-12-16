@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Cpu, Upload, Image as ImageIcon, X, Play, StopCircle, Loader2, CheckCircle, AlertTriangle, Camera, FileText, Sparkles } from 'lucide-react';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
 import { getLanguageService } from '../../languages';
 import { compressImage } from '../../utils/image';
 import { showToast } from '../../utils/toast';
@@ -18,8 +19,9 @@ const BatchAiModal = ({
     initialTab = 'text',
     existingCards = []
 }) => {
-    const { isEnglishMode, isKoreanMode } = useTargetLanguage();
+    const { isEnglishMode } = useTargetLanguage();
     const { t, language } = useLanguage();
+    const { explanationLanguage, isEnglishExplanation, setExplanationLanguage } = useExplanationLanguage();
     const [activeTab, setActiveTab] = useState(initialTab); // 'text' | 'image'
 
     // Text input state
@@ -167,9 +169,8 @@ const BatchAiModal = ({
             try {
                 const aiData = await onGeminiAssist(word, '', '', false);
                 if (aiData) {
-                    const langService = getLanguageService(word, isEnglishMode, isKoreanMode);
+                    const langService = getLanguageService(word, isEnglishMode);
                     const cardIsEng = langService.code === 'en';
-                    const cardIsKo = langService.code === 'ko';
 
                     generatedCards.push({
                         id: `new_${Date.now()}_${i}_${Math.random()}`,
@@ -179,15 +180,15 @@ const BatchAiModal = ({
                         ipa: cardIsEng ? (aiData.ipa || '') : '',
                         sinoVietnamese: cardIsEng ? '' : (aiData.sinoVietnamese || ''),
                         synonym: aiData.synonym || '',
-                        synonymSinoVietnamese: (cardIsEng || cardIsKo) ? '' : (aiData.synonymSinoVietnamese || ''),
+                        synonymSinoVietnamese: cardIsEng ? '' : (aiData.synonymSinoVietnamese || ''),
                         example: aiData.example || '',
                         exampleMeaning: aiData.exampleMeaning || '',
                         nuance: aiData.nuance || '',
                         pos: aiData.pos || '',
                         level: aiData.level || '',
                         reading: cardIsEng ? '' : (aiData.reading || ''),
-                        accent: (cardIsEng || cardIsKo) ? '' : (aiData.accent !== undefined ? String(aiData.accent) : ''),
-                        targetLanguage: cardIsKo ? 'ko' : (cardIsEng ? 'en' : 'ja'),
+                        accent: cardIsEng ? '' : (aiData.accent !== undefined ? String(aiData.accent) : ''),
+                        targetLanguage: cardIsEng ? 'en' : 'ja',
                         imageBase64: null,
                         audioBase64: null
                     });
@@ -282,8 +283,36 @@ const BatchAiModal = ({
                             <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5 font-medium">
                                 {activeTab === 'image'
                                     ? 'Trích xuất văn bản từ hình ảnh chụp tài liệu hoặc giáo trình'
-                                    : 'AI tự tra từ điển, tạo câu ví dụ ngắn thông dụng và âm Hán Việt'}
+                                    : (isEnglishMode
+                                        ? (isEnglishExplanation
+                                            ? 'AI tự tạo định nghĩa chuẩn Anh–Anh (EN → EN), IPA, Word Family & ví dụ'
+                                            : 'AI tự dịch nghĩa Tiếng Việt (EN → VI), IPA, Word Family & câu ví dụ')
+                                        : (isEnglishExplanation
+                                            ? 'AI tự tra từ điển, tạo nghĩa & câu ví dụ giải nghĩa bằng Tiếng Anh (JA → EN)'
+                                            : 'AI tự tra từ điển, tạo câu ví dụ ngắn thông dụng và âm Hán Việt'))}
                             </p>
+                            {activeTab !== 'image' && (
+                                <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-white dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+                                    {[
+                                        { id: 'vi', label: '🇻🇳 Giải nghĩa VI' },
+                                        { id: 'en', label: '🇬🇧 English EN' }
+                                    ].map(opt => (
+                                        <button
+                                            key={opt.id}
+                                            type="button"
+                                            disabled={isGenerating}
+                                            onClick={() => setExplanationLanguage(opt.id)}
+                                            className={`px-2 py-0.5 rounded-md text-[10px] font-black transition-all cursor-pointer disabled:opacity-50 ${
+                                                explanationLanguage === opt.id
+                                                    ? (opt.id === 'en' ? 'bg-sky-500 text-white shadow-xs' : 'bg-emerald-500 text-white shadow-xs')
+                                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                            }`}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

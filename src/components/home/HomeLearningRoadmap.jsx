@@ -27,9 +27,9 @@ const HomeLearningRoadmap = ({ isHighlighted = false, awardXP, userId, allCards 
     const navigate = useNavigate();
     const location = useLocation();
     const { t } = useLanguage();
-    const { isKoreanMode, isEnglishMode } = useTargetLanguage();
+    const { isEnglishMode } = useTargetLanguage();
 
-    const langCode = isKoreanMode ? 'ko' : isEnglishMode ? 'en' : 'ja';
+    const langCode = isEnglishMode ? 'en' : 'ja';
 
     const [stages, setStages] = useState(() => getRoadmapStages(langCode));
     const [activeStageChunk, setActiveStageChunk] = useState(null);
@@ -139,7 +139,7 @@ const HomeLearningRoadmap = ({ isHighlighted = false, awardXP, userId, allCards 
         return map;
     }, [currentStage]);
 
-    // Normalize units even for Korean/English legacy tracks
+    // Normalize units even for English legacy tracks
     const displayUnits = useMemo(() => {
         if (Array.isArray(currentStage?.units) && currentStage.units.length > 0 && currentStage.units[0]?.lessons) {
             return currentStage.units;

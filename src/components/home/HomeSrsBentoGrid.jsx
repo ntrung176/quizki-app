@@ -136,24 +136,40 @@ const HomeSrsBentoGrid = ({
                 isLoading: grammarSrsStats?.isInitialLoading,
                 nextDueTime: grammarSrsStats?.nextDueTime
             }
-        ] : [])
+        ] : [
+            {
+                id: 'english_grammar',
+                title: 'Ngữ Pháp Tiếng Anh',
+                icon: Layers,
+                iconBoxClass: 'bg-teal-500/12 border-teal-500/25 text-teal-600 dark:text-teal-400',
+                dueTextClass: 'text-teal-600 dark:text-teal-400',
+                buttonClass: 'bg-teal-600 hover:bg-teal-500 border-b-4 border-teal-800',
+                progressColor: 'bg-teal-600',
+                due: grammarDue,
+                pct: grammarPct,
+                isLoading: false,
+                nextDueTime: null,
+                alwaysClickable: true
+            }
+        ])
     ];
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${pillars.length >= 3 ? 'xl:grid-cols-3' : ''} gap-2.5 sm:gap-4`}>
             {pillars.map((p) => {
                 const Icon = p.icon;
                 const hasDue = !p.isLoading && p.due > 0;
+                const isClickable = hasDue || p.alwaysClickable;
                 return (
                     <div
                         key={p.id}
                         onClick={() => {
-                            if (hasDue) {
+                            if (isClickable) {
                                 onTriggerReview(p.id);
                             }
                         }}
                         className={`group bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xs transition-all duration-200 flex flex-col justify-between select-none ${
-                            hasDue
+                            isClickable
                                 ? 'cursor-pointer hover:border-slate-300 dark:hover:border-slate-700 active:scale-[0.99] sm:active:scale-100'
                                 : 'cursor-default'
                         }`}

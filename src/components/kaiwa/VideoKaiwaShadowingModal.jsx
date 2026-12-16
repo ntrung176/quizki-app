@@ -12,6 +12,7 @@ const VideoKaiwaShadowingModal = ({
     isOpen,
     onClose,
     subtitle,
+    isEnglishVideo = false,
     allKeywords = [],
     allGrammar = [],
     onReplayAudio,
@@ -200,7 +201,7 @@ const VideoKaiwaShadowingModal = ({
                 if (audioBlob.size > 1000) {
                     setIsTranscribing(true);
                     try {
-                        const whisperText = await callWhisperSTT(audioBlob, 'ja');
+                        const whisperText = await callWhisperSTT(audioBlob, isEnglishVideo ? 'en' : 'ja');
                         if (whisperText && whisperText.trim()) {
                             evaluateSpokenResult(whisperText);
                         } else {
@@ -232,7 +233,7 @@ const VideoKaiwaShadowingModal = ({
                 try {
                     const recognition = new SpeechRecognition();
                     recognitionRef.current = recognition;
-                    recognition.lang = 'ja-JP';
+                    recognition.lang = isEnglishVideo ? 'en-US' : 'ja-JP';
                     recognition.continuous = false;
                     recognition.interimResults = true;
 

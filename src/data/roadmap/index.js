@@ -1,10 +1,9 @@
 /**
  * Unified Roadmap Curriculum & Progress Management Service
- * Supports Japanese (10-Stage Sharded Data-Driven Path), Korean, and English tracks.
+ * Supports Japanese (10-Stage Sharded Data-Driven Path) and English tracks.
  */
 
 import { JA_ROADMAP_STAGES } from './jaCurriculum';
-import { KO_ROADMAP_STAGES } from './koCurriculum';
 import { EN_ROADMAP_STAGES } from './enCurriculum';
 import {
     ROADMAP_PROGRESS_KEY,
@@ -31,10 +30,9 @@ export {
 
 /**
  * Get full curriculum stages based on current target language
- * @param {'ja'|'ko'|'en'} lang
+ * @param {'ja'|'en'} lang
  */
 export const getRoadmapStages = (lang = 'ja') => {
-    if (lang === 'ko' || lang === 'korean') return KO_ROADMAP_STAGES;
     if (lang === 'en' || lang === 'english') return EN_ROADMAP_STAGES;
     return getSynchronouslyCachedStages();
 };

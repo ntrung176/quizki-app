@@ -7,6 +7,7 @@ const getLocalDateString = (d = new Date()) => getSafeLocalDateString(d);
 import { showToast } from '../utils/toast';
 import { cleanFirestoreData } from '../utils/firestoreHelpers';
 import { isVocabCardDue, calculateAnkiSRS, getLearnAheadLimitMs } from '../utils/srs';
+import { isEnglishCard } from '../utils/englishVocab';
 import { getCachedVocabSrsMap, updateCachedVocabSrs, mergeCachedVocabSrs, recordPendingVocabSync, removePendingVocabSync, getPendingVocabSyncMap } from '../utils/vocabSrsCache';
 import { aiAssistVocab, extractVocabFromImage } from '../utils/aiProvider';
 import { POINTS } from '../utils/scoring';
@@ -315,9 +316,14 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
             try {
                 const todayStr = getSafeLocalDateString();
                 const activityRef = doc(db, `artifacts/${appId}/users/${userId}/dailyActivity`, todayStr);
+                const studiedCard = (allCardsRef.current || allCards).find(c => String(c.id) === safeCardId);
+                const activeLangEn = studiedCard
+                    ? isEnglishCard(studiedCard, false)
+                    : (typeof localStorage !== 'undefined' && localStorage.getItem('quizki_target_language') === 'en');
                 setDoc(activityRef, {
                     cardsReviewed: increment(1),
                     reviewsDone: increment(1),
+                    ...(activeLangEn ? { enReviewsDone: increment(1) } : { jaReviewsDone: increment(1) }),
                     lastUpdated: Date.now()
                 }, { merge: true }).catch(() => {});
             } catch (_) {}
@@ -344,8 +350,10 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
 
                 const todayStr = getLocalDateString();
                 const activityRef = doc(db, `artifacts/${appId}/users/${userId}/dailyActivity`, todayStr);
+                const addedIsEn = isEnglishCard(cardData, false);
                 setDoc(activityRef, {
                     newWordsAdded: increment(1),
+                    ...(addedIsEn ? { enWordsAdded: increment(1) } : { jaWordsAdded: increment(1) }),
                     lastUpdated: Date.now()
                 }, { merge: true }).catch(() => {});
             } catch (err) {

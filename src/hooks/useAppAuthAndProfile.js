@@ -10,6 +10,7 @@ import { getOpenRouterKeys } from '../utils/aiProvider';
 import { syncCurrentUserCreditsCache, clearCurrentUserCreditsCache, syncAdminModeratorsList, syncDynamicFeatureCreditCosts, WELCOME_AI_CREDITS } from '../utils/aiCreditManager';
 import { XP_POLICY, XP_SOURCE_LIMITS, sanitizeXpAward, commitValidatedXpTransaction } from '../utils/xpService';
 import { getCachedUserStreak, saveCachedUserStreak, clearAllLocalStreakCaches } from '../utils/streakHelper';
+import { setExplanationLanguage } from '../utils/explanationLanguage';
 
 export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, setEditingCard, setNotification }) => {
     const [authReady, setAuthReady] = useState(false);
@@ -127,6 +128,9 @@ export const useAppAuthAndProfile = ({ setAllCards, setReviewCards, setView, set
                         }
                         if (data.appSettings.furiganaFontSize) {
                             document.documentElement.style.setProperty('--furigana-font-size', data.appSettings.furiganaFontSize);
+                        }
+                        if (data.appSettings.explanationLanguage === 'en' || data.appSettings.explanationLanguage === 'vi') {
+                            setExplanationLanguage(data.appSettings.explanationLanguage);
                         }
                         window.dispatchEvent(new Event('quizki-settings-changed'));
                     } catch (_) { }

@@ -193,7 +193,6 @@ export const buildOptionsForCard = (correctCard, pool, count = 4) => {
 const HIRAGANA_DECOYS = [...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんがぎぐげござじずぜぞだでどばびぶべぼぱぴぷぺぽっゃゅょ'];
 const KATAKANA_DECOYS = [...'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワンガギグゲゴザジズゼゾダデドバビブベボパピプペポッー'];
 const LATIN_DECOYS = [...'abcdefghijklmnopqrstuvwxyz'];
-const HANGUL_DECOYS = [...'가나다라마바사아자차카타파하고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후기니디리미비시이지치키티피히'];
 
 export const getDecoyCharsForTarget = (targetStr = '', count = 6) => {
     const chars = [...targetStr];
@@ -201,7 +200,6 @@ export const getDecoyCharsForTarget = (targetStr = '', count = 6) => {
     let bank = LATIN_DECOYS;
     if (/[\u3040-\u309F]/.test(targetStr)) bank = HIRAGANA_DECOYS;
     else if (/[\u30A0-\u30FF]/.test(targetStr)) bank = KATAKANA_DECOYS;
-    else if (/[\uAC00-\uD7AF]/.test(targetStr)) bank = HANGUL_DECOYS;
 
     return shuffleList(bank.filter(ch => !existing.has(ch.toLowerCase()))).slice(0, count);
 };

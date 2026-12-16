@@ -130,7 +130,7 @@ const SRSVocabScreen = ({
     const location = useLocation();
     const fadeWholePage = useMenuTransition();
     const { t } = useLanguage();
-    const { targetLanguage, isEnglishMode, isKoreanMode } = useTargetLanguage();
+    const { targetLanguage, isEnglishMode } = useTargetLanguage();
 
     const handleSaveCardMnemonic = async (cardOrId, newText) => {
         const cardId = typeof cardOrId === 'object' ? (cardOrId?.id || cardOrId?.cardId) : cardOrId;
@@ -1579,7 +1579,7 @@ const SRSVocabScreen = ({
                                 card={currentCard}
                                 isFlipped={isFlipped}
                                 isReversed={cardSettings.swapSides}
-                                expectedLanguage={cardSettings.swapSides ? (isKoreanMode ? 'ko' : isEnglishMode ? 'en' : 'ja') : 'vi'}
+                                expectedLanguage={cardSettings.swapSides ? (isEnglishMode ? 'en' : 'ja') : 'vi'}
                                 onFlip={() => {
                                     setIsAnimatingFlip(true);
                                     setIsFlipped(true);
@@ -1592,7 +1592,7 @@ const SRSVocabScreen = ({
                                     playFlipSound();
                                 }}
                                 onQuickRate={(rating) => handleRating(rating)}
-                                placeholder={cardSettings.swapSides ? (isKoreanMode ? t('vocab.typeKoreanPlaceholder', 'Nhập từ tiếng Hàn (Hangul)...') : isEnglishMode ? t('vocab.typeEnglishPlaceholder', 'Nhập từ tiếng Anh...') : t('vocab.typeJapanesePlaceholder', 'Nhập từ tiếng Nhật (Kanji hoặc Hiragana)...')) : t('vocab.typeVietnamesePlaceholder', 'Nhập nghĩa tiếng Việt...')}
+                                placeholder={cardSettings.swapSides ? (isEnglishMode ? t('vocab.typeEnglishPlaceholder', 'Nhập từ tiếng Anh...') : t('vocab.typeJapanesePlaceholder', 'Nhập từ tiếng Nhật (Kanji hoặc Hiragana)...')) : t('vocab.typeVietnamesePlaceholder', 'Nhập nghĩa tiếng Việt...')}
                             />
                         </div>
                     )}
@@ -1662,7 +1662,6 @@ const SRSVocabScreen = ({
                     onClose={() => setShowSettingsMenu(false)}
                     cardSettings={cardSettings}
                     setCardSettings={setCardSettings}
-                    isKoreanMode={isKoreanMode}
                     isEnglishMode={isEnglishMode}
                 />
             </div>
@@ -1951,16 +1950,18 @@ const SRSVocabScreen = ({
                             </div>
                             <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{t('vocab.allDoneGreat', 'Tuyệt vời!')}</h3>
                             <p className="text-slate-500 dark:text-slate-400 text-sm">
-                                {allCards.length > 0
+                                {filteredCards.length > 0
                                     ? t('vocab.allDoneDesc', 'Bạn đã ôn tập hết các từ vựng cần học hôm nay. Hãy học thêm bài mới nhé!')
-                                    : t('vocab.noCardsInLibrary', 'Bạn chưa có thẻ từ vựng nào trong thư viện.')}
+                                    : (isEnglishMode
+                                        ? 'Bạn chưa lưu bộ từ Tiếng Anh nào vào Sổ tay SRS. Hãy chọn ngay 1 trong 20 chủ đề TOEIC & IELTS!'
+                                        : t('vocab.noCardsInLibrary', 'Bạn chưa có thẻ từ vựng nào trong thư viện.'))}
                             </p>
-                            {allCards.length === 0 && (
+                            {filteredCards.length === 0 && (
                                 <button
-                                    onClick={() => navigate(ROUTES.BOOKS)}
+                                    onClick={() => navigate(isEnglishMode ? ROUTES.ENGLISH_VOCAB : ROUTES.BOOKS)}
                                     className="mt-6 px-6 py-3 bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-emerald-700 text-white font-black rounded-2xl transition-all text-xs uppercase tracking-wider cursor-pointer select-none"
                                 >
-                                    {t('vocab.goToBookLibrary', 'Đến Thư viện Sách')}
+                                    {isEnglishMode ? 'Mở Kho 20 Chủ Đề TOEIC & IELTS' : t('vocab.goToBookLibrary', 'Đến Thư viện Sách')}
                                 </button>
                             )}
                         </div>
@@ -2130,7 +2131,6 @@ const SRSVocabScreen = ({
                 onClose={() => setShowSettingsMenu(false)}
                 cardSettings={cardSettings}
                 setCardSettings={setCardSettings}
-                isKoreanMode={isKoreanMode}
                 isEnglishMode={isEnglishMode}
             />
 

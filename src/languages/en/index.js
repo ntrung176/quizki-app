@@ -23,6 +23,7 @@ export const EnglishLanguageService = {
             front,
             back: (data.back || data.meaning || '').trim(),
             ipa: formatIPA(data.ipa),
+            wordFamily: (data.wordFamily || '').trim(),
             synonym: (data.synonym || '').trim(),
             sinoVietnamese: '',
             synonymSinoVietnamese: '',

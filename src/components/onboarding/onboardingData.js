@@ -20,15 +20,6 @@ export const ONBOARDING_LANGUAGES = [
         tag: 'BETA • Sắp ra mắt',
         tagColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
         disabled: true
-    },
-    {
-        id: 'ko',
-        code: 'kr',
-        title: 'Tiếng Hàn',
-        sub: 'Bảng chữ cái Hangul, giao tiếp K-Drama & TOPIK I - II',
-        tag: 'BETA • Sắp ra mắt',
-        tagColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
-        disabled: true
     }
 ];
 
@@ -51,7 +42,7 @@ export const DISCOVERY_SOURCES = [
 export const LEARNING_MOTIVATIONS = [
     { id: 'study_abroad', icon: '🎓', title: 'Du học & Định cư nước ngoài', sub: 'Chuẩn bị phỏng vấn visa và học tập' },
     { id: 'career', icon: '💼', title: 'Công việc & Cơ hội thăng tiến', sub: 'Làm việc tại công ty đa quốc gia' },
-    { id: 'exam', icon: '📜', title: 'Luyện thi lấy chứng chỉ', sub: 'Chinh phục JLPT N5-N1, TOEIC, TOPIK...' },
+    { id: 'exam', icon: '📜', title: 'Luyện thi lấy chứng chỉ', sub: 'Chinh phục JLPT N5-N1, TOEIC, IELTS...' },
     { id: 'travel', icon: '✈️', title: 'Du lịch & Giao tiếp tự tin', sub: 'Tự tin trò chuyện với người bản xứ' },
     { id: 'hobby', icon: '🧠', title: 'Rèn luyện trí não & Sở thích', sub: 'Yêu thích Anime, Phim ảnh, Văn hóa' }
 ];
@@ -67,7 +58,7 @@ export const PROFICIENCY_LEVELS = [
         id: 'elementary',
         icon: '🌿',
         title: 'Đã biết bảng chữ cái và câu cơ bản',
-        sub: 'Thuộc Kana / Hangul và vài mẫu câu chào hỏi hàng ngày'
+        sub: 'Thuộc Kana và vài mẫu câu chào hỏi hàng ngày'
     },
     {
         id: 'intermediate',

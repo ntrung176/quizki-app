@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Copy, Check, FileJson, AlertCircle, ArrowDownToLine, Zap, Loader2 } from 'lucide-react';
 import { showToast } from '../../utils/toast';
+import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
 import { useAiCredits } from '../../hooks/useAiCredits';
 import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
 import {
@@ -53,6 +54,47 @@ const SAMPLE_JSON_PREVIEW = `[
   }
 ]`;
 
+const GRAMMAR_SAMPLE_PROMPT_EN = `You are a Japanese JLPT grammar expert for QuizKi App.
+Task: Convert the provided grammar list or study notes into clean JSON with ENGLISH explanations and translations.
+Output ONLY a valid JSON Array, NO markdown, NO code block (\`\`\`json), NO HTML tags.
+
+Format output (keep exact JSON key names, including "vi" for example translations!):
+[
+  {
+    "pattern": "Grammar pattern (attach contextual Kanji furigana as 漢字(かんじ), e.g., 〜上(うえ)は, 〜並(な)み, 〜際(さい)に; NEVER wrap optional particles like 際(に))",
+    "meaning": "Super concise ENGLISH gloss (2-8 words, e.g., 'More and more...', 'Once... then must...'). NEVER put long explanations here!",
+    "connection": "Minimalist connection formula grouped with '/' (e.g., 'V-る + ばかりだ', 'V-る / V-た / Nである + 上(うえ)は')",
+    "usageScope": "Concise ENGLISH explanation of core usage, nuance (positive/negative, spoken/written) in 1-2 sentences",
+    "notes": "Short ENGLISH tip on restrictions, collocations, or distinctions from similar patterns (1 sentence, or \"\" if none)",
+    "examples": [
+      {
+        "ja": "Short everyday Japanese sentence with accurate contextual Kanji furigana as 漢字(かんじ) (e.g., 物価(ぶっか)は上(あ)がるばかりだ。)",
+        "vi": "Natural ENGLISH translation matching the gloss in meaning (keep key name 'vi')"
+      }
+    ]
+  }
+]
+
+MANDATORY RULES (ALL MEANINGS, NOTES & TRANSLATIONS IN ENGLISH):
+1. meaning: Super short English gloss (2-8 words). Put all detailed nuance/context in usageScope and notes.
+2. Furigana: Place Hiragana in parentheses immediately after Kanji only (漢字(かんじ)); NEVER wrap okurigana or optional particles like 際(に).`;
+
+const SAMPLE_JSON_PREVIEW_EN = `[
+  {
+    "pattern": "〜るばかりだ",
+    "meaning": "More and more...; Only keeps...",
+    "connection": "V-る + ばかりだ",
+    "usageScope": "Describes a continuous change in one direction, typically carrying a negative nuance.",
+    "notes": "Often pairs with verbs of change like 増(ふ)える, 減(へ)る, 上(あ)がる, 悪(わる)くなる.",
+    "examples": [
+      {
+        "ja": "最近(さいきん)、物価(ぶっか)は上(あ)がるばかりだ。",
+        "vi": "Lately, prices just keep rising more and more."
+      }
+    ]
+  }
+]`;
+
 const parseGrammarJsonInput = (jsonInput) => {
     let cleanJson = String(jsonInput || '').trim();
     if (!cleanJson) return { empty: true, validItems: [] };
@@ -88,7 +130,7 @@ const parseGrammarJsonInput = (jsonInput) => {
                 if (ex && typeof ex === 'object') {
                     return {
                         ja: (ex.ja || ex.japanese || ex.sentence || '').trim(),
-                        vi: (ex.vi || ex.vietnamese || ex.meaning || '').trim()
+                        vi: (ex.vi || ex.en || ex.english || ex.vietnamese || ex.meaning || ex.translation || '').trim()
                     };
                 }
                 return null;
@@ -112,11 +154,15 @@ const parseGrammarJsonInput = (jsonInput) => {
 };
 
 const GrammarJsonImportModal = ({ isOpen, onClose, onImport }) => {
+    const { explanationLanguage, isEnglishExplanation, setExplanationLanguage } = useExplanationLanguage();
     const { remaining: aiCreditsRemaining, isUnlimited } = useAiCredits();
     const [jsonInput, setJsonInput] = useState('');
     const [error, setError] = useState('');
     const [copied, setCopied] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
+
+    const activePrompt = isEnglishExplanation ? GRAMMAR_SAMPLE_PROMPT_EN : GRAMMAR_SAMPLE_PROMPT;
+    const activePreview = isEnglishExplanation ? SAMPLE_JSON_PREVIEW_EN : SAMPLE_JSON_PREVIEW;
 
     const unitCost = getFeatureCreditCost('json_import_grammar');
     const itemsPerUnit = AI_FEATURE_CREDITS.json_import_grammar?.cardsPerUnit || 10;
@@ -140,9 +186,14 @@ const GrammarJsonImportModal = ({ isOpen, onClose, onImport }) => {
     if (!isOpen) return null;
 
     const handleCopyPrompt = () => {
-        navigator.clipboard.writeText(GRAMMAR_SAMPLE_PROMPT).then(() => {
+        navigator.clipboard.writeText(activePrompt).then(() => {
             setCopied(true);
-            showToast('Đã sao chép prompt AI tạo JSON ngữ pháp!', 'success');
+            showToast(
+                isEnglishExplanation
+                    ? 'Đã sao chép Prompt AI Ngữ pháp (Giải nghĩa English)!'
+                    : 'Đã sao chép prompt AI tạo JSON ngữ pháp!',
+                'success'
+            );
             setTimeout(() => setCopied(false), 2500);
         }).catch(() => {
             showToast('Không thể sao chép tự động', 'error');
@@ -150,7 +201,7 @@ const GrammarJsonImportModal = ({ isOpen, onClose, onImport }) => {
     };
 
     const handlePasteExample = () => {
-        setJsonInput(SAMPLE_JSON_PREVIEW);
+        setJsonInput(activePreview);
         setError('');
     };
 
@@ -260,9 +311,30 @@ const GrammarJsonImportModal = ({ isOpen, onClose, onImport }) => {
                     )}
                     {/* Action banner: Copy prompt & paste sample */}
                     <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
-                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                            Bạn có tài liệu hoặc muốn AI sinh JSON chuẩn?
-                        </span>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                                Prompt AI ({isEnglishExplanation ? 'English' : 'Tiếng Việt'}):
+                            </span>
+                            <div className="inline-flex rounded-lg bg-white dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+                                {[
+                                    { id: 'vi', label: '🇻🇳 VI' },
+                                    { id: 'en', label: '🇬🇧 EN' }
+                                ].map(opt => (
+                                    <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => setExplanationLanguage(opt.id)}
+                                        className={`px-2 py-0.5 rounded-md text-[10px] font-black transition-all cursor-pointer ${
+                                            explanationLanguage === opt.id
+                                                ? (opt.id === 'en' ? 'bg-sky-500 text-white shadow-xs' : 'bg-emerald-500 text-white shadow-xs')
+                                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                        }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                         <div className="flex items-center gap-2">
                             <button
                                 type="button"
@@ -294,7 +366,7 @@ const GrammarJsonImportModal = ({ isOpen, onClose, onImport }) => {
                                 if (error) setError('');
                             }}
                             rows={10}
-                            placeholder={SAMPLE_JSON_PREVIEW}
+                            placeholder={activePreview}
                             className="w-full text-xs sm:text-sm font-mono p-3.5 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:border-sky-500 text-slate-800 dark:text-slate-200 resize-none transition-colors"
                         />
                     </div>

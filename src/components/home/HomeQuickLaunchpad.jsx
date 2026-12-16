@@ -8,6 +8,10 @@ const iconColorMap = {
     'jlpt-test': 'text-amber-500',
     'add': 'text-emerald-500',
     'vocab-review': 'text-sky-500',
+    'english-hub': 'text-emerald-500',
+    'ipa-study': 'text-cyan-500',
+    'english-dictation': 'text-sky-500',
+    'english-writing': 'text-amber-500',
 };
 
 const HomeQuickLaunchpad = ({

@@ -882,8 +882,19 @@ const LibraryScreen = ({
                                     ? t('library.noSearchResultsDesc', 'No study sets matched your search query.')
                                     : (activeParentFolderId
                                         ? t('library.noSetsInFolder', 'This folder has no study sets yet. Drag sets here or click move.')
-                                        : t('library.noPersonalSets', 'You do not have any custom sets yet. Click "Create New Set" to start!'))}
+                                        : (targetLanguage === 'en'
+                                            ? 'Bạn chưa có sổ tay Tiếng Anh nào. Hãy nạp ngay các chủ đề TOEIC & IELTS chuẩn sạch!'
+                                            : t('library.noPersonalSets', 'You do not have any custom sets yet. Click "Create New Set" to start!')))}
                             </p>
+                            {!searchQuery && !activeParentFolderId && targetLanguage === 'en' && (
+                                <button
+                                    type="button"
+                                    onClick={() => navigate('/english/vocab')}
+                                    className="mt-4 px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 text-white font-black text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                    <GraduationCap className="w-4 h-4" /> Mở Kho 20 Chủ Đề TOEIC & IELTS
+                                </button>
+                            )}
                         </div>
                     )}
                 </div>

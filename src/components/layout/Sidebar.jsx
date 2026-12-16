@@ -10,7 +10,7 @@ import {
     List, Repeat2, FileCheck, Languages, Shield, Crown, Bell,
     MessageSquare, HelpCircle, Trophy, Cpu, Zap, Activity, Bot, Timer, Globe, Film,
     FileText, GitBranch, MoreHorizontal, Layers, Settings, Library, LayoutGrid, TrendingUp, Bookmark, Search,
-    Palette, Headphones, Calendar, Sparkles
+    Palette, Headphones, Calendar, Sparkles, GraduationCap, PenTool
 } from 'lucide-react';
 import { SafeAvatarImage } from '../ui';
 import QuizKiLogo from '../ui/QuizKiLogo';
@@ -61,13 +61,6 @@ const KanaMenuIcon = ({ className = 'w-4.5 h-4.5' }) => (
     </span>
 );
 
-// Custom Korean Hangul '가' icon for Sidebar navigation
-const HangulMenuIcon = ({ className = 'w-4.5 h-4.5' }) => (
-    <span className={`${className} flex items-center justify-center font-sans font-black text-sm leading-none select-none text-current shrink-0`}>
-        가
-    </span>
-);
-
 // Custom English IPA '/ə/' icon for Sidebar navigation
 const IpaMenuIcon = ({ className = 'w-4.5 h-4.5' }) => (
     <span className={`${className} flex items-center justify-center font-serif font-black text-xs leading-none select-none text-current shrink-0 tracking-tighter`}>
@@ -85,13 +78,13 @@ const MENU_ICON_THEMES = {
         color: 'text-rose-500 dark:text-rose-400',
         bg: 'bg-rose-50 dark:bg-rose-950/70 border-rose-200/80 dark:border-rose-800/60'
     },
-    HANGUL_STUDY: {
-        color: 'text-rose-500 dark:text-rose-400',
-        bg: 'bg-rose-50 dark:bg-rose-950/70 border-rose-200/80 dark:border-rose-800/60'
-    },
     IPA_STUDY: {
         color: 'text-cyan-500 dark:text-cyan-400',
         bg: 'bg-cyan-50 dark:bg-cyan-950/70 border-cyan-200/80 dark:border-cyan-800/60'
+    },
+    ENGLISH_HUB: {
+        color: 'text-emerald-600 dark:text-emerald-400',
+        bg: 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200/80 dark:border-emerald-800/60'
     },
     VOCAB_LIST: {
         color: 'text-emerald-500 dark:text-emerald-400',
@@ -149,7 +142,7 @@ const Sidebar = ({
     const navigate = useNavigate();
     const location = useLocation();
     const { t } = useLanguage();
-    const { targetLanguage, isJapaneseMode, isEnglishMode, isKoreanMode, activeTargetConfig } = useTargetLanguage();
+    const { targetLanguage, isJapaneseMode, isEnglishMode, activeTargetConfig } = useTargetLanguage();
     const {
         status: focusStatus,
         secondsLeft: focusSecondsLeft,
@@ -499,29 +492,31 @@ const Sidebar = ({
             { id: 'HOME', icon: Home, label: t('nav.home', 'Trang chủ'), route: ROUTES.HOME, group: groupStudy },
         ];
 
-        // 1. Chế độ Tiếng Anh & Tiếng Hàn: Khóa hết các menu khác, chỉ để Từ vựng và Trang chủ (+ Quản trị nếu là Admin)
-        if (isEnglishMode || isKoreanMode) {
-            items.push({ id: 'VOCAB_LIST', icon: BookOpen, label: t('nav.vocab', 'Từ vựng'), route: ROUTES.VOCAB_REVIEW, group: groupStudy });
+        // 1. Chế độ Tiếng Anh: Cấu trúc gọn chuẩn QuizKi (mỗi trụ cột 1 màn hình độc lập, không chồng chéo tab)
+        if (isEnglishMode) {
+            items.push(
+                { id: 'IPA_STUDY', icon: IpaMenuIcon, label: t('nav.ipaShort', 'IPA'), route: ROUTES.IPA, group: groupStudy },
+                { id: 'VOCAB_LIST', icon: BookOpen, label: t('nav.vocab', 'Từ vựng'), route: ROUTES.VOCAB_REVIEW, group: groupStudy },
+                { id: 'GRAMMAR', icon: Repeat2, label: t('nav.grammar', 'Ngữ pháp'), route: ROUTES.ENGLISH_GRAMMAR, group: groupStudy },
+                { id: 'VIDEO_KAIWA', icon: Film, label: t('nav.videoKaiwaShort', 'Video'), route: ROUTES.VIDEO_KAIWA, group: groupPracticeAi },
+                { id: 'JLPT_KAIWA', icon: MessageSquare, label: t('nav.speakingAi', 'Speaking'), route: ROUTES.ENGLISH_SPEAKING, group: groupPracticeAi },
+                { id: 'ENGLISH_HUB', icon: GraduationCap, label: 'Luyện thi', route: ROUTES.ENGLISH_EXAM, group: groupPracticeAi },
+                { id: 'HUB', icon: Trophy, label: t('nav.leaderboardShort', 'Vinh danh'), route: ROUTES.HUB, group: groupCommunity },
+            );
             if (isAdmin) {
                 items.push({ id: 'ADMIN', icon: Shield, label: t('nav.admin', 'Quản trị'), route: ROUTES.ADMIN, group: groupCommunity });
             }
             return items;
         }
 
-        // 2. Nhập môn bảng chữ cái theo từng ngôn ngữ (Tiếng Nhật & Tiếng Hàn)
+        // 2. Nhập môn bảng chữ cái Tiếng Nhật
         if (isJapaneseMode) {
             items.push({ id: 'KANA_STUDY', icon: KanaMenuIcon, label: t('nav.kanaShort', 'Kana'), route: ROUTES.KANA, group: groupStudy });
-        } else if (isKoreanMode) {
-            items.push({ id: 'HANGUL_STUDY', icon: HangulMenuIcon, label: t('nav.hangulShort', 'Hangul'), route: ROUTES.HANGUL, group: groupStudy });
         }
 
-        // 3. Từ vựng theo ngôn ngữ
-        const vocabLabel = isKoreanMode 
-            ? t('nav.vocab', 'Từ vựng') 
-            : t('nav.vocab', 'Từ vựng');
-
+        // 3. Từ vựng
         items.push(
-            { id: 'VOCAB_LIST', icon: BookOpen, label: vocabLabel, route: ROUTES.VOCAB_REVIEW, group: groupStudy },
+            { id: 'VOCAB_LIST', icon: BookOpen, label: t('nav.vocab', 'Từ vựng'), route: ROUTES.VOCAB_REVIEW, group: groupStudy },
         );
 
         // 4. Kanji menu is only relevant for Japanese learning
@@ -529,19 +524,11 @@ const Sidebar = ({
             items.push({ id: 'KANJI_STUDY', icon: Languages, label: t('nav.kanjiShort', 'Kanji'), route: ROUTES.KANJI_REVIEW, group: groupStudy });
         }
 
-        const kaiwaLabel = isKoreanMode 
-            ? t('nav.koreanSpeakingShort', 'Luyện nói') 
-            : t('nav.kaiwaShort', 'Kaiwa');
-
-        const testLabel = isKoreanMode 
-            ? t('nav.topikTestShort', 'Thi TOPIK') 
-            : t('nav.jlptTestShort', 'Luyện đề');
-
         items.push(
             { id: 'GRAMMAR', icon: Repeat2, label: t('nav.grammar', 'Ngữ pháp'), route: ROUTES.GRAMMAR_REVIEW, group: groupStudy },
-            { id: 'VIDEO_KAIWA', icon: Film, label: isKoreanMode ? t('nav.videoKdramaShort', 'Video') : t('nav.videoKaiwaShort', 'Video'), route: ROUTES.VIDEO_KAIWA, group: groupPracticeAi },
-            { id: 'JLPT_KAIWA', icon: MessageSquare, label: kaiwaLabel, route: ROUTES.JLPT_KAIWA, group: groupPracticeAi },
-            { id: 'JLPT_TEST', icon: FileCheck, label: testLabel, route: ROUTES.JLPT_TEST, group: groupPracticeAi },
+            { id: 'VIDEO_KAIWA', icon: Film, label: t('nav.videoKaiwaShort', 'Video'), route: ROUTES.VIDEO_KAIWA, group: groupPracticeAi },
+            { id: 'JLPT_KAIWA', icon: MessageSquare, label: t('nav.kaiwaShort', 'Kaiwa'), route: ROUTES.JLPT_KAIWA, group: groupPracticeAi },
+            { id: 'JLPT_TEST', icon: FileCheck, label: t('nav.jlptTestShort', 'Luyện đề'), route: ROUTES.JLPT_TEST, group: groupPracticeAi },
             { id: 'HUB', icon: Trophy, label: t('nav.leaderboardShort', 'Vinh danh'), route: ROUTES.HUB, group: groupCommunity },
         );
 
@@ -549,20 +536,20 @@ const Sidebar = ({
             items.push({ id: 'ADMIN', icon: Shield, label: t('nav.admin', 'Quản trị'), route: ROUTES.ADMIN, group: groupCommunity });
         }
         return items;
-    }, [t, dueVocabCount, kanjiDueCount, grammarDueCount, isAdmin, isJapaneseMode, isEnglishMode, isKoreanMode]);
+    }, [t, dueVocabCount, kanjiDueCount, grammarDueCount, isAdmin, isJapaneseMode, isEnglishMode]);
 
     const isMenuActive = (item) => {
         const path = location.pathname;
         if (item.id === 'HOME') return path === '/' || path === '/home';
         if (item.id === 'KANA_STUDY') return path.includes('/kana') || path === ROUTES.KANA;
-        if (item.id === 'HANGUL_STUDY') return path.includes('/hangul') || path === ROUTES.HANGUL;
         if (item.id === 'IPA_STUDY') return path.includes('/ipa') || path === ROUTES.IPA;
-        if (item.id === 'VOCAB_LIST') return path.includes('/vocab') || path.includes('/books');
+        if (item.id === 'ENGLISH_HUB') return path === ROUTES.ENGLISH_EXAM || path === ROUTES.ENGLISH_HUB;
+        if (item.id === 'VOCAB_LIST') return path.includes('/vocab') || path.includes('/books') || path === ROUTES.ENGLISH_VOCAB;
         if (item.id === 'KANJI_STUDY') return path.includes('/kanji');
-        if (item.id === 'GRAMMAR') return path.includes('/grammar');
+        if (item.id === 'GRAMMAR') return path.includes('/grammar') || path === ROUTES.ENGLISH_GRAMMAR;
         if (item.id === 'VIDEO_KAIWA') return path.includes('/kaiwa/video') || path === ROUTES.VIDEO_KAIWA;
         if (item.id === 'JLPT_TEST') return path.includes('/jlpt/test') || path.includes('/jlpt/admin');
-        if (item.id === 'JLPT_KAIWA') return (path.includes('/jlpt/kaiwa') || path === '/kaiwa') && !path.includes('/kaiwa/video');
+        if (item.id === 'JLPT_KAIWA') return path === ROUTES.ENGLISH_SPEAKING || ((path.includes('/jlpt/kaiwa') || path === '/kaiwa') && !path.includes('/kaiwa/video'));
         if (item.id === 'HUB') return path.includes('/hub') || path.includes('/stats');
         if (item.id === 'ADMIN') return path.includes('/admin');
         return path.startsWith(item.route);
@@ -573,18 +560,23 @@ const Sidebar = ({
         if (path === '/' || path === '/home') return t('nav.home', 'Trang chủ');
         if (path.includes('/vocab') || path.includes('/books')) return t('nav.vocab', 'Từ vựng');
         if (path.includes('/grammar')) return t('nav.grammar', 'Ngữ pháp');
-        if (path.includes('/jlpt/test')) return isEnglishMode ? t('nav.examPrep', 'Luyện thi') : isKoreanMode ? t('nav.topikTest', 'Lộ trình TOPIK') : t('nav.jlptTest', 'Ôn thi JLPT');
+        if (path.includes('/jlpt/test')) return isEnglishMode ? t('nav.examPrep', 'Luyện thi') : t('nav.jlptTest', 'Ôn thi JLPT');
         if (path.includes('/kanji/study') || path.includes('/kanji/lesson')) return t('nav.learnKanji', 'Học Kanji');
         if (path.includes('/kanji')) return t('nav.kanjiShort', 'Kanji');
         if (path.includes('/kaiwa/video')) return t('nav.videoKaiwa', 'Video Shadowing');
         if (path.includes('/jlpt/kaiwa') || path.includes('/kaiwa')) return isEnglishMode ? t('nav.speakingAi', 'Speaking AI') : t('nav.kaiwa', 'Kitsu trợ lý');
-        if (path.includes('/kana') || path.includes('/hangul') || path.includes('/ipa')) return t('nav.kana', 'Bảng chữ');
+        if (path === ROUTES.ENGLISH_VOCAB) return 'Kho từ TOEIC / IELTS';
+        if (path === ROUTES.ENGLISH_GRAMMAR) return 'Ngữ pháp Tiếng Anh';
+        if (path === ROUTES.ENGLISH_SPEAKING) return 'Speaking Tiếng Anh';
+        if (path.includes('/english')) return 'Luyện thi TOEIC & IELTS';
+        if (path.includes('/ipa')) return 'Bảng phiên âm IPA';
+        if (path.includes('/kana')) return t('nav.kana', 'Bảng chữ');
         if (path.includes('/hub')) return t('nav.leaderboard', 'Bảng vinh danh');
         if (path.includes('/settings') || path.includes('/account')) return t('nav.settings', 'Cài đặt');
         if (path.includes('/upgrade')) return t('common.upgrade', 'Nâng cấp');
         if (path.includes('/admin')) return t('nav.admin', 'Quản trị');
         return 'QuizKi';
-    }, [location.pathname, t, isEnglishMode, isKoreanMode]);
+    }, [location.pathname, t, isEnglishMode]);
 
     const mobileHeaderSubtitle = useMemo(() => {
         return 'QUIZKI';
@@ -598,15 +590,27 @@ const Sidebar = ({
         const isGrammarActive = path.includes('/grammar');
         const isMoreActive = isMobileMenuOpen;
 
-        if (isEnglishMode || isKoreanMode) {
+        if (isEnglishMode) {
+            const isEnglishVocabActive = isVocabActive || path === ROUTES.ENGLISH_VOCAB;
+            const isEnglishGrammarActive = path === ROUTES.ENGLISH_GRAMMAR || path.includes('/grammar');
+            const isEnglishExamActive = path === ROUTES.ENGLISH_EXAM || path === ROUTES.ENGLISH_HUB;
             return [
                 {
                     id: 'vocab',
                     label: t('nav.vocab', 'Từ vựng'),
                     icon: BookOpen,
                     route: ROUTES.VOCAB_REVIEW,
-                    isActive: isVocabActive && !isMobileMenuOpen,
+                    isActive: isEnglishVocabActive && !isMobileMenuOpen,
                     badge: dueVocabCount,
+                    onClick: () => setIsMobileMenuOpen(false)
+                },
+                {
+                    id: 'english_grammar',
+                    label: t('nav.grammar', 'Ngữ pháp'),
+                    icon: FileText,
+                    route: ROUTES.ENGLISH_GRAMMAR,
+                    isActive: isEnglishGrammarActive && !isMobileMenuOpen,
+                    badge: 0,
                     onClick: () => setIsMobileMenuOpen(false)
                 },
                 {
@@ -616,6 +620,15 @@ const Sidebar = ({
                     route: ROUTES.HOME,
                     isCenterHome: true,
                     isActive: isHomeActive && !isMobileMenuOpen,
+                    badge: 0,
+                    onClick: () => setIsMobileMenuOpen(false)
+                },
+                {
+                    id: 'english_hub',
+                    label: 'Luyện thi',
+                    icon: GraduationCap,
+                    route: ROUTES.ENGLISH_EXAM,
+                    isActive: isEnglishExamActive && !isMobileMenuOpen,
                     badge: 0,
                     onClick: () => setIsMobileMenuOpen(false)
                 },
@@ -645,7 +658,7 @@ const Sidebar = ({
             },
             {
                 id: 'kanji',
-                label: isJapaneseMode ? 'Kanji' : isKoreanMode ? t('nav.hanja', 'Hán Hàn') : t('nav.rootWords', 'Từ gốc'),
+                label: isJapaneseMode ? 'Kanji' : t('nav.rootWords', 'Từ gốc'),
                 icon: Languages,
                 route: ROUTES.KANJI_REVIEW,
                 isActive: isKanjiActive && !isMobileMenuOpen,
@@ -683,11 +696,52 @@ const Sidebar = ({
                 }
             }
         ];
-    }, [location.pathname, isMobileMenuOpen, dueVocabCount, grammarDueCount, kanjiDueCount, unreadChatCount, isJapaneseMode, isEnglishMode, isKoreanMode, handleMobileToggle, t]);
+    }, [location.pathname, isMobileMenuOpen, dueVocabCount, grammarDueCount, kanjiDueCount, unreadChatCount, isJapaneseMode, isEnglishMode, handleMobileToggle, t]);
 
     const studyMenuItems = useMemo(() => {
-        if (isEnglishMode || isKoreanMode) {
-            return [];
+        if (isEnglishMode) {
+            return [
+                {
+                    id: 'ipa',
+                    label: 'Bảng phiên âm IPA',
+                    icon: IpaMenuIcon,
+                    iconClass: 'bg-cyan-500 border-b-3 border-cyan-700 text-white',
+                    route: ROUTES.IPA,
+                    badge: null,
+                },
+                {
+                    id: 'english_vocab',
+                    label: 'Kho từ TOEIC & IELTS',
+                    icon: GraduationCap,
+                    iconClass: 'bg-emerald-500 border-b-3 border-emerald-700 text-white',
+                    route: ROUTES.ENGLISH_VOCAB,
+                    badge: null,
+                },
+                {
+                    id: 'english_speaking_mock',
+                    label: 'Speaking & IELTS Mock',
+                    icon: Bot,
+                    iconClass: 'bg-sky-500 border-b-3 border-sky-700 text-white',
+                    route: ROUTES.ENGLISH_SPEAKING,
+                    badge: null,
+                },
+                {
+                    id: 'video',
+                    label: 'Video Shadowing Anh',
+                    icon: Film,
+                    iconClass: 'bg-rose-500 border-b-3 border-rose-700 text-white',
+                    route: ROUTES.VIDEO_KAIWA,
+                    badge: null,
+                },
+                {
+                    id: 'hub',
+                    label: t('nav.leaderboard', 'Bảng vinh danh'),
+                    icon: Trophy,
+                    iconClass: 'bg-amber-500 border-b-3 border-amber-700 text-white',
+                    route: ROUTES.HUB,
+                    badge: null,
+                },
+            ];
         }
 
         const items = [];
@@ -717,15 +771,6 @@ const Sidebar = ({
                 route: ROUTES.GRAMMAR_CHEATSHEETS,
                 badge: null,
             });
-        } else if (isKoreanMode) {
-            items.push({
-                id: 'hangul',
-                label: t('nav.hangul', 'Bảng chữ Hangul'),
-                icon: HangulMenuIcon,
-                iconClass: 'bg-rose-500 border-b-3 border-rose-700 text-white',
-                route: ROUTES.HANGUL,
-                badge: null,
-            });
         }
 
         items.push({
@@ -739,7 +784,7 @@ const Sidebar = ({
 
         items.push({
             id: 'video',
-            label: isKoreanMode ? t('nav.videoKdrama', 'Video K-Drama') : t('nav.videoKaiwa', 'Video Kaiwa'),
+            label: t('nav.videoKaiwa', 'Video Kaiwa'),
             icon: Film,
             iconClass: 'bg-rose-500 border-b-3 border-rose-700 text-white',
             route: ROUTES.VIDEO_KAIWA,
@@ -748,7 +793,7 @@ const Sidebar = ({
 
         items.push({
             id: 'kaiwa_ai',
-            label: isKoreanMode ? t('nav.koreanSpeaking', 'Luyện nói AI') : t('nav.kaiwa', 'Phòng Kaiwa AI'),
+            label: t('nav.kaiwa', 'Phòng Kaiwa AI'),
             icon: Bot,
             iconClass: 'bg-sky-500 border-b-3 border-sky-700 text-white',
             route: ROUTES.JLPT_KAIWA,
@@ -757,7 +802,7 @@ const Sidebar = ({
 
         items.push({
             id: 'jlpt_test',
-            label: isKoreanMode ? t('nav.topikTest', 'Luyện thi TOPIK') : t('nav.jlptTest', 'Luyện đề JLPT'),
+            label: t('nav.jlptTest', 'Luyện đề JLPT'),
             icon: FileCheck,
             iconClass: 'bg-amber-500 border-b-3 border-amber-700 text-white',
             route: ROUTES.JLPT_TEST,
@@ -793,7 +838,7 @@ const Sidebar = ({
         });
 
         return items;
-    }, [isEnglishMode, isJapaneseMode, isKoreanMode, t]);
+    }, [isEnglishMode, isJapaneseMode, t]);
 
     const toolMenuItems = useMemo(() => {
         const items = [

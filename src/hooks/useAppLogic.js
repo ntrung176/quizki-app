@@ -7,6 +7,12 @@ import { shuffleArray } from '../utils/textProcessing';
 import { orderReviewQueueReviewedFirst } from '../utils/srsReviewQueue';
 import { initConsoleProtection } from '../utils/security';
 import { getLatestActiveStudyDate } from '../utils/streakHelper';
+import { readLocalEnglishGrammarSrs } from '../services/englishGrammarSrsService';
+import {
+    splitCardsByLanguage,
+    computeEnglishGrammarStats,
+    computeEnglishActivityStats
+} from '../utils/englishLeaderboardHelper';
 import useVersionCheck from './useVersionCheck';
 import { useAppNavigation } from './useAppNavigation';
 import { useAppAuthAndProfile } from './useAppAuthAndProfile';
@@ -233,7 +239,17 @@ export const useAppLogic = () => {
             const latestStudyDate = getLatestActiveStudyDate({ dailyActivityLogs, allCards, userId });
             const effectiveLastStudyDate = latestStudyDate || (streakToSync > 0 ? cloudLastStudyDate : null);
 
-            const syncSig = `${userId}|${streakToSync}|${effectiveLastStudyDate || ''}|${addedLast7Days}|${kanjiLast7Days}|${reviewsLast7Days}|${activeDaysLast7Days}|${weeklyScore}`;
+            // Tách biệt số liệu Tiếng Anh (TOEIC/IELTS) và Tiếng Nhật (JLPT) cho Bảng xếp hạng
+            const { enCards, enTotalCards, enMastered, jaTotalCards, jaMastered } = splitCardsByLanguage(allCards);
+            const enGrammarMap = readLocalEnglishGrammarSrs(userId);
+            const enGrammarStats = computeEnglishGrammarStats(enGrammarMap);
+            const enStats = computeEnglishActivityStats({
+                dailyActivityLogs,
+                enCards,
+                enGrammarSrsMap: enGrammarMap,
+            });
+
+            const syncSig = `${userId}|${streakToSync}|${effectiveLastStudyDate || ''}|${addedLast7Days}|${kanjiLast7Days}|${reviewsLast7Days}|${activeDaysLast7Days}|${weeklyScore}|${jaTotalCards}|${jaMastered}|${enTotalCards}|${enMastered}|${enGrammarStats.total}|${enGrammarStats.mastered}|${enStats.enWeeklyScore}|${enStats.enStreak}`;
             if (lastStatsSyncSigRef.current === syncSig) return;
             lastStatsSyncSigRef.current = syncSig;
 
@@ -241,11 +257,20 @@ export const useAppLogic = () => {
             setDoc(statsRef, {
                 streak: streakToSync,
                 lastStudyDate: effectiveLastStudyDate,
+                totalCards: jaTotalCards,
+                mastered: jaMastered,
                 addedLast7Days,
                 kanjiAddedLast7Days: kanjiLast7Days,
                 reviewsLast7Days,
                 activeDaysLast7Days,
                 weeklyScore,
+                enTotalCards,
+                enMastered,
+                enGrammarTotal: enGrammarStats.total,
+                enGrammarMastered: enGrammarStats.mastered,
+                enWeeklyScore: enStats.enWeeklyScore,
+                enStreak: enStats.enStreak,
+                enLastStudyDate: enStats.enLastStudyDate,
                 updatedAt: Date.now()
             }, { merge: true }).catch(() => { });
 

@@ -69,7 +69,7 @@ const OnboardingSurveyScreen = () => {
             return {
                 ...defaults,
                 ...parsed,
-                // Tiếng Anh & Tiếng Hàn đang BETA -> luôn khoá mặc định về Tiếng Nhật
+                // Tiếng Anh đang BETA -> luôn khoá mặc định về Tiếng Nhật
                 targetLang: 'ja'
             };
         } catch (_) {

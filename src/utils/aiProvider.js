@@ -12,6 +12,9 @@ import { isEnglishText } from './englishVocab';
 import { getLanguageService } from '../languages';
 import { getJotobaKanjiData } from '../data/jotobaKanjiData';
 import { assertCanAffordAi, canAffordFeature, consumeAiCredits } from './aiCreditManager';
+import { isEnglishExplanation } from './explanationLanguage.js';
+import { generateVocabPrompt as generateJaVocabPromptLang, generateMoreExamplePrompt as generateJaMoreExamplePromptLang } from '../languages/ja/jaPrompts.js';
+import { generateEnglishVocabPrompt as generateEnVocabPromptLang, generateEnglishMoreExamplePrompt as generateEnMoreExamplePromptLang } from '../languages/en/enPrompts.js';
 // ============== KEY MANAGEMENT ==============
 
 export const getAiProxyUrl = () => {
@@ -434,6 +437,9 @@ export const parseJsonFromAI = (text) => {
 // ============== VOCAB GENERATION PROMPT ==============
 
 export const generateVocabPrompt = (frontText, contextPos = '', contextLevel = '', contextMeaning = '') => {
+    if (isEnglishExplanation()) {
+        return generateJaVocabPromptLang(frontText, contextPos, contextLevel, contextMeaning, 'en');
+    }
     const isGrammar = contextPos === 'grammar';
     const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
 
@@ -493,6 +499,9 @@ Không trả lời gì ngoài JSON.`;
 };
 
 export const generateEnglishVocabPrompt = (frontText, contextPos = '', contextLevel = '', contextMeaning = '') => {
+    if (isEnglishExplanation()) {
+        return generateEnVocabPromptLang(frontText, contextPos, contextLevel, contextMeaning, 'en');
+    }
     const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
 
     return `You are an expert English-Vietnamese dictionary assistant. Output data ONLY for the English word/phrase: "${frontText}"${contextPos ? ` (Part of speech: ${contextPos})` : ''}${contextLevel ? ` [Level: ${contextLevel}]` : ''}${hasMeaning ? ` [Requested Meaning: ${contextMeaning}]` : ''}.
@@ -514,43 +523,10 @@ MANDATORY RULES FOR ENGLISH VOCABULARY:
 DO NOT OUTPUT ANY JAPANESE CHARACTERS (KANJI, HIRAGANA, KATAKANA). OUTPUT VALID JSON ONLY.`;
 };
 
-export const generateKoreanVocabPrompt = (frontText, contextPos = '', contextLevel = '', contextMeaning = '') => {
-    const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
-
-    return `You are an expert Korean-Vietnamese dictionary assistant. Output data ONLY for the Korean word/phrase: "${frontText}"${contextPos ? ` (Part of speech: ${contextPos})` : ''}${contextLevel ? ` [Level: ${contextLevel}]` : ''}${hasMeaning ? ` [Requested Meaning: ${contextMeaning}]` : ''}.
-DO NOT convert or translate the Korean word "${frontText}" into Japanese, Hiragana, or Kanji under any circumstances.
-JSON ONLY, NO MARKDOWN, NO BACKTICKS:
-{"front":"${frontText}","reading":"hak-gyo","back":"trường học","sinoVietnamese":"HỌC HIỆU","pos":"noun","level":"TOPIK 1","synonym":"학원","synonymSinoVietnamese":"HỌC VIỆN","example":"1. 저는 매일 아침 8시에 학교에 갑니다.\\n2. 우리 학교는 도서관이 크고 깨끗해요.","exampleMeaning":"1. Tôi đến trường vào lúc 8 giờ mỗi sáng.\\n2. Trường học của chúng tôi có thư viện lớn và sạch sẽ.","nuance":"Dùng cho các cơ sở giáo dục chính quy (tiểu học, trung học, đại học). Thường kết hợp: 학교에 가다 (đến trường), 학교를 다니다 (đi học)."}
-
-MANDATORY RULES FOR KOREAN VOCABULARY:
-1. front: ALWAYS KEEP EXACTLY the original Korean word/phrase in Hangul: "${frontText}". Do NOT translate it into Japanese or English.
-2. reading: MANDATORY! Provide revised Romanization of Korean (Romaja) for "${frontText}" (e.g. "hak-gyo", "an-nyeong-ha-se-yo", "gong-bu-ha-da").
-3. back: ${hasMeaning ? `Keep exact meaning "${contextMeaning}".` : 'Provide concise, accurate Vietnamese translation. Separate different meanings with ";".'}
-4. sinoVietnamese: Provide Sino-Korean root in UPPERCASE Vietnamese phonetics if available (Âm Hán Hàn, ví dụ: "HỌC HIỆU" cho "학교", "CÔNG PHU" cho "공부", "ƯỚC THÚC" cho "약속"). If purely native Korean, leave as empty string "".
-5. pos: Choose one of: "noun", "verb", "adjective", "adverb", "particle", "conjunction", "pronoun", "expression", "other".
-6. level: TOPIK level ("TOPIK 1", "TOPIK 2", "TOPIK 3", "TOPIK 4", "TOPIK 5", "TOPIK 6").
-7. synonym: 1-2 common Korean synonyms in Hangul (e.g. "학습" hoặc "학원").
-8. synonymSinoVietnamese: Sino-Korean reading of the synonym in UPPERCASE (e.g. "HỌC TẬP") or empty string.
-9. example: 1-2 natural, complete Korean example sentences showing common usage or collocation of "${frontText}". Keep "${frontText}" intact in the sentence.
-10. exampleMeaning: Natural Vietnamese translation for each example sentence, aligned with the example sentences.
-11. nuance: Usage notes, grammar points, honorific notes (kính ngữ / 존댓말 vs thân mật / 반말), or collocations.
-
-DO NOT OUTPUT ANY JAPANESE CHARACTERS. OUTPUT VALID JSON ONLY.`;
-};
-
-export const generateKoreanMoreExamplePrompt = (frontText, targetMeaning) => {
-    return `You are an expert Korean teacher. Create 1 short, natural, and clear example sentence showing the most common usage/collocation for the Korean vocabulary "${frontText}" with the specific Vietnamese meaning "${targetMeaning}".
-
-REQUIREMENTS:
-1. Concise & Natural: The example sentence must be natural, standard Korean (존댓말), concise (max 10-15 words), with clear context showing the common usage of "${frontText}" and the meaning "${targetMeaning}".
-2. Keep full word: Keep the complete word "${frontText}" (or its inflected forms) in the sentence. Do NOT use underscores or blank masks.
-3. "exampleMeaning": Natural Vietnamese translation for the example sentence.
-
-JSON ONLY (no markdown, no backticks):
-{"example":"[short complete Korean sentence containing ${frontText}]","exampleMeaning":"[Vietnamese translation]"}`;
-};
-
 export const generateEnglishMoreExamplePrompt = (frontText, targetMeaning) => {
+    if (isEnglishExplanation()) {
+        return generateEnMoreExamplePromptLang(frontText, targetMeaning, 'en');
+    }
     return `You are an expert English teacher. Create 1 short, natural, and clear example sentence showing the most common usage/collocation for the English vocabulary "${frontText}" with the specific Vietnamese meaning "${targetMeaning}".
 
 REQUIREMENTS:
@@ -563,6 +539,9 @@ JSON ONLY (no markdown, no backticks):
 };
 
 export const generateMoreExamplePrompt = (frontText, targetMeaning) => {
+    if (isEnglishExplanation()) {
+        return generateJaMoreExamplePromptLang(frontText, targetMeaning, 'en');
+    }
     return `Bạn là giáo viên tiếng Nhật. Hãy tạo 1 câu ví dụ ngắn gọn, tự nhiên và thể hiện CÁCH DÙNG THÔNG DỤNG NHẤT (collocation / ngữ cảnh quen thuộc) cho từ vựng "${frontText}" với nghĩa cụ thể là "${targetMeaning}".
 
 YÊU CẦU:
@@ -812,7 +791,6 @@ export const aiAssistVocab = async (frontText, contextPos = '', contextLevel = '
     // 3. Không tìm thấy ở cả 2 kho -> Gọi AI để tạo mới theo ngôn ngữ mục tiêu
     const langService = getLanguageService(targetLanguage || frontText);
     const isEnglish = langService.code === 'en';
-    const isKorean = langService.code === 'ko';
     const prompt = langService.generateVocabPrompt(frontText, contextPos, contextLevel, contextMeaning);
 
     const featureId = contextPos === 'grammar' ? 'grammar_gen' : 'vocab_gen';
@@ -826,13 +804,11 @@ export const aiAssistVocab = async (frontText, contextPos = '', contextLevel = '
     if (result) {
         if (result.word && !result.front) result.front = result.word;
         if (result.hanviet && !result.sinoVietnamese) result.sinoVietnamese = result.hanviet;
+        if (result.meaning_en && !result.meaning) result.meaning = result.meaning_en;
         if (result.back && !result.meaning) result.meaning = result.back;
         if (result.pos) result.pos = normalizePosKey(result.pos);
 
-        if (isKorean) {
-            result.targetLanguage = 'ko';
-            if (!result.front) result.front = frontText;
-        } else if (isEnglish) {
+        if (isEnglish) {
             result.targetLanguage = 'en';
             if (!result.front) result.front = frontText;
         } else {
@@ -866,11 +842,16 @@ export const aiAssistVocab = async (frontText, contextPos = '', contextLevel = '
                 }
             }
 
-            // Ghi đè âm Hán Việt bằng bảng tra cứu cứng (chỉ cho tiếng Nhật)
-            const lookupHV = getSinoVietnamese(result.front || frontText);
-            if (lookupHV) {
-                console.log(`📘 Hán Việt lookup: "${result.front || frontText}" → "${lookupHV}" (AI: "${result.sinoVietnamese || ''}")`);
-                result.sinoVietnamese = lookupHV;
+            // Ghi đè âm Hán Việt bằng bảng tra cứu cứng (chỉ cho tiếng Nhật ở chế độ giải nghĩa Tiếng Việt)
+            if (isEnglishExplanation()) {
+                result.sinoVietnamese = '';
+                result.synonymSinoVietnamese = '';
+            } else {
+                const lookupHV = getSinoVietnamese(result.front || frontText);
+                if (lookupHV) {
+                    console.log(`📘 Hán Việt lookup: "${result.front || frontText}" → "${lookupHV}" (AI: "${result.sinoVietnamese || ''}")`);
+                    result.sinoVietnamese = lookupHV;
+                }
             }
 
             // Xử lý câu ví dụ
@@ -893,7 +874,18 @@ export const aiBatchFormatKanji = async (kanjiItems) => {
         `${i + 1}. ${k.character} | meaning: "${k.meaning}" | sinoViet: "${k.sinoViet}"`
     ).join('\n');
 
-    const prompt = `Bạn là chuyên gia Hán tự và bộ thủ. Hãy format lại dữ liệu Kanji/bộ thủ sau:
+    const prompt = isEnglishExplanation()
+        ? `You are a Kanji and radicals expert. Clean up and standardize the following Kanji/radical entries:
+${listStr}
+
+RULES:
+1. "meaning": Provide concise, common English meanings (UNDER 5 words, lowercase). Remove duplicates and rare meanings. Fill in accurate English meaning if empty or "-".
+   Example: "hero, hero, distinguished, excellent, calyx" → "hero, excellent"
+2. "sinoViet": Keep existing value as-is or leave "".
+
+JSON ONLY, no markdown/backticks. Return a JSON ARRAY:
+[{"character":"英","meaning":"hero, excellent","sinoViet":""}]`
+        : `Bạn là chuyên gia Hán tự và bộ thủ. Hãy format lại dữ liệu Kanji/bộ thủ sau:
 ${listStr}
 
 QUY TẮC:
@@ -936,7 +928,34 @@ export const aiEnrichKanjiBatch = async (characters) => {
     if (!characters || characters.length === 0) return [];
     const charListStr = characters.join(', ');
 
-    const prompt = `Bạn là chuyên gia ngôn ngữ tiếng Nhật và Hán tự (Kanji). Hãy tạo dữ liệu chuẩn xác, đầy đủ và dễ học nhất theo format từ điển cho danh sách các chữ Hán tự tiếng Nhật sau:
+    const prompt = isEnglishExplanation()
+        ? `You are a Japanese Kanji expert. Create accurate, concise English dictionary entries for the following Japanese Kanji:
+[${charListStr}]
+
+MANDATORY RULES FOR EACH KANJI (EXPLANATIONS IN ENGLISH):
+1. "character": Original Kanji (e.g., "炒").
+2. "sinoViet": Leave empty "".
+3. "meaning": Common, concise English meaning (1-3 words, capitalized first letter, e.g., "Stir-fry, roast").
+4. "onyomi": Standard Katakana On'yomi readings separated by "、" (e.g., "ソウ").
+5. "kunyomi": Standard Hiragana Kun'yomi readings with okurigana dot (e.g., "いた.める, い.る"), or "" if none.
+6. "strokeCount": Exact stroke count integer (e.g., 9).
+7. "parts": Component radicals separated by "、" (e.g., "火、少").
+8. "mnemonic": Short, vivid English memory story (1 sentence under 20 words) linking the radicals to the meaning! (e.g., "Cooking over FIRE (火) for a LITTLE (少) time means to STIR-FRY.").
+
+Pure JSON ONLY, NO markdown, NO backticks:
+[
+  {
+    "character": "炒",
+    "sinoViet": "",
+    "meaning": "Stir-fry, roast",
+    "onyomi": "ソウ",
+    "kunyomi": "いた.める",
+    "strokeCount": 9,
+    "parts": "火、少",
+    "mnemonic": "Cooking over FIRE (火) for a LITTLE (少) time means to STIR-FRY."
+  }
+]`
+        : `Bạn là chuyên gia ngôn ngữ tiếng Nhật và Hán tự (Kanji). Hãy tạo dữ liệu chuẩn xác, đầy đủ và dễ học nhất theo format từ điển cho danh sách các chữ Hán tự tiếng Nhật sau:
 [${charListStr}]
 
 QUY TẮC BẮT BUỘC CHO TỪNG CHỮ HÁN TỰ:
@@ -977,12 +996,7 @@ export const extractVocabFromImage = async (imageBase64, targetLanguage = 'ja') 
     const imageUrl = imageBase64.startsWith('data:') ? imageBase64 : `data:image/jpeg;base64,${imageBase64}`;
 
     const isEnglish = targetLanguage === 'en';
-    const isKorean = targetLanguage === 'ko';
-    const promptText = isKorean
-        ? `Hãy trích xuất tất cả các từ vựng và cụm từ tiếng Hàn (Korean Hangul words, key vocabulary terms, phrases) xuất hiện trong ảnh này.
-Yêu cầu trả về duy nhất một mảng JSON các chuỗi chứa các từ được tìm thấy (array of strings), ví dụ: ["학교", "도서관", "공부하다"].
-Không trả về bất kỳ văn bản giải thích nào khác ngoài mảng JSON này.`
-        : isEnglish
+    const promptText = isEnglish
         ? `Hãy trích xuất tất cả các từ vựng và cụm từ tiếng Anh (English words, key vocabulary terms, phrases) xuất hiện trong ảnh này.
 Yêu cầu trả về duy nhất một mảng JSON các chuỗi chứa các từ được tìm thấy (array of strings), ví dụ: ["intelligence", "sustainable", "take into account"].
 Không trả về bất kỳ văn bản giải thích nào khác ngoài mảng JSON này.`
@@ -1043,7 +1057,36 @@ export const aiCheckGrammarAnswer = async (userAnswer, questionVi, correctAnswer
 
     const answersStr = correctAnswers.map((a, i) => `${i + 1}. ${a}`).join('\n');
 
-    const prompt = `Bạn là giáo viên tiếng Nhật. Hãy chấm điểm và phân tích chi tiết bản dịch của học sinh.
+    const prompt = isEnglishExplanation()
+        ? `You are a Japanese teacher. Grade and analyze the student's Japanese sentence translation. ALL feedback, errors, and explanations MUST BE IN ENGLISH.
+
+TARGET GRAMMAR: ${grammarPattern}
+SOURCE PROMPT: ${questionVi}
+REFERENCE ANSWERS:
+${answersStr}
+
+STUDENT ANSWER: ${userAnswer}
+
+Evaluate and return VALID JSON ONLY (no markdown, no code fences):
+{
+  "score": <0-100>,
+  "isCorrect": <true/false>,
+  "feedback": "<Brief overall feedback in clear English>",
+  "errors": ["<Specific error in English, e.g., 'Used particle に instead of は', or empty array [] if none>"],
+  "explanation": "<Concise bullet comparison in English using '**A** vs **B**: 1-sentence nuance difference' comparing student word choices with reference answers.>",
+  "correction": "<Complete corrected natural Japanese sentence, or null if already completely correct>",
+  "grammarUsed": <true/false whether student properly used ${grammarPattern}>
+}
+
+SCORING RUBRIC:
+- 90-100: Accurate vocabulary, grammar, nuance, and target pattern.
+- 70-89: Correct meaning and target pattern with minor particle/conjugation/kanji slips.
+- 50-69: Correct meaning without target pattern, or serious connection error in the target pattern.
+- 30-49: Multiple grammar/vocabulary mistakes though general idea is recognizable.
+- 0-29: Wrong meaning and basic Japanese grammar errors.
+
+Return valid JSON only.`
+        : `Bạn là giáo viên tiếng Nhật. Hãy chấm điểm và phân tích chi tiết bản dịch của học sinh.
 
 NGỮ PHÁP ĐANG HỌC: ${grammarPattern}
 CÂU TIẾNG VIỆT: ${questionVi}
@@ -1084,7 +1127,18 @@ Chỉ trả về JSON hợp lệ.`;
 // ============== SENTENCE TRANSLATION ==============
 export const aiTranslateSentence = async (japaneseText) => {
     if (!japaneseText || japaneseText.trim() === '') return null;
-    const prompt = `Dịch câu/đoạn văn tiếng Nhật sau sang tiếng Việt tự nhiên và giải thích ngắn gọn các cấu trúc ngữ pháp và từ vựng chính.
+    const prompt = isEnglishExplanation()
+        ? `Translate the following Japanese sentence/passage into natural English and briefly explain the key grammar structures and vocabulary in English.
+JAPANESE TEXT: "${japaneseText}"
+
+Return VALID JSON ONLY (no markdown, no backticks):
+{
+  "translation": "<Natural, polished English translation>",
+  "grammarNotes": ["<Key vocabulary or grammar explanation 1 in English>", "<Key vocabulary or grammar explanation 2 in English>"]
+}
+
+Return valid JSON only.`
+        : `Dịch câu/đoạn văn tiếng Nhật sau sang tiếng Việt tự nhiên và giải thích ngắn gọn các cấu trúc ngữ pháp và từ vựng chính.
 VĂN BẢN TIẾNG NHẬT: "${japaneseText}"
 
 Hãy trả về JSON (không markdown, không bọc ngoài bằng bất cứ gì khác):
@@ -1617,7 +1671,30 @@ Trả về duy nhất một mảng JSON có định dạng sau:
 export const aiRecreateVocabulary = async (item) => {
     if (!item) return null;
     
-    const prompt = `Bạn là một chuyên gia tiếng Nhật kiêm biên dịch viên Nhật-Việt xuất sắc.
+    const useEnglish = isEnglishExplanation();
+    const prompt = useEnglish
+        ? `You are a Japanese language specialist and Japanese-English lexicographer.
+Fix and complete the following vocabulary card with accurate, concise ENGLISH explanations:
+- Original Kanji/Kana: ${item.front || ''}
+- Current Meaning: ${item.back || item.meaning || ''}
+- Part of Speech: ${item.pos || ''}
+- Level: ${item.level || ''}
+
+Return ONLY a single valid JSON object (no markdown fences):
+{
+  "front": "Standardized pure Kanji/Kana WITHOUT furigana brackets (e.g., '勉強する', '日本語', '美味しい').",
+  "reading": "Hiragana/Katakana reading only (e.g., 'べんきょうする').",
+  "back": "Concise, natural English definition (1-6 words, capitalized). For phrases/full sentences, provide a single natural English translation without splitting by semicolons.",
+  "sinoVietnamese": "",
+  "pos": "Strictly one lowercase canonical key from: 'noun', 'verb', 'suru_verb', 'adj-i', 'adj-na', 'noun/adj-na', 'adverb', 'conjunction', 'particle', 'grammar', 'phrase', 'other'.",
+  "level": "JLPT level ('N5', 'N4', 'N3', 'N2', 'N1') or empty string.",
+  "nuance": "Brief English usage context/register note (1 sentence) or empty string.",
+  "example": "One short, natural everyday Japanese example sentence without furigana brackets.",
+  "exampleMeaning": "Natural English translation of the example sentence.",
+  "synonym": "Pure Japanese synonym without furigana brackets, or empty string.",
+  "synonymSinoVietnamese": ""
+}`
+        : `Bạn là một chuyên gia tiếng Nhật kiêm biên dịch viên Nhật-Việt xuất sắc.
 Dưới đây là một từ vựng đang bị lỗi hoặc thiếu thông tin trong hệ thống:
 - Chữ Kanji/Kana gốc: ${item.front || ''}
 - Nghĩa tiếng Việt: ${item.back || item.meaning || ''}
@@ -1634,7 +1711,7 @@ Trả về duy nhất một đối tượng JSON có định dạng sau:
   "reading": "Cách đọc Hiragana/Katakana của từ gốc (ví dụ: 'べんきょうする', 'にほんご', 'おいしい').",
   "back": "Nghĩa tiếng Việt chuẩn, gọn gàng, dịch đúng ngữ pháp/ngữ nghĩa. Nếu là cụm từ/câu dài, hãy dịch thoát ý nguyên cụm/câu thành một bản dịch tự nhiên duy nhất, tuyệt đối không tách rời hay liệt kê các nghĩa nhỏ phân cách bởi dấu chấm phẩy (;).",
   "sinoVietnamese": "Chữ Hán Việt viết hoa của từ (ví dụ: 'MIỄN CƯỜNG', 'NHẬT BẢN', 'MỸ VỊ'). Nếu từ không chứa Kanji thì để trống.",
-  "pos": "Một trong các phân loại sau: 'noun', 'verb', 'adjective_i', 'adjective_na', 'adverb', 'pronoun', 'phrase', 'suru_verb'. Hãy chọn phân loại chính xác nhất.",
+  "pos": "Một trong các mã chuẩn sau: 'noun', 'verb', 'suru_verb', 'adj-i', 'adj-na', 'noun/adj-na', 'adverb', 'conjunction', 'particle', 'grammar', 'phrase', 'other'. Hãy chọn phân loại chính xác nhất.",
   "level": "Trình độ JLPT tương ứng của từ ('N5', 'N4', 'N3', 'N2', 'N1'), hoặc để trống nếu không rõ.",
   "nuance": "Giải thích ngắn gọn sắc thái hoặc ngữ cảnh sử dụng (ví dụ: Dùng lịch sự, Dùng thân mật, Chỉ cảm giác...), nếu không có thì để trống.",
   "example": "Một câu ví dụ bằng tiếng Nhật đơn giản, thực tế, không chứa ngoặc furigana.",
@@ -1740,7 +1817,40 @@ Chỉ trả về duy nhất một đối tượng JSON với các khóa là các
 export const aiGenerateGrammarPointsJson = async (rawText) => {
     if (!rawText || !rawText.trim()) return [];
 
-    const prompt = `Bạn là một chuyên gia biên soạn giáo trình tiếng Nhật JLPT cho ứng dụng QuizKi App. 
+    const prompt = isEnglishExplanation()
+        ? `You are a Japanese JLPT textbook author for QuizKi App.
+Convert the raw grammar text/notes below into a 100% accurate JSON Array of Objects. ALL explanations, meanings, tips, translations, and quiz explanations MUST BE IN ENGLISH.
+
+MANDATORY NOTATION & SCHEMA:
+1. Grammar symbols: N, いA, なA, V-る, V-ます, V-て, V-た, V-ない, Pl, Po.
+2. structureRaw: Separate forms with '/'. Do NOT repeat the main pattern. Example: "V-る / V-ない / V-ている / いA / なA な / N の".
+3. JSON fields per item (keep exact JSON key names for schema compatibility!):
+   - pattern: Grammar pattern (e.g., "~うちに", "~際(さい)に").
+   - meaningShort: Super concise English gloss (2-8 words).
+   - meaning: Concise English meaning.
+   - meaningFull: Clear textbook explanation in ENGLISH (nuance, register, usage context).
+   - tipsRaw: 3 lines each starting with 💡 in ENGLISH:
+       * 💡 Grammar Note: (restrictions, pitfalls, nuances)
+       * 💡 Usage Context: (real-life situations)
+       * 💡 Register: (spoken vs written, formal vs casual)
+   - examplesRaw: Example sentences (each example = 1 Japanese line followed by 1 natural English translation line).
+   - quizzes: Multiple-choice fill-in-the-blank questions array:
+       * question: Japanese sentence with blank （　　）
+       * options: 4 options ["A", "B", "C", "D"]
+       * answer: Exact correct option
+       * explanation: Brief explanation in ENGLISH why it is correct
+   - exercises: Sentence-building exercises (English -> Japanese):
+       * questionVi: The ENGLISH prompt sentence for the learner to translate into Japanese (keep key name "questionVi")
+       * hint: Helpful Japanese vocabulary hints
+       * answers: Array of valid Japanese translations
+
+RAW INPUT TEXT:
+"""
+${rawText}
+"""
+
+RETURN VALID JSON ARRAY ONLY (NO MARKDOWN BACKTICKS, NO EXTRA TEXT).`
+        : `Bạn là một chuyên gia biên soạn giáo trình tiếng Nhật JLPT cho ứng dụng QuizKi App. 
 Hãy chuyển đổi đoạn văn bản / ghi chú thô dưới đây thành danh sách JSON các điểm ngữ pháp (Array of Objects) chuẩn xác 100%.
 
 DƯỚI ĐÂY LÀ QUY CHUẨN KÝ HIỆU VÀ CẤU TRÚC BẮT BUỘC:
@@ -1818,10 +1928,48 @@ export const generateVocabForKanjiWithAI = async (kanjiChar, kanjiDoc = null) =>
     const kunText = Array.isArray(kunyomiList) ? kunyomiList.join(', ') : String(kunyomiList);
     const onText = Array.isArray(onyomiList) ? onyomiList.join(', ') : String(onyomiList);
 
-    const kunInstruction = kunText ? `BẮT BUỘC KHÔNG ĐƯỢC BỎ SÓT: Chữ Kanji "${char}" có các Âm Kun (Kunyomi): [${kunText}]. Hãy tạo các từ vựng bao phủ TOÀN BỘ các Âm Kun này (với mỗi Âm Kun, hãy tạo ít nhất 1 từ vựng tiêu biểu nhất thể hiện âm đọc đó).` : '';
-    const onInstruction = onText ? `Đồng thời tạo thêm các từ vựng ghép phổ biến cho các Âm On (Onyomi): [${onText}].` : '';
+    const useEnglish = isEnglishExplanation();
+    const kunInstruction = useEnglish
+        ? (kunText ? `MANDATORY COVERAGE: The Kanji "${char}" has Kun'yomi readings: [${kunText}]. Include at least 1 common vocabulary word covering EACH Kun'yomi reading.` : '')
+        : (kunText ? `BẮT BUỘC KHÔNG ĐƯỢC BỎ SÓT: Chữ Kanji "${char}" có các Âm Kun (Kunyomi): [${kunText}]. Hãy tạo các từ vựng bao phủ TOÀN BỘ các Âm Kun này (với mỗi Âm Kun, hãy tạo ít nhất 1 từ vựng tiêu biểu nhất thể hiện âm đọc đó).` : '');
+    const onInstruction = useEnglish
+        ? (onText ? `Also include common compound words covering its On'yomi readings: [${onText}].` : '')
+        : (onText ? `Đồng thời tạo thêm các từ vựng ghép phổ biến cho các Âm On (Onyomi): [${onText}].` : '');
 
-    const prompt = `Bạn là chuyên gia biên soạn từ điển tiếng Nhật JLPT. Hãy tạo danh sách từ vựng tiếng Nhật phổ biến nhất, hữu ích nhất trong các kỳ thi JLPT (N5-N1) cho chữ Kanji "${char}" (Âm Hán Việt: "${sinoViet}", Nghĩa: "${meaning}").
+    const prompt = useEnglish
+        ? `You are a Japanese JLPT lexicographer. Generate a list of the most common, practical JLPT (N5-N1) vocabulary words for the Kanji "${char}". ALL meanings, example translations, and nuances MUST BE IN ENGLISH.
+
+${kunInstruction}
+${onInstruction}
+
+Each word must have a complete natural Japanese example sentence (NEVER mask with ＿＿＿＿, NO furigana parentheses).
+
+RETURN VALID JSON ARRAY ONLY (NO MARKDOWN BACKTICKS, NO EXTRA TEXT):
+[
+  {
+    "word": "授業中",
+    "reading": "じゅぎょうちゅう",
+    "sinoViet": "",
+    "meaning": "During class; In the middle of a lesson",
+    "pos": "phrase",
+    "level": "N3",
+    "example": "授業中は携帯電話の電源を切ってください。",
+    "exampleMeaning": "Please turn off your mobile phone during class.",
+    "nuance": "Used in school or classroom contexts."
+  }
+]
+
+MANDATORY RULES:
+1. word: Pure Japanese word without furigana parentheses.
+2. reading: Hiragana/Katakana reading only.
+3. sinoViet: Leave empty "".
+4. meaning: Concise English meaning (1-6 words).
+5. pos: Strictly one lowercase key from: "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "phrase", "other".
+6. level: N5, N4, N3, N2, or N1.
+7. example: Complete natural Japanese sentence without ＿＿＿＿ or furigana brackets.
+8. exampleMeaning: Natural English translation of the example sentence.
+9. nuance: 1 concise English sentence explaining context/usage.`
+        : `Bạn là chuyên gia biên soạn từ điển tiếng Nhật JLPT. Hãy tạo danh sách từ vựng tiếng Nhật phổ biến nhất, hữu ích nhất trong các kỳ thi JLPT (N5-N1) cho chữ Kanji "${char}" (Âm Hán Việt: "${sinoViet}", Nghĩa: "${meaning}").
 
 ${kunInstruction}
 ${onInstruction}
@@ -1871,9 +2019,9 @@ QUY TẮC BẮT BUỘC:
         return {
             word: wordRaw,
             reading: String(item.reading || '').trim(),
-            sinoViet: String(item.sinoViet || '').trim().toUpperCase(),
+            sinoViet: useEnglish ? '' : String(item.sinoViet || '').trim().toUpperCase(),
             meaning: String(item.meaning || '').trim(),
-            pos: String(item.pos || 'Danh từ').trim(),
+            pos: String(item.pos || (useEnglish ? 'noun' : 'Danh từ')).trim(),
             level: String(item.level || kanjiDoc?.level || 'N3').trim(),
             example: String(item.example || '').trim(),
             exampleMeaning: String(item.exampleMeaning || '').trim(),

@@ -1,7 +1,8 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-    BookOpen, Languages, FolderPlus, MessageSquare, FileCheck
+    BookOpen, Languages, FolderPlus, MessageSquare, FileCheck,
+    GraduationCap, Headphones, PenTool
 } from 'lucide-react';
 import { ROUTES } from '../../router';
 import { appId } from '../../config/firebase';
@@ -12,10 +13,10 @@ import { loadVocabCardSettings, saveVocabCardSettings } from '../../utils/vocabC
 import { isVocabCardDue, isKanjiMastered, isVocabCardMastered, getLearnAheadLimitMs, parseNextReviewMs } from '../../utils/srs';
 import { subscribeKanjiSrs, computeKanjiSrsStats } from '../../utils/kanjiService';
 import { subscribeGrammarSrs, computeGrammarSrsStats } from '../../utils/grammarService';
+import { readLocalEnglishGrammarSrs, getDueEnglishGrammarIds } from '../../services/englishGrammarSrsService';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { isEnglishCard } from '../../utils/englishVocab';
-import { isKoreanCard } from '../../languages/ko';
 import { getCachedUserStreak } from '../../utils/streakHelper';
 
 // Modular Home Screen Components
@@ -31,6 +32,12 @@ import LandingScreen from '../landing/LandingScreen';
 const KanaHomeIcon = () => (
     <span className="flex items-center justify-center font-japanese font-black text-sm leading-none select-none text-rose-500 shrink-0">
         あ
+    </span>
+);
+
+const IpaHomeIcon = () => (
+    <span className="flex items-center justify-center font-serif font-black text-xs leading-none select-none text-cyan-500 shrink-0 tracking-tighter">
+        /ə/
     </span>
 );
 
@@ -71,7 +78,7 @@ const HomeScreen = ({
     hasPremium = false,
 }) => {
     const { t, language } = useLanguage();
-    const { isJapaneseMode, isEnglishMode, isKoreanMode, targetLanguage } = useTargetLanguage();
+    const { isJapaneseMode, isEnglishMode, targetLanguage } = useTargetLanguage();
     const navigate = useNavigate();
 
     // 1. Instant Summary Cache for Kanji Stats (0ms first paint)
@@ -140,8 +147,7 @@ const HomeScreen = ({
         if (!allCards || allCards.length === 0 || !userId) return;
         const langCards = allCards.filter(card => {
             if (isEnglishMode) return isEnglishCard(card, true);
-            if (isKoreanMode) return isKoreanCard(card, true);
-            return !isEnglishCard(card, false) && !isKoreanCard(card, false);
+            return !isEnglishCard(card, false);
         });
         const threshold = Date.now() + getLearnAheadLimitMs();
         const dueCards = langCards.filter(card => isVocabCardDue(card, threshold)).length;
@@ -159,7 +165,7 @@ const HomeScreen = ({
         try {
             localStorage.setItem(`quizki_cached_home_vocab_stats_${userId}`, JSON.stringify(payload));
         } catch (_) { }
-    }, [allCards, userId, isEnglishMode, isKoreanMode, calculatedStreak, cachedStreak, isVocabLoading]);
+    }, [allCards, userId, isEnglishMode, calculatedStreak, cachedStreak, isVocabLoading]);
 
     const [homeTick, setHomeTick] = useState(Date.now());
     useEffect(() => {
@@ -309,8 +315,7 @@ const HomeScreen = ({
 
         const langCards = allCards.filter(card => {
             if (isEnglishMode) return isEnglishCard(card, true);
-            if (isKoreanMode) return isKoreanCard(card, true);
-            return !isEnglishCard(card, false) && !isKoreanCard(card, false);
+            return !isEnglishCard(card, false);
         });
         const threshold = Date.now() + getLearnAheadLimitMs();
         const dueCards = langCards.filter(card => isVocabCardDue(card, threshold)).length;
@@ -353,7 +358,7 @@ const HomeScreen = ({
         } catch (_) { }
 
         return result;
-    }, [userId, allCards, calculatedStreak, cachedStreak, isVocabLoading, isEnglishMode, isKoreanMode, cachedVocabStats, homeTick]);
+    }, [userId, allCards, calculatedStreak, cachedStreak, isVocabLoading, isEnglishMode, cachedVocabStats, homeTick]);
 
     const handleTriggerReview = (type) => {
         if (type === 'vocab') {
@@ -376,6 +381,8 @@ const HomeScreen = ({
                 route: ROUTES.KANJI_REVIEW,
                 hasDue: dueCount > 0,
             });
+        } else if (type === 'english_grammar') {
+            navigate(ROUTES.ENGLISH_GRAMMAR);
         } else if (type === 'grammar') {
             const dueCount = grammarSrsStats.dueCount ?? 0;
             setModeModalConfig({
@@ -405,6 +412,8 @@ const HomeScreen = ({
             try {
                 localStorage.setItem('quizki_kanji_review_type', mode);
             } catch (_) { }
+        } else if (type === 'english_grammar') {
+            navigate(ROUTES.ENGLISH_GRAMMAR);
         } else if (type === 'grammar') {
             try {
                 const saved = localStorage.getItem('quizki_grammar_flashcard_settings_v1');
@@ -424,53 +433,48 @@ const HomeScreen = ({
         if (isEnglishMode) {
             return [
                 {
-                    id: 'vocab-review',
-                    title: t('home.englishReviewVocabTitle', 'Ôn Tập Từ Vựng'),
-                    subtitle: t('home.englishReviewVocabSub', 'Ôn luyện từ vựng tiếng Anh theo thuật toán lặp lại ngắt quãng SRS'),
-                    badge: 'Spaced Repetition',
-                    badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20',
-                    icon: BookOpen,
-                    iconBg: 'bg-gradient-to-br from-rose-500 to-pink-600 shadow-rose-500/25',
-                    glowBg: 'bg-rose-500',
-                    route: ROUTES.VOCAB_REVIEW,
+                    id: 'english-hub',
+                    title: 'Kho TOEIC & IELTS',
+                    subtitle: 'Bộ từ chuẩn mở NGSL, TSL, BSL & NAWL kèm Word Family',
+                    badge: 'NGSL • TSL • NAWL',
+                    badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
+                    icon: GraduationCap,
+                    iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/25',
+                    glowBg: 'bg-emerald-500',
+                    route: ROUTES.ENGLISH_VOCAB,
                 },
                 {
-                    id: 'add',
-                    title: t('home.addVocabTitle', 'Thêm Từ Vựng'),
-                    subtitle: t('home.addVocabLaunchpadSub', 'Tạo bộ từ vựng mới hoặc nhập nhanh danh sách từ vựng'),
-                    badge: 'Oxford & IELTS',
-                    badgeClass: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20',
-                    icon: FolderPlus,
-                    iconBg: 'bg-gradient-to-br from-teal-500 to-cyan-600 shadow-teal-500/25',
-                    glowBg: 'bg-teal-500',
-                    route: ROUTES.VOCAB_ADD,
-                },
-            ];
-        }
-
-        if (isKoreanMode) {
-            return [
-                {
-                    id: 'vocab-review',
-                    title: t('home.koreanReviewVocabTitle', 'Ôn Tập Từ Vựng'),
-                    subtitle: t('home.koreanReviewVocabSub', 'Ôn luyện từ vựng tiếng Hàn theo thuật toán lặp lại ngắt quãng SRS'),
-                    badge: 'Spaced Repetition',
-                    badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20',
-                    icon: BookOpen,
-                    iconBg: 'bg-gradient-to-br from-rose-500 to-pink-600 shadow-rose-500/25',
-                    glowBg: 'bg-rose-500',
-                    route: ROUTES.VOCAB_REVIEW,
+                    id: 'ipa-study',
+                    title: 'Bảng Phiên Âm IPA',
+                    subtitle: 'Luyện chuẩn 44 âm nguyên âm, phụ âm Anh - Mỹ',
+                    badge: '44 Âm IPA',
+                    badgeClass: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20',
+                    icon: IpaHomeIcon,
+                    iconBg: 'bg-gradient-to-br from-cyan-500 to-sky-600 shadow-cyan-500/25',
+                    glowBg: 'bg-cyan-500',
+                    route: ROUTES.IPA,
                 },
                 {
-                    id: 'add',
-                    title: t('home.addVocabTitle', 'Thêm Từ Vựng'),
-                    subtitle: t('home.addVocabLaunchpadSub', 'Tạo bộ từ vựng mới hoặc nhập nhanh danh sách từ vựng'),
-                    badge: t('home.koreanVocabBadge', 'Kho từ tiếng Hàn & TOPIK'),
-                    badgeClass: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20',
-                    icon: FolderPlus,
-                    iconBg: 'bg-gradient-to-br from-teal-500 to-cyan-600 shadow-teal-500/25',
-                    glowBg: 'bg-teal-500',
-                    route: ROUTES.VOCAB_ADD,
+                    id: 'english-dictation',
+                    title: 'Nghe Chép Dictation',
+                    subtitle: 'Luyện nghe 4 giọng US, UK, AU, CA chống trượt Listening',
+                    badge: 'US / UK / AU / CA',
+                    badgeClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20',
+                    icon: Headphones,
+                    iconBg: 'bg-gradient-to-br from-sky-500 to-cyan-600 shadow-sky-500/25',
+                    glowBg: 'bg-sky-500',
+                    route: `${ROUTES.ENGLISH_EXAM}?tab=listening`,
+                },
+                {
+                    id: 'english-writing',
+                    title: 'Chấm Writing AI',
+                    subtitle: 'Chấm Band IELTS Task 1/2 & TOEIC Email theo 4 tiêu chí',
+                    badge: 'Band 0–9.0',
+                    badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20',
+                    icon: PenTool,
+                    iconBg: 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-500/25',
+                    glowBg: 'bg-amber-500',
+                    route: `${ROUTES.ENGLISH_EXAM}?tab=writing`,
                 },
             ];
         }
@@ -522,7 +526,7 @@ const HomeScreen = ({
                 route: ROUTES.VOCAB_ADD,
             },
         ];
-    }, [t, isKoreanMode, isEnglishMode]);
+    }, [t, isEnglishMode]);
 
     // Motivational quotes
     const isUiEnglish = language === 'en';
@@ -643,7 +647,18 @@ const HomeScreen = ({
                     <HomeSrsBentoGrid
                         stats={stats}
                         kanjiSrsStats={kanjiSrsStats}
-                        grammarSrsStats={grammarSrsStats}
+                        grammarSrsStats={isJapaneseMode ? grammarSrsStats : (() => {
+                            const enSrs = readLocalEnglishGrammarSrs(userId);
+                            const vals = Object.values(enSrs || {});
+                            const mastered = vals.filter(v => (v.reps || 0) >= 4 || (v.interval || 0) >= 1440 * 14).length;
+                            return {
+                                total: vals.length || 60,
+                                mastered,
+                                dueCount: getDueEnglishGrammarIds(enSrs).length,
+                                isInitialLoading: false,
+                                nextDueTime: null
+                            };
+                        })()}
                         isJapaneseMode={isJapaneseMode}
                         onTriggerReview={handleTriggerReview}
                     />

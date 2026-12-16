@@ -26,7 +26,6 @@ const VocabCardSettingsModal = ({
     onClose,
     cardSettings,
     setCardSettings,
-    isKoreanMode = false,
     isEnglishMode = false,
 }) => {
     const { t } = useLanguage();
@@ -126,34 +125,12 @@ const VocabCardSettingsModal = ({
                         <p className="text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 text-[10px]">
                             {isTyping
                                 ? t('vocab.questionHintsTitle', 'Gợi ý mặt câu hỏi:')
-                                : isKoreanMode
-                                    ? t('vocab.koreanFrontOptional', 'Mặt tiếng Hàn (tùy chọn thêm):')
-                                    : isEnglishMode
-                                        ? t('vocab.englishFrontOptional', 'Mặt tiếng Anh (tùy chọn thêm):')
-                                        : t('vocab.japaneseFrontOptional', 'Mặt tiếng Nhật (tùy chọn thêm):')}
+                                : isEnglishMode
+                                    ? t('vocab.englishFrontOptional', 'Mặt tiếng Anh (tùy chọn thêm):')
+                                    : t('vocab.japaneseFrontOptional', 'Mặt tiếng Nhật (tùy chọn thêm):')}
                         </p>
                         <div className="space-y-2.5 pl-1 text-[13px]">
-                            {isKoreanMode ? (
-                                <>
-                                    <CheckItem
-                                        checked={cardSettings.front.reading !== false}
-                                        onChange={(e) => updateFront({ reading: e.target.checked })}
-                                        label={t('vocab.romaja', 'Phiên âm Romaja')}
-                                    />
-                                    <CheckItem
-                                        checked={Boolean(cardSettings.front.hanviet)}
-                                        onChange={(e) => updateFront({ hanviet: e.target.checked })}
-                                        label={t('vocab.hanhan', 'Âm Hán Hàn')}
-                                    />
-                                    {!isTyping && (
-                                        <CheckItem
-                                            checked={cardSettings.front.example !== false}
-                                            onChange={(e) => updateFront({ example: e.target.checked })}
-                                            label={t('vocab.exampleFront', 'Câu ví dụ')}
-                                        />
-                                    )}
-                                </>
-                            ) : isEnglishMode ? (
+                            {isEnglishMode ? (
                                 <>
                                     <CheckItem
                                         checked={cardSettings.front.ipa !== false}
@@ -212,30 +189,7 @@ const VocabCardSettingsModal = ({
                             {t('vocab.backCardOptional', 'Mặt nghĩa dịch (tùy chọn thêm):')}
                         </p>
                         <div className="space-y-2.5 pl-1 text-[13px]">
-                            {isKoreanMode ? (
-                                <>
-                                    <CheckItem
-                                        checked={cardSettings.back.reading !== false}
-                                        onChange={(e) => updateBack({ reading: e.target.checked })}
-                                        label={t('vocab.romaja', 'Phiên âm Romaja')}
-                                    />
-                                    <CheckItem
-                                        checked={Boolean(cardSettings.back.hanviet)}
-                                        onChange={(e) => updateBack({ hanviet: e.target.checked })}
-                                        label={t('vocab.hanhan', 'Âm Hán Hàn')}
-                                    />
-                                    <CheckItem
-                                        checked={Boolean(cardSettings.back.synonym)}
-                                        onChange={(e) => updateBack({ synonym: e.target.checked })}
-                                        label={t('vocab.synonym', 'Đồng nghĩa')}
-                                    />
-                                    <CheckItem
-                                        checked={cardSettings.back.example !== false}
-                                        onChange={(e) => updateBack({ example: e.target.checked, exampleMeaning: e.target.checked })}
-                                        label={t('vocab.exampleMeaningOnly', 'Nghĩa dịch câu ví dụ')}
-                                    />
-                                </>
-                            ) : isEnglishMode ? (
+                            {isEnglishMode ? (
                                 <>
                                     <CheckItem
                                         checked={cardSettings.back.ipa !== false}

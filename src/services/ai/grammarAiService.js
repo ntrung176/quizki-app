@@ -1,5 +1,6 @@
 import { callAI, getEffectiveModel } from '../../utils/aiProvider';
 import { updateGrammarPoint, getSharedGrammarData, invalidateGrammarCache, getStandardizedGrammarIds, addStandardizedGrammarIds } from '../../utils/grammarService';
+import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
 
 /**
  * Check if a grammar point has already been standardized
@@ -31,6 +32,52 @@ const buildStandardizePrompt = ({ pattern, meaning, meaningFull, currentStructur
     const examplesText = Array.isArray(examples) && examples.length > 0
         ? examples.slice(0, 4).map(ex => `• ${typeof ex === 'string' ? ex : `${ex.ja || ''} (${ex.vi || ''})`}`).join('\n')
         : '';
+
+    if (isEnglishExplanation()) {
+        return `You are an expert Japanese JLPT textbook author (Shinkanzen Master, Soumatome, Try! style).
+Your task: Standardize the following Japanese grammar point into:
+1. CONNECTION FORMULA (接続) using clean textbook square brackets [ ... ] in the EXACT grammatical order (NEVER invert word order).
+2. SUPER CONCISE ENGLISH GLOSS (meaningShort & meaning): 2-8 words only.
+3. CONCISE ENGLISH EXPLANATION (meaningFull): 1-2 textbook sentences covering core meaning, nuance (written/spoken, positive/negative), and usage context.
+
+CURRENT GRAMMAR INFO:
+- Pattern: ${pattern || ''}
+- JLPT Level: ${level || 'N/A'}
+- Current meaning: ${meaning || ''}
+- Current explanation: ${meaningFull ? meaningFull.slice(0, 400) : ''}
+- Current raw structure:
+"""
+${currentStructure || 'None'}
+"""
+${examplesText ? `- Reference examples:\n${examplesText}` : ''}
+
+MANDATORY RULES:
+1. Preserve exact grammatical word order:
+   - Prefixes/adverbs go BEFORE brackets: とても + [ いA / なA ], 決して + [ V-ない ]
+   - Suffixes go AFTER brackets: [ V-る ] + ばかりだ, [ 普通形 (Naだ→な / Nだ→である) ] + わけではない
+   - Conjunctive connectors go BETWEEN clauses: [ V-た / N-の ] + あげく + [ Bad result ]
+2. Bracket notation symbols: 普通形, V-る, V-ない, V-た, V-ている, V-て, V-stem, いA, なA, N, N-の, grouped with '/'.
+3. ALL meanings, explanations, and tips MUST BE IN ENGLISH:
+   - "meaningShort" & "meaning": Super short English gloss (2-8 words, e.g., "More and more...", "Once... then must...", "Not necessarily..."). Put detailed explanation in "meaningFull" and "tips".
+   - "meaningFull": 1-2 crisp English sentences (under 180 chars) explaining nuance & context.
+   - "tips": Practical English usage tips/restrictions/comparisons.
+   - FURIGANA: Only attach 漢字(かんじ) immediately after Kanji using contextual readings; NEVER wrap optional particles like 際(に).
+
+RETURN VALID JSON OBJECT ONLY (NO MARKDOWN BACKTICKS, NO EXTRA TEXT):
+{
+  "pattern": "${pattern || ''}",
+  "meaningShort": "More and more...",
+  "meaning": "More and more...",
+  "meaningFull": "Describes a continuous change in one direction, typically carrying a negative nuance (rising prices, worsening condition).",
+  "structureRaw": "[ V-る ] + ばかりだ",
+  "connection": [
+    "[ V-る ] + ばかりだ"
+  ],
+  "tips": [
+    "Commonly used with verbs of change such as 増える, 減る, 上がる, and 悪くなる."
+  ]
+}`;
+    }
 
     return `Bạn là một chuyên gia sư phạm hàng đầu về ngữ pháp tiếng Nhật JLPT (tác giả các bộ giáo trình Shinkanzen Master, Soumatome, Try!).
 Nhiệm vụ của bạn: Chuẩn hóa lại toàn diện mẫu ngữ pháp tiếng Nhật sau đây thành:

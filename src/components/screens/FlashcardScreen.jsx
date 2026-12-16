@@ -13,7 +13,7 @@ import VocabCardSettingsModal from '../srs/VocabCardSettingsModal';
 import { loadVocabCardSettings, saveVocabCardSettings } from '../../utils/vocabCardSettings';
 import UnifiedStudyCompleteModal from '../review/UnifiedStudyCompleteModal';
 const FlashcardScreen = ({ cards: initialCards, setId, isCustomSubset = false, onComplete, onUpdateCard, onSaveCardAudio, onBack }) => {
-    const { isEnglishMode, isKoreanMode } = useTargetLanguage();
+    const { isEnglishMode } = useTargetLanguage();
     const { t, language } = useLanguage();
     // Load saved progress from localStorage
     const getSavedProgress = () => {
@@ -725,7 +725,6 @@ const FlashcardScreen = ({ cards: initialCards, setId, isCustomSubset = false, o
                 onClose={() => setShowSettingsMenu(false)}
                 cardSettings={cardSettings}
                 setCardSettings={setCardSettings}
-                isKoreanMode={isKoreanMode}
                 isEnglishMode={isEnglishMode}
             />
         </div>

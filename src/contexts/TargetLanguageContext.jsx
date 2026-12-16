@@ -6,14 +6,20 @@ import { showToast } from '../utils/toast';
 export const SUPPORTED_TARGET_LANGUAGES = [
     { code: 'ja', name: 'Tiếng Nhật', nativeName: '日本語', flag: '🇯🇵', countryCode: 'jp', testName: 'JLPT', characterSystem: 'Kanji & Kana' },
     { code: 'en', name: 'Tiếng Anh', nativeName: 'English', flag: '🇬🇧', countryCode: 'gb', testName: 'IELTS / TOEIC', characterSystem: 'Alphabet & IPA' },
-    { code: 'ko', name: 'Tiếng Hàn', nativeName: '한국어', flag: '🇰🇷', countryCode: 'kr', testName: 'TOPIK', characterSystem: 'Hangul' },
 ];
 
 const TargetLanguageContext = createContext();
 
 export const TargetLanguageProvider = ({ children }) => {
     const [targetLanguage, setTargetLanguageState] = useState(() => {
-        return localStorage.getItem('quizki_target_language') || 'ja';
+        const saved = localStorage.getItem('quizki_target_language');
+        if (saved && SUPPORTED_TARGET_LANGUAGES.some(l => l.code === saved)) {
+            return saved;
+        }
+        if (saved) {
+            try { localStorage.setItem('quizki_target_language', 'ja'); } catch (_) {}
+        }
+        return 'ja';
     });
 
     const setTargetLanguage = async (newLang, isAdminOverride = false) => {
@@ -57,10 +63,10 @@ export const TargetLanguageProvider = ({ children }) => {
                         const isUserAdmin = (!!adminEmailEnv && currentEmail === adminEmailEnv) || developerEmails.includes(currentEmail);
 
                         const targetMeta = SUPPORTED_TARGET_LANGUAGES.find(l => l.code === cloudLang);
-                        if (targetMeta?.disabled && !isUserAdmin) {
+                        if (!targetMeta || (targetMeta.disabled && !isUserAdmin)) {
                             setTargetLanguageState('ja');
                             localStorage.setItem('quizki_target_language', 'ja');
-                        } else if (targetMeta) {
+                        } else {
                             setTargetLanguageState(cloudLang);
                             localStorage.setItem('quizki_target_language', cloudLang);
                         }
@@ -81,7 +87,6 @@ export const TargetLanguageProvider = ({ children }) => {
         activeTargetConfig,
         isJapaneseMode: targetLanguage === 'ja',
         isEnglishMode: targetLanguage === 'en',
-        isKoreanMode: targetLanguage === 'ko',
         SUPPORTED_TARGET_LANGUAGES
     }), [targetLanguage, setTargetLanguage, activeTargetConfig]);
 

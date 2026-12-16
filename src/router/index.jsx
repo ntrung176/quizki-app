@@ -22,10 +22,14 @@ export const ROUTES = {
     VOCAB_EDIT: '/vocab/edit/:id',       // Chỉnh sửa từ vựng
     VOCAB_EDIT_SET: '/vocab/edit-set/:id',// Chỉnh sửa sổ tay
 
-    // Alphabet & Character Systems: /kana, /hangul, /ipa, /kanji/*
+    // Alphabet & Character Systems & English Exam Pillars
     KANA: '/kana',                       // Bảng chữ cái Hiragana & Katakana
-    HANGUL: '/hangul',                   // Bảng chữ cái tiếng Hàn (Hangul)
     IPA: '/ipa',                         // Bảng phiên âm quốc tế (IPA / Phonics)
+    ENGLISH_HUB: '/english',             // Legacy alias -> Luyện thi TOEIC & IELTS
+    ENGLISH_VOCAB: '/english/vocab',     // Kho 20 Chủ đề & 6.5K+ từ TOEIC/IELTS (trong cụm Từ vựng)
+    ENGLISH_GRAMMAR: '/english/grammar', // Lộ trình 60 chuyên đề Ngữ pháp Tiếng Anh + SRS
+    ENGLISH_EXAM: '/english/exam',       // Luyện thi TOEIC & IELTS (Nghe – Đọc/Part 5 – Viết AI – Thi thử)
+    ENGLISH_SPEAKING: '/english/speaking', // Thi thử IELTS Speaking Part 1–3 & Chat AI 1-1
     KANJI_STUDY: '/kanji/study',         // Học Kanji (lộ trình)
     KANJI_LESSON: '/kanji/study/lesson', // Bài học Kanji (flashcard + test)
     KANJI_REVIEW: '/kanji/review',       // Ôn tập Kanji (SRS)

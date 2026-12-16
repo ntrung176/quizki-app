@@ -8,6 +8,7 @@ import { saveStudyCompletion } from '../utils/studyProgressService';
 import UpgradeScreen from './ui/AiCreditShop';
 import { shuffleArray } from '../utils/textProcessing';
 import { useLanguage } from '../context/LanguageContext';
+import { useTargetLanguage } from '../context/TargetLanguageContext';
 
 // Helper for resilient lazy loading that handles network/re-deploy chunk errors smoothly
 const lazyWithRetry = (componentImport) =>
@@ -90,10 +91,13 @@ const GrammarNotebookListScreen = lazyWithRetry(() => import('./screens/GrammarN
 const GrammarNotebookEditScreen = lazyWithRetry(() => import('./screens/GrammarNotebookEditScreen'));
 const GrammarNotebookStudyScreen = lazyWithRetry(() => import('./screens/GrammarNotebookStudyScreen'));
 
-// Language Scripts
+// Language Scripts & English Exam Pillars (Standalone clean screens)
 const KanaScreen = lazyWithRetry(() => import('./screens/KanaScreen'));
-const HangulScreen = lazyWithRetry(() => import('./screens/HangulScreen'));
 const IpaScreen = lazyWithRetry(() => import('./screens/IpaScreen'));
+const EnglishVocabLibraryScreen = lazyWithRetry(() => import('./screens/EnglishVocabLibraryScreen'));
+const EnglishGrammarScreen = lazyWithRetry(() => import('./screens/EnglishGrammarScreen'));
+const EnglishSpeakingScreen = lazyWithRetry(() => import('./screens/EnglishSpeakingScreen'));
+const EnglishExamHubScreen = lazyWithRetry(() => import('./screens/EnglishExamHubScreen'));
 
 // Heavy Modules
 const AdminScreen = lazyWithRetry(() => import('./screens/AdminScreen'));
@@ -459,6 +463,7 @@ const AppRoutes = ({
     const navigate = useNavigate();
     const location = useLocation();
     const { t, language } = useLanguage();
+    const { isEnglishMode } = useTargetLanguage();
     const aiCreditsRemaining = profile?.aiCreditsRemaining;
 
     const [flashcardSetId, setFlashcardSetId] = React.useState(null);
@@ -522,6 +527,14 @@ const AppRoutes = ({
             title = isEn ? `JLPT Exam Prep | ${brand}` : 'Luyện thi JLPT | QUIZKI - HỌC TẬP HIỆN ĐẠI';
         } else if (path === '/jlpt/admin') {
             title = isEn ? `JLPT Studio | ${brand}` : 'Studio Soạn Đề JLPT | QUIZKI - HỌC TẬP HIỆN ĐẠI';
+        } else if (path === '/english/vocab') {
+            title = isEn ? `TOEIC & IELTS Vocabulary | ${brand}` : 'Kho Từ Vựng TOEIC & IELTS | QUIZKI';
+        } else if (path === '/english/grammar') {
+            title = isEn ? `English Grammar | ${brand}` : 'Ngữ Pháp Tiếng Anh (60 Bài) | QUIZKI';
+        } else if (path === '/english/speaking') {
+            title = isEn ? `English Speaking | ${brand}` : 'Luyện Nói Tiếng Anh AI | QUIZKI';
+        } else if (path.startsWith('/english')) {
+            title = isEn ? `TOEIC & IELTS Exam Prep | ${brand}` : 'Luyện Thi TOEIC & IELTS | QUIZKI';
         } else if (path === '/grammar') {
             title = isEn ? `Japanese Grammar | ${brand}` : 'Ngữ pháp Tiếng Nhật | QUIZKI - HỌC TẬP HIỆN ĐẠI';
         } else if (path === '/grammar/review') {
@@ -896,16 +909,67 @@ const AppRoutes = ({
                     element={<KanaScreen awardXP={awardXP} />}
                 />
 
-                {/* Bảng chữ cái tiếng Hàn (Hangul) */}
-                <Route
-                    path={ROUTES.HANGUL}
-                    element={<HangulScreen awardXP={awardXP} />}
-                />
-
                 {/* Bảng phiên âm tiếng Anh (IPA) */}
                 <Route
                     path={ROUTES.IPA}
                     element={<IpaScreen awardXP={awardXP} />}
+                />
+
+                {/* Kho Từ Vựng TOEIC & IELTS (nằm trong cụm Từ vựng) */}
+                <Route
+                    path={ROUTES.ENGLISH_VOCAB}
+                    element={
+                        <EnglishVocabLibraryScreen
+                            allCards={allCards}
+                            onAddFolder={onAddFolder}
+                            handleSaveNewCard={handleSaveNewCard}
+                            awardXP={awardXP}
+                        />
+                    }
+                />
+
+                {/* Ngữ Pháp Tiếng Anh Độc Lập (60 bài + SRS) */}
+                <Route
+                    path={ROUTES.ENGLISH_GRAMMAR}
+                    element={<EnglishGrammarScreen awardXP={awardXP} />}
+                />
+
+                {/* Phòng Luyện Nói Tiếng Anh (IELTS Speaking Mock + Chat AI 1-1) */}
+                <Route
+                    path={ROUTES.ENGLISH_SPEAKING}
+                    element={
+                        <EnglishSpeakingScreen
+                            aiCreditsRemaining={aiCreditsRemaining}
+                            canUserUseAI={canUserUseAI}
+                            awardXP={awardXP}
+                        />
+                    }
+                />
+
+                {/* Phòng Luyện Thi TOEIC & IELTS (Nghe – Đọc/Part 5 – Viết AI – Thi thử) */}
+                <Route
+                    path={ROUTES.ENGLISH_EXAM}
+                    element={
+                        <EnglishExamHubScreen
+                            allCards={allCards}
+                            handleSaveNewCard={handleSaveNewCard}
+                            awardXP={awardXP}
+                            aiCreditsRemaining={aiCreditsRemaining}
+                            canUserUseAI={canUserUseAI}
+                        />
+                    }
+                />
+                <Route
+                    path={ROUTES.ENGLISH_HUB}
+                    element={
+                        <EnglishExamHubScreen
+                            allCards={allCards}
+                            handleSaveNewCard={handleSaveNewCard}
+                            awardXP={awardXP}
+                            aiCreditsRemaining={aiCreditsRemaining}
+                            canUserUseAI={canUserUseAI}
+                        />
+                    }
                 />
 
                 {/* Học Kanji - Study roadmap screen */}
@@ -1261,10 +1325,13 @@ const AppRoutes = ({
                     }
                 />
 
-                {/* Học theo sách */}
+                {/* Học theo sách (Tiếng Anh tự động trỏ về Kho TOEIC & IELTS) */}
                 <Route
                     path={ROUTES.BOOKS}
                     element={
+                        isEnglishMode ? (
+                            <Navigate to={ROUTES.ENGLISH_VOCAB} replace />
+                        ) : (
                         <BookScreen
                             isAdmin={userHasAdminPrivileges}
                             onAddVocabToSRS={handleSaveNewCard}
@@ -1280,6 +1347,7 @@ const AppRoutes = ({
                             profile={profile}
                             awardXP={awardXP}
                         />
+                        )
                     }
                 />
 
@@ -1306,7 +1374,7 @@ const AppRoutes = ({
                 />
                 <Route
                     path={ROUTES.GRAMMAR_REVIEW}
-                    element={<GrammarReviewScreen awardXP={awardXP} setIsReviewActive={setIsReviewActive} />}
+                    element={isEnglishMode ? <Navigate to={ROUTES.ENGLISH_GRAMMAR} replace /> : <GrammarReviewScreen awardXP={awardXP} setIsReviewActive={setIsReviewActive} />}
                 />
                 <Route
                     path={ROUTES.GRAMMAR_SAVED}
@@ -1338,7 +1406,7 @@ const AppRoutes = ({
                 />
                 <Route
                     path={ROUTES.GRAMMAR_STUDY}
-                    element={<GrammarTextbooksScreen isAdmin={isAdmin} profile={profile} />}
+                    element={isEnglishMode ? <Navigate to={ROUTES.ENGLISH_GRAMMAR} replace /> : <GrammarTextbooksScreen isAdmin={isAdmin} profile={profile} />}
                 />
                 <Route
                     path={ROUTES.GRAMMAR_NOTEBOOK}

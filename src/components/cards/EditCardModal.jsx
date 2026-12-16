@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Loader2, X, Image as ImageIcon, Volume2, Trash2, Check, ChevronDown, Wrench, RefreshCw, Sparkles, Play } from 'lucide-react';
-import { POS_TYPES, ENGLISH_POS_TYPES, KOREAN_POS_TYPES, JLPT_LEVELS, getPosLabel } from '../../config/constants';
+import { POS_TYPES, ENGLISH_POS_TYPES, JLPT_LEVELS, getPosLabel } from '../../config/constants';
 import { compressImage } from '../../utils/image';
 import { showToast } from '../../utils/toast';
 import { playAudio, generateAudioSilent, clearAudioCache, saveSharedAudio, getTTSVoice } from '../../utils/audio';
@@ -10,10 +10,10 @@ import { AiCostTag } from '../ui/AiCreditBadge';
 import PremiumLockedModal from '../ui/PremiumLockedModal';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { getLanguageService, isEnglishCard, isKoreanCard } from '../../languages';
+import { getLanguageService, isEnglishCard } from '../../languages';
 
 const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], canUserUseAI }) => {
-    const { isEnglishMode, isKoreanMode } = useTargetLanguage();
+    const { isEnglishMode } = useTargetLanguage();
     const { t, language } = useLanguage();
     const [front, setFront] = useState(card?.front || '');
     const [back, setBack] = useState(card?.back || '');
@@ -39,26 +39,23 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
     const [posDropdownOpen, setPosDropdownOpen] = useState(false);
     const [showLevels, setShowLevels] = useState(false);
 
-    const langService = getLanguageService({ front, targetLanguage: card?.targetLanguage }, isEnglishMode, isKoreanMode);
+    const langService = getLanguageService({ front, targetLanguage: card?.targetLanguage }, isEnglishMode);
     const cardIsEnglish = langService.code === 'en' || isEnglishCard({ front }, isEnglishMode);
-    const cardIsKorean = langService.code === 'ko' || isKoreanCard({ front }, isKoreanMode);
 
     // Xử lý tạo / tạo lại audio trực tiếp, mượt mà và tin cậy
     const handleGenerateAudioDirect = async () => {
         const trimmedReading = customHiragana.trim();
         if (!trimmedReading) {
             showToast(
-                cardIsKorean 
-                    ? (language === "vi" ? "Vui lòng nhập từ vựng hoặc cách đọc tiếng Hàn chuẩn." : "Please enter valid Korean word or reading.") 
-                    : cardIsEnglish 
-                        ? (language === "vi" ? "Vui lòng nhập từ tiếng Anh chuẩn." : "Please enter a valid English word.") 
-                        : (language === "vi" ? "Vui lòng nhập cách đọc bằng Hiragana chuẩn xác." : "Please enter standard Hiragana reading."), 
+                cardIsEnglish 
+                    ? (language === "vi" ? "Vui lòng nhập từ tiếng Anh chuẩn." : "Please enter a valid English word.") 
+                    : (language === "vi" ? "Vui lòng nhập cách đọc bằng Hiragana chuẩn xác." : "Please enter standard Hiragana reading."), 
                 "warning"
             );
             return;
         }
 
-        if (!cardIsEnglish && !cardIsKorean) {
+        if (!cardIsEnglish) {
             const isKana = /^[\u3040-\u309F\u30A0-\u30FF\s・ー]+$/.test(trimmedReading);
             if (!isKana) {
                 showToast(
@@ -140,10 +137,9 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
         if (!front.trim() || !back.trim()) return;
         setIsSaving(true);
         const isEng = cardIsEnglish || isEnglishCard({ front }, isEnglishMode);
-        const isKo = cardIsKorean || isKoreanCard({ front }, isKoreanMode);
         const finalReading = isEng ? '' : (customHiragana.trim() || reading.trim());
         const hasKanji = /[\u4E00-\u9FAF\u3400-\u4DBF]/.test(front.trim());
-        const updatedFrontWithFurigana = (!isEng && !isKo && hasKanji && finalReading)
+        const updatedFrontWithFurigana = (!isEng && hasKanji && finalReading)
             ? `${front.trim()}（${finalReading}）`
             : front.trim();
 
@@ -158,8 +154,8 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
             sinoVietnamese: isEng ? '' : sinoVietnamese,
             synonymSinoVietnamese: isEng ? '' : synonymSinoVietnamese,
             reading: finalReading,
-            accent: (isEng || isKo) ? '' : accent.trim(),
-            targetLanguage: isKo ? 'ko' : (isEng ? 'en' : 'ja'),
+            accent: isEng ? '' : accent.trim(),
+            targetLanguage: isEng ? 'en' : 'ja',
             imageBase64: imagePreview,
             audioBase64: customAudio || card?.audioBase64 || null,
             audioFixed: audioFixed || card?.audioFixed || false
@@ -194,14 +190,7 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
             const aiData = await onGeminiAssist(front, pos, level, back);
             if (aiData) {
                 const isEng = cardIsEnglish || aiData.targetLanguage === 'en';
-                const isKo = cardIsKorean || aiData.targetLanguage === 'ko';
-                if (isKo) {
-                    setFront(aiData.front || front);
-                    setReading(aiData.reading || '');
-                    setSinoVietnamese(aiData.sinoVietnamese || '');
-                    setIpa('');
-                    setAccent('');
-                } else if (isEng) {
+                if (isEng) {
                     setFront(aiData.front || front);
                     setIpa(aiData.ipa || '');
                     setSinoVietnamese('');
@@ -275,7 +264,7 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
                             {/* Front Word & AI Auto-fill */}
                             <div className="space-y-1.5">
                                 <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                    {t('forms.wordLabel', 'Từ vựng')} ({cardIsKorean ? (language === 'vi' ? 'Hàn' : 'Korean') : cardIsEnglish ? (language === 'vi' ? 'Anh' : 'English') : (language === 'vi' ? 'Nhật' : 'Japanese')})
+                                    {t('forms.wordLabel', 'Từ vựng')} ({cardIsEnglish ? (language === 'vi' ? 'Anh' : 'English') : (language === 'vi' ? 'Nhật' : 'Japanese')})
                                 </label>
                                 <div className="flex gap-2">
                                     <input 
@@ -313,7 +302,7 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
                                             pos === 'grammar' ? (
                                                 `${t('forms.grammar', 'Ngữ pháp')} ${level ? `(${level})` : ''}`
                                             ) : (
-                                                getPosLabel(pos, cardIsKorean ? 'ko' : cardIsEnglish ? 'en' : 'ja')
+                                                getPosLabel(pos, cardIsEnglish ? 'en' : 'ja')
                                             )
                                         ) : (
                                             t('forms.partOfSpeechSelect', '-- Chọn Từ Loại --')
@@ -327,7 +316,7 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
                                     <>
                                         <div className="fixed inset-0 z-40" onClick={() => setPosDropdownOpen(false)} />
                                         <div className="absolute left-0 mt-1.5 w-60 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border-2 border-slate-200 dark:border-slate-700 py-1.5 z-50 text-xs font-bold text-slate-700 dark:text-slate-200 max-h-60 overflow-y-auto custom-scrollbar">
-                                            {Object.entries(cardIsKorean ? KOREAN_POS_TYPES : cardIsEnglish ? ENGLISH_POS_TYPES : POS_TYPES).map(([key, value]) => {
+                                            {Object.entries(cardIsEnglish ? ENGLISH_POS_TYPES : POS_TYPES).map(([key, value]) => {
                                                 if (key === 'grammar') {
                                                     return (
                                                         <div key={key} className="relative group/grammar">
@@ -405,22 +394,7 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
 
                             {/* Sub fields: Reading, Sino-Vietnamese, Synonyms */}
                             <div className="grid grid-cols-2 gap-2.5 min-w-0">
-                                {cardIsKorean ? (
-                                    <>
-                                        <div className="space-y-1">
-                                            <label className="text-[10px] font-black uppercase text-slate-400">{t('forms.romajaLabel', 'Phiên âm Romaja')}</label>
-                                            <input type="text" value={reading} onChange={(e) => setReading(e.target.value)} placeholder="Romaja..." className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[10px] font-black uppercase text-slate-400">{t('forms.sinoKoreanLabel', 'Âm Hán Hàn')}</label>
-                                            <input type="text" value={sinoVietnamese} onChange={(e) => setSinoVietnamese(e.target.value)} placeholder="Hán Hàn..." className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
-                                        </div>
-                                        <div className="col-span-2 space-y-1">
-                                            <label className="text-[10px] font-black uppercase text-slate-400">{t('forms.synonyms', 'Đồng nghĩa')}</label>
-                                            <input type="text" value={synonym} onChange={(e) => setSynonym(e.target.value)} placeholder="Từ đồng nghĩa..." className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
-                                        </div>
-                                    </>
-                                ) : cardIsEnglish ? (
+                                {cardIsEnglish ? (
                                     <>
                                         <div className="space-y-1">
                                             <label className="text-[10px] font-black uppercase text-slate-400">{t('forms.ipaLabel', 'Phiên âm (IPA)')}</label>
@@ -464,7 +438,7 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
                             {/* Examples */}
                             <div className="space-y-1.5">
                                 <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                    {cardIsKorean ? t('forms.examplePlaceholderKo', 'Câu ví dụ (Hàn)') : cardIsEnglish ? t('forms.examplePlaceholderEn', 'Câu ví dụ (Anh)') : t('forms.examplePlaceholderJa', 'Câu ví dụ (Nhật)')}
+                                    {cardIsEnglish ? t('forms.examplePlaceholderEn', 'Câu ví dụ (Anh)') : t('forms.examplePlaceholderJa', 'Câu ví dụ (Nhật)')}
                                 </label>
                                 <textarea 
                                     value={example} 
@@ -552,7 +526,7 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
                                             <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
                                                 <Wrench className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                                                 <span className="truncate">
-                                                    {cardIsKorean ? (language === 'vi' ? 'Nhập từ tiếng Hàn chuẩn:' : 'Enter valid Korean word:') : cardIsEnglish ? (language === 'vi' ? 'Nhập từ chuẩn tiếng Anh:' : 'Enter valid English word:') : (language === 'vi' ? 'Nhập cách đọc Hiragana đúng:' : 'Enter valid Hiragana reading:')}
+                                                    {cardIsEnglish ? (language === 'vi' ? 'Nhập từ chuẩn tiếng Anh:' : 'Enter valid English word:') : (language === 'vi' ? 'Nhập cách đọc Hiragana đúng:' : 'Enter valid Hiragana reading:')}
                                                 </span>
                                             </label>
                                             {(audioFixed || card?.audioFixed) && (
@@ -568,7 +542,7 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
                                                 value={customHiragana}
                                                 onChange={(e) => {
                                                     setCustomHiragana(e.target.value);
-                                                    if (!cardIsEnglish && !cardIsKorean) {
+                                                    if (!cardIsEnglish) {
                                                         setReading(e.target.value);
                                                     }
                                                 }}

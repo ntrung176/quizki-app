@@ -6,7 +6,6 @@ import { getPosLabel, getPosShortLabel } from '../../config/constants';
 import { isLeechCard } from '../../utils/srs';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { formatIPA, isEnglishCard as checkIsEnglishCard } from '../../utils/englishVocab';
-import { isKoreanCard as checkIsKoreanCard } from '../../languages';
 import InlineMnemonicEditor from './InlineMnemonicEditor';
 import { Volume2, X, Lightbulb } from 'lucide-react';
 import { speakJapanese, speakExampleSentence } from '../../utils/audio';
@@ -83,7 +82,7 @@ const Flashcard = ({
     hasCheckedTyping = undefined,
     mobileTyping = false,
 }) => {
-    const { isEnglishMode, isKoreanMode } = useTargetLanguage();
+    const { isEnglishMode } = useTargetLanguage();
     const [pitchData, setPitchData] = useState(null);
     const [isEditingMnemonic, setIsEditingMnemonic] = useState(false);
     const [showMnemonicView, setShowMnemonicView] = useState(false);
@@ -93,7 +92,6 @@ const Flashcard = ({
     const [backTextHeight, setBackTextHeight] = useState(0);
 
     const isEnglishCard = card ? checkIsEnglishCard(card, isEnglishMode) : false;
-    const isKoreanCard = card ? checkIsKoreanCard(card, isKoreanMode) : false;
     const hasCardImage = Boolean(card?.imageUrl || card?.imageBase64);
 
     useEffect(() => {
@@ -133,7 +131,7 @@ const Flashcard = ({
         }
 
         const cleanWord = frontText.split('（')[0].split('(')[0].replace(/\s*[（(][^）)]*[）)]/g, '').trim();
-        if (isEnglishCard || isKoreanCard || !cleanWord) {
+        if (isEnglishCard || !cleanWord) {
             setPitchData(null);
             return;
         }
@@ -156,7 +154,7 @@ const Flashcard = ({
             isMounted = false;
             clearTimeout(fetchTimer);
         };
-    }, [card, isEnglishCard, isKoreanCard]);
+    }, [card, isEnglishCard]);
 
     if (!card) return null;
 
@@ -165,7 +163,7 @@ const Flashcard = ({
     const isTypingMode = (cardSettings?.reviewType === 'typing' || cardSettings?.reviewType === 'multiple_choice') && hasCheckedTyping !== undefined;
     const isTypingBlocked = isTypingMode && hasCheckedTyping === false;
 
-    // Front example lines (Japanese / English / Korean) — ON by default unless explicitly false or swapSides
+    // Front example lines (Japanese / English) — ON by default unless explicitly false or swapSides
     const frontExampleLines = (!isSwap && !mobileTyping && cardSettings?.front?.example !== false)
         ? splitExampleLines(card.example)
         : [];
@@ -179,7 +177,7 @@ const Flashcard = ({
 
     // Image is mandatory on back whenever the card has one
     const hasImage = Boolean(card?.imageUrl || card?.imageBase64);
-    const posLang = isKoreanCard ? 'ko' : isEnglishCard ? 'en' : 'ja';
+    const posLang = isEnglishCard ? 'en' : 'ja';
     const shortPosText = card?.pos ? getPosShortLabel(card.pos, posLang) : '';
     const fullPosText = card?.pos ? getPosLabel(card.pos, posLang) : '';
     const isLeech = isLeechCard(card) || Boolean(card?.isLeech) || (card?.srsLapseCount >= 3) || (card?.lapseCount >= 3);
@@ -299,7 +297,7 @@ const Flashcard = ({
         return segments.map((seg, sIdx) => {
             // Never reveal furigana on the tested target vocabulary word inside example sentences
             const hideSegmentFuri = !showExampleFuri || Boolean(seg.highlighted);
-            const content = (isEnglishCard || isKoreanCard)
+            const content = isEnglishCard
                 ? seg.text
                 : <FuriganaText text={seg.text} forceHide={hideSegmentFuri} />;
 
@@ -407,11 +405,6 @@ const Flashcard = ({
                         <div className={`${mobileTyping ? 'text-xl sm:text-3xl font-extrabold leading-snug' : typo.frontWordSize} ${wordColorClass} select-none break-words max-w-full w-full text-center`}>
                             {card.back}
                         </div>
-                        {isKoreanCard && card.reading && (cardSettings?.front?.reading !== false) && (
-                            <span className="text-sm font-mono font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/60">
-                                {card.reading}
-                            </span>
-                        )}
                         {isEnglishCard && formatIPA(card.ipa, card.front) && (cardSettings?.front?.ipa !== false) && (
                             <span className="text-sm font-mono font-semibold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-0.5 rounded-full border border-sky-200/60 dark:border-sky-800/60">
                                 {formatIPA(card.ipa, card.front)}
@@ -419,7 +412,7 @@ const Flashcard = ({
                         )}
                         {!isEnglishCard && cardSettings?.front?.hanviet && card.sinoVietnamese && (
                             <p className={`${hanvietColorClass} text-sm font-bold break-words`}>
-                                <span className="opacity-70 font-normal">{isKoreanCard ? 'Hán Hàn: ' : 'Hán Việt: '}</span>
+                                <span className="opacity-70 font-normal">Hán Việt: </span>
                                 {card.sinoVietnamese}
                             </p>
                         )}
@@ -435,16 +428,7 @@ const Flashcard = ({
                 <div className={`flex-1 min-h-0 flex flex-col items-center text-center px-5 sm:px-8 ${mobileTyping ? 'py-1.5' : hasFrontExamples ? 'py-2' : 'pt-2 pb-5'} overflow-y-auto no-scrollbar`}>
                     <div className="my-auto w-full flex flex-col items-center space-y-2">
                         <div className={`${mobileTyping ? 'text-3xl sm:text-4xl font-black leading-tight' : typo.frontWordSize} ${wordColorClass} select-none break-words max-w-full w-full text-center flex flex-col items-center justify-center gap-2`}>
-                            {isKoreanCard ? (
-                                <>
-                                    <span>{card.front}</span>
-                                    {card.reading && (cardSettings?.front?.reading !== false) && (
-                                        <span className="text-sm sm:text-base font-mono font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/60">
-                                            {card.reading}
-                                        </span>
-                                    )}
-                                </>
-                            ) : isEnglishCard ? (
+                            {isEnglishCard ? (
                                 <>
                                     <span>{card.front}</span>
                                     {formatIPA(card.ipa, card.front) && (cardSettings?.front?.ipa !== false) && (
@@ -465,7 +449,7 @@ const Flashcard = ({
 
                         {!isEnglishCard && cardSettings?.front?.hanviet && card.sinoVietnamese && (
                             <p className={`${hanvietColorClass} text-sm font-bold break-words`}>
-                                <span className="opacity-70 font-normal">{isKoreanCard ? 'Hán Hàn: ' : 'Hán Việt: '}</span>
+                                <span className="opacity-70 font-normal">Hán Việt: </span>
                                 {card.sinoVietnamese}
                             </p>
                         )}
@@ -516,7 +500,7 @@ const Flashcard = ({
                                         }`}>
                                         {idx + 1}.
                                     </span>
-                                    <div className={`text-[15px] sm:text-[17px] leading-relaxed font-medium break-words flex-1 min-w-0 ${(isEnglishCard || isKoreanCard) ? 'font-sans' : 'font-japanese'} ${isGradientVariant ? 'text-white' : 'text-slate-700 dark:text-slate-100'
+                                    <div className={`text-[15px] sm:text-[17px] leading-relaxed font-medium break-words flex-1 min-w-0 ${isEnglishCard ? 'font-sans' : 'font-japanese'} ${isGradientVariant ? 'text-white' : 'text-slate-700 dark:text-slate-100'
                                         }`}>
                                         {renderHighlightedJapanese(ex)}
                                     </div>
@@ -569,7 +553,7 @@ const Flashcard = ({
                             {/* Target Word on Back (if swapSides or back.word enabled) */}
                             {(isSwap || cardSettings?.back?.word) && (
                                 <div className={`${typo.readingSize} font-black ${wordColorClass} select-none break-words max-w-full`}>
-                                    {isKoreanCard || isEnglishCard ? (
+                                    {isEnglishCard ? (
                                         <span>{card.front}</span>
                                     ) : (
                                         <FuriganaText
@@ -583,13 +567,7 @@ const Flashcard = ({
                             )}
 
                             {/* Reading / IPA (POS badge moved cleanly to top-center of card!) */}
-                            {isKoreanCard ? (
-                                card.reading && (cardSettings?.back?.reading !== false) && (
-                                    <span className="text-sm sm:text-base font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/60">
-                                        {card.reading}
-                                    </span>
-                                )
-                            ) : isEnglishCard ? (
+                            {isEnglishCard ? (
                                 formatIPA(card.ipa, card.front) && (cardSettings?.back?.ipa !== false) && (
                                     <span className="text-sm sm:text-base font-mono font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-0.5 rounded-full border border-sky-200/60 dark:border-sky-800/60">
                                         {formatIPA(card.ipa, card.front)}
@@ -616,7 +594,7 @@ const Flashcard = ({
                                     {!isEnglishCard && showHanviet && card.sinoVietnamese && (
                                         <span className={isGradientVariant ? 'text-amber-200' : 'text-slate-700 dark:text-slate-300'}>
                                             <span className={isGradientVariant ? 'text-emerald-100 font-normal mr-1' : 'text-slate-400 dark:text-slate-500 font-normal mr-1'}>
-                                                {isKoreanCard ? 'Hán Hàn:' : 'Hán Việt:'}
+                                                Hán Việt:
                                             </span>
                                             <span className="uppercase">{card.sinoVietnamese}</span>
                                         </span>
@@ -627,15 +605,27 @@ const Flashcard = ({
                                     {showSynonym && card.synonym && (
                                         <span className={`inline-flex items-baseline gap-1 ${isGradientVariant ? 'text-white' : 'text-slate-700 dark:text-slate-300'}`}>
                                             <span className={isGradientVariant ? 'text-emerald-100 font-normal' : 'text-slate-400 dark:text-slate-500 font-normal'}>
-                                                Đồng nghĩa:
+                                                {isEnglishCard ? 'Paraphrase / Đồng nghĩa:' : 'Đồng nghĩa:'}
                                             </span>
-                                            {isEnglishCard || isKoreanCard ? (
+                                            {isEnglishCard ? (
                                                 <span className="font-semibold">{card.synonym}</span>
                                             ) : (
                                                 <FuriganaText text={card.synonym} forceHide={!showSynonymFurigana} className="font-japanese font-semibold" />
                                             )}
                                         </span>
                                     )}
+                                </div>
+                            )}
+
+                            {/* English Word Family (TOEIC Part 5 / IELTS Academic) */}
+                            {isEnglishCard && card.wordFamily && (
+                                <div className={`flex items-baseline ${flexJustifyClass} gap-1.5 text-[11px] sm:text-xs font-semibold flex-wrap pt-0.5`}>
+                                    <span className={isGradientVariant ? 'text-amber-200 font-bold' : 'text-amber-600 dark:text-amber-400 font-extrabold'}>
+                                        Word Family:
+                                    </span>
+                                    <span className={isGradientVariant ? 'text-white/95' : 'text-slate-600 dark:text-slate-300'}>
+                                        {card.wordFamily}
+                                    </span>
                                 </div>
                             )}
                         </div>

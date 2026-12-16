@@ -4,7 +4,13 @@ import {
     ArrowLeft, Link as LinkIcon, BookOpen, Layers, CheckCircle2, 
     Bookmark, Zap, ShieldAlert, Award, ChevronDown, HardDrive, Video, Upload
 } from 'lucide-react';
-import { KAIWA_LEVELS, KAIWA_CATEGORIES } from './videoKaiwaConstants';
+import {
+    KAIWA_LEVELS,
+    KAIWA_CATEGORIES,
+    ENGLISH_VIDEO_LEVELS,
+    ENGLISH_VIDEO_CATEGORIES,
+    SEED_ENGLISH_VIDEOS
+} from './videoKaiwaConstants';
 import { getKaiwaVideos, getCachedKaiwaVideos, saveKaiwaVideo, deleteKaiwaVideo, extractYoutubeId, parseTextToSubtitles } from '../../services/videoKaiwaService';
 import { extractVideoThumbnailAndMetadata } from '../../utils/videoThumbnailHelper';
 import { saveVideoBlobToIndexedDb } from '../../utils/indexedDbVideoStorage';
@@ -17,9 +23,13 @@ import VideoKaiwaCategoryRow from './VideoKaiwaCategoryRow';
 import VideoKaiwaHeroBanner from './VideoKaiwaHeroBanner';
 import LoadingIndicator from '../ui/LoadingIndicator';
 import { useLanguage } from '../../context/LanguageContext';
+import { useTargetLanguage } from '../../context/TargetLanguageContext';
 
 const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
     const { t } = useLanguage();
+    const { isEnglishMode, targetLanguage } = useTargetLanguage();
+    const activeLevels = isEnglishMode ? ENGLISH_VIDEO_LEVELS : KAIWA_LEVELS;
+    const activeCategories = isEnglishMode ? ENGLISH_VIDEO_CATEGORIES : KAIWA_CATEGORIES;
     const [videos, setVideos] = useState(() => getCachedKaiwaVideos() || []);
     const [loading, setLoading] = useState(() => {
         const cached = getCachedKaiwaVideos();
@@ -77,12 +87,33 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
         loadVideos(hasCached);
     }, []);
 
+    // Reset category/level filters & active player when user switches target language
+    useEffect(() => {
+        setSelectedLevel('all');
+        setSelectedCategory('all');
+        setSearchQuery('');
+        setCurrentVideo(null);
+        setIsPlaying(false);
+    }, [targetLanguage]);
+
+    // Language-scoped Video Library (Japanese vs English strictly separated)
+    const languageVideos = useMemo(() => {
+        if (isEnglishMode) {
+            const firestoreEn = videos.filter(v => v?.targetLanguage === 'en');
+            const existingIds = new Set(firestoreEn.map(v => v.id));
+            const fallbackSeeds = SEED_ENGLISH_VIDEOS.filter(s => !existingIds.has(s.id));
+            return [...firestoreEn, ...fallbackSeeds];
+        }
+        return videos.filter(v => !v?.targetLanguage || v.targetLanguage === 'ja');
+    }, [videos, isEnglishMode]);
+
     // Filter Videos
-    const filteredVideos = videos.filter(v => {
+    const filteredVideos = languageVideos.filter(v => {
         const matchesLevel = selectedLevel === 'all' || v.level === selectedLevel;
         const matchesCat = selectedCategory === 'all' || v.category === selectedCategory;
         const matchesSearch = !searchQuery.trim() || 
             v.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            v.titleVi?.toLowerCase().includes(searchQuery.toLowerCase()) ||
             v.description?.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesLevel && matchesCat && matchesSearch;
     });
@@ -309,10 +340,11 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                                         setShadowingSub(currentVideo.subtitles[activeSubIndex]);
                                     }
                                 }}
-                                showFurigana={showFurigana}
+                                showFurigana={isEnglishMode ? false : showFurigana}
                                 setShowFurigana={setShowFurigana}
                                 showVietnamese={showVietnamese}
                                 setShowVietnamese={setShowVietnamese}
+                                isEnglishVideo={isEnglishMode || currentVideo?.targetLanguage === 'en'}
                                 onWordLookup={(kanji, reading) => {
                                     setNotification(`Từ: ${kanji} (${reading})`);
                                     setTimeout(() => setNotification(''), 2500);
@@ -333,7 +365,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                         <div className="w-full lg:col-span-4 xl:col-span-4 flex flex-col min-h-0 flex-1 h-auto lg:h-full lg:max-h-full overflow-hidden">
                             <VideoKaiwaTranscript
                                 video={currentVideo}
-                                allVideos={videos}
+                                allVideos={languageVideos}
                                 activeSubIndex={activeSubIndex}
                                 isAdmin={userIsAdmin}
                                 onUpdateSubtitles={handleUpdateSubtitles}
@@ -348,7 +380,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                                     setIsPlaying(false);
                                     setShadowingSub(sub);
                                 }}
-                                showFurigana={showFurigana}
+                                showFurigana={isEnglishMode ? false : showFurigana}
                                 showVietnamese={showVietnamese}
                                 onSaveToFlashcard={handleSaveToFlashcard}
                             />
@@ -361,9 +393,9 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                 /* ========================================================================= */
                 <div className="space-y-3.5 sm:space-y-4 pb-2">
                     {/* 1. Netflix Spotlight Hero Banner (Featured Top Video) */}
-                    {videos.length > 0 && (
+                    {languageVideos.length > 0 && (
                         <VideoKaiwaHeroBanner
-                            video={videos[0]}
+                            video={languageVideos[0]}
                             onSelectVideo={(v) => {
                                 setCurrentVideo(v);
                                 setActiveSubIndex(0);
@@ -531,7 +563,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                                     onChange={(e) => setSelectedCategory(e.target.value)}
                                     className="w-full appearance-none pl-3 sm:pl-3.5 pr-7 sm:pr-8 py-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/60 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer transition truncate"
                                 >
-                                    {KAIWA_CATEGORIES.map(cat => (
+                                    {activeCategories.map(cat => (
                                         <option key={cat.id} value={cat.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold py-1">
                                             {cat.title || cat.label}
                                         </option>
@@ -547,7 +579,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                                     onChange={(e) => setSelectedLevel(e.target.value)}
                                     className="w-full appearance-none pl-3 sm:pl-3.5 pr-7 sm:pr-8 py-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700/60 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer transition"
                                 >
-                                    {KAIWA_LEVELS.map(lvl => (
+                                    {activeLevels.map(lvl => (
                                         <option key={lvl.id} value={lvl.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold py-1">
                                             {lvl.label}
                                         </option>
@@ -567,7 +599,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                                 <div className="flex items-center gap-2">
                                     <h2 className="text-lg sm:text-xl md:text-2xl font-black tracking-tight bg-gradient-to-r from-[#00d2ff] via-[#70bbfd] to-[#bfdbfe] bg-clip-text text-transparent select-none">
                                         {selectedCategory !== 'all' 
-                                            ? (KAIWA_CATEGORIES.find(c => c.id === selectedCategory)?.title || t('videoKaiwa.selectedTopic', 'Chủ đề đã chọn'))
+                                            ? (activeCategories.find(c => c.id === selectedCategory)?.title || t('videoKaiwa.selectedTopic', 'Chủ đề đã chọn'))
                                             : (searchQuery ? t('videoKaiwa.searchResultsFor', 'Kết quả tìm kiếm: "{query}"').replace('{query}', searchQuery) : t('videoKaiwa.allVideos', 'Tất cả video'))}
                                     </h2>
                                     <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
@@ -633,11 +665,11 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                         /* ========================================================================= */
                         <div className="space-y-6 sm:space-y-8">
                             {/* Row 1: Mới cập nhật & Nổi bật */}
-                            {videos.length > 0 && (
+                            {languageVideos.length > 0 && (
                                 <VideoKaiwaCategoryRow
-                                    title={t('videoKaiwa.trendingTitle', 'Mới Cập Nhật & Thịnh Hành')}
+                                    title={isEnglishMode ? 'Video Shadowing Tiếng Anh (TOEIC & IELTS)' : t('videoKaiwa.trendingTitle', 'Mới Cập Nhật & Thịnh Hành')}
                                     titleGradient="from-[#00d2ff] via-[#70bbfd] to-[#bfdbfe]"
-                                    videos={videos}
+                                    videos={languageVideos}
                                     onSelectVideo={(v) => {
                                         setCurrentVideo(v);
                                         setActiveSubIndex(0);
@@ -653,9 +685,9 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                                 />
                             )}
 
-                            {/* Rows 2+: Themed Categories (Kaigo, Đời sống, Công sở, Phỏng vấn, Tin tức, Anime) */}
-                            {KAIWA_CATEGORIES.filter(c => c.id !== 'all').map(cat => {
-                                const catVideos = videos.filter(v => v.category === cat.id);
+                            {/* Rows 2+: Themed Categories */}
+                            {activeCategories.filter(c => c.id !== 'all').map(cat => {
+                                const catVideos = languageVideos.filter(v => v.category === cat.id);
 
                                 return (
                                     <VideoKaiwaCategoryRow
@@ -675,7 +707,11 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                                         }}
                                         onDeleteVideo={handleDeleteVideo}
                                         onAddNewVideo={() => {
-                                            setEditingVideo({ category: cat.id, level: 'N3' });
+                                            setEditingVideo({
+                                                category: cat.id,
+                                                level: isEnglishMode ? 'B2' : 'N3',
+                                                targetLanguage: isEnglishMode ? 'en' : 'ja'
+                                            });
                                             setIsAdminModalOpen(true);
                                         }}
                                         formatDuration={formatDuration}
@@ -692,6 +728,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                 isOpen={!!shadowingSub}
                 onClose={() => setShadowingSub(null)}
                 subtitle={shadowingSub}
+                isEnglishVideo={isEnglishMode || currentVideo?.targetLanguage === 'en'}
                 allKeywords={allVideoKeywords}
                 allGrammar={allVideoGrammar}
                 onReplayAudio={() => {
@@ -710,6 +747,7 @@ const VideoKaiwaHub = ({ profile, isAdmin, awardXP }) => {
                     setEditingVideo(null);
                 }}
                 editingVideo={editingVideo}
+                defaultLanguage={isEnglishMode ? 'en' : 'ja'}
                 onSaveSuccess={(savedVid) => {
                     setNotification(t('videoKaiwa.videoPublishedSuccess', 'Đã xuất bản video thành công!'));
                     loadVideos();

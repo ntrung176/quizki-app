@@ -6,6 +6,7 @@
  */
 
 import { callAI, parseJsonFromAI } from '../utils/aiProvider.js';
+import { isEnglishExplanation } from '../utils/explanationLanguage.js';
 
 // In-memory cache for translations to ensure 0ms repeat toggling
 const translationCache = new Map();
@@ -16,7 +17,8 @@ const translationCache = new Map();
 export const detectSourceLanguage = (text) => {
     if (!text || typeof text !== 'string') return 'ja';
     const japaneseRegex = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/;
-    return japaneseRegex.test(text) ? 'ja' : 'vi';
+    if (japaneseRegex.test(text)) return 'ja';
+    return isEnglishExplanation() ? 'en' : 'vi';
 };
 
 /**
@@ -51,8 +53,9 @@ export const isSentenceCandidate = (text) => {
 export const translateFast = async (text, forcedSourceLang = null) => {
     if (!text || !text.trim()) return null;
     const cleanText = text.trim();
+    const useEnglish = isEnglishExplanation();
     const sourceLang = forcedSourceLang || detectSourceLanguage(cleanText);
-    const targetLang = sourceLang === 'ja' ? 'vi' : 'ja';
+    const targetLang = sourceLang === 'ja' ? (useEnglish ? 'en' : 'vi') : 'ja';
 
     const cacheKey = `fast_${sourceLang}_${targetLang}_${cleanText}`;
     if (translationCache.has(cacheKey)) {
@@ -148,22 +151,43 @@ export const normalizeFuriganaHtml = (str) => {
 export const translateWithAI = async (text, forcedSourceLang = null) => {
     if (!text || !text.trim()) return null;
     const cleanText = text.trim();
+    const useEnglish = isEnglishExplanation();
     const sourceLang = forcedSourceLang || detectSourceLanguage(cleanText);
-    const targetLang = sourceLang === 'ja' ? 'vi' : 'ja';
+    const targetLang = sourceLang === 'ja' ? (useEnglish ? 'en' : 'vi') : 'ja';
 
     const cacheKey = `ai_${sourceLang}_${targetLang}_${cleanText}`;
     if (translationCache.has(cacheKey)) {
         return translationCache.get(cacheKey);
     }
 
-    const isJaToVi = sourceLang === 'ja';
-    const prompt = `Bạn là chuyên gia dịch thuật tiếng Nhật - tiếng Việt cao cấp cho ứng dụng Flashcard QuizKi.
-Hãy dịch câu sau ${isJaToVi ? 'từ tiếng Nhật sang tiếng Việt' : 'từ tiếng Việt sang tiếng Nhật'}:
+    const isJaToTarget = sourceLang === 'ja';
+    const prompt = useEnglish
+        ? `You are an expert Japanese-English translator for QuizKi App.
+Translate the following sentence ${isJaToTarget ? 'from Japanese into natural English' : 'from English into natural Japanese'}:
+"${cleanText}"
+
+MANDATORY REQUIREMENTS:
+1. translation: Accurate, natural ${isJaToTarget ? 'English' : 'Japanese'} translation fitting native usage.
+2. ${isJaToTarget
+    ? 'furigana: The ORIGINAL Japanese sentence with Hiragana readings for all Kanji formatted as 漢字（かんじ） (e.g., "人工（じんこう）知能（ちのう）が高（たか）くなっている"). NEVER use HTML <ruby>/<rt> tags.\n   romaji: Lowercase Romaji of the original Japanese sentence.'
+    : 'furigana: The TRANSLATED Japanese sentence with Hiragana readings for all Kanji formatted as 漢字（かんじ）. NEVER use HTML <ruby>/<rt> tags.\n   romaji: Lowercase Romaji of the translated Japanese sentence.'
+}
+3. explanation: Concise 1-2 sentence explanation in ENGLISH of the core grammar point or nuance.
+
+RETURN ONLY ONE VALID JSON OBJECT (NO MARKDOWN, NO EXTRA TEXT):
+{
+  "translation": "...",
+  "furigana": "...",
+  "romaji": "...",
+  "explanation": "..."
+}`
+        : `Bạn là chuyên gia dịch thuật tiếng Nhật - tiếng Việt cao cấp cho ứng dụng Flashcard QuizKi.
+Hãy dịch câu sau ${isJaToTarget ? 'từ tiếng Nhật sang tiếng Việt' : 'từ tiếng Việt sang tiếng Nhật'}:
 "${cleanText}"
 
 YÊU CẦU BẮT BUỘC:
-1. translation: Bản dịch ${isJaToVi ? 'tiếng Việt' : 'tiếng Nhật'} chuẩn xác, tự nhiên, diễn đạt trôi chảy, đúng văn phong đời sống người bản xứ.
-2. ${isJaToVi 
+1. translation: Bản dịch ${isJaToTarget ? 'tiếng Việt' : 'tiếng Nhật'} chuẩn xác, tự nhiên, diễn đạt trôi chảy, đúng văn phong đời sống người bản xứ.
+2. ${isJaToTarget 
     ? 'furigana: Câu tiếng Nhật GỐC có kèm ngoặc cách đọc Hiragana cho tất cả các chữ Hán Kanji dạng 漢字（かんじ）(Ví dụ: "人工（じんこう）知能（ちのう）が高（たか）くなっている"). TUYỆT ĐỐI KHÔNG dùng thẻ HTML như <ruby>, <rt>, <rp>.\n   romaji: Phiên âm Romaji tiếng Nhật viết thường cho câu gốc (Ví dụ: "jinkou chinou ga takakunatteiru").'
     : 'furigana: Câu tiếng Nhật ĐÃ DỊCH có kèm ngoặc cách đọc Hiragana cho tất cả các chữ Hán Kanji dạng 漢字（かんじ）(Ví dụ: "人工（じんこう）知能（ちのう）はますます発展（はってん）している"). TUYỆT ĐỐI KHÔNG dùng thẻ HTML như <ruby>, <rt>, <rp>.\n   romaji: Phiên âm Romaji tiếng Nhật viết thường cho câu đã dịch (Ví dụ: "jinkou chinou wa masumasu hatten shite imasu").'
 }

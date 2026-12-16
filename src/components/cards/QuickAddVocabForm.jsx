@@ -29,7 +29,7 @@ const QuickAddVocabForm = ({
     canUserUseAI
 }) => {
     const navigate = useNavigate();
-    const { isEnglishMode, isKoreanMode } = useTargetLanguage();
+    const { isEnglishMode } = useTargetLanguage();
     const [showPremiumModal, setShowPremiumModal] = useState(false);
     
     // Initialize cards with all fields to match CardEditorItem structure
@@ -131,9 +131,8 @@ const QuickAddVocabForm = ({
         const aiData = await onGeminiAssist(card.front, card.pos || '', card.level || '', card.back || '', false);
 
         if (aiData) {
-            const langService = getLanguageService(card.front || card, isEnglishMode, isKoreanMode);
+            const langService = getLanguageService(card.front || card, isEnglishMode);
             const cardIsEng = langService.code === 'en';
-            const cardIsKo = langService.code === 'ko';
 
             setCards(prev => prev.map(c => {
                 if (c.id === id) {
@@ -149,10 +148,10 @@ const QuickAddVocabForm = ({
                         example: aiData.example || '',
                         exampleMeaning: aiData.exampleMeaning || '',
                         nuance: aiData.nuance || '',
-                        synonymSinoVietnamese: (cardIsEng || cardIsKo) ? '' : (aiData.synonymSinoVietnamese || ''),
+                        synonymSinoVietnamese: cardIsEng ? '' : (aiData.synonymSinoVietnamese || ''),
                         reading: cardIsEng ? '' : (aiData.reading || ''),
-                        accent: (cardIsEng || cardIsKo) ? '' : (aiData.accent !== undefined ? String(aiData.accent) : ''),
-                        targetLanguage: cardIsKo ? 'ko' : (cardIsEng ? 'en' : 'ja')
+                        accent: cardIsEng ? '' : (aiData.accent !== undefined ? String(aiData.accent) : ''),
+                        targetLanguage: cardIsEng ? 'en' : 'ja'
                     };
                 }
                 return c;
@@ -217,7 +216,7 @@ const QuickAddVocabForm = ({
                     reading: card.reading || '',
                     accent: card.accent || '',
                     ipa: card.ipa || '',
-                    targetLanguage: card.targetLanguage || (isKoreanMode ? 'ko' : (isEnglishMode ? 'en' : 'ja')),
+                    targetLanguage: card.targetLanguage || (isEnglishMode ? 'en' : 'ja'),
                     synonym: card.synonym || '',
                     example: card.example || '',
                     exampleMeaning: card.exampleMeaning || '',

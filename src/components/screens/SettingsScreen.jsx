@@ -4,7 +4,7 @@ import {
     Settings, User, Volume2, VolumeX, Sun, Moon, ArrowLeft, 
     Save, Check, Shield, Upload, Play, Edit, Type, Camera, 
     Gift, Copy, Crown, Award, Eye, EyeOff, RefreshCw, Zap,
-    Palette, Sliders
+    Palette, Sliders, Languages, Sparkles
 } from 'lucide-react';
 import { useAppBackground, BG_THEME_LIST } from '../../hooks/useAppBackground';
 import AvatarCropper from '../ui/AvatarCropper';
@@ -16,10 +16,20 @@ import { linkWithPopup, GoogleAuthProvider, unlink } from 'firebase/auth';
 import { auth, db, appId } from '../../config/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { showToast } from '../../utils/toast';
-import { TTS_VOICES, getTTSVoice, setTTSVoice, speakJapanese } from '../../utils/audio';
+import {
+    TTS_VOICES,
+    getTTSVoice,
+    setTTSVoice,
+    speakJapanese,
+    ENGLISH_ACCENTS,
+    getEnglishAccent,
+    setEnglishAccent,
+    speakEnglishWithAccent
+} from '../../utils/audio';
 import { getReferralStats, submitReferralCode } from '../../utils/referralService';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { getExplanationLanguage, setExplanationLanguage as saveExplanationLanguage } from '../../utils/explanationLanguage';
 
 const SETTINGS_KEY = 'quizki-settings';
 const getSettings = () => {
@@ -218,6 +228,9 @@ const SettingsScreen = ({
     const [ttsVoice, setTtsVoiceState] = useState(() => {
         return cloudSettings.ttsVoice || getTTSVoice();
     });
+    const [englishAccent, setEnglishAccentState] = useState(() => {
+        return cloudSettings.englishAccent || getEnglishAccent();
+    });
     const [ttsSpeed, setTtsSpeed] = useState(() => {
         if (cloudSettings.ttsSpeed !== undefined) return cloudSettings.ttsSpeed;
         return localSettings.ttsSpeed !== undefined ? localSettings.ttsSpeed : 1.0;
@@ -232,6 +245,12 @@ const SettingsScreen = ({
             return saved !== null ? Number(saved) : 20;
         } catch (_) { return 20; }
     });
+    const [explanationLanguage, setExplanationLanguageState] = useState(() => {
+        if (cloudSettings.explanationLanguage === 'en' || cloudSettings.explanationLanguage === 'vi') {
+            return cloudSettings.explanationLanguage;
+        }
+        return getExplanationLanguage();
+    });
     const [isPreviewingVoice, setIsPreviewingVoice] = useState(false);
     const [isSavingSettings, setIsSavingSettings] = useState(false);
     const [saveSuccess, setSaveSuccess] = useState(false);
@@ -242,6 +261,49 @@ const SettingsScreen = ({
             setDisplayName(effectiveProfile.displayName);
         }
     }, [effectiveProfile?.displayName]);
+
+    // Synchronize explanation language when cloud profile loads
+    useEffect(() => {
+        if (cloudSettings.explanationLanguage === 'en' || cloudSettings.explanationLanguage === 'vi') {
+            setExplanationLanguageState(cloudSettings.explanationLanguage);
+        }
+    }, [cloudSettings.explanationLanguage]);
+
+    // Immediate switch + cloud sync for Explanation / Study Meaning Language
+    const handleSelectExplanationLanguage = async (nextLang) => {
+        const normalized = saveExplanationLanguage(nextLang);
+        setExplanationLanguageState(normalized);
+
+        if (effectiveUserId && db && appId) {
+            try {
+                const profileRef = doc(db, `artifacts/${appId}/users/${effectiveUserId}/settings/profile`);
+                await setDoc(profileRef, {
+                    appSettings: {
+                        ...getSettings(),
+                        explanationLanguage: normalized
+                    },
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (err) {
+                console.warn('Could not cloud-sync explanationLanguage:', err);
+            }
+        }
+
+        const pairLabel = isEnglishMode
+            ? (normalized === 'en' ? 'EN → EN' : 'EN → VI')
+            : (normalized === 'en' ? 'JA → EN' : 'JA → VI');
+
+        showToast(
+            normalized === 'en'
+                ? (language === 'vi'
+                    ? `Đã chuyển ngôn ngữ giải nghĩa sang Tiếng Anh (${pairLabel})!`
+                    : `Explanation language switched to English (${pairLabel})!`)
+                : (language === 'vi'
+                    ? `Đã chuyển ngôn ngữ giải nghĩa sang Tiếng Việt (${pairLabel})!`
+                    : `Explanation language switched to Vietnamese (${pairLabel})!`),
+            'success'
+        );
+    };
 
     // Check linked providers
     useEffect(() => {
@@ -412,15 +474,19 @@ const SettingsScreen = ({
                 sfxEnabled,
                 sfxVolume,
                 ttsVoice,
+                englishAccent,
                 ttsSpeed,
                 ttsVolume,
                 isDarkMode,
-                learnAheadLimit
+                learnAheadLimit,
+                explanationLanguage
             };
 
             // 1. Save locally
             saveSettings(settingsObj);
+            saveExplanationLanguage(explanationLanguage, { silent: true });
             setTTSVoice(ttsVoice);
+            setEnglishAccent(englishAccent);
             localStorage.setItem('darkMode', isDarkMode ? 'true' : 'false');
             localStorage.setItem('quizki_learn_ahead_limit', String(learnAheadLimit));
             if (furiganaColor) {
@@ -1096,7 +1162,142 @@ const SettingsScreen = ({
             {activeTab === 'general' && (
                 <div className="space-y-4">
                     <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs divide-y divide-slate-100 dark:divide-slate-700/80">
-                        {/* 1. Hiển thị phiên âm (Furigana) */}
+                        {/* 0. Ngôn ngữ giải nghĩa & Tạo nội dung AI (VI / EN) */}
+                        <div className="p-5 sm:p-6 space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div className="space-y-0.5">
+                                    <h3 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                                        <Languages className="w-4 h-4 text-emerald-500" />
+                                        {t('settings.general.explanationLangTitle', 'Ngôn ngữ giải nghĩa & Tạo nội dung AI')}
+                                    </h3>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                        {isEnglishMode
+                                            ? 'Chọn ngôn ngữ dùng để giải nghĩa từ vựng, ví dụ, tạo thẻ AI, Prompt JSON, nhận xét Writing AI và IELTS Speaking AI'
+                                            : t('settings.general.explanationLangSub', 'Chọn ngôn ngữ dùng để dịch nghĩa, tạo thẻ AI, Prompt JSON, Ngữ pháp và Kaiwa AI (độc lập với ngôn ngữ giao diện)')}
+                                    </p>
+                                </div>
+                                <span className={`self-start sm:self-center inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black tracking-wide shrink-0 ${
+                                    explanationLanguage === 'en'
+                                        ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 border border-sky-200 dark:border-sky-800'
+                                        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                }`}>
+                                    <Sparkles className="w-3 h-3" />
+                                    {isEnglishMode
+                                        ? (explanationLanguage === 'en' ? 'EN → EN' : 'EN → VI')
+                                        : (explanationLanguage === 'en' ? 'JA → EN' : 'JA → VI')}
+                                </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                {(isEnglishMode
+                                    ? [
+                                        {
+                                            id: 'vi',
+                                            flag: '🇻🇳',
+                                            label: 'Tiếng Việt (Anh – Việt)',
+                                            pair: 'EN → VI',
+                                            desc: 'Dịch nghĩa từ vựng, câu ví dụ, mẹo ngữ pháp TOEIC/IELTS và chấm chữa Writing/Speaking AI bằng Tiếng Việt',
+                                            sample: 'sustainable → Bền vững, lâu dài',
+                                            activeCls: 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 border-b-emerald-600 text-emerald-900 dark:text-emerald-100',
+                                            badgeCls: 'bg-emerald-500 text-white'
+                                        },
+                                        {
+                                            id: 'en',
+                                            flag: '🇬🇧',
+                                            label: 'English (Anh – Anh)',
+                                            pair: 'EN → EN',
+                                            desc: 'Học tiếng Anh hoàn toàn bằng tiếng Anh chuẩn từ điển Oxford/Cambridge: định nghĩa Anh-Anh & chấm điểm AI bằng Tiếng Anh',
+                                            sample: 'sustainable → Able to continue over a long period',
+                                            activeCls: 'bg-sky-50 dark:bg-sky-950/30 border-sky-500 border-b-sky-600 text-sky-900 dark:text-sky-100',
+                                            badgeCls: 'bg-sky-500 text-white'
+                                        }
+                                    ]
+                                    : [
+                                        {
+                                            id: 'vi',
+                                            flag: '🇻🇳',
+                                            label: 'Tiếng Việt',
+                                            pair: 'JA → VI',
+                                            desc: t('settings.general.explanationLangViDesc', 'Giải nghĩa, dịch ví dụ, Hán Việt & giải thích ngữ pháp bằng Tiếng Việt'),
+                                            sample: '経験 → Kinh nghiệm (KINH NGHIỆM)',
+                                            activeCls: 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 border-b-emerald-600 text-emerald-900 dark:text-emerald-100',
+                                            badgeCls: 'bg-emerald-500 text-white'
+                                        },
+                                        {
+                                            id: 'en',
+                                            flag: '🇬🇧',
+                                            label: 'English',
+                                            pair: 'JA → EN',
+                                            desc: t('settings.general.explanationLangEnDesc', 'Study Japanese with English definitions, examples, nuances & grammar notes'),
+                                            sample: '経験 → Experience',
+                                            activeCls: 'bg-sky-50 dark:bg-sky-950/30 border-sky-500 border-b-sky-600 text-sky-900 dark:text-sky-100',
+                                            badgeCls: 'bg-sky-500 text-white'
+                                        }
+                                    ]
+                                ).map((opt) => {
+                                    const isSelected = explanationLanguage === opt.id;
+                                    return (
+                                        <button
+                                            key={opt.id}
+                                            type="button"
+                                            onClick={() => handleSelectExplanationLanguage(opt.id)}
+                                            className={`text-left p-3.5 sm:p-4 rounded-2xl border-2 border-b-4 transition-all cursor-pointer select-none active:translate-y-0.5 active:border-b-2 ${
+                                                isSelected
+                                                    ? `${opt.activeCls} shadow-sm`
+                                                    : 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-900 hover:bg-white dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300'
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xl leading-none">{opt.flag}</span>
+                                                    <span className="text-sm font-black">{opt.label}</span>
+                                                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                                                        isSelected
+                                                            ? opt.badgeCls
+                                                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                                                    }`}>
+                                                        {opt.pair}
+                                                    </span>
+                                                </div>
+                                                {isSelected && (
+                                                    <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${opt.badgeCls}`}>
+                                                        <Check className="w-3 h-3" />
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                                                {opt.desc}
+                                            </p>
+                                            <div className="mt-2.5 px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 text-[11px] font-semibold text-slate-600 dark:text-slate-300 font-japanese">
+                                                {opt.sample}
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-1">
+                                    {t('settings.general.explanationLangApplies', 'Áp dụng cho:')}
+                                </span>
+                                {(isEnglishMode
+                                    ? ['Tạo thẻ AI', 'Prompt JSON', 'Chấm Writing AI', 'IELTS Speaking AI', 'Chat Speaking AI', 'Kho Từ & Ngữ pháp']
+                                    : (language === 'vi'
+                                        ? ['Tạo thẻ AI', 'Prompt JSON', 'Ngữ pháp AI', 'Dịch câu', 'Kaiwa AI', 'Giải thích JLPT']
+                                        : ['AI Card Creator', 'JSON Prompts', 'AI Grammar', 'Sentence Translator', 'AI Kaiwa', 'JLPT Explanations'])
+                                ).map((tag) => (
+                                    <span
+                                        key={tag}
+                                        className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-600/60"
+                                    >
+                                        {tag}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* 1. Hiển thị phiên âm (Furigana) - Chỉ hiển thị khi học Tiếng Nhật */}
+                        {!isEnglishMode && (
                         <div className="p-5 sm:p-6 space-y-4">
                             <div className="space-y-0.5">
                                 <h3 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
@@ -1180,6 +1381,7 @@ const SettingsScreen = ({
                                 </div>
                             </div>
                         </div>
+                        )}
 
                         {/* 2. Âm thanh hiệu ứng */}
                         <div className="p-5 sm:p-6 space-y-4">
@@ -1225,51 +1427,93 @@ const SettingsScreen = ({
                             )}
                         </div>
 
-                        {/* 3. Giọng đọc phát âm AI */}
+                        {/* 3. Giọng đọc phát âm AI (Đa giọng US/UK/AU/CA cho Tiếng Anh, Nanami/Keita cho Tiếng Nhật) */}
                         <div className="p-5 sm:p-6 space-y-4">
                             <div className="space-y-0.5">
                                 <h3 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
                                     <Play className="w-4 h-4 text-sky-500" />
-                                    {t('settings.general.ttsTitle')}
+                                    {isEnglishMode ? 'Giọng phát âm Tiếng Anh (TOEIC & IELTS)' : t('settings.general.ttsTitle')}
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    {t('settings.general.ttsSub')}
+                                    {isEnglishMode
+                                        ? 'Chọn giọng vùng miền mặc định (Anh – Mỹ – Úc – Canada hoặc Ngẫu nhiên 4 giọng như đề thi thật)'
+                                        : t('settings.general.ttsSub')}
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
-                                {Object.values(TTS_VOICES).map(voice => {
-                                    const isSelected = ttsVoice === voice.id;
-                                    return (
-                                        <button
-                                            key={voice.id}
-                                            onClick={() => {
-                                                setTtsVoiceState(voice.id);
-                                            }}
-                                            className={`p-3.5 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer select-none ${
-                                                isSelected
-                                                    ? 'border-sky-500 border-b-4 border-b-sky-600 bg-sky-50/60 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 shadow-xs active:translate-y-0.5 active:border-b-2'
-                                                    : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
-                                            }`}
-                                        >
-                                            <div className="flex items-center gap-2.5">
-                                                <span className="text-xl">{voice.gender === 'Female' ? '👩' : '👨'}</span>
-                                                <span className="text-xs font-black">
-                                                    {t('settings.general.voiceLabel', { label: voice.label })}
-                                                </span>
-                                            </div>
-                                            {isSelected && <Check className="w-4 h-4 text-sky-500 dark:text-sky-400 shrink-0" />}
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                            {isEnglishMode ? (
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                    {[
+                                        ...ENGLISH_ACCENTS,
+                                        { id: 'random', label: 'Ngẫu nhiên 4 giọng', short: '4 giọng', flag: '🎲' }
+                                    ].map(acc => {
+                                        const isSelected = englishAccent === acc.id;
+                                        return (
+                                            <button
+                                                key={acc.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    setEnglishAccentState(acc.id);
+                                                    setEnglishAccent(acc.id);
+                                                }}
+                                                className={`p-3 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer select-none ${
+                                                    isSelected
+                                                        ? 'border-sky-500 border-b-4 border-b-sky-600 bg-sky-50/60 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 shadow-xs active:translate-y-0.5 active:border-b-2'
+                                                        : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <span className="text-lg shrink-0">{acc.flag}</span>
+                                                    <span className="text-xs font-black truncate">{acc.label}</span>
+                                                </div>
+                                                {isSelected && <Check className="w-4 h-4 text-sky-500 dark:text-sky-400 shrink-0" />}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-2 gap-3">
+                                    {Object.values(TTS_VOICES).map(voice => {
+                                        const isSelected = ttsVoice === voice.id;
+                                        return (
+                                            <button
+                                                key={voice.id}
+                                                onClick={() => {
+                                                    setTtsVoiceState(voice.id);
+                                                }}
+                                                className={`p-3.5 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer select-none ${
+                                                    isSelected
+                                                        ? 'border-sky-500 border-b-4 border-b-sky-600 bg-sky-50/60 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 shadow-xs active:translate-y-0.5 active:border-b-2'
+                                                        : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-2.5">
+                                                    <span className="text-xl">{voice.gender === 'Female' ? '👩' : '👨'}</span>
+                                                    <span className="text-xs font-black">
+                                                        {t('settings.general.voiceLabel', { label: voice.label })}
+                                                    </span>
+                                                </div>
+                                                {isSelected && <Check className="w-4 h-4 text-sky-500 dark:text-sky-400 shrink-0" />}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
 
                             <button
-                                onClick={() => {
+                                onClick={async () => {
                                     setIsPreviewingVoice(true);
-                                    setTTSVoice(ttsVoice);
-                                    speakJapanese(isEnglishMode ? 'Hello, this is your pronunciation assistant.' : 'こんにちは、こちらは音声テストです。');
-                                    setTimeout(() => setIsPreviewingVoice(false), 2500);
+                                    try {
+                                        if (isEnglishMode) {
+                                            setEnglishAccent(englishAccent);
+                                            await speakEnglishWithAccent('Welcome to QuizKi. Consistent daily practice leads to fluency.', englishAccent, 1.0);
+                                        } else {
+                                            setTTSVoice(ttsVoice);
+                                            speakJapanese('こんにちは、こちらは音声テストです。');
+                                        }
+                                    } finally {
+                                        setTimeout(() => setIsPreviewingVoice(false), isEnglishMode ? 300 : 2200);
+                                    }
                                 }}
                                 disabled={isPreviewingVoice}
                                 className="w-full py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 active:translate-y-0.5 border-2 border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 active:border-b-2 text-slate-700 dark:text-slate-200 rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs select-none disabled:opacity-50"
@@ -1337,11 +1581,13 @@ const SettingsScreen = ({
                         <div className="p-5 sm:p-6 space-y-4 border-t border-slate-100 dark:border-slate-800">
                             <div className="space-y-0.5">
                                 <h3 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                                    <span className="text-base">⛩️</span>
+                                    <Palette className="w-4 h-4 text-sky-500" />
                                     {t('settings.general.bgThemeTitle', 'Hình nền không gian học tập')}
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    {t('settings.general.bgThemeSub', 'Chọn hình nền phong cách Cổng đỏ Nhật Bản, bầu trời sao hoặc công nghệ')}
+                                    {isEnglishMode
+                                        ? 'Chọn phông nền yêu thích giúp tập trung khi học tập'
+                                        : t('settings.general.bgThemeSub', 'Chọn hình nền phong cách Cổng đỏ Nhật Bản, bầu trời sao hoặc công nghệ')}
                                 </p>
                             </div>
 

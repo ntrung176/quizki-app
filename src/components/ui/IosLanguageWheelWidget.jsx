@@ -11,7 +11,7 @@ const IosLanguageWheelWidget = ({ isAdmin = false }) => {
     const navigate = useNavigate();
     const location = useLocation();
 
-    // Target Language Options (Japanese, English, Korean)
+    // Target Language Options (Japanese, English)
     const targetOptions = SUPPORTED_TARGET_LANGUAGES.map(lang => ({
         code: lang.code,
         name: t(`languages.${lang.code}`, lang.name),

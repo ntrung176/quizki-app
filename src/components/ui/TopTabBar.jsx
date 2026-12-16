@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
+import { useTargetLanguage } from '../../context/TargetLanguageContext';
 
-const isTabActive = (tab, pathname, search) => {
+const isTabActive = (tab, pathname, search, isEnglishMode = false) => {
     const searchParams = new URLSearchParams(search);
     const from = searchParams.get('from');
 
@@ -39,6 +40,10 @@ const isTabActive = (tab, pathname, search) => {
         return pathname.startsWith('/grammar/notebook');
     }
 
+    if (tab.id === 'vocab-books' && isEnglishMode) {
+        return pathname === '/english/vocab';
+    }
+
     return pathname === tab.route || (tab.exact === false && pathname.startsWith(tab.route));
 };
 
@@ -52,6 +57,7 @@ const getThemeClasses = () => {
 const TopTabBar = ({ tabs, theme }) => {
     const location = useLocation();
     const { t, language } = useLanguage();
+    const { isEnglishMode } = useTargetLanguage();
     const containerRef = useRef(null);
     const scrollContainerRef = useRef(null);
     const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0, opacity: 0, animated: false });
@@ -65,7 +71,7 @@ const TopTabBar = ({ tabs, theme }) => {
         }
         if (tab.id === 'vocab-list') return t('tabs.library', 'Sổ tay');
         if (tab.id === 'vocab-add') return t('tabs.addSet', 'Thêm từ vựng');
-        if (tab.id === 'vocab-books') return t('tabs.curriculum', 'Giáo trình');
+        if (tab.id === 'vocab-books') return isEnglishMode ? 'Kho TOEIC / IELTS' : t('tabs.curriculum', 'Giáo trình');
         if (tab.id === 'kanji-study' || tab.id === 'grammar-study') {
             return t('tabs.lessons', 'Bài học');
         }
@@ -81,7 +87,7 @@ const TopTabBar = ({ tabs, theme }) => {
 
     const updateIndicator = (animate = true) => {
         if (!containerRef.current) return;
-        const activeIndex = tabs.findIndex(tab => isTabActive(tab, location.pathname, location.search));
+        const activeIndex = tabs.findIndex(tab => isTabActive(tab, location.pathname, location.search, isEnglishMode));
 
         if (activeIndex >= 0) {
             const tabsElements = containerRef.current.querySelectorAll('.tab-item');
@@ -124,7 +130,7 @@ const TopTabBar = ({ tabs, theme }) => {
         return () => {
             if (frameId) cancelAnimationFrame(frameId);
         };
-    }, [location.pathname, location.search, tabs, language]);
+    }, [location.pathname, location.search, tabs, language, isEnglishMode]);
 
     // Handle resize smoothly
     useEffect(() => {
@@ -144,6 +150,7 @@ const TopTabBar = ({ tabs, theme }) => {
 
     const getMobileShortLabel = (tab, fullLabel) => {
         if (tab.id === 'vocab-add') return t('common.add', 'Thêm');
+        if (tab.id === 'vocab-books' && isEnglishMode) return 'Kho từ';
         if (tab.id === 'grammar-notebook') return t('tabs.notebookShort', 'Sổ tay');
         return fullLabel;
     };
@@ -177,10 +184,12 @@ const TopTabBar = ({ tabs, theme }) => {
                     />
 
                     {tabs.map((tab) => {
-                        const isActive = isTabActive(tab, location.pathname, location.search);
+                        const isActive = isTabActive(tab, location.pathname, location.search, isEnglishMode);
                         
                         let destination = tab.route;
-                        if (tab.id === 'kanji-study') {
+                        if (tab.id === 'vocab-books' && isEnglishMode) {
+                            destination = '/english/vocab';
+                        } else if (tab.id === 'kanji-study') {
                             const lastLesson = localStorage.getItem('last_kanji_lesson');
                             if (lastLesson) {
                                 destination = lastLesson;

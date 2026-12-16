@@ -6,6 +6,7 @@ import { cleanJapaneseExampleSentence } from '../../utils/furiganaHelper';
 import { normalizePosKey } from '../../config/constants';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
 import { useAiCredits } from '../../hooks/useAiCredits';
 import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
 import {
@@ -90,59 +91,90 @@ QUY TẮC BẮT BUỘC ĐỂ THẺ ĐƠN GIẢN, DỄ HỌC NHẤT:
    - Mỗi từ = 1 item trong mảng, giữ nguyên thứ tự xuất hiện gốc trong tài liệu/input.
    - Nếu người dùng đã cung cấp sẵn trường nào thì ưu tiên giữ nguyên, chỉ bổ sung các trường còn thiếu.`;
 
-const SAMPLE_PROMPT_KO = `Bạn là chuyên gia ngôn ngữ tiếng Hàn cho ứng dụng QuizKi.
-CHỈ trả về JSON Array hợp lệ, KHÔNG giải thích, KHÔNG markdown.
-
-Format output:
-[
-  {
-    "word": "từ vựng Hangul",
-    "reading": "phiên âm Romaja",
-    "sinoVietnamese": "ÂM HÁN HÀN VIẾT HOA (hoặc \"\")",
-    "meaning": "Nghĩa tiếng Việt ngắn gọn (1 - 5 từ)",
-    "pos": "noun / verb / adjective / adverb / other",
-    "level": "TOPIK 1 / TOPIK 2 / ...",
-    "example": "Câu ví dụ tiếng Hàn ngắn thông dụng (5 - 10 từ)",
-    "exampleMeaning": "Nghĩa tiếng Việt của câu ví dụ",
-    "nuance": "Sắc thái sử dụng, mức độ kính ngữ/thân mật hoặc lưu ý phân biệt ngắn gọn (1 - 2 câu tiếng Việt, BẮT BUỘC có)"
-  }
-]
-
-Quy tắc:
-1. word: Giữ nguyên từ Hangul chuẩn.
-2. meaning: Ngắn gọn (1-5 từ), dễ học, viết hoa chữ cái đầu.
-3. example: 1 câu ví dụ ngắn gọn, tự nhiên, không che từ hay dùng gạch dưới.
-4. nuance (BẮT BUỘC): Ghi 1-2 câu tiếng Việt ngắn gọn về sắc thái (kính ngữ/thân mật/văn viết/văn nói), tình huống dùng hoặc phân biệt từ gần nghĩa. Không bỏ trống.`;
-
-const SAMPLE_PROMPT_EN = `You are an English vocabulary flashcard assistant for QuizKi.
+const SAMPLE_PROMPT_EN = `You are an English-Vietnamese TOEIC & IELTS flashcard assistant for QuizKi.
 Output ONLY a valid JSON Array, NO markdown, NO code block.
 
 Format output:
 [
   {
     "word": "English word/phrase",
-    "reading": "/IPA pronunciation/",
+    "ipa": "/IPA pronunciation/",
     "meaning": "Concise Vietnamese meaning (1 - 5 words)",
-    "pos": "noun / verb / adjective / adverb / phrase / other",
-    "level": "A1 / A2 / B1 / B2 / C1 / C2",
-    "example": "1 short natural English example sentence (5 - 12 words)",
-    "exampleMeaning": "Vietnamese translation of the example sentence",
-    "nuance": "1-2 concise Vietnamese sentences on register (formal/informal), common collocations, or nuance vs near-synonyms (REQUIRED)"
+    "pos": "noun | verb | adjective | adverb | phrasal_verb | idiom | phrase | other",
+    "level": "A2 / B1 / B2 / C1 / TOEIC / IELTS",
+    "wordFamily": "related (adj) • relation (n) • relate (v)",
+    "synonym": "2-3 IELTS paraphrases / synonyms",
+    "example": "1 short natural English example sentence (6 - 14 words)",
+    "exampleMeaning": "Natural Vietnamese translation of the example sentence",
+    "nuance": "1-2 concise Vietnamese sentences on collocations, register, or exam usage (REQUIRED)"
   }
 ]
 
 Rules:
 1. word: Keep the original English word/phrase.
-2. meaning: Short, practical Vietnamese meaning.
-3. example: 1 natural collocation/sentence without blanks or underscores.
-4. nuance (REQUIRED): Always fill 1-2 concise Vietnamese sentences explaining tone/register, practical usage context, or quick distinction from similar words.`;
+2. ipa: Mandatory IPA in slashes (e.g. "/səˈsteɪnəbl/").
+3. meaning: Crisp, accurate Vietnamese meaning.
+4. wordFamily & synonym: Helpful word forms & paraphrases for TOEIC Part 5 / IELTS.
+5. example: 1 natural sentence without blanks or underscores.
+6. nuance (REQUIRED): Concise Vietnamese notes on collocations, tone, or exam traps.`;
+
+const SAMPLE_PROMPT_JA_EN = `You are a Japanese-English lexicographer and flashcard formatter for QuizKi.
+
+Task: Convert the provided vocabulary list, notes, or document into clean, memorable Japanese-English flashcards.
+Output ONLY a valid JSON Array, NO explanations, NO markdown, NO code block.
+
+Format output:
+[
+  {
+    "word": "Japanese word (Kanji/Katakana/Hiragana)",
+    "reading": "Hiragana reading only (keep Katakana as-is, NO Kanji)",
+    "sinoVietnamese": "",
+    "meaning": "Concise English meaning (1 - 6 words, capitalized)",
+    "pos": "STRICTLY ONE CODE FROM: noun | verb | suru_verb | adj-i | adj-na | noun/adj-na | adverb | conjunction | particle | phrase | other",
+    "level": "N5 / N4 / N3 / N2 / N1",
+    "example": "1 short natural Japanese example sentence (5 - 10 words, NO furigana brackets)",
+    "exampleMeaning": "Natural English translation of the example sentence",
+    "nuance": "1-2 concise English sentences on register (formal/casual/written/spoken), common collocations, or quick distinction from near-synonyms (REQUIRED)"
+  }
+]
+
+Input can be in ANY form (word list, English meanings to reverse-lookup, partial JSON, raw notes, or copied table).
+
+MANDATORY RULES (ALL EXPLANATIONS & TRANSLATIONS MUST BE IN ENGLISH):
+1. word: Keep original Kanji/Kana. If input is only Hiragana + meaning, restore the standard Kanji. Preserve full phrases intact. NO furigana parentheses.
+2. reading: Pure Hiragana (or Katakana for loanwords). NEVER include Kanji.
+3. sinoVietnamese: Always leave as empty string "" in Japanese-English mode.
+4. meaning: STRICTLY CONCISE English (1 - 6 words, capitalized, e.g. "Experience", "To commute", "Water supply; Tap water"). Pick only 1-2 most common everyday meanings separated by "; ".
+5. example & exampleMeaning: 1 short, natural everyday Japanese collocation/sentence (5-10 words) matching the word's JLPT level. Keep the word intact (naturally conjugated), NO underscores/blanks, NO furigana brackets. Translate naturally into English in "exampleMeaning".
+6. nuance (REQUIRED FOR EVERY WORD): Write 1-2 concise English sentences covering tone/register, key particles/collocations, or distinction from similar Japanese words. NEVER leave blank.
+7. pos (STRICT CANONICAL KEY): Choose EXACTLY ONE lowercase key: "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "phrase", "other". NEVER write variants like "Na-adjective" or "Godan verb".
+8. Preserve original input order and keep any fields already supplied by the user.`;
+
+const SAMPLE_PROMPT_EN_MONO = `You are an English learner's dictionary assistant (Oxford/Cambridge style) for QuizKi.
+Output ONLY a valid JSON Array, NO markdown, NO code block. ALL meanings, paraphrases & notes MUST BE IN SIMPLE ENGLISH.
+
+Format output:
+[
+  {
+    "word": "English word/phrase",
+    "ipa": "/IPA pronunciation/",
+    "meaning": "Simple, crisp English learner definition (under 12 words)",
+    "pos": "noun | verb | adjective | adverb | phrasal_verb | idiom | phrase | other",
+    "level": "A2 / B1 / B2 / C1 / TOEIC / IELTS",
+    "wordFamily": "related (adj) • relation (n) • relate (v)",
+    "synonym": "2-3 natural English synonyms / IELTS paraphrases",
+    "example": "1 short natural English example sentence (6 - 14 words)",
+    "exampleMeaning": "Simple plain-English paraphrase of the example sentence",
+    "nuance": "1-2 concise English sentences on collocations, register, or usage vs near-synonyms (REQUIRED)"
+  }
+]`;
 
 const normalizeFrontText = (str) => {
     if (!str) return '';
     return String(str).split('（')[0].split('(')[0].trim().toLowerCase();
 };
 
-const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode, isKoreanMode) => {
+const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode) => {
     let cleaned = String(jsonInput || '').trim();
     if (!cleaned) return { empty: true, formattedCards: [], duplicateCount: 0, error: null };
 
@@ -189,10 +221,12 @@ const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode, isKoreanMo
         seenInBatch.add(norm);
 
         const reading = String(item.reading || item.furigana || item.kana || item.pronunciation || item.ipa || item.romaji || '').trim();
-        const back = String(item.back || item.meaning || item.definition || item.vietnamese || item.definition_vi || '').trim();
+        const ipa = String(item.ipa || (isEnglishMode ? reading : '') || '').trim();
+        const wordFamily = String(item.wordFamily || item.word_family || '').trim();
+        const back = String(item.back || item.meaning || item.meaning_en || item.definition || item.definition_en || item.english || item.vietnamese || item.definition_vi || '').trim();
         const sinoVietnamese = String(item.sinoVietnamese || item.hanviet || item.hanViet || item.sino_vietnamese || '').trim();
         const rawPos = String(item.pos || item.partOfSpeech || item.type || '').trim();
-        const pos = (isEnglishMode || isKoreanMode) ? rawPos.toLowerCase() : (normalizePosKey(rawPos) || 'other');
+        const pos = isEnglishMode ? rawPos.toLowerCase() : (normalizePosKey(rawPos) || 'other');
         const level = String(item.level || item.jlpt || item.jlptLevel || item.cefr || '').trim();
 
         let rawExample = '';
@@ -205,8 +239,8 @@ const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode, isKoreanMo
                 if (typeof ex === 'string') {
                     exList.push(ex.match(/^\d+\./) ? ex : `${exIdx + 1}. ${ex}`);
                 } else if (ex && typeof ex === 'object') {
-                    const sentence = ex.sentence || ex.ja || ex.en || ex.japanese || ex.english || ex.example || ex.text || '';
-                    const meaning = ex.meaning || ex.vi || ex.vietnamese || ex.exampleMeaning || ex.translation || '';
+                    const sentence = ex.sentence || ex.ja || ex.japanese || ex.example || ex.text || (isEnglishMode ? (ex.en || ex.english || '') : '');
+                    const meaning = ex.meaning || ex.vi || ex.vietnamese || ex.exampleMeaning || ex.translation || (!isEnglishMode ? (ex.en || ex.english || '') : '');
                     if (sentence) exList.push(sentence.match(/^\d+\./) ? sentence : `${exIdx + 1}. ${sentence}`);
                     if (meaning) exMeanList.push(meaning.match(/^\d+\./) ? meaning : `${exIdx + 1}. ${meaning}`);
                 }
@@ -222,7 +256,7 @@ const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode, isKoreanMo
                 : String(item.exampleMeaning || item.exampleTranslation || item.example_meaning || item.sentence_meaning || '').trim();
         }
 
-        const example = (isEnglishMode || isKoreanMode) ? rawExample.trim() : cleanJapaneseExampleSentence(rawExample);
+        const example = isEnglishMode ? rawExample.trim() : cleanJapaneseExampleSentence(rawExample);
         const exampleMeaning = rawExampleMeaning.trim();
         const synonym = String(item.synonym || item.synonyms || item.antonym || item.antonyms || '').trim();
         const synonymSinoVietnamese = String(item.synonymSinoVietnamese || item.synonymHanViet || item.synonym_sino_vietnamese || '').trim();
@@ -244,6 +278,8 @@ const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode, isKoreanMo
             isNew: true,
             front: rawFront,
             reading: reading,
+            ipa: ipa,
+            wordFamily: wordFamily,
             back: back,
             sinoVietnamese: sinoVietnamese,
             pos: pos,
@@ -254,7 +290,7 @@ const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode, isKoreanMo
             synonymSinoVietnamese: synonymSinoVietnamese,
             nuance: nuance,
             accent: String(item.accent || '0'),
-            targetLanguage: isKoreanMode ? 'ko' : (isEnglishMode ? 'en' : 'ja'),
+            targetLanguage: isEnglishMode ? 'en' : 'ja',
             imageBase64: null,
             audioBase64: null
         });
@@ -265,19 +301,19 @@ const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode, isKoreanMo
 
 const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
     const { t } = useLanguage();
+    const { explanationLanguage, isEnglishExplanation, setExplanationLanguage } = useExplanationLanguage();
     const { remaining: aiCreditsRemaining, isUnlimited } = useAiCredits();
     let isEnglishMode = false;
-    let isKoreanMode = false;
     try {
         const targetLang = useTargetLanguage();
         isEnglishMode = targetLang?.isEnglishMode || (localStorage.getItem('quizki_target_language') === 'en');
-        isKoreanMode = targetLang?.isKoreanMode || (localStorage.getItem('quizki_target_language') === 'ko');
     } catch (_) {
         isEnglishMode = localStorage.getItem('quizki_target_language') === 'en';
-        isKoreanMode = localStorage.getItem('quizki_target_language') === 'ko';
     }
 
-    const currentPrompt = isKoreanMode ? SAMPLE_PROMPT_KO : (isEnglishMode ? SAMPLE_PROMPT_EN : SAMPLE_PROMPT_JA);
+    const currentPrompt = isEnglishMode
+        ? (isEnglishExplanation ? SAMPLE_PROMPT_EN_MONO : SAMPLE_PROMPT_EN)
+        : (isEnglishExplanation ? SAMPLE_PROMPT_JA_EN : SAMPLE_PROMPT_JA);
 
     const [jsonInput, setJsonInput] = useState('');
     const [copiedPrompt, setCopiedPrompt] = useState(false);
@@ -293,7 +329,7 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
             return { valid: false, newCount: 0, duplicateCount: 0, creditCost: 0, inAppCost: 0 };
         }
         try {
-            const parsed = parseVocabJsonInput(jsonInput, existingCards, isEnglishMode, isKoreanMode);
+            const parsed = parseVocabJsonInput(jsonInput, existingCards, isEnglishMode);
             const newCount = parsed.formattedCards.length;
             const creditCost = calculateBatchImportCreditCost(newCount, 'json_import_vocab', unitCost);
             const inAppCost = newCount * inAppAiUnitCost;
@@ -307,7 +343,7 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
         } catch {
             return { valid: false, newCount: 0, duplicateCount: 0, creditCost: 0, inAppCost: 0 };
         }
-    }, [jsonInput, existingCards, isEnglishMode, isKoreanMode, unitCost, inAppAiUnitCost]);
+    }, [jsonInput, existingCards, isEnglishMode, unitCost, inAppAiUnitCost]);
 
     const isInsufficient = !isUnlimited && previewStats.creditCost > 0 && aiCreditsRemaining < previewStats.creditCost;
 
@@ -332,8 +368,7 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
             const { formattedCards, duplicateCount, error } = parseVocabJsonInput(
                 jsonInput,
                 existingCards,
-                isEnglishMode,
-                isKoreanMode
+                isEnglishMode
             );
 
             if (error === 'NO_VALID_ITEMS') {
@@ -450,12 +485,33 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
                     )}
                     {/* Prompt Box */}
                     <div className="rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border-2 border-sky-200 dark:border-sky-800/60 p-4 space-y-3">
-                        <div className="flex items-center justify-between gap-3 flex-wrap">
-                            <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-between gap-2.5 flex-wrap">
+                            <div className="flex items-center gap-2 flex-wrap">
                                 <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                                 <span className="font-black text-xs sm:text-sm text-sky-900 dark:text-sky-200">
-                                    Prompt AI đầy đủ các trường từ vựng (ChatGPT / Gemini / Claude)
+                                    Prompt AI ({isEnglishMode
+                                        ? (isEnglishExplanation ? 'EN → EN • Anh-Anh' : 'EN → VI • Anh-Việt')
+                                        : (isEnglishExplanation ? 'JA → EN • English' : 'JA → VI • Tiếng Việt')})
                                 </span>
+                                <div className="inline-flex rounded-lg bg-white/90 dark:bg-slate-900/80 p-0.5 border border-sky-200 dark:border-sky-800">
+                                    {[
+                                        { id: 'vi', label: '🇻🇳 VI' },
+                                        { id: 'en', label: '🇬🇧 EN' }
+                                    ].map(opt => (
+                                        <button
+                                            key={opt.id}
+                                            type="button"
+                                            onClick={() => setExplanationLanguage(opt.id)}
+                                            className={`px-2 py-0.5 rounded-md text-[10px] font-black transition-all cursor-pointer ${
+                                                explanationLanguage === opt.id
+                                                    ? (opt.id === 'en' ? 'bg-sky-500 text-white shadow-xs' : 'bg-emerald-500 text-white shadow-xs')
+                                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                            }`}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
                             <button
                                 type="button"

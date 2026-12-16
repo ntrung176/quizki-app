@@ -1,14 +1,43 @@
 /**
  * English AI Prompt Generators
+ * Supports both Vietnamese ('vi') and English ('en', monolingual learner's dictionary) explanation languages.
  */
+import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
 
-export const generateEnglishVocabPrompt = (frontText, contextPos = '', contextLevel = '', contextMeaning = '') => {
+export const generateEnglishVocabPrompt = (
+    frontText,
+    contextPos = '',
+    contextLevel = '',
+    contextMeaning = '',
+    explanationLang = null
+) => {
     const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
+
+    if (isEnglishExplanation(explanationLang)) {
+        return `You are an expert English learner's dictionary (Oxford/Cambridge style). Output data ONLY for the English word/phrase: "${frontText}"${contextPos ? ` (Part of speech: ${contextPos})` : ''}${contextLevel ? ` [Level: ${contextLevel}]` : ''}${hasMeaning ? ` [Requested Meaning: ${contextMeaning}]` : ''}.
+DO NOT output Japanese or Vietnamese. Explain clearly in simple, learner-friendly English.
+JSON ONLY, NO MARKDOWN, NO BACKTICKS:
+{"front":"${frontText}","meaning":"The ability to learn, understand, and solve problems","ipa":"/ɪnˈtɛlɪdʒəns/","pos":"noun","level":"B2","wordFamily":"intelligent (adj) • intelligently (adv) • intellect (n)","synonym":"intellect, wisdom, insight","example":"Artificial intelligence is transforming modern medicine.","exampleMeaning":"Smart computer technology is changing modern healthcare.","nuance":"Common collocations: emotional intelligence (EQ), artificial intelligence (AI). IELTS/TOEIC high-utility word."}
+
+MANDATORY RULES (ENGLISH-TO-ENGLISH LEARNER DEFINITION):
+1. front: ALWAYS KEEP EXACTLY the original English word/phrase "${frontText}".
+2. meaning: ${hasMeaning ? `Keep closely aligned with "${contextMeaning}".` : 'Provide a crisp, simple English learner definition (under 14 words).'}
+3. ipa: MANDATORY! Valid IPA enclosed in slashes (e.g. "/ɪnˈtɛlɪdʒəns/").
+4. pos: Choose one of: "noun", "verb", "adjective", "adverb", "preposition", "conjunction", "pronoun", "phrasal_verb", "idiom", "other".
+5. level: CEFR level (A1, A2, B1, B2, C1, C2) or exam tag (TOEIC, IELTS).
+6. wordFamily: 2-4 related word forms with POS tags separated by " • " (essential for TOEIC Part 5, e.g. "comply (v) • compliance (n) • compliant (adj)"), or "" if none.
+7. synonym: 2-3 common English synonyms / IELTS paraphrases.
+8. example: Exactly 1 natural, complete English example sentence showing common usage or collocation of "${frontText}". Keep "${frontText}" intact.
+9. exampleMeaning: A simple plain-English paraphrase explaining what the example sentence means.
+10. nuance: Concise English usage notes, collocations, or register tips.
+
+OUTPUT VALID JSON ONLY.`;
+    }
 
     return `You are an expert English-Vietnamese dictionary assistant. Output data ONLY for the English word/phrase: "${frontText}"${contextPos ? ` (Part of speech: ${contextPos})` : ''}${contextLevel ? ` [Level: ${contextLevel}]` : ''}${hasMeaning ? ` [Requested Meaning: ${contextMeaning}]` : ''}.
 DO NOT convert or translate the English word "${frontText}" into Japanese, Hiragana, or Kanji under any circumstances.
 JSON ONLY, NO MARKDOWN, NO BACKTICKS:
-{"front":"${frontText}","meaning":"trí thông minh, sự hiểu biết","ipa":"/ɪnˈtɛlɪdʒəns/","pos":"noun","level":"B2","synonym":"intellect, wisdom","example":"Artificial intelligence is transforming modern medicine.","exampleMeaning":"Trí tuệ nhân tạo đang biến đổi ngành y học hiện đại.","nuance":"Thường đi theo cụm: emotional intelligence (EQ), artificial intelligence (AI), high/superior intelligence."}
+{"front":"${frontText}","meaning":"trí thông minh, sự hiểu biết","ipa":"/ɪnˈtɛlɪdʒəns/","pos":"noun","level":"B2","wordFamily":"intelligent (adj) • intelligently (adv) • intellect (n)","synonym":"intellect, wisdom","example":"Artificial intelligence is transforming modern medicine.","exampleMeaning":"Trí tuệ nhân tạo đang biến đổi ngành y học hiện đại.","nuance":"Thường đi theo cụm: emotional intelligence (EQ), artificial intelligence (AI), high/superior intelligence."}
 
 MANDATORY RULES FOR ENGLISH VOCABULARY:
 1. front: ALWAYS KEEP EXACTLY the original English word/phrase "${frontText}". Do NOT translate it into Japanese, Hiragana, or Kanji.
@@ -16,15 +45,28 @@ MANDATORY RULES FOR ENGLISH VOCABULARY:
 3. ipa: MANDATORY! Provide valid International Phonetic Alphabet (IPA) for "${frontText}" enclosed in slashes (e.g. "/ɪnˈtɛlɪdʒəns/"). NEVER leave ipa blank!
 4. pos: Choose one of: "noun", "verb", "adjective", "adverb", "preposition", "conjunction", "pronoun", "phrasal_verb", "idiom", "other".
 5. level: CEFR level (A1, A2, B1, B2, C1, C2) or test score (IELTS, TOEIC).
-6. synonym: 2-3 common English synonyms (e.g. "intellect, wisdom").
-7. example: Exactly 1 natural, complete English example sentence showing common usage or collocation of "${frontText}". Do NOT use underscores or blank masks. Keep "${frontText}" intact in the sentence.
-8. exampleMeaning: Natural Vietnamese translation for the example sentence.
-9. nuance: Usage notes, collocations, or grammar context.
+6. wordFamily: 2-4 related word forms with POS tags separated by " • " (rất hữu ích cho TOEIC Part 5, ví dụ: "comply (v) • compliance (n) • compliant (adj)"), or "" if none.
+7. synonym: 2-3 common English synonyms / IELTS paraphrases (e.g. "intellect, wisdom").
+8. example: Exactly 1 natural, complete English example sentence showing common usage or collocation of "${frontText}". Do NOT use underscores or blank masks. Keep "${frontText}" intact in the sentence.
+9. exampleMeaning: Natural Vietnamese translation for the example sentence.
+10. nuance: Usage notes, collocations, or grammar context.
 
 DO NOT OUTPUT ANY JAPANESE CHARACTERS (KANJI, HIRAGANA, KATAKANA). OUTPUT VALID JSON ONLY.`;
 };
 
-export const generateEnglishMoreExamplePrompt = (frontText, targetMeaning) => {
+export const generateEnglishMoreExamplePrompt = (frontText, targetMeaning, explanationLang = null) => {
+    if (isEnglishExplanation(explanationLang)) {
+        return `You are an expert English teacher. Create 1 short, natural, and clear example sentence showing the most common usage/collocation for "${frontText}" with the meaning "${targetMeaning}".
+
+REQUIREMENTS:
+1. Concise & Natural: Natural, concise English sentence (max 10-14 words) clearly showing "${frontText}".
+2. Keep full word: Keep "${frontText}" (or its inflected form) intact in the sentence. Do NOT use underscores or blank masks.
+3. "exampleMeaning": Simple plain-English paraphrase of the example sentence.
+
+JSON ONLY (no markdown, no backticks):
+{"example":"[short complete English sentence containing ${frontText}]","exampleMeaning":"[simple English paraphrase]"}`;
+    }
+
     return `You are an expert English teacher. Create 1 short, natural, and clear example sentence showing the most common usage/collocation for the English vocabulary "${frontText}" with the specific Vietnamese meaning "${targetMeaning}".
 
 REQUIREMENTS:

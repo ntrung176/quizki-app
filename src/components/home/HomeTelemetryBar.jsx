@@ -20,8 +20,8 @@ const HomeTelemetryBar = ({
         ? (initialized ? liveCredits : Number(aiCreditsRemaining))
         : liveCredits;
 
-    const countryCode = targetLanguage === 'en' ? 'gb' : targetLanguage === 'ko' ? 'kr' : 'jp';
-    const langLabel = targetLanguage === 'en' ? 'EN' : targetLanguage === 'ko' ? '한국' : '日本語';
+    const countryCode = targetLanguage === 'en' ? 'gb' : 'jp';
+    const langLabel = targetLanguage === 'en' ? 'EN' : '日本語';
     const isLowCredits = !isUnlimited && Number(effectiveCredits) <= 10;
 
     return (

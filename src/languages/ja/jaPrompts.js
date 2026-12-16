@@ -1,10 +1,64 @@
 /**
  * Japanese AI Prompt Generators (Standardized with QuizKi High-Efficiency Prompting)
+ * Supports both Vietnamese ('vi') and English ('en') explanation languages.
  */
+import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
 
-export const generateVocabPrompt = (frontText, contextPos = '', contextLevel = '', contextMeaning = '') => {
+export const generateVocabPrompt = (
+    frontText,
+    contextPos = '',
+    contextLevel = '',
+    contextMeaning = '',
+    explanationLang = null
+) => {
     const isGrammar = contextPos === 'grammar';
     const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
+
+    if (isEnglishExplanation(explanationLang)) {
+        let grammarInstruction = '';
+        let exampleRule = '';
+        let exampleMeaningRule = '6. exampleMeaning: Concise, natural English translation matching the example sentence.';
+
+        if (isGrammar) {
+            grammarInstruction = `SPECIAL INSTRUCTIONS (THIS IS A JAPANESE GRAMMAR PATTERN):
+- "meaning": Provide a super concise English gloss/translation (2-8 words, capitalized first letter, e.g., "More and more...", "Once... then must..."). Put detailed explanations in "nuance", NOT in "meaning".
+- "nuance": Explain the exact CONNECTION FORMULA (e.g., V-て + から, N + に限って, A-い / A-な + くらい), core nuance, register (spoken/written), and usage restrictions in clear English (1-3 concise sentences).
+- "sinoVietnamese": Leave empty "".`;
+
+            if (hasMeaning) {
+                exampleRule = `5. example: Write 1 natural, quintessential Japanese example sentence demonstrating "${frontText}" specifically with the meaning "${contextMeaning}". Keep "${frontText}" intact in the sentence (NEVER use underscores ＿＿＿＿ or mask the pattern). Do NOT add furigana brackets.`;
+                exampleMeaningRule = `6. exampleMeaning: Natural English translation of the example sentence matching the context.`;
+            } else {
+                exampleRule = `5. example: For EACH meaning listed in "meaning", write 1 natural Japanese example sentence demonstrating common everyday usage (numbered 1, 2, 3... on separate lines if multiple). Keep "${frontText}" intact (NEVER use underscores ＿＿＿＿ or mask the pattern). Do NOT add furigana or brackets.`;
+                exampleMeaningRule = `6. exampleMeaning: Natural English translation for each example above, numbered 1, 2, 3... matching "example".`;
+            }
+        } else {
+            exampleRule = contextLevel === 'N5'
+                ? `5. example: ONE short, simple natural Japanese sentence (5-10 Japanese words) showing the most common everyday collocation of "${frontText}". Keep "${frontText}" intact (NEVER use underscores ＿＿＿＿ or mask the word), using Hiragana and basic N5 Kanji. Do NOT add furigana brackets.`
+                : `5. example: ONE short, natural everyday Japanese example sentence (5-10 Japanese words) showing the most common real-life collocation of "${frontText}" (e.g. 水を飲む, 約束を守る, 時間に間に合う). Keep "${frontText}" intact (or naturally conjugated, NEVER use underscores ＿＿＿＿ or mask the word). Avoid overly long academic sentences. Do NOT add furigana brackets.`;
+        }
+
+        return `Smart Japanese-English Dictionary. Entry: "${frontText}"${contextPos ? ` (POS: ${contextPos})` : ''}${contextLevel ? ` [Level: ${contextLevel}]` : ''}${hasMeaning ? ` [Requested Meaning: ${contextMeaning}]` : ''}
+JSON ONLY, no markdown, no code block:
+{"front":"${frontText}","reading":"すいどう","meaning":"Water supply; Tap water","pos":"noun","level":"N3","sinoVietnamese":"","synonym":"配管","synonymReading":"はいかん","synonymSinoVietnamese":"","example":"水道の水が止まった。","exampleMeaning":"The tap water has stopped running.","nuance":"Refers to municipal/household running water pipes and water supply.","accent":"0"}
+
+${grammarInstruction}
+
+MANDATORY RULES (ALL EXPLANATIONS & TRANSLATIONS MUST BE IN ENGLISH):
+1. front: Keep the original Kanji/Katakana/Hiragana. If input is only reading + meaning, find the exact standard Kanji word. If input is a phrase or full sentence, preserve it intact. NEVER include furigana parentheses.
+2. reading: Full reading in Hiragana only (keep Katakana as-is). NEVER contain Kanji.
+3. sinoVietnamese & synonymSinoVietnamese: Leave as empty strings "" in Japanese-English mode.
+4. meaning: Concise English definition, capitalized first letter (e.g., "Teacher", "School", "To experience"). STRICTLY CONCISE (1-6 English words), pick ONLY the 1-2 most common everyday meanings (separated by "; " if 2). NEVER copy long dictionary essays.${hasMeaning ? ` Stay closely aligned with: "${contextMeaning}".` : ''}
+${exampleRule}
+${exampleMeaningRule}
+7. nuance: Concise usage context, register, or collocation note in English (1-2 short sentences).
+8. synonym: Pure Japanese word/Kanji without furigana brackets (or "" if none).
+9. pos (STRICT CANONICAL CODE): MUST choose EXACTLY ONE lowercase key from: "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "grammar", "phrase", "other".
+10. level: N5 / N4 / N3 / N2 / N1 (or "" if unclear).
+11. accent: Pitch accent number as string (e.g., "0", "1", "2").
+
+Output valid JSON only.`;
+    }
 
     let grammarInstruction = '';
     let exampleRule = '';
@@ -51,7 +105,20 @@ QUY TẮC BẮT BUỘC:
 Không trả lời gì ngoài JSON.`;
 };
 
-export const generateMoreExamplePrompt = (frontText, targetMeaning) => {
+export const generateMoreExamplePrompt = (frontText, targetMeaning, explanationLang = null) => {
+    if (isEnglishExplanation(explanationLang)) {
+        return `You are an expert Japanese teacher. Create 1 SHORT, natural Japanese example sentence or phrase (5-10 Japanese words) showing the MOST COMMON real-life collocation for "${frontText}" with the specific meaning "${targetMeaning}".
+
+MANDATORY REQUIREMENTS:
+1. Concise & Natural: Keep the sentence short (5-10 words), natural everyday Japanese clearly demonstrating "${frontText}". NEVER write overly long or academic sentences.
+2. Keep the target word: Keep "${frontText}" (or its natural conjugated form) intact in the sentence. NEVER use underscores ＿＿＿＿ or blank masks.
+3. Do NOT add furigana, romaji, or parentheses inside the Japanese sentence.
+4. "exampleMeaning": Concise, natural English translation matching the context.
+
+RETURN VALID JSON ONLY (no markdown/backticks):
+{"example":"[short natural Japanese sentence containing ${frontText}]","exampleMeaning":"[concise English translation]"}`;
+    }
+
     return `Bạn là giáo viên tiếng Nhật. Hãy tạo 1 câu hoặc cụm từ ví dụ NGẮN GỌN (5-10 từ tiếng Nhật), tự nhiên và thể hiện CÁCH DÙNG THÔNG DỤNG NHẤT (collocation / ngữ cảnh quen thuộc trong đời sống) cho từ vựng "${frontText}" với nghĩa cụ thể là "${targetMeaning}".
 
 YÊU CẦU BẮT BUỘC:

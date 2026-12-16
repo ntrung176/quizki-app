@@ -116,7 +116,23 @@ export const AI_FEATURE_CREDITS = {
         cost: 3,
         label: 'Quét ảnh trích xuất từ vựng (OCR)',
         shortLabel: 'Quét ảnh OCR',
-        estimateText: 'Nhận diện chữ Nhật/Anh/Hàn từ ảnh sách',
+        estimateText: 'Nhận diện chữ Nhật/Anh từ ảnh sách',
+        tier: 'heavy'
+    },
+    english_writing_grade: {
+        id: 'english_writing_grade',
+        cost: 3,
+        label: 'Giám khảo AI chấm IELTS / TOEIC Writing',
+        shortLabel: 'Chấm Writing AI',
+        estimateText: 'Chấm 4 tiêu chí Band Score, sửa lỗi chi tiết & nâng cấp Band 8.0+',
+        tier: 'heavy'
+    },
+    english_speaking_grade: {
+        id: 'english_speaking_grade',
+        cost: 3,
+        label: 'Giám khảo AI chấm IELTS Speaking Mock Test',
+        shortLabel: 'Chấm Speaking AI',
+        estimateText: 'Chấm Band 0–9.0 cho 4 tiêu chí Fluency, Lexical, Grammar & Pronunciation',
         tier: 'heavy'
     },
     kaiwa_agent: {

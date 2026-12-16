@@ -4,6 +4,7 @@ import { db, appId } from '../config/firebase';
 import { callAI } from './aiProvider';
 import { updateCachedUserGrammarSrs, getCachedUserGrammarSrsData } from './grammarService';
 import { getSafeLocalDateString } from './streakHelper';
+import { isEnglishExplanation } from './explanationLanguage.js';
 
 const stripHtml = (str) => {
     if (!str || typeof str !== 'string') return '';
@@ -560,9 +561,11 @@ export const aiAssistGrammarPoint = async (pattern, meaningHint = '') => {
 
     const trimmedPattern = pattern.trim();
     const trimmedMeaning = (meaningHint || '').trim();
+    const useEnglish = isEnglishExplanation();
 
-    // 1. Search local curriculum database for reference if available
+    // 1. Search local curriculum database for reference if available (Vietnamese mode only)
     let dbMatchInfo = '';
+    if (!useEnglish) {
     try {
         const { getSharedGrammarData } = await import('./grammarService');
         const allData = await getSharedGrammarData().catch(() => null);
@@ -602,8 +605,21 @@ export const aiAssistGrammarPoint = async (pattern, meaningHint = '') => {
             }
         }
     } catch (_) {}
+    }
 
-    const meaningInstruction = trimmedMeaning ? `
+    const meaningInstruction = useEnglish
+        ? (trimmedMeaning ? `
+⚠️ CRITICAL: THE USER SPECIFIED THE EXACT TARGET MEANING: "${trimmedMeaning}"
+A Japanese grammar pattern may have multiple usages. You MUST:
+1. "meaning": Keep or refine concisely to match "${trimmedMeaning}" (2-8 English words).
+2. "connection": Give the connection formula specifically for THIS usage.
+3. "usageScope": Explain scope, nuance, and restrictions for THIS usage in concise English (1-2 sentences).
+4. "notes": Practical tips or comparison with similar patterns for THIS usage in concise English (1 short sentence, or "").
+5. "examples": Exactly 2 natural Japanese examples and English translations strictly illustrating "${trimmedMeaning}".
+` : `
+If no specific meaning is given, choose the most common and JLPT-essential usage of "${trimmedPattern}".
+`)
+        : (trimmedMeaning ? `
 ⚠️ QUAN TRỌNG NHẤT: NGƯỜI DÙNG ĐÃ CHỈ ĐỊNH Ý NGHĨA CỤ THỂ MUỐN TẠO LÀ: "${trimmedMeaning}"
 Một mẫu ngữ pháp tiếng Nhật có thể có nhiều cách sử dụng hoặc sắc thái khác nhau. Vì người dùng đã nhập ý nghĩa cụ thể, bạn BẮT BUỘC phải:
 1. "meaning": Giữ hoặc trau chuốt chuẩn xác theo đúng ý nghĩa "${trimmedMeaning}" mà người dùng yêu cầu (dưới 15 từ, ngắn gọn).
@@ -613,9 +629,48 @@ Một mẫu ngữ pháp tiếng Nhật có thể có nhiều cách sử dụng h
 5. "examples": BẮT BUỘC 2 câu ví dụ tiếng Nhật và bản dịch tiếng Việt PHẢI MINH HOẠ ĐÚNG Ý NGHĨA "${trimmedMeaning}" (TUYỆT ĐỐI không lấy ví dụ của cách dùng khác).
 ` : `
 Nếu không có ý nghĩa cụ thể đi kèm, hãy chọn cách dùng phổ biến và trọng tâm nhất trong kỳ thi JLPT của mẫu ngữ pháp "${trimmedPattern}".
-`;
+`);
 
-    const prompt = `Bạn là giáo viên sư phạm tiếng Nhật JLPT chuyên nghiệp.
+    const prompt = useEnglish
+        ? `You are a professional Japanese JLPT grammar teacher.
+Create clean, concise, textbook-quality English study notes for the Japanese grammar pattern: "${trimmedPattern}".
+${trimmedMeaning ? `- Requested meaning: "${trimmedMeaning}"` : ''}
+${meaningInstruction}
+
+MANDATORY STANDARDIZATION RULES (ALL EXPLANATIONS & TRANSLATIONS MUST BE IN ENGLISH):
+0. pattern (Grammar Pattern):
+   - Standardize cleanly.
+   - STRICT FURIGANA RULE: Attach Hiragana readings ONLY immediately after Kanji as 漢字(かんじ) (NEVER wrap okurigana/particles inside the reading). CORRECT: '〜並(な)み', '〜込(こ)む', '〜際(さい)に', '〜上(うえ)は', '〜以上(いじょう)', '〜気味(ぎみ)', '〜次第(しだい)', '〜通(とお)り'.
+   - NEVER put optional particles in parentheses directly after Kanji like '際(に)' or '上(で)'; write naturally as '〜際(さい)に' or '〜上(うえ)で'.
+1. meaning (Super Short English Gloss):
+   - MUST be a super concise English gloss/translation (2-8 words) so learners recall it at a glance.
+   - GOOD examples: "〜るばかりだ" → "More and more...; Only keeps...", "〜上(うえ)は" → "Now that...; Once...", "〜並(な)み" → "On par with...", "〜わけがない" → "There is no way that...".
+   - NEVER put long explanations inside "meaning" — put all explanations in "usageScope" and "notes".
+2. connection (Connection Formula):
+   - Minimalist textbook formula grouped with '/'. NEVER repeat the pattern multiple times.
+   - Example: 'V-る / V-ない / Nの + うちに', 'V-る + ばかりだ', 'V-る / V-た / Nである + 上(うえ)は'.
+3. usageScope (Usage & Detailed Explanation in English):
+   - Explain the core nuance, register (spoken/written, positive/negative), and usage context in 1-2 crisp English sentences.
+4. notes (Notes & Comparisons in English):
+   - Key restrictions, common collocations, or distinction from similar grammar in 1 short English sentence (or "" if none).
+5. examples (Example Sentences):
+   - Exactly 2 short, practical everyday examples.
+   - 'ja': Contextual furigana as 漢字(かんじ) strictly on Kanji (NO wrong On/Kun readings, NO wrapped particles, NO HTML tags <b>/<i>).
+   - 'vi': Natural ENGLISH translation (keep the JSON key name "vi" for schema compatibility!) matching "meaning".
+
+RETURN FORMAT:
+Output ONLY a single valid JSON object, NO markdown code fences (\`\`\`json):
+{
+  "pattern": "...",
+  "meaning": "...",
+  "connection": "...",
+  "usageScope": "...",
+  "notes": "...",
+  "examples": [
+    { "ja": "...", "vi": "..." }
+  ]
+}`
+        : `Bạn là giáo viên sư phạm tiếng Nhật JLPT chuyên nghiệp.
 Hãy soạn nội dung chuẩn, ngắn gọn, súc tích cho mẫu ngữ pháp: "${trimmedPattern}".
 ${trimmedMeaning ? `- Ý nghĩa người dùng yêu cầu: "${trimmedMeaning}"` : ''}
 ${dbMatchInfo}
@@ -675,7 +730,7 @@ Chỉ trả về DUY NHẤT một chuỗi JSON hợp lệ, KHÔNG có thẻ mark
             examples: Array.isArray(parsed.examples)
                 ? parsed.examples.map(ex => ({
                     ja: stripHtml(ex.ja || ''),
-                    vi: stripHtml(ex.vi || '')
+                    vi: stripHtml(ex.vi || ex.en || ex.english || ex.translation || '')
                 })).filter(ex => ex.ja || ex.vi)
                 : []
         };
@@ -693,7 +748,35 @@ export const aiBatchGenerateGrammarNotebook = async (topicOrText, count = 5) => 
         throw new Error('Vui lòng nhập chủ đề hoặc văn bản.');
     }
 
-    const prompt = `Bạn là giáo viên sư phạm tiếng Nhật JLPT chuyên nghiệp.
+    const useEnglish = isEnglishExplanation();
+    const prompt = useEnglish
+        ? `You are a professional Japanese JLPT grammar teacher.
+Generate a list of about ${count} Japanese grammar patterns based on the following topic or text:
+"${topicOrText.trim()}"
+
+MANDATORY STANDARDIZATION RULES (ALL EXPLANATIONS & TRANSLATIONS IN ENGLISH):
+- pattern: Japanese grammar pattern. For Kanji, attach contextual furigana strictly as 漢字(かんじ) (e.g., '〜並(な)み', '〜込(こ)む', '〜際(さい)に', '〜上(うえ)は', '〜気味(ぎみ)'). NEVER wrap optional particles in parentheses like '際(に)'.
+- meaning: MUST be a super concise English gloss (2-8 words, e.g., '〜るばかりだ' → 'More and more...', '〜上(うえ)は' → 'Now that...; Once...'). NEVER put long explanations in meaning — put details in usageScope and notes.
+- connection: Minimalist formula grouped with '/' (e.g., "V-る / V-ない / Nの + うちに", "V-る + ばかりだ"), with accurate Kanji furigana.
+- usageScope: Concise English explanation of nuance, register, and usage context (1-2 sentences).
+- notes: Short English tip on restrictions, collocations, or distinctions (1 short sentence or "").
+- examples: 1-2 short everyday examples. 'ja' with accurate contextual Kanji furigana as 漢字(かんじ) (NO HTML tags). 'vi' MUST contain the natural ENGLISH translation (keep key name "vi" for schema compatibility!).
+
+RETURN FORMAT:
+Output ONLY a valid JSON array [] of objects, NO markdown fences:
+[
+  {
+    "pattern": "...",
+    "meaning": "...",
+    "connection": "...",
+    "usageScope": "...",
+    "notes": "...",
+    "examples": [
+      { "ja": "...", "vi": "..." }
+    ]
+  }
+]`
+        : `Bạn là giáo viên sư phạm tiếng Nhật JLPT chuyên nghiệp.
 Hãy tạo danh sách khoảng ${count} mẫu ngữ pháp tiếng Nhật dựa trên chủ đề hoặc văn bản sau:
 "${topicOrText.trim()}"
 
@@ -741,7 +824,7 @@ Chỉ trả về DUY NHẤT một chuỗi JSON hợp lệ là một mảng [] c�
             examples: Array.isArray(item.examples)
                 ? item.examples.map(ex => ({
                     ja: stripHtml(ex.ja || ''),
-                    vi: stripHtml(ex.vi || '')
+                    vi: stripHtml(ex.vi || ex.en || ex.english || ex.translation || '')
                 })).filter(ex => ex.ja || ex.vi)
                 : []
         }));

@@ -22,7 +22,6 @@ import { loadVocabCardSettings, saveVocabCardSettings } from '../../utils/vocabC
 import VocabGamesSection from '../vocabGames/VocabGamesSection';
 import { POS_TYPES, getPosLabel } from '../../config/constants';
 import { formatIPA, isEnglishCard as checkIsEnglishCard, shouldRunJapaneseFeatures } from '../../utils/englishVocab';
-import { isKoreanCard as checkIsKoreanCard } from '../../languages/ko/hangul';
 import { normalizeSRSState, isVocabCardMastered, isVocabCardLearning } from '../../utils/srs';
 
 const parseWordAndReading = (text) => {
@@ -350,7 +349,7 @@ const StudySetDetail = ({
     onNavigateToAdd, onDeleteFolder, onSaveChanges, onSaveCardAudio,
     onDeleteCards, onDeleteCard, onToggleSrs, onGeminiAssist, canUserUseAI, onUpdateCard
 }) => {
-    const { isEnglishMode, isKoreanMode } = useTargetLanguage();
+    const { isEnglishMode } = useTargetLanguage();
     const { t, language } = useLanguage();
     const [expandedCardIds, setExpandedCardIds] = useState(new Set());
     const [isAddingKanji, setIsAddingKanji] = useState(false);
@@ -1471,8 +1470,7 @@ const StudySetDetail = ({
                                     <div className="space-y-2.5 sm:space-y-3">
                                         {visibleCards.map((card, idx) => {
                                             const isExpanded = expandedCardIds.has(card.id);
-                                            const cardIsKo = checkIsKoreanCard(card, isKoreanMode);
-                                            const cardIsEng = !cardIsKo && checkIsEnglishCard(card, isEnglishMode);
+                                            const cardIsEng = checkIsEnglishCard(card, isEnglishMode);
                                             return (
                                                 <div
                                                     key={card.id ? `${card.id}-${idx}` : idx}
@@ -1483,23 +1481,12 @@ const StudySetDetail = ({
                                                         <div className="flex-1 md:w-1/2 flex flex-col justify-center md:border-r-2 border-slate-100 dark:border-slate-800 md:pr-6">
                                                             <div className="font-bold text-lg text-slate-850 dark:text-white flex items-center gap-2 flex-wrap">
                                                                 <InlineEditCell
-                                                                    value={cardIsEng || cardIsKo ? card.front : (card.frontWithFurigana || card.front)}
-                                                                    isJapanese={!cardIsEng && !cardIsKo}
+                                                                    value={cardIsEng ? card.front : (card.frontWithFurigana || card.front)}
+                                                                    isJapanese={!cardIsEng}
                                                                     onSave={(v) => handleInlineSave(card, 'front', v)}
                                                                     className="text-lg font-black inline-block"
                                                                 />
-                                                                {cardIsKo ? (
-                                                                    card.reading && (
-                                                                        <div className="inline-flex items-center gap-1">
-                                                                            <InlineEditCell
-                                                                                value={card.reading}
-                                                                                placeholder={t('vocab.addRomaja')}
-                                                                                onSave={(v) => handleInlineSave(card, 'reading', v)}
-                                                                                className="text-xs font-mono text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50 px-2 py-0.5 rounded-xl border border-sky-200 dark:border-sky-800/60 inline-block min-w-[70px]"
-                                                                            />
-                                                                        </div>
-                                                                    )
-                                                                ) : cardIsEng ? (
+                                                                {cardIsEng ? (
                                                                     <div className="inline-flex items-center gap-1">
                                                                         <InlineEditCell
                                                                             value={formatIPA(card.ipa)}
@@ -1512,16 +1499,7 @@ const StudySetDetail = ({
                                                                     renderPitchAccent(card)
                                                                 )}
                                                             </div>
-                                                            {cardIsKo ? (
-                                                                <div className="text-amber-700 dark:text-amber-400 text-sm mt-1 font-bold min-h-[1.5rem] flex items-center">
-                                                                    <InlineEditCell
-                                                                        value={card.sinoVietnamese || ''}
-                                                                        placeholder={t('vocab.addHanhan')}
-                                                                        onSave={(v) => handleInlineSave(card, 'sinoVietnamese', v)}
-                                                                        className="text-sm font-bold inline-block min-w-[100px]"
-                                                                    />
-                                                                </div>
-                                                            ) : !cardIsEng ? (
+                                                            {!cardIsEng ? (
                                                                 <div className="text-amber-700 dark:text-amber-400 text-sm mt-1 font-bold min-h-[1.5rem] flex items-center">
                                                                     <InlineEditCell
                                                                         value={card.sinoVietnamese || ''}
@@ -1945,7 +1923,6 @@ const StudySetDetail = ({
                 onClose={() => setShowSettingsMenu(false)}
                 cardSettings={cardSettings}
                 setCardSettings={setCardSettings}
-                isKoreanMode={isKoreanMode}
                 isEnglishMode={isEnglishMode}
             />
 

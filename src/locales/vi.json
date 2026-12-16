@@ -1362,6 +1362,11 @@
       "by": "Bởi:"
     },
     "general": {
+      "explanationLangTitle": "Ngôn ngữ giải nghĩa & Tạo nội dung AI",
+      "explanationLangSub": "Chọn ngôn ngữ dùng để dịch nghĩa, tạo thẻ AI, Prompt JSON, Ngữ pháp và Kaiwa AI (độc lập với ngôn ngữ giao diện)",
+      "explanationLangViDesc": "Giải nghĩa, dịch ví dụ, Hán Việt & giải thích ngữ pháp bằng Tiếng Việt",
+      "explanationLangEnDesc": "Học tiếng Nhật bằng Tiếng Anh: định nghĩa, dịch ví dụ, sắc thái & giải thích ngữ pháp bằng English",
+      "explanationLangApplies": "Áp dụng cho:",
       "furiganaTitle": "Phiên âm chữ Hán (Furigana)",
       "furiganaSub": "Tùy chỉnh màu sắc và kích thước chữ phiên âm hiển thị đồng bộ trên toàn hệ thống",
       "furiganaColor": "Màu chữ phiên âm",

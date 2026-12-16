@@ -1,14 +1,22 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Trophy, Crown, Medal, Star, Flame, BookOpen, Languages, Search, Users, Zap, Cpu, ChevronDown, ChevronUp, FileText, CheckCircle2, RotateCcw, X, Sparkles } from 'lucide-react';
+import { Trophy, Crown, Medal, Star, Flame, BookOpen, Languages, Search, Users, Zap, Cpu, ChevronDown, ChevronUp, FileText, CheckCircle2, RotateCcw, X, Sparkles, Layers } from 'lucide-react';
 import { collection, query, onSnapshot, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db, appId } from '../../config/firebase';
 import LoadingIndicator from '../ui/LoadingIndicator';
 import { SafeAvatarImage } from '../ui';
 import { isKanjiMastered, isSrsCardDue, isVocabCardMastered, getLearnAheadLimitMs } from '../../utils/srs';
 import { getSharedKanjiList, subscribeKanjiSrs, computeKanjiSrsStats } from '../../utils/kanjiService';
+import { readLocalEnglishGrammarSrs, syncEnglishGrammarSrsFromCloud } from '../../services/englishGrammarSrsService';
+import {
+    splitCardsByLanguage,
+    computeEnglishGrammarStats,
+    computeEnglishActivityStats,
+    getEffectivePublicEnglishStreak
+} from '../../utils/englishLeaderboardHelper';
 import { getLevelFromXp, getLevelTitle, formatScore } from '../../utils/scoring';
 import { formatLastActive, isUserOnline } from '../../utils/userActivityHelper';
 import { useLanguage } from '../../context/LanguageContext';
+import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { showToast } from '../../utils/toast';
 import { calculateAccurateStreak, restoreUserStreak, getEffectivePublicStreak, getLatestActiveStudyDate } from '../../utils/streakHelper';
 
@@ -72,6 +80,7 @@ const isUserPremiumActive = (u) => {
 const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], dailyActivityLogs = [], userId, publicStatsPath, isAdmin = false }) => {
     const profile = rawProfile || {};
     const { t } = useLanguage();
+    const { isEnglishMode } = useTargetLanguage();
 
     // Quyền Admin: Kiểm tra qua prop isAdmin, window/sessionStorage, hoặc email admin/developer
     const isCurrentUserAdmin = useMemo(() => {
@@ -87,6 +96,7 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
     }, [isAdmin]);
     const LEADERBOARD_CACHE_KEY = 'quizki_cached_leaderboard';
     const [kanjiSrsStats, setKanjiSrsStats] = useState({ total: 0, learning: 0, mastered: 0, dueToday: 0 });
+    const [enGrammarSrsMap, setEnGrammarSrsMap] = useState(() => readLocalEnglishGrammarSrs(userId));
     const [leaderboardData, setLeaderboardData] = useState(() => {
         try {
             const cached = localStorage.getItem(LEADERBOARD_CACHE_KEY);
@@ -98,9 +108,26 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
         return [];
     });
     const [searchTerm, setSearchTerm] = useState('');
-    const [sortBy, setSortBy] = useState('score'); // 'score' | 'vocab' | 'kanji' | 'mastered' | 'streak'
+    const [sortBy, setSortBy] = useState('score'); // 'score' | 'vocab' | 'kanji' | 'grammar' | 'mastered' | 'streak'
     const [displayCount, setDisplayCount] = useState(20);
     const [expandedUser, setExpandedUser] = useState(null);
+
+    // Reset incompatible sort pill when switching target language
+    useEffect(() => {
+        if (isEnglishMode && sortBy === 'kanji') setSortBy('score');
+        if (!isEnglishMode && sortBy === 'grammar') setSortBy('score');
+    }, [isEnglishMode, sortBy]);
+
+    // Sync English Grammar SRS map when in English mode (or when userId changes)
+    useEffect(() => {
+        setEnGrammarSrsMap(readLocalEnglishGrammarSrs(userId));
+        if (!userId) return;
+        let active = true;
+        syncEnglishGrammarSrsFromCloud(userId)
+            .then((merged) => { if (active && merged) setEnGrammarSrsMap(merged); })
+            .catch(() => {});
+        return () => { active = false; };
+    }, [userId]);
     const [loading, setLoading] = useState(() => {
         try {
             const cached = localStorage.getItem(LEADERBOARD_CACHE_KEY);
@@ -144,9 +171,9 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
         return () => clearInterval(interval);
     }, []);
 
-    // Đồng bộ thống kê Kanji từ service (chuẩn hoá canonical deduplication khớp 100% với KanjiReviewScreen)
+    // Đồng bộ thống kê Kanji từ service (chỉ chạy ở chế độ Tiếng Nhật)
     useEffect(() => {
-        if (!userId) return;
+        if (!userId || isEnglishMode) return;
         let isMounted = true;
         let unsub = () => {};
 
@@ -171,7 +198,7 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
             isMounted = false;
             unsub();
         };
-    }, [userId]);
+    }, [userId, isEnglishMode]);
 
     // Tải dữ liệu toàn bộ người dùng từ Firestore publicStats
     useEffect(() => {
@@ -280,29 +307,58 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
         }
     };
 
-    // Từ vựng đã thuộc (Mastered Vocab)
-    const vocabMastery = useMemo(() => {
-        const mastered = (allCards || []).filter(c => isVocabCardMastered(c)).length;
-        return { mastered };
-    }, [allCards]);
+    // Tách biệt hoàn toàn thẻ Tiếng Nhật vs Tiếng Anh cho Bảng xếp hạng
+    const langCardSplit = useMemo(() => splitCardsByLanguage(allCards), [allCards]);
+    const enGrammarStats = useMemo(() => computeEnglishGrammarStats(enGrammarSrsMap), [enGrammarSrsMap]);
 
-    // Hàm tính điểm XP chuẩn
+    const myEnActivity = useMemo(() => {
+        const myData = (leaderboardData || []).find(u => u.id === userId);
+        return computeEnglishActivityStats({
+            dailyActivityLogs,
+            enCards: langCardSplit.enCards,
+            enGrammarSrsMap,
+            savedEnStreak: myData?.enStreak || 0,
+            savedEnLastStudyDate: myData?.enLastStudyDate || null,
+        });
+    }, [dailyActivityLogs, langCardSplit.enCards, enGrammarSrsMap, leaderboardData, userId]);
+
+    // Từ vựng đã thuộc (Mastered Vocab - tách riêng theo ngôn ngữ)
+    const vocabMastery = useMemo(() => ({
+        mastered: langCardSplit.jaMastered,
+        jaTotal: langCardSplit.jaTotalCards,
+        enTotal: langCardSplit.enTotalCards,
+        enMastered: langCardSplit.enMastered,
+    }), [langCardSplit]);
+
+    // Hàm tính điểm XP chuẩn theo ngôn ngữ đang chọn
     const computeScore = useCallback((user) => {
         if (!user) return 0;
+        if (isEnglishMode) {
+            return Math.max(0, Math.floor(Number(user.enXp || 0)));
+        }
+        if (user.jaXp !== undefined && Number(user.jaXp) >= 0) {
+            return Math.floor(Number(user.jaXp));
+        }
         const score = Number(user.score || 0);
         const xp = Number(user.xp || 0);
         const totalXp = Number(user.totalXp || 0);
         return Math.max(score, xp, totalXp);
-    }, []);
+    }, [isEnglishMode]);
 
-    // Điểm XP của người dùng hiện tại — lấy trực tiếp từ profile server (KHÔNG dùng Math.max với cache cũ để Admin reset có hiệu lực ngay)
+    // Điểm XP của người dùng hiện tại theo ngôn ngữ đang chọn
     const myScore = useMemo(() => {
+        const me = leaderboardData.find(u => u.id === userId);
+        if (isEnglishMode) {
+            return Math.max(0, Math.floor(Number(me?.enXp || 0)), myEnActivity.enXpGainedLast7Days);
+        }
+        if (me && me.jaXp !== undefined && Number(me.jaXp) >= 0) {
+            return Math.floor(Number(me.jaXp));
+        }
         if (profile && (profile.xp !== undefined || profile.totalXp !== undefined)) {
             return Math.max(0, Math.floor(Number(profile.xp ?? profile.totalXp ?? 0)));
         }
-        const me = leaderboardData.find(u => u.id === userId);
         return computeScore(me);
-    }, [leaderboardData, userId, profile, computeScore]);
+    }, [leaderboardData, userId, profile, computeScore, isEnglishMode, myEnActivity.enXpGainedLast7Days]);
 
     // Thông tin cấp độ Level & XP progress
     const xpDetails = useMemo(() => {
@@ -360,9 +416,9 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
             displayName: profile?.displayName || t('leaderboard.learner', 'Học viên'),
             avatar: profile?.avatar || 'default',
             photoURL: profile?.photoURL || '',
-            level: xpDetails.level,
-            title: getLevelTitle(xpDetails.level, t),
-            totalCards: totalCards || 0,
+            level: getLevelFromXp(Math.max(Number(profile?.xp || 0), Number(profile?.totalXp || 0))).level,
+            title: getLevelTitle(getLevelFromXp(Math.max(Number(profile?.xp || 0), Number(profile?.totalXp || 0))).level, t),
+            totalCards: vocabMastery.jaTotal || 0,
             mastered: vocabMastery.mastered || 0,
             kanjiTotal: kanjiSrsStats.total || 0,
             kanjiMastered: kanjiSrsStats.mastered || 0,
@@ -372,7 +428,15 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
             kanjiAddedLast7Days: myWeeklyStats.kanjiLast7Days || 0,
             reviewsLast7Days: myWeeklyStats.reviewsLast7Days || 0,
             activeDaysLast7Days: myWeeklyStats.activeDaysLast7Days || 0,
-            weeklyScore: myWeeklyStats.weeklyXp || 0
+            weeklyScore: myWeeklyStats.weeklyXp || 0,
+            // Tách riêng số liệu Tiếng Anh (TOEIC & IELTS)
+            enTotalCards: vocabMastery.enTotal || 0,
+            enMastered: vocabMastery.enMastered || 0,
+            enGrammarTotal: enGrammarStats.total || 0,
+            enGrammarMastered: enGrammarStats.mastered || 0,
+            enWeeklyScore: myEnActivity.enWeeklyScore || 0,
+            enStreak: myEnActivity.enStreak || 0,
+            enLastStudyDate: myEnActivity.enLastStudyDate || null
         };
 
         const serialized = JSON.stringify(payload);
@@ -386,184 +450,135 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
             updatedAt: Date.now()
         }, { merge: true }).catch(e => console.warn('Lỗi đồng bộ public stats:', e));
     }, [
-        userId, publicStatsPath, profile?.displayName, profile?.avatar, profile?.photoURL, 
-        xpDetails.level, myScore, totalCards, vocabMastery.mastered, 
+        userId, publicStatsPath, profile?.displayName, profile?.avatar, profile?.photoURL,
+        profile?.xp, profile?.totalXp, vocabMastery.jaTotal, vocabMastery.mastered,
+        vocabMastery.enTotal, vocabMastery.enMastered, enGrammarStats.total, enGrammarStats.mastered,
         kanjiSrsStats.total, kanjiSrsStats.mastered, streak, latestStudyDate,
-        myWeeklyStats.addedLast7Days, myWeeklyStats.kanjiLast7Days, myWeeklyStats.reviewsLast7Days, 
-        myWeeklyStats.activeDaysLast7Days, myWeeklyStats.weeklyXp, t
+        myWeeklyStats.addedLast7Days, myWeeklyStats.kanjiLast7Days, myWeeklyStats.reviewsLast7Days,
+        myWeeklyStats.activeDaysLast7Days, myWeeklyStats.weeklyXp,
+        myEnActivity.enWeeklyScore, myEnActivity.enStreak, myEnActivity.enLastStudyDate, t
     ]);
 
-    // ==================== TỔNG HỢP DANH SÁCH BẢNG XẾP HẠNG ====================
-    // 1. Danh sách người dùng Bảng xếp hạng tuần
-    const weeklyParticipants = useMemo(() => {
-        let list = leaderboardData.map(u => {
-            const isMe = u.id === userId;
-            const computedScore = computeScore(u);
-            
-            // Tính điểm tuần
-            const addedLast7Days = isMe ? myWeeklyStats.addedLast7Days : (Number(u.addedLast7Days) || 0);
-            const kanjiLast7Days = isMe ? myWeeklyStats.kanjiLast7Days : (Number(u.kanjiAddedLast7Days) || 0);
-            const reviewsLast7Days = isMe ? myWeeklyStats.reviewsLast7Days : (Number(u.reviewsLast7Days) || 0);
-            const activeDaysLast7Days = isMe ? myWeeklyStats.activeDaysLast7Days : (Number(u.activeDaysLast7Days) || 0);
-            
-            let weeklyScore = Number(u.weeklyScore || 0);
-            if (isMe) {
-                weeklyScore = myWeeklyStats.weeklyXp;
-            } else if (weeklyScore === 0 && (reviewsLast7Days > 0 || addedLast7Days > 0 || kanjiLast7Days > 0)) {
-                weeklyScore = (reviewsLast7Days * 4) + (addedLast7Days * 3) + (kanjiLast7Days * 5) + (activeDaysLast7Days * 15);
-            }
+    // ==================== TỔNG HỢP DANH SÁCH BẢNG XẾP HẠNG (TÁCH RIÊNG TIẾNG NHẬT & TIẾNG ANH) ====================
+    // Helper chuẩn hoá một participant theo ngôn ngữ đang chọn
+    const mapParticipant = useCallback((u, isWeeklyMode) => {
+        const isMe = u.id === userId;
+        if (isEnglishMode) {
+            const enXpVal = isMe ? myScore : computeScore(u);
+            const enLvl = getLevelFromXp(enXpVal).level;
+            const enWeekly = isMe ? myEnActivity.enWeeklyScore : (Number(u.enWeeklyScore) || 0);
+            const enCardsVal = isMe ? vocabMastery.enTotal : (Number(u.enTotalCards) || 0);
+            const enMasteredVal = isMe ? vocabMastery.enMastered : (Number(u.enMastered) || 0);
+            const enGramTotalVal = isMe ? enGrammarStats.total : (Number(u.enGrammarTotal) || 0);
+            const enGramMasteredVal = isMe ? enGrammarStats.mastered : (Number(u.enGrammarMastered) || 0);
+            const enStreakVal = isMe ? myEnActivity.enStreak : getEffectivePublicEnglishStreak(u);
 
             return {
                 ...u,
                 id: u.id,
                 displayName: isMe ? (profile?.displayName || t('leaderboard.you', 'Bạn')) : (u.displayName || t('leaderboard.learner', 'Học viên')),
                 avatar: isMe ? (profile?.avatar || 'default') : (u.avatar || 'default'),
-                level: isMe ? xpDetails.level : (u.level || 1),
-                title: isMe ? getLevelTitle(xpDetails.level, t) : (u.title || getLevelTitle(u.level || 1, t)),
-                totalCards: isMe ? totalCards : (Number(u.totalCards) || 0),
-                mastered: isMe ? vocabMastery.mastered : (Number(u.mastered) || 0),
-                kanjiTotal: isMe ? kanjiSrsStats.total : (Number(u.kanjiTotal) || 0),
-                kanjiMastered: isMe ? kanjiSrsStats.mastered : (Number(u.kanjiMastered) || 0),
-                streak: isMe ? streak : getEffectivePublicStreak(u),
-                rawStoredStreak: Number(u.streak) || 0,
-                addedLast7Days,
-                kanjiLast7Days,
-                reviewsLast7Days,
-                activeDaysLast7Days,
-                weeklyScore: Math.max(0, weeklyScore),
-                computedScore: isMe ? myScore : computedScore,
+                level: enLvl,
+                title: getLevelTitle(enLvl, t),
+                totalCards: enCardsVal,
+                mastered: enMasteredVal,
+                kanjiTotal: 0,
+                kanjiMastered: 0,
+                grammarTotal: enGramTotalVal,
+                grammarMastered: enGramMasteredVal,
+                streak: enStreakVal,
+                rawStoredStreak: Number(u.enStreak) || 0,
+                weeklyScore: Math.max(0, enWeekly),
+                computedScore: enXpVal,
+                _hasLangActivity: isMe || enXpVal > 0 || enWeekly > 0 || enCardsVal > 0 || enGramTotalVal > 0 || enStreakVal > 0,
                 ...(isMe ? { lastActive: Date.now(), updatedAt: Date.now(), lastUpdated: Date.now() } : {})
             };
-        });
-
-        // Nếu người dùng hiện tại chưa có trong leaderboardData thì đưa vào
-        if (userId && !list.some(u => u.id === userId)) {
-            list.push({
-                id: userId,
-                displayName: profile?.displayName || t('leaderboard.you', 'Bạn'),
-                avatar: profile?.avatar || 'default',
-                level: xpDetails.level,
-                title: getLevelTitle(xpDetails.level, t),
-                totalCards: totalCards,
-                mastered: vocabMastery.mastered,
-                kanjiTotal: kanjiSrsStats.total,
-                kanjiMastered: kanjiSrsStats.mastered,
-                streak: streak,
-                addedLast7Days: myWeeklyStats.addedLast7Days,
-                kanjiLast7Days: myWeeklyStats.kanjiLast7Days,
-                reviewsLast7Days: myWeeklyStats.reviewsLast7Days,
-                activeDaysLast7Days: myWeeklyStats.activeDaysLast7Days,
-                weeklyScore: myWeeklyStats.weeklyXp,
-                computedScore: myScore,
-                lastActive: Date.now(),
-                updatedAt: Date.now(),
-                lastUpdated: Date.now()
-            });
         }
 
-        // Lọc tìm kiếm
+        // Japanese mode (preserved cleanly)
+        const computedScore = computeScore(u);
+        const addedLast7Days = isMe ? myWeeklyStats.addedLast7Days : (Number(u.addedLast7Days) || 0);
+        const kanjiLast7Days = isMe ? myWeeklyStats.kanjiLast7Days : (Number(u.kanjiAddedLast7Days) || 0);
+        const reviewsLast7Days = isMe ? myWeeklyStats.reviewsLast7Days : (Number(u.reviewsLast7Days) || 0);
+        const activeDaysLast7Days = isMe ? myWeeklyStats.activeDaysLast7Days : (Number(u.activeDaysLast7Days) || 0);
+
+        let weeklyScore = Number(u.weeklyScore || 0);
+        if (isMe) {
+            weeklyScore = myWeeklyStats.weeklyXp;
+        } else if (isWeeklyMode && weeklyScore === 0 && (reviewsLast7Days > 0 || addedLast7Days > 0 || kanjiLast7Days > 0)) {
+            weeklyScore = (reviewsLast7Days * 4) + (addedLast7Days * 3) + (kanjiLast7Days * 5) + (activeDaysLast7Days * 15);
+        }
+
+        return {
+            ...u,
+            id: u.id,
+            displayName: isMe ? (profile?.displayName || t('leaderboard.you', 'Bạn')) : (u.displayName || t('leaderboard.learner', 'Học viên')),
+            avatar: isMe ? (profile?.avatar || 'default') : (u.avatar || 'default'),
+            level: isMe ? xpDetails.level : (u.level || 1),
+            title: isMe ? getLevelTitle(xpDetails.level, t) : (u.title || getLevelTitle(u.level || 1, t)),
+            totalCards: isMe ? vocabMastery.jaTotal : (Number(u.totalCards) || 0),
+            mastered: isMe ? vocabMastery.mastered : (Number(u.mastered) || 0),
+            kanjiTotal: isMe ? kanjiSrsStats.total : (Number(u.kanjiTotal) || 0),
+            kanjiMastered: isMe ? kanjiSrsStats.mastered : (Number(u.kanjiMastered) || 0),
+            grammarTotal: 0,
+            grammarMastered: 0,
+            streak: isMe ? streak : getEffectivePublicStreak(u),
+            rawStoredStreak: Number(u.streak) || 0,
+            addedLast7Days,
+            kanjiLast7Days,
+            reviewsLast7Days,
+            activeDaysLast7Days,
+            weeklyScore: Math.max(0, weeklyScore),
+            computedScore: isMe ? myScore : computedScore,
+            _hasLangActivity: true,
+            ...(isMe ? { lastActive: Date.now(), updatedAt: Date.now(), lastUpdated: Date.now() } : {})
+        };
+    }, [
+        userId, isEnglishMode, myScore, computeScore, myEnActivity, vocabMastery,
+        enGrammarStats, profile, t, myWeeklyStats, xpDetails.level, kanjiSrsStats, streak
+    ]);
+
+    const buildSortedParticipants = useCallback((isWeeklyMode) => {
+        let list = leaderboardData.map(u => mapParticipant(u, isWeeklyMode));
+
+        if (userId && !list.some(u => u.id === userId)) {
+            list.push(mapParticipant({ id: userId }, isWeeklyMode));
+        }
+
+        // Trong chế độ Tiếng Anh: chỉ hiện học viên có dữ liệu học Tiếng Anh (không lẫn học viên chỉ học Tiếng Nhật)
+        if (isEnglishMode) {
+            list = list.filter(u => u._hasLangActivity);
+        }
+
         if (searchTerm.trim()) {
             const term = searchTerm.toLowerCase();
             list = list.filter(u => (u.displayName || '').toLowerCase().includes(term));
         }
 
-        // Sắp xếp
         list.sort((a, b) => {
-            if (sortBy === 'vocab') {
-                return (b.totalCards || 0) - (a.totalCards || 0);
-            }
-            if (sortBy === 'kanji') {
-                return (b.kanjiTotal || 0) - (a.kanjiTotal || 0);
-            }
+            if (sortBy === 'vocab') return (b.totalCards || 0) - (a.totalCards || 0);
+            if (sortBy === 'kanji') return (b.kanjiTotal || 0) - (a.kanjiTotal || 0);
+            if (sortBy === 'grammar') return (b.grammarTotal || 0) - (a.grammarTotal || 0);
             if (sortBy === 'mastered') {
-                const totalMasteredA = (a.mastered || 0) + (a.kanjiMastered || 0);
-                const totalMasteredB = (b.mastered || 0) + (b.kanjiMastered || 0);
+                const totalMasteredA = (a.mastered || 0) + (isEnglishMode ? (a.grammarMastered || 0) : (a.kanjiMastered || 0));
+                const totalMasteredB = (b.mastered || 0) + (isEnglishMode ? (b.grammarMastered || 0) : (b.kanjiMastered || 0));
                 return totalMasteredB - totalMasteredA;
             }
-            if (sortBy === 'streak') {
-                return (b.streak || 0) - (a.streak || 0);
-            }
-            // Mặc định: Điểm tuần (weeklyScore) nếu có, fallback sang computedScore
-            if (b.weeklyScore !== a.weeklyScore) {
+            if (sortBy === 'streak') return (b.streak || 0) - (a.streak || 0);
+            if (isWeeklyMode && b.weeklyScore !== a.weeklyScore) {
                 return (b.weeklyScore || 0) - (a.weeklyScore || 0);
             }
             return (b.computedScore || 0) - (a.computedScore || 0);
         });
 
         return list;
-    }, [leaderboardData, userId, profile, xpDetails.level, totalCards, vocabMastery.mastered, kanjiSrsStats.total, kanjiSrsStats.mastered, streak, myWeeklyStats, myScore, searchTerm, sortBy, computeScore, t]);
+    }, [leaderboardData, mapParticipant, userId, isEnglishMode, searchTerm, sortBy]);
+
+    // 1. Danh sách người dùng Bảng xếp hạng tuần
+    const weeklyParticipants = useMemo(() => buildSortedParticipants(true), [buildSortedParticipants]);
 
     // 2. Danh sách người dùng Bảng Vàng Cao Thủ (All-Time)
-    const allTimeParticipants = useMemo(() => {
-        let list = leaderboardData.map(u => {
-            const isMe = u.id === userId;
-            const computedScore = computeScore(u);
-
-            return {
-                ...u,
-                id: u.id,
-                displayName: isMe ? (profile?.displayName || t('leaderboard.you', 'Bạn')) : (u.displayName || t('leaderboard.learner', 'Học viên')),
-                avatar: isMe ? (profile?.avatar || 'default') : (u.avatar || 'default'),
-                level: isMe ? xpDetails.level : (u.level || 1),
-                title: isMe ? getLevelTitle(xpDetails.level, t) : (u.title || getLevelTitle(u.level || 1, t)),
-                totalCards: isMe ? totalCards : (Number(u.totalCards) || 0),
-                mastered: isMe ? vocabMastery.mastered : (Number(u.mastered) || 0),
-                kanjiTotal: isMe ? kanjiSrsStats.total : (Number(u.kanjiTotal) || 0),
-                kanjiMastered: isMe ? kanjiSrsStats.mastered : (Number(u.kanjiMastered) || 0),
-                streak: isMe ? streak : getEffectivePublicStreak(u),
-                rawStoredStreak: Number(u.streak) || 0,
-                computedScore: isMe ? myScore : computedScore,
-                ...(isMe ? { lastActive: Date.now(), updatedAt: Date.now(), lastUpdated: Date.now() } : {})
-            };
-        });
-
-        // Nếu người dùng hiện tại chưa có trong leaderboardData thì đưa vào
-        if (userId && !list.some(u => u.id === userId)) {
-            list.push({
-                id: userId,
-                displayName: profile?.displayName || t('leaderboard.you', 'Bạn'),
-                avatar: profile?.avatar || 'default',
-                level: xpDetails.level,
-                title: getLevelTitle(xpDetails.level, t),
-                totalCards: totalCards,
-                mastered: vocabMastery.mastered,
-                kanjiTotal: kanjiSrsStats.total,
-                kanjiMastered: kanjiSrsStats.mastered,
-                streak: streak,
-                computedScore: myScore,
-                lastActive: Date.now(),
-                updatedAt: Date.now(),
-                lastUpdated: Date.now()
-            });
-        }
-
-        // Lọc tìm kiếm
-        if (searchTerm.trim()) {
-            const term = searchTerm.toLowerCase();
-            list = list.filter(u => (u.displayName || '').toLowerCase().includes(term));
-        }
-
-        // Sắp xếp
-        list.sort((a, b) => {
-            if (sortBy === 'vocab') {
-                return (b.totalCards || 0) - (a.totalCards || 0);
-            }
-            if (sortBy === 'kanji') {
-                return (b.kanjiTotal || 0) - (a.kanjiTotal || 0);
-            }
-            if (sortBy === 'mastered') {
-                const totalMasteredA = (a.mastered || 0) + (a.kanjiMastered || 0);
-                const totalMasteredB = (b.mastered || 0) + (b.kanjiMastered || 0);
-                return totalMasteredB - totalMasteredA;
-            }
-            if (sortBy === 'streak') {
-                return (b.streak || 0) - (a.streak || 0);
-            }
-            return (b.computedScore || 0) - (a.computedScore || 0); // Mặc định: Điểm XP
-        });
-
-        return list;
-    }, [leaderboardData, userId, profile, xpDetails.level, totalCards, vocabMastery.mastered, kanjiSrsStats.total, kanjiSrsStats.mastered, streak, myScore, searchTerm, sortBy, computeScore, t]);
+    const allTimeParticipants = useMemo(() => buildSortedParticipants(false), [buildSortedParticipants]);
 
     // Danh sách người dùng hiển thị theo tab đang chọn
     const activeParticipants = useMemo(() => {
@@ -634,12 +649,20 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                             {activeLeaderboardTab === 'weekly' ? (
                                 <>
                                     <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 fill-amber-400 shrink-0" />
-                                    <span className="truncate">{t('leaderboard.weeklyRaceTitle', 'Bảng Xếp Hạng Tuần Này')}</span>
+                                    <span className="truncate">
+                                        {isEnglishMode
+                                            ? 'Bảng Xếp Hạng Tiếng Anh — Tuần Này'
+                                            : t('leaderboard.weeklyRaceTitle', 'Bảng Xếp Hạng Tuần Này')}
+                                    </span>
                                 </>
                             ) : (
                                 <>
                                     <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 fill-amber-400 shrink-0" />
-                                    <span className="truncate">{t('leaderboard.allTimeTitle', 'Bảng Vàng Cao Thủ')}</span>
+                                    <span className="truncate">
+                                        {isEnglishMode
+                                            ? 'Bảng Vàng Cao Thủ Tiếng Anh (TOEIC & IELTS)'
+                                            : t('leaderboard.allTimeTitle', 'Bảng Vàng Cao Thủ')}
+                                    </span>
                                 </>
                             )}
                         </h3>
@@ -651,9 +674,13 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                         )}
                     </div>
                     <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 leading-snug sm:leading-relaxed">
-                        {activeLeaderboardTab === 'weekly'
-                            ? t('leaderboard.weeklyRaceSub', 'Xếp hạng học viên theo tiến độ học và điểm XP tích lũy trong 7 ngày qua.')
-                            : t('leaderboard.allTimeSub', 'Vinh danh học viên có tổng điểm XP, từ vựng & chữ Hán xuất sắc nhất.')}
+                        {isEnglishMode
+                            ? (activeLeaderboardTab === 'weekly'
+                                ? 'Chỉ tính riêng tiến độ học Tiếng Anh (Từ vựng, Ngữ pháp SRS, Dictation, Reading, Writing & Speaking) trong 7 ngày qua.'
+                                : 'Vinh danh học viên Tiếng Anh (TOEIC & IELTS) có điểm XP, từ vựng & ngữ pháp xuất sắc nhất — tách biệt hoàn toàn với Tiếng Nhật.')
+                            : (activeLeaderboardTab === 'weekly'
+                                ? t('leaderboard.weeklyRaceSub', 'Xếp hạng học viên theo tiến độ học và điểm XP tích lũy trong 7 ngày qua.')
+                                : t('leaderboard.allTimeSub', 'Vinh danh học viên có tổng điểm XP, từ vựng & chữ Hán xuất sắc nhất.'))}
                     </p>
                 </div>
 
@@ -683,11 +710,13 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                 ? `${formatScore(entry.totalCards || 0)} từ`
                                 : sortBy === 'kanji'
                                     ? `${formatScore(entry.kanjiTotal || 0)} kanji`
-                                    : sortBy === 'mastered'
-                                        ? `${formatScore((entry.mastered || 0) + (entry.kanjiMastered || 0))} thuộc`
-                                        : sortBy === 'streak'
-                                            ? `${formatScore(entry.streak || 0)} ngày`
-                                            : `${formatScore(entryXp)} XP`;
+                                    : sortBy === 'grammar'
+                                        ? `${formatScore(entry.grammarTotal || 0)} bài`
+                                        : sortBy === 'mastered'
+                                            ? `${formatScore((entry.mastered || 0) + (isEnglishMode ? (entry.grammarMastered || 0) : (entry.kanjiMastered || 0)))} thuộc`
+                                            : sortBy === 'streak'
+                                                ? `${formatScore(entry.streak || 0)} ngày`
+                                                : `${formatScore(entryXp)} XP`;
                             const isFirst = rank === 1;
                             const isSecond = rank === 2;
 
@@ -800,13 +829,22 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                     {/* Sort Options: Clean 5-column mobile grid (zero right-edge cutoff) -> inline row on sm+ */}
                     <div className="grid grid-cols-5 gap-1.5 sm:flex sm:items-center sm:flex-wrap sm:gap-2">
                         <span className="hidden md:inline text-[11px] font-extrabold text-slate-400 dark:text-slate-500 whitespace-nowrap mr-0.5">{t('leaderboard.sortBy', 'Sắp xếp:')}</span>
-                        {[
-                            { id: 'score', shortLabel: 'XP', label: t('leaderboard.sortScore', 'Điểm XP'), icon: Star },
-                            { id: 'vocab', shortLabel: 'Từ vựng', label: t('leaderboard.sortVocab', 'Từ vựng'), icon: BookOpen },
-                            { id: 'kanji', shortLabel: 'Kanji', label: 'Kanji', icon: Languages },
-                            { id: 'mastered', shortLabel: 'Thuộc', label: t('leaderboard.sortMastered', 'Đã thuộc'), icon: CheckCircle2 },
-                            { id: 'streak', shortLabel: 'Streak', label: 'Streak', icon: Flame },
-                        ].map(opt => {
+                        {(isEnglishMode
+                            ? [
+                                { id: 'score', shortLabel: 'XP', label: 'XP Anh', icon: Star },
+                                { id: 'vocab', shortLabel: 'Từ vựng', label: 'Từ vựng', icon: BookOpen },
+                                { id: 'grammar', shortLabel: 'Ngữ pháp', label: 'Ngữ pháp', icon: Layers },
+                                { id: 'mastered', shortLabel: 'Thuộc', label: 'Đã thuộc', icon: CheckCircle2 },
+                                { id: 'streak', shortLabel: 'Streak', label: 'Streak', icon: Flame },
+                            ]
+                            : [
+                                { id: 'score', shortLabel: 'XP', label: t('leaderboard.sortScore', 'Điểm XP'), icon: Star },
+                                { id: 'vocab', shortLabel: 'Từ vựng', label: t('leaderboard.sortVocab', 'Từ vựng'), icon: BookOpen },
+                                { id: 'kanji', shortLabel: 'Kanji', label: 'Kanji', icon: Languages },
+                                { id: 'mastered', shortLabel: 'Thuộc', label: t('leaderboard.sortMastered', 'Đã thuộc'), icon: CheckCircle2 },
+                                { id: 'streak', shortLabel: 'Streak', label: 'Streak', icon: Flame },
+                            ]
+                        ).map(opt => {
                             const Icon = opt.icon;
                             const isActive = sortBy === opt.id;
                             return (
@@ -863,11 +901,13 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                 ? { value: formatScore(user.totalCards || 0), unit: 'từ' }
                                 : sortBy === 'kanji'
                                     ? { value: formatScore(user.kanjiTotal || 0), unit: 'kanji' }
-                                    : sortBy === 'mastered'
-                                        ? { value: formatScore((user.mastered || 0) + (user.kanjiMastered || 0)), unit: 'thuộc' }
-                                        : sortBy === 'streak'
-                                            ? { value: formatScore(user.streak || 0), unit: 'ngày' }
-                                            : { value: formatScore(scoreValue), unit: 'XP' };
+                                    : sortBy === 'grammar'
+                                        ? { value: formatScore(user.grammarTotal || 0), unit: 'bài' }
+                                        : sortBy === 'mastered'
+                                            ? { value: formatScore((user.mastered || 0) + (isEnglishMode ? (user.grammarMastered || 0) : (user.kanjiMastered || 0))), unit: 'thuộc' }
+                                            : sortBy === 'streak'
+                                                ? { value: formatScore(user.streak || 0), unit: 'ngày' }
+                                                : { value: formatScore(scoreValue), unit: 'XP' };
 
                             return (
                                 <div
@@ -907,7 +947,7 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                             </div>
 
                                             {/* Row Line 2: Compact Level + Streak chip */}
-                                            {(user.streak > 0 || user.level > 1 || (isCurrentUserAdmin && (isMe || (user.rawStoredStreak || 0) > 0))) && (
+                                            {(user.streak > 0 || user.level > 1 || (!isEnglishMode && isCurrentUserAdmin && (isMe || (user.rawStoredStreak || 0) > 0))) && (
                                                 <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                                                     <span className="text-[10px] font-mono font-bold text-slate-400 dark:text-slate-500">
                                                         LV.{user.level || 1}
@@ -915,24 +955,24 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                                     {user.streak > 0 && (
                                                         <span
                                                             onClick={(e) => {
-                                                                if (isCurrentUserAdmin) {
+                                                                if (!isEnglishMode && isCurrentUserAdmin) {
                                                                     e.stopPropagation();
                                                                     setTargetStreakUser(user);
                                                                     setCustomStreakInput(String(user.streak || 30));
                                                                     setShowStreakRestoreModal(true);
                                                                 }
                                                             }}
-                                                            title={isCurrentUserAdmin ? (isMe ? "Admin: Nhấn để chỉnh sửa chuỗi Streak của bạn" : `Admin: Chỉnh sửa chuỗi Streak cho ${user.displayName || 'học viên'}`) : undefined}
+                                                            title={!isEnglishMode && isCurrentUserAdmin ? (isMe ? "Admin: Nhấn để chỉnh sửa chuỗi Streak của bạn" : `Admin: Chỉnh sửa chuỗi Streak cho ${user.displayName || 'học viên'}`) : undefined}
                                                             className={`inline-flex items-center gap-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-400 shrink-0 ${
-                                                                isCurrentUserAdmin ? 'cursor-pointer hover:scale-105 active:scale-95 transition-transform bg-amber-500/12 hover:bg-amber-500/20 px-1.5 py-0.5 rounded-md border border-amber-500/30 leading-none' : ''
+                                                                !isEnglishMode && isCurrentUserAdmin ? 'cursor-pointer hover:scale-105 active:scale-95 transition-transform bg-amber-500/12 hover:bg-amber-500/20 px-1.5 py-0.5 rounded-md border border-amber-500/30 leading-none' : ''
                                                             }`}
                                                         >
                                                             <Flame className="w-3 h-3 fill-amber-500 text-amber-500 shrink-0" />
                                                             <span className="tabular-nums">{user.streak}</span>
-                                                            {isCurrentUserAdmin && <span className="text-[9px] text-amber-700 dark:text-amber-300 font-bold underline ml-0.5">Sửa</span>}
+                                                            {!isEnglishMode && isCurrentUserAdmin && <span className="text-[9px] text-amber-700 dark:text-amber-300 font-bold underline ml-0.5">Sửa</span>}
                                                         </span>
                                                     )}
-                                                    {isCurrentUserAdmin && (user.streak === 0 && (isMe || (user.rawStoredStreak || 0) > 0)) && (
+                                                    {!isEnglishMode && isCurrentUserAdmin && (user.streak === 0 && (isMe || (user.rawStoredStreak || 0) > 0)) && (
                                                         <button
                                                             type="button"
                                                             onClick={(e) => {
@@ -968,7 +1008,9 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                         <div className="px-3 py-3 sm:px-5 sm:py-4 bg-slate-50/90 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 space-y-2.5 animate-fade-in text-xs">
                                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 font-mono">
                                                 <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                                                    <span className="text-slate-400 text-[9.5px] sm:text-[10px] block font-sans font-bold">{t('leaderboard.vocabStudyHeading', 'TỪ VỰNG HỌC TẬP')}</span>
+                                                    <span className="text-slate-400 text-[9.5px] sm:text-[10px] block font-sans font-bold">
+                                                        {isEnglishMode ? 'TỪ VỰNG TIẾNG ANH' : t('leaderboard.vocabStudyHeading', 'TỪ VỰNG HỌC TẬP')}
+                                                    </span>
                                                     <span className="text-slate-800 dark:text-slate-100 font-black text-sm">
                                                         {t('leaderboard.wordsCount', '{count} từ').replace('{count}', formatScore(user.totalCards || 0))}
                                                     </span>
@@ -976,15 +1018,27 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                                         {t('leaderboard.masteredCount', '✓ {count} đã thuộc').replace('{count}', formatScore(user.mastered || 0))}
                                                     </span>
                                                 </div>
-                                                <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                                                    <span className="text-slate-400 text-[9.5px] sm:text-[10px] block font-sans font-bold">{t('leaderboard.kanjiStudyHeading', 'CHỮ HÁN (KANJI)')}</span>
-                                                    <span className="text-slate-800 dark:text-slate-100 font-black text-sm">
-                                                        {t('leaderboard.kanjiCount', '{count} tự').replace('{count}', formatScore(user.kanjiTotal || 0))}
-                                                    </span>
-                                                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block mt-0.5">
-                                                        {t('leaderboard.masteredCount', '✓ {count} đã thuộc').replace('{count}', formatScore(user.kanjiMastered || 0))}
-                                                    </span>
-                                                </div>
+                                                {isEnglishMode ? (
+                                                    <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                                        <span className="text-slate-400 text-[9.5px] sm:text-[10px] block font-sans font-bold">NGỮ PHÁP ANH (SRS)</span>
+                                                        <span className="text-slate-800 dark:text-slate-100 font-black text-sm">
+                                                            {formatScore(user.grammarTotal || 0)} chuyên đề
+                                                        </span>
+                                                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block mt-0.5">
+                                                            ✓ {formatScore(user.grammarMastered || 0)} đã thuộc
+                                                        </span>
+                                                    </div>
+                                                ) : (
+                                                    <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                                        <span className="text-slate-400 text-[9.5px] sm:text-[10px] block font-sans font-bold">{t('leaderboard.kanjiStudyHeading', 'CHỮ HÁN (KANJI)')}</span>
+                                                        <span className="text-slate-800 dark:text-slate-100 font-black text-sm">
+                                                            {t('leaderboard.kanjiCount', '{count} tự').replace('{count}', formatScore(user.kanjiTotal || 0))}
+                                                        </span>
+                                                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block mt-0.5">
+                                                            {t('leaderboard.masteredCount', '✓ {count} đã thuộc').replace('{count}', formatScore(user.kanjiMastered || 0))}
+                                                        </span>
+                                                    </div>
+                                                )}
                                                 <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
                                                     <span className="text-slate-400 text-[9.5px] sm:text-[10px] block font-sans font-bold">{t('leaderboard.streakHeading', 'CHUỖI NGÀY')}</span>
                                                     <span className="text-amber-500 font-black text-sm flex items-center gap-1">
@@ -995,7 +1049,9 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                                     </span>
                                                 </div>
                                                 <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                                                    <span className="text-slate-400 text-[9.5px] sm:text-[10px] block font-sans font-bold">{t('leaderboard.totalXpHeading', 'TỔNG ĐIỂM XP')}</span>
+                                                    <span className="text-slate-400 text-[9.5px] sm:text-[10px] block font-sans font-bold">
+                                                        {isEnglishMode ? 'XP TIẾNG ANH' : t('leaderboard.totalXpHeading', 'TỔNG ĐIỂM XP')}
+                                                    </span>
                                                     <span className="text-amber-500 font-black text-sm flex items-center gap-1">
                                                         <Star className="w-3.5 h-3.5 fill-amber-400" /> {formatScore(user.computedScore || 0)} XP
                                                     </span>
@@ -1072,7 +1128,9 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                 </span>
                             </h4>
                             <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
-                                {t('leaderboard.rulesSub', 'Cách tính điểm XP, từ vựng, chữ Hán & xếp hạng.')}
+                                {isEnglishMode
+                                    ? 'Cách tính điểm XP Tiếng Anh, từ vựng TOEIC/IELTS, ngữ pháp SRS & xếp hạng.'
+                                    : t('leaderboard.rulesSub', 'Cách tính điểm XP, từ vựng, chữ Hán & xếp hạng.')}
                             </p>
                         </div>
                     </div>
@@ -1094,11 +1152,19 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                     <span className="font-bold text-slate-800 dark:text-slate-100">{t('leaderboard.totalCreatedWords', 'Tổng số từ tạo ra')}</span>
                                     <span className="text-[10px] text-emerald-600 block mt-0.5">{t('leaderboard.plusMasteredWords', '+ Số từ đã thuộc')}</span>
                                 </div>
-                                <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                                    <span className="text-slate-400 text-[10px] block font-sans">KANJI</span>
-                                    <span className="font-bold text-slate-800 dark:text-slate-100">{t('leaderboard.totalLearnedKanji', 'Tổng chữ Hán học')}</span>
-                                    <span className="text-[10px] text-emerald-600 block mt-0.5">{t('leaderboard.plusMasteredKanji', '+ Số Kanji đã thuộc')}</span>
-                                </div>
+                                {isEnglishMode ? (
+                                    <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                        <span className="text-slate-400 text-[10px] block font-sans">NGỮ PHÁP ANH</span>
+                                        <span className="font-bold text-slate-800 dark:text-slate-100">60 chuyên đề SRS</span>
+                                        <span className="text-[10px] text-emerald-600 block mt-0.5">+ Số điểm đã thuộc</span>
+                                    </div>
+                                ) : (
+                                    <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                        <span className="text-slate-400 text-[10px] block font-sans">KANJI</span>
+                                        <span className="font-bold text-slate-800 dark:text-slate-100">{t('leaderboard.totalLearnedKanji', 'Tổng chữ Hán học')}</span>
+                                        <span className="text-[10px] text-emerald-600 block mt-0.5">{t('leaderboard.plusMasteredKanji', '+ Số Kanji đã thuộc')}</span>
+                                    </div>
+                                )}
                                 <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
                                     <span className="text-slate-400 text-[10px] block font-sans">{t('leaderboard.weeklyXpLabel', 'ĐIỂM XP TUẦN')}</span>
                                     <span className="font-bold text-amber-600 dark:text-amber-400">{t('leaderboard.weeklyXpDesc', 'Hoạt động trong 7 ngày')}</span>
@@ -1118,22 +1184,45 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                 <span>{t('leaderboard.section2Title', '2. Quy Định Thưởng XP Các Hoạt Động Học Tập ⚡')}</span>
                             </div>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 font-mono">
-                                <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                                    <span className="text-slate-400 text-[10px] block font-sans font-bold">{t('leaderboard.vocabSrsReward', '🔄 ÔN TỪ VỰNG (SRS)')}</span>
-                                    <span className="text-slate-700 dark:text-slate-300">{t('leaderboard.vocabSrsRewardDetail', 'Tốt: +4 | Dễ: +6 XP')}</span>
-                                </div>
-                                <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                                    <span className="text-slate-400 text-[10px] block font-sans font-bold">{t('leaderboard.kanjiSrsReward', '🏮 ÔN KANJI (SRS)')}</span>
-                                    <span className="text-slate-700 dark:text-slate-300">{t('leaderboard.kanjiSrsRewardDetail', 'Tốt: +6 | Dễ: +10 XP')}</span>
-                                </div>
-                                <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                                    <span className="text-slate-400 text-[10px] block font-sans font-bold">{t('leaderboard.flashcardReward', '🎴 FLASHCARD & BÀI HỌC')}</span>
-                                    <span className="text-slate-700 dark:text-slate-300">{t('leaderboard.flashcardRewardDetail', 'Lật thẻ: +3 XP/thẻ')}</span>
-                                </div>
-                                <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-                                    <span className="text-slate-400 text-[10px] block font-sans font-bold">{t('leaderboard.quizReward', '🎮 LUYỆN THI & QUIZ')}</span>
-                                    <span className="text-slate-700 dark:text-slate-300">{t('leaderboard.quizRewardDetail', 'Trắc nghiệm: +2 XP/câu')}</span>
-                                </div>
+                                {isEnglishMode ? (
+                                    <>
+                                        <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                            <span className="text-slate-400 text-[10px] block font-sans font-bold">📚 TỪ VỰNG & NGỮ PHÁP SRS</span>
+                                            <span className="text-slate-700 dark:text-slate-300">Tốt: +5 | Dễ: +8 XP</span>
+                                        </div>
+                                        <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                            <span className="text-slate-400 text-[10px] block font-sans font-bold">🎧 NGHE DICTATION</span>
+                                            <span className="text-slate-700 dark:text-slate-300">Chuẩn ≥85%: +10 XP/câu</span>
+                                        </div>
+                                        <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                            <span className="text-slate-400 text-[10px] block font-sans font-bold">📖 ĐỌC HIỂU & PART 5</span>
+                                            <span className="text-slate-700 dark:text-slate-300">+4 đến +8 XP/câu đúng</span>
+                                        </div>
+                                        <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                            <span className="text-slate-400 text-[10px] block font-sans font-bold">✍️ WRITING & SPEAKING AI</span>
+                                            <span className="text-slate-700 dark:text-slate-300">Hoàn thành bài: +25 XP</span>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                            <span className="text-slate-400 text-[10px] block font-sans font-bold">{t('leaderboard.vocabSrsReward', '🔄 ÔN TỪ VỰNG (SRS)')}</span>
+                                            <span className="text-slate-700 dark:text-slate-300">{t('leaderboard.vocabSrsRewardDetail', 'Tốt: +4 | Dễ: +6 XP')}</span>
+                                        </div>
+                                        <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                            <span className="text-slate-400 text-[10px] block font-sans font-bold">{t('leaderboard.kanjiSrsReward', '🏮 ÔN KANJI (SRS)')}</span>
+                                            <span className="text-slate-700 dark:text-slate-300">{t('leaderboard.kanjiSrsRewardDetail', 'Tốt: +6 | Dễ: +10 XP')}</span>
+                                        </div>
+                                        <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                            <span className="text-slate-400 text-[10px] block font-sans font-bold">{t('leaderboard.flashcardReward', '🎴 FLASHCARD & BÀI HỌC')}</span>
+                                            <span className="text-slate-700 dark:text-slate-300">{t('leaderboard.flashcardRewardDetail', 'Lật thẻ: +3 XP/thẻ')}</span>
+                                        </div>
+                                        <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+                                            <span className="text-slate-400 text-[10px] block font-sans font-bold">{t('leaderboard.quizReward', '🎮 LUYỆN THI & QUIZ')}</span>
+                                            <span className="text-slate-700 dark:text-slate-300">{t('leaderboard.quizRewardDetail', 'Trắc nghiệm: +2 XP/câu')}</span>
+                                        </div>
+                                    </>
+                                )}
                             </div>
                         </div>
                     </div>

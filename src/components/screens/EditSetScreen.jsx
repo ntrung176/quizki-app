@@ -14,7 +14,7 @@ import JsonImportModal from '../cards/JsonImportModal';
 import PremiumLockedModal from '../ui/PremiumLockedModal';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
-import { getLanguageService, isEnglishCard, isKoreanCard } from '../../languages';
+import { getLanguageService, isEnglishCard } from '../../languages';
 import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
 
 const isCardModified = (card, originalCard) => {
@@ -58,7 +58,7 @@ const EditSetScreen = ({
     canUserUseAI
 }) => {
     const { t } = useLanguage();
-    const { isEnglishMode, isKoreanMode } = useTargetLanguage();
+    const { isEnglishMode } = useTargetLanguage();
     const folder = folderId === 'unfiled' ? { name: t('editSet.unfiledCards', 'Từ vựng lẻ'), description: t('editSet.unfiledDesc', 'Các từ vựng không thuộc sổ tay nào'), coverImage: null } : (folders.find(f => f.id === folderId) || { name: t('editSet.defaultSetName', 'Sổ tay'), description: '', coverImage: null });
     const [title, setTitle] = useState(folder.name || '');
     const [description, setDescription] = useState(folder.description || '');
@@ -215,9 +215,8 @@ const EditSetScreen = ({
         const aiData = await onGeminiAssist(card.front, card.pos, card.level, card.back, false);
 
         if (aiData) {
-            const langService = getLanguageService(card.front || card, isEnglishMode, isKoreanMode);
+            const langService = getLanguageService(card.front || card, isEnglishMode);
             const cardIsEng = langService.code === 'en';
-            const cardIsKo = langService.code === 'ko';
 
             setCards(prev => prev.map(c => {
                 if (c.id === id) {
@@ -228,15 +227,15 @@ const EditSetScreen = ({
                         ipa: cardIsEng ? (aiData.ipa || c.ipa || '') : '',
                         sinoVietnamese: cardIsEng ? '' : (aiData.sinoVietnamese || c.sinoVietnamese),
                         synonym: aiData.synonym || c.synonym,
-                        synonymSinoVietnamese: (cardIsEng || cardIsKo) ? '' : (aiData.synonymSinoVietnamese || c.synonymSinoVietnamese),
+                        synonymSinoVietnamese: cardIsEng ? '' : (aiData.synonymSinoVietnamese || c.synonymSinoVietnamese),
                         example: aiData.example || c.example,
                         exampleMeaning: aiData.exampleMeaning || c.exampleMeaning,
                         nuance: aiData.nuance || c.nuance,
                         pos: aiData.pos || c.pos,
                         level: aiData.level || c.level,
                         reading: cardIsEng ? '' : (aiData.reading || c.reading || ''),
-                        accent: (cardIsEng || cardIsKo) ? '' : (aiData.accent !== undefined ? String(aiData.accent) : (c.accent || '')),
-                        targetLanguage: cardIsKo ? 'ko' : (cardIsEng ? 'en' : 'ja')
+                        accent: cardIsEng ? '' : (aiData.accent !== undefined ? String(aiData.accent) : (c.accent || '')),
+                        targetLanguage: cardIsEng ? 'en' : 'ja'
                     };
                 }
                 return c;
@@ -467,7 +466,6 @@ const EditSetScreen = ({
 
                         if (isModified || needsFolderUpdate) {
                             const cardIsEng = isEnglishCard(card, isEnglishMode);
-                            const cardIsKo = isKoreanCard(card, isKoreanMode);
 
                             const updates = {
                                 front: card.front, back: card.back, 
@@ -476,10 +474,10 @@ const EditSetScreen = ({
                                 example: card.example, exampleMeaning: card.exampleMeaning, 
                                 nuance: card.nuance, pos: card.pos, level: card.level, 
                                 sinoVietnamese: cardIsEng ? '' : card.sinoVietnamese, 
-                                synonymSinoVietnamese: (cardIsEng || cardIsKo) ? '' : card.synonymSinoVietnamese, 
+                                synonymSinoVietnamese: cardIsEng ? '' : card.synonymSinoVietnamese, 
                                 reading: cardIsEng ? '' : (card.reading || ''), 
-                                accent: (cardIsEng || cardIsKo) ? '' : (card.accent || ''),
-                                targetLanguage: cardIsKo ? 'ko' : (cardIsEng ? 'en' : (card.targetLanguage || 'ja')),
+                                accent: cardIsEng ? '' : (card.accent || ''),
+                                targetLanguage: cardIsEng ? 'en' : (card.targetLanguage || 'ja'),
                                 imageBase64: card.imageBase64, audioBase64: card.audioBase64
                             };
                             if (needsFolderUpdate) {

@@ -48,17 +48,24 @@ export const commitValidatedXpTransaction = async ({
     displayName = '',
     photoURL = '',
     publicStatsCollectionPath = null,
+    targetLanguage = null,
 }) => {
     if (!db || !appId || !userId) return { awarded: 0, newXp: null };
     const cleanAmount = Math.max(0, Math.min(Math.floor(Number(amount) || 0), XP_POLICY.MAX_XP_PER_WRITE));
     if (cleanAmount <= 0) return { awarded: 0, newXp: null };
 
+    const activeLang = targetLanguage
+        || (typeof localStorage !== 'undefined' && localStorage.getItem('quizki_target_language') === 'en' ? 'en' : 'ja');
+
     const profileRef = doc(db, `artifacts/${appId}/users/${userId}/settings/profile`);
     const statsRef = doc(db, publicStatsCollectionPath || `artifacts/${appId}/public/data/userStats`, userId);
 
     const txResult = await runTransaction(db, async (tx) => {
+        // Firestore rule: all reads before writes
         const profSnap = await tx.get(profileRef);
+        const statsSnap = await tx.get(statsRef);
         const profData = profSnap.exists() ? profSnap.data() : {};
+        const statsData = statsSnap.exists() ? statsSnap.data() : {};
         const prevXp = Math.max(0, Math.floor(Number(profData.xp || 0)));
 
         const prevWindowStartMs = toMillisSafe(profData.xpWindowStart);
@@ -110,10 +117,24 @@ export const commitValidatedXpTransaction = async ({
             return { awarded: 0, newXp: 0, initializedProfile: true };
         }
 
+        const prevEnXp = Math.max(0, Math.floor(Number(statsData.enXp || 0)));
+        const prevJaXp = Math.max(
+            0,
+            Math.floor(Number(statsData.jaXp !== undefined ? statsData.jaXp : Math.max(0, prevXp - prevEnXp)))
+        );
+        const nextEnXp = activeLang === 'en'
+            ? Math.min(nextXp, prevEnXp + transition.effectiveDelta)
+            : prevEnXp;
+        const nextJaXp = activeLang === 'ja'
+            ? Math.min(nextXp, prevJaXp + transition.effectiveDelta)
+            : prevJaXp;
+
         tx.set(statsRef, {
             xp: nextXp,
             score: nextXp,
             totalXp: nextXp,
+            enXp: nextEnXp,
+            jaXp: nextJaXp,
             displayName: profData.displayName || displayName || 'User',
             photoURL: profData.photoURL || photoURL || '',
             lastActive: nowMs,
@@ -124,6 +145,9 @@ export const commitValidatedXpTransaction = async ({
             awarded: transition.effectiveDelta,
             prevXp,
             newXp: nextXp,
+            enXp: nextEnXp,
+            jaXp: nextJaXp,
+            lang: activeLang,
             cappedByDailyLimit: transition.cappedByDailyLimit,
         };
     });
@@ -131,16 +155,25 @@ export const commitValidatedXpTransaction = async ({
     if (txResult?.awarded > 0) {
         const todayStr = getSafeLocalDateString();
         const activityRef = doc(db, `artifacts/${appId}/users/${userId}/dailyActivity`, todayStr);
-        setDoc(activityRef, {
+        const activityPatch = {
             xpGained: increment(txResult.awarded),
             reviewsDone: increment(1),
             lastUpdated: Date.now(),
-        }, { merge: true }).catch(() => {});
+        };
+        if (activeLang === 'en') {
+            activityPatch.enXpGained = increment(txResult.awarded);
+            activityPatch.enReviewsDone = increment(1);
+        } else {
+            activityPatch.jaXpGained = increment(txResult.awarded);
+            activityPatch.jaReviewsDone = increment(1);
+        }
+        setDoc(activityRef, activityPatch, { merge: true }).catch(() => {});
 
         // Immutable append-only audit trail for Admin inspection
         const ledgerRef = collection(db, `artifacts/${appId}/users/${userId}/xpLedger`);
         addDoc(ledgerRef, {
             source: String(source || 'general').slice(0, 40),
+            lang: activeLang,
             amount: txResult.awarded,
             prevXp: txResult.prevXp,
             nextXp: txResult.newXp,

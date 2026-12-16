@@ -4,7 +4,12 @@ import {
     Save, CheckCircle2, AlertCircle, FileText, Film, Eye, Edit3, StopCircle, RefreshCw,
     Video, Globe, HardDrive, Check, Zap, ArrowRight, Info, Layers, CheckCircle
 } from 'lucide-react';
-import { KAIWA_LEVELS, KAIWA_CATEGORIES } from './videoKaiwaConstants';
+import {
+    KAIWA_LEVELS,
+    KAIWA_CATEGORIES,
+    ENGLISH_VIDEO_LEVELS,
+    ENGLISH_VIDEO_CATEGORIES
+} from './videoKaiwaConstants';
 import {
     extractYoutubeId,
     parseTextToSubtitles,
@@ -23,6 +28,7 @@ const VideoKaiwaAdminModal = ({
     isOpen,
     onClose,
     editingVideo = null,
+    defaultLanguage = 'ja',
     onSaveSuccess
 }) => {
     // Mode: 'auto' (Tự động YouTube & Sub) | 'manual' (Thủ công)
@@ -48,8 +54,9 @@ const VideoKaiwaAdminModal = ({
     const [title, setTitle] = useState('');
     const [titleVi, setTitleVi] = useState('');
     const [channelTitle, setChannelTitle] = useState('');
-    const [level, setLevel] = useState('N3');
-    const [category, setCategory] = useState('daily');
+    const [videoTargetLang, setVideoTargetLang] = useState(defaultLanguage || 'ja');
+    const [level, setLevel] = useState(defaultLanguage === 'en' ? 'B2' : 'N3');
+    const [category, setCategory] = useState(defaultLanguage === 'en' ? 'ted_academic' : 'daily');
     const [description, setDescription] = useState('');
     const [subtitles, setSubtitles] = useState([]);
 
@@ -104,8 +111,10 @@ const VideoKaiwaAdminModal = ({
             setTitle(editingVideo.title || '');
             setTitleVi(editingVideo.titleVi || '');
             setChannelTitle(editingVideo.channelTitle || '');
-            setLevel(editingVideo.level || 'N3');
-            setCategory(editingVideo.category || 'daily');
+            const initLang = editingVideo.targetLanguage || defaultLanguage || 'ja';
+            setVideoTargetLang(initLang);
+            setLevel(editingVideo.level || (initLang === 'en' ? 'B2' : 'N3'));
+            setCategory(editingVideo.category || (initLang === 'en' ? 'ted_academic' : 'daily'));
             setDescription(editingVideo.description || '');
             setSubtitles(editingVideo.subtitles || []);
             setSelectedVideoFile(null);
@@ -122,8 +131,10 @@ const VideoKaiwaAdminModal = ({
             setTitle('');
             setTitleVi('');
             setChannelTitle('');
-            setLevel('N3');
-            setCategory('daily');
+            const initLang = defaultLanguage || 'ja';
+            setVideoTargetLang(initLang);
+            setLevel(initLang === 'en' ? 'B2' : 'N3');
+            setCategory(initLang === 'en' ? 'ted_academic' : 'daily');
             setDescription('');
             setSubtitles([]);
             setAutoStep(0);
@@ -565,6 +576,7 @@ const VideoKaiwaAdminModal = ({
 
             const videoData = {
                 id: videoId,
+                targetLanguage: videoTargetLang || 'ja',
                 videoType: sourceType,
                 sourceType,
                 youtubeId: sourceType === 'youtube' ? youtubeId : null,
@@ -1239,16 +1251,35 @@ const VideoKaiwaAdminModal = ({
                             </div>
                         </div>
 
-                        {/* Level and Category */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {/* Language, Level and Category */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div className="space-y-1">
-                                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Cấp độ JLPT</label>
+                                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Ngôn ngữ Video</label>
+                                <select
+                                    value={videoTargetLang}
+                                    onChange={(e) => {
+                                        const nextLang = e.target.value;
+                                        setVideoTargetLang(nextLang);
+                                        setLevel(nextLang === 'en' ? 'B2' : 'N3');
+                                        setCategory(nextLang === 'en' ? 'ted_academic' : 'daily');
+                                    }}
+                                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold"
+                                >
+                                    <option value="ja">🇯🇵 Tiếng Nhật (JLPT)</option>
+                                    <option value="en">🇬🇧 Tiếng Anh (TOEIC / IELTS)</option>
+                                </select>
+                            </div>
+
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    {videoTargetLang === 'en' ? 'Cấp độ CEFR / Thi' : 'Cấp độ JLPT'}
+                                </label>
                                 <select
                                     value={level}
                                     onChange={(e) => setLevel(e.target.value)}
                                     className="w-full p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold"
                                 >
-                                    {KAIWA_LEVELS.filter(l => l.id !== 'all').map(lvl => (
+                                    {(videoTargetLang === 'en' ? ENGLISH_VIDEO_LEVELS : KAIWA_LEVELS).filter(l => l.id !== 'all').map(lvl => (
                                         <option key={lvl.id} value={lvl.id}>{lvl.label}</option>
                                     ))}
                                 </select>
@@ -1261,7 +1292,7 @@ const VideoKaiwaAdminModal = ({
                                     onChange={(e) => setCategory(e.target.value)}
                                     className="w-full p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold"
                                 >
-                                    {KAIWA_CATEGORIES.filter(c => c.id !== 'all').map(cat => (
+                                    {(videoTargetLang === 'en' ? ENGLISH_VIDEO_CATEGORIES : KAIWA_CATEGORIES).filter(c => c.id !== 'all').map(cat => (
                                         <option key={cat.id} value={cat.id}>{cat.label}</option>
                                     ))}
                                 </select>

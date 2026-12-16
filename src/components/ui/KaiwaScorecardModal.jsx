@@ -2,8 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Trophy, Award, Zap, Lightbulb, CheckCircle2, AlertCircle, RefreshCw, BarChart2, Star } from 'lucide-react';
 import { callAI } from '../../utils/aiProvider';
+import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
+import { useTargetLanguage } from '../../context/TargetLanguageContext';
 
 const KaiwaScorecardModal = ({ isOpen, onClose, conversation = [], selectedLevel = 'N5', selectedTeacher }) => {
+    const { isEnglishMode } = useTargetLanguage();
     const [loading, setLoading] = useState(false);
     const [scoreData, setScoreData] = useState(null);
 
@@ -18,7 +21,50 @@ const KaiwaScorecardModal = ({ isOpen, onClose, conversation = [], selectedLevel
             .map(m => m.text)
             .join(' | ');
 
-        const prompt = `Bạn là giám khảo hội thoại tiếng Nhật JLPT chuyên nghiệp. 
+        const useEnglish = isEnglishExplanation();
+        const prompt = isEnglishMode
+            ? (useEnglish
+                ? `You are a certified senior IELTS & TOEIC Speaking Examiner.
+Analyze the learner's English replies in this ${selectedLevel} conversation with ${selectedTeacher?.name || 'the teacher'}:
+Learner's lines: "${userMessages}"
+
+Return VALID JSON ONLY (ALL feedback, strengths, and improvements MUST BE IN ENGLISH):
+{
+  "fluencyScore": 85,
+  "grammarScore": 82,
+  "vocabLevel": "${selectedLevel}",
+  "strengths": ["Clear natural phrasing", "Relevant topic vocabulary", "Good conversational flow"],
+  "improvements": ["Use more varied linking words", "Watch verb tense consistency"],
+  "overallFeedback": "Great English speaking session! Your replies were natural and easy to follow."
+}`
+                : `Bạn là giám khảo IELTS & TOEIC Speaking chuyên nghiệp.
+Hãy phân tích các câu nói Tiếng Anh của người học trong buổi đối thoại cấp độ ${selectedLevel} với ${selectedTeacher?.name || 'giảng viên'}:
+Các câu người học đã nói: "${userMessages}"
+
+Trả về kết quả thuần JSON chuẩn (toàn bộ nhận xét bằng Tiếng Việt súc tích):
+{
+  "fluencyScore": 85,
+  "grammarScore": 82,
+  "vocabLevel": "${selectedLevel}",
+  "strengths": ["Phản xạ tiếng Anh tự nhiên", "Chọn từ vựng phù hợp ngữ cảnh", "Câu trả lời rõ ý"],
+  "improvements": ["Đa dạng hóa từ nối học thuật (however, moreover)", "Chú ý chia thì động từ nhất quán"],
+  "overallFeedback": "Buổi luyện nói Tiếng Anh rất hiệu quả! Phản xạ của bạn ngày càng tự nhiên và tự tin hơn."
+}`)
+            : (useEnglish
+                ? `You are a professional JLPT Japanese conversation examiner.
+Analyze the learner's Japanese replies in this ${selectedLevel} conversation with ${selectedTeacher?.name || 'the teacher'}:
+Learner's lines: "${userMessages}"
+
+Return VALID JSON ONLY (ALL feedback, strengths, and improvements MUST BE IN ENGLISH):
+{
+  "fluencyScore": 85,
+  "grammarScore": 80,
+  "vocabLevel": "${selectedLevel}",
+  "strengths": ["Natural conversational reflexes", "Accurate particle usage", "Clear phrasing"],
+  "improvements": ["Try using polite Keigo in greetings", "Watch て-form verb connections"],
+  "overallFeedback": "Great Kaiwa session! Your Japanese responses were natural and well-suited to the context."
+}`
+                : `Bạn là giám khảo hội thoại tiếng Nhật JLPT chuyên nghiệp. 
 Hãy phân tích các câu nói của người học trong cuộc hội thoại tiếng Nhật cấp độ ${selectedLevel} với ${selectedTeacher?.name || 'giảng viên'}:
 Các câu người học đã nói: "${userMessages}"
 
@@ -30,7 +76,7 @@ Trả về kết quả thuần JSON chuẩn với định dạng:
   "strengths": ["Phản xạ tự nhiên", "Dùng đúng trợ từ", "Phát âm rõ ràng"],
   "improvements": ["Có thể dùng kính ngữ Keigo ở đoạn chào hỏi", "Chú ý chia thể て khi nối câu"],
   "overallFeedback": "Đã hoàn thành xuất sắc bài luyện Kaiwa. Phản xạ tiếng Nhật tự nhiên và đúng ngữ cảnh!"
-}`;
+}`);
 
         try {
             const raw = await callAI(prompt, null, 'kaiwa_scorecard');
@@ -39,12 +85,19 @@ Trả về kết quả thuần JSON chuẩn với định dạng:
             setScoreData(parsed);
         } catch (e) {
             console.error("Scorecard Analysis Error:", e);
-            setScoreData({
+            setScoreData(useEnglish ? {
+                fluencyScore: 88,
+                grammarScore: 82,
+                vocabLevel: selectedLevel,
+                strengths: ["Completed the conversation naturally", "Used topic-appropriate vocabulary"],
+                improvements: [isEnglishMode ? "Expand answers with brief reasons and examples" : "Practice casual plain-form variations in friendly dialogue"],
+                overallFeedback: "Great consistency and confidence throughout this speaking session!"
+            } : {
                 fluencyScore: 88,
                 grammarScore: 82,
                 vocabLevel: selectedLevel,
                 strengths: ["Hoàn thành cuộc hội thoại tự nhiên", "Sử dụng từ vựng đúng chủ đề"],
-                improvements: ["Thực hành thêm thể thông thường trong hội thoại bạn bè"],
+                improvements: [isEnglishMode ? "Mở rộng câu trả lời thêm lý do hoặc ví dụ ngắn" : "Thực hành thêm thể thông thường trong hội thoại bạn bè"],
                 overallFeedback: "Bạn đã luyện tập rất kiên trì và tự tin!"
             });
         } finally {

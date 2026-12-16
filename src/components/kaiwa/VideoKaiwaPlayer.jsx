@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import FuriganaRenderer from './FuriganaRenderer';
 import { resolveVideoSourceUrl } from '../../utils/indexedDbVideoStorage';
+import { speakEnglishWithAccent } from '../../utils/audio';
 import { useLanguage } from '../../context/LanguageContext';
 
 const VideoKaiwaPlayer = ({
@@ -23,6 +24,7 @@ const VideoKaiwaPlayer = ({
     setShowFurigana,
     showVietnamese,
     setShowVietnamese,
+    isEnglishVideo = false,
     onWordLookup,
     onBack,
     isAdmin,
@@ -565,15 +567,38 @@ const VideoKaiwaPlayer = ({
                 <div className="flex-1 min-h-[56px] sm:min-h-[70px] lg:min-h-[90px] overflow-visible pt-2.5 pb-1.5 sm:pt-5 sm:pb-2 px-3 sm:px-4 lg:px-6 bg-transparent flex flex-col justify-center items-center text-center relative z-40">
                     {currentSub ? (
                         <div className="space-y-1 sm:space-y-1.5 lg:space-y-2 max-w-4xl mx-auto my-auto py-0.5 sm:py-1 transition-opacity duration-200">
-                            {/* Japanese Subtitle with Furigana */}
+                            {/* Subtitle Text: English clickable words vs Japanese with Furigana */}
                             <div className="text-sm sm:text-base md:text-xl lg:text-2xl font-bold text-slate-900 dark:text-white tracking-normal leading-relaxed drop-shadow-xs font-sans">
-                                <FuriganaRenderer 
-                                    text={currentSub.furigana || currentSub.ja} 
-                                    showFurigana={showFurigana} 
-                                    onWordClick={onWordLookup}
-                                    keywords={allKeywords.length > 0 ? allKeywords : (currentSub.keywords || [])}
-                                    grammar={allGrammar.length > 0 ? allGrammar : (currentSub.grammar || [])}
-                                />
+                                {isEnglishVideo || video?.targetLanguage === 'en' ? (
+                                    <span className="inline-flex flex-wrap justify-center gap-x-1.5 gap-y-0.5">
+                                        {String(currentSub.ja || currentSub.text || '').split(/\s+/).filter(Boolean).map((token, wIdx) => (
+                                            <button
+                                                key={wIdx}
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    const clean = token.replace(/[^a-zA-Z'-]/g, '');
+                                                    if (clean) {
+                                                        speakEnglishWithAccent(clean);
+                                                        onWordLookup?.(clean, 'Phát âm');
+                                                    }
+                                                }}
+                                                className="hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline decoration-emerald-400 underline-offset-4 cursor-pointer transition-colors"
+                                                title="Bấm để nghe phát âm từ này"
+                                            >
+                                                {token}
+                                            </button>
+                                        ))}
+                                    </span>
+                                ) : (
+                                    <FuriganaRenderer 
+                                        text={currentSub.furigana || currentSub.ja} 
+                                        showFurigana={showFurigana} 
+                                        onWordClick={onWordLookup}
+                                        keywords={allKeywords.length > 0 ? allKeywords : (currentSub.keywords || [])}
+                                        grammar={allGrammar.length > 0 ? allGrammar : (currentSub.grammar || [])}
+                                    />
+                                )}
                             </div>
 
                             {/* Vietnamese Translation Subtitle */}
@@ -747,22 +772,24 @@ const VideoKaiwaPlayer = ({
                                                 {t('videoKaiwa.subtitleOptions', 'Tùy chọn phụ đề')}
                                             </div>
 
-                                            {/* Furigana Toggle */}
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowFurigana(!showFurigana)}
-                                                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl font-bold transition-all text-left cursor-pointer ${
-                                                    showFurigana
-                                                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
-                                                        : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
-                                                }`}
-                                            >
-                                                <div className="flex items-center gap-2">
-                                                    <span className={`w-2 h-2 rounded-full ${showFurigana ? 'bg-[#f494bc]' : 'bg-slate-400'}`} />
-                                                    <span>{t('videoKaiwa.furigana', 'Furigana (Phiên âm)')}</span>
-                                                </div>
-                                                {showFurigana && <Check className="w-3.5 h-3.5 text-slate-900 dark:text-white" />}
-                                            </button>
+                                            {/* Furigana Toggle (Japanese only) */}
+                                            {!(isEnglishVideo || video?.targetLanguage === 'en') && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowFurigana(!showFurigana)}
+                                                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl font-bold transition-all text-left cursor-pointer ${
+                                                        showFurigana
+                                                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
+                                                            : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center gap-2">
+                                                        <span className={`w-2 h-2 rounded-full ${showFurigana ? 'bg-[#f494bc]' : 'bg-slate-400'}`} />
+                                                        <span>{t('videoKaiwa.furigana', 'Furigana (Phiên âm)')}</span>
+                                                    </div>
+                                                    {showFurigana && <Check className="w-3.5 h-3.5 text-slate-900 dark:text-white" />}
+                                                </button>
+                                            )}
 
                                             {/* Translation Toggle */}
                                             <button

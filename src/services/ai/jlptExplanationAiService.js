@@ -1,5 +1,6 @@
 import { callAI, parseJsonFromAI } from '../../utils/aiProvider';
 import { extractSourceUnderlineRules, injectUnderlinesIntoSentenceHtml } from '../../utils/jlptExplanationParser';
+import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
 
 /**
  * Strips HTML tags for clean AI prompt context
@@ -38,8 +39,58 @@ export const aiGenerateAndCheckQuestionExplanation = async ({
     }).join('\n');
 
     const currentLetter = String.fromCharCode(65 + (Number.isInteger(currentCorrectIndex) ? currentCorrectIndex : 0));
+    const useEnglish = isEnglishExplanation();
 
-    const prompt = `Bạn là chuyên gia khảo thí và sư phạm tiếng Nhật JLPT hàng đầu (JLPT Test Creator & Auditor).
+    const prompt = useEnglish
+        ? `You are an expert JLPT Japanese exam creator and auditor.
+Your task: VERIFY the correct answer and write a SUPER CONCISE, structured ENGLISH explanation for the following JLPT question.
+
+QUESTION DATA:
+- JLPT Level: ${level || 'N/A'}
+- Section: ${sectionName || 'N/A'}
+${cleanPassage ? `- Reading Passage:\n"""\n${cleanPassage.slice(0, 3000)}\n"""\n` : ''}
+${cleanTranscript ? `- Listening Transcript:\n"""\n${cleanTranscript.slice(0, 2000)}\n"""\n` : ''}
+- Question: ${cleanQ || 'Choose the best option'}
+- 4 Options:
+${cleanOpts}
+- Currently configured answer: Option ${currentLetter} (Index ${currentCorrectIndex})
+
+REQUIREMENT 1: VERIFY ANSWER (100% ACCURACY)
+1. Identify the single correct option index (0=A, 1=B, 2=C, 3=D).
+2. Compare against ${currentLetter}: set isCurrentAnswerCorrect = false if different, true if identical.
+
+REQUIREMENT 2: ULTRA-CONCISE ENGLISH EXPLANATION (READABLE IN 5-10 SECONDS)
+Follow this EXACT format inside "explanation" (ALL text in clear English except Japanese quotes):
+
+✅ Correct Answer:
+[1 crisp sentence stating directly why this option is correct]
+
+📖 Translation:
+[Natural 1-2 sentence English translation of the question/key sentence]
+
+${cleanPassage ? `📖 Key Quote: 「...」\n[Quote 1 key sentence from the passage]\n` : ''}
+📌 Why Other Options Are Wrong:
+✗ (a) [1 short line: meaning + why A is wrong — only include if A is wrong]
+✗ (b) [1 short line: meaning + why B is wrong — only include if B is wrong]
+✗ (c) [1 short line: meaning + why C is wrong — only include if C is wrong]
+✗ (d) [1 short line: meaning + why D is wrong — only include if D is wrong]
+(NOTE: List ONLY the wrong options with ✗.)
+
+📖 Core Rule & Grammar:
+[1-2 crisp sentences or 2-3 short bullets clarifying the core grammar/vocab nuance]
+
+💡 Exam Tip:
+[1 sharp memorable takeaway tip]
+
+RETURN VALID JSON ONLY (NO MARKDOWN FENCES):
+{
+  "detectedCorrectIndex": 0,
+  "detectedCorrectLetter": "A",
+  "isCurrentAnswerCorrect": true,
+  "mismatchNotice": null,
+  "explanation": "✅ Correct Answer: ...\\n\\n📖 Translation: ...\\n\\n📌 Why Other Options Are Wrong:\\n✗ (b) ...\\n\\n📖 Core Rule & Grammar: ...\\n\\n💡 Exam Tip: ..."
+}`
+        : `Bạn là chuyên gia khảo thí và sư phạm tiếng Nhật JLPT hàng đầu (JLPT Test Creator & Auditor).
 Nhiệm vụ của bạn là KIỂM TRA ĐÁP ÁN và TẠO BẢN GIẢI THÍCH CHI TIẾT THEO CHUẨN FORM QUIZKI cho câu hỏi thi sau đây.
 
 DỮ LIỆU ĐỀ BÀI:

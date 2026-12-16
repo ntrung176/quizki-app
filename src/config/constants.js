@@ -27,30 +27,6 @@ export const ENGLISH_POS_TYPES = {
     other: { label: 'Khác', short: 'Khác', color: 'bg-gray-100 text-gray-700 border-gray-200' }
 };
 
-export const KOREAN_POS_TYPES = {
-    noun: { label: 'Danh từ (명사)', short: 'N', color: 'bg-blue-100 text-blue-700 border-blue-200' },
-    verb: { label: 'Động từ (동사)', short: 'V', color: 'bg-red-100 text-red-700 border-red-200' },
-    adjective: { label: 'Tính từ (형용사)', short: 'Adj', color: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
-    adverb: { label: 'Phó từ (부사)', short: 'Adv', color: 'bg-sky-100 text-sky-700 border-sky-200' },
-    particle: { label: 'Trợ từ (조사)', short: 'Trợ từ', color: 'bg-cyan-100 text-cyan-700 border-cyan-200' },
-    conjunction: { label: 'Liên từ (접속사)', short: 'Liên từ', color: 'bg-pink-100 text-pink-700 border-pink-200' },
-    pronoun: { label: 'Đại từ (대명사)', short: 'Đại từ', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-    numeral: { label: 'Số từ (수사)', short: 'Số từ', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-    determiner: { label: 'Định từ (관형사)', short: 'Định từ', color: 'bg-teal-100 text-teal-700 border-teal-200' },
-    interjection: { label: 'Thán từ (감탄사)', short: 'Thán từ', color: 'bg-amber-100 text-amber-700 border-amber-200' },
-    expression: { label: 'Cụm từ / Quán dụng ngữ (관용구)', short: 'Cụm từ', color: 'bg-teal-100 text-teal-700 border-teal-200' },
-    other: { label: 'Khác', short: 'Khác', color: 'bg-gray-100 text-gray-700 border-gray-200' }
-};
-
-export const TOPIK_LEVELS = [
-    { value: 'TOPIK 1', label: 'TOPIK 1', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-    { value: 'TOPIK 2', label: 'TOPIK 2', color: 'bg-teal-100 text-teal-700 border-teal-200' },
-    { value: 'TOPIK 3', label: 'TOPIK 3', color: 'bg-blue-100 text-blue-700 border-blue-200' },
-    { value: 'TOPIK 4', label: 'TOPIK 4', color: 'bg-sky-100 text-sky-700 border-sky-200' },
-    { value: 'TOPIK 5', label: 'TOPIK 5', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-    { value: 'TOPIK 6', label: 'TOPIK 6', color: 'bg-rose-100 text-rose-700 border-rose-200' }
-];
-
 // Alias map: Chuẩn hóa triệt để mọi kiểu từ loại AI / từ điển trả về (tiếng Anh, tiếng Việt, JMDict)
 const POS_ALIASES = {
     'n': 'noun',
@@ -293,13 +269,6 @@ export const getPosLabel = (posKey, targetLanguage = null) => {
         'other': 'Khác'
     };
     
-    // Nếu chỉ định tiếng Hàn:
-    if (targetLanguage === 'ko' || targetLanguage === 'korean') {
-        if (KOREAN_POS_TYPES[cleanKey]) return KOREAN_POS_TYPES[cleanKey].label;
-        const normalized = normalizePosKey(posKey);
-        if (KOREAN_POS_TYPES[normalized]) return KOREAN_POS_TYPES[normalized].label;
-    }
-
     // Nếu chỉ định tiếng Anh:
     if (targetLanguage === 'en' || targetLanguage === 'english') {
         if (ENGLISH_POS_TYPES[cleanKey]) return ENGLISH_POS_TYPES[cleanKey].label;
@@ -318,9 +287,7 @@ export const getPosLabel = (posKey, targetLanguage = null) => {
     
     // Fallback nếu không có trong Tiếng Nhật:
     if (ENGLISH_POS_TYPES[cleanKey]) return ENGLISH_POS_TYPES[cleanKey].label;
-    if (KOREAN_POS_TYPES[cleanKey]) return KOREAN_POS_TYPES[cleanKey].label;
     if (ENGLISH_POS_TYPES[normalized]) return ENGLISH_POS_TYPES[normalized].label;
-    if (KOREAN_POS_TYPES[normalized]) return KOREAN_POS_TYPES[normalized].label;
     
     return posKey;
 };
@@ -331,11 +298,6 @@ export const getPosShortLabel = (posKey, targetLanguage = null) => {
     const cleanKey = String(posKey).trim().toLowerCase();
     const normalized = normalizePosKey(posKey);
 
-    if (targetLanguage === 'ko' || targetLanguage === 'korean') {
-        if (KOREAN_POS_TYPES[cleanKey]?.short) return KOREAN_POS_TYPES[cleanKey].short;
-        if (KOREAN_POS_TYPES[normalized]?.short) return KOREAN_POS_TYPES[normalized].short;
-    }
-
     if (targetLanguage === 'en' || targetLanguage === 'english') {
         if (ENGLISH_POS_TYPES[cleanKey]?.short) return ENGLISH_POS_TYPES[cleanKey].short;
         if (ENGLISH_POS_TYPES[normalized]?.short) return ENGLISH_POS_TYPES[normalized].short;
@@ -344,7 +306,6 @@ export const getPosShortLabel = (posKey, targetLanguage = null) => {
     if (POS_TYPES[normalized]?.short) return POS_TYPES[normalized].short;
     if (POS_TYPES[cleanKey]?.short) return POS_TYPES[cleanKey].short;
     if (ENGLISH_POS_TYPES[cleanKey]?.short) return ENGLISH_POS_TYPES[cleanKey].short;
-    if (KOREAN_POS_TYPES[cleanKey]?.short) return KOREAN_POS_TYPES[cleanKey].short;
 
     const full = getPosLabel(posKey, targetLanguage);
     return full.length > 10 ? `${full.slice(0, 9)}…` : full;
@@ -354,11 +315,6 @@ export const getPosColor = (posKey, targetLanguage = null) => {
     const cleanKey = posKey.trim().toLowerCase();
     const normalized = normalizePosKey(posKey);
 
-    if (targetLanguage === 'ko' || targetLanguage === 'korean') {
-        if (KOREAN_POS_TYPES[cleanKey]) return KOREAN_POS_TYPES[cleanKey].color;
-        if (KOREAN_POS_TYPES[normalized]) return KOREAN_POS_TYPES[normalized].color;
-    }
-
     if (targetLanguage === 'en' || targetLanguage === 'english') {
         if (ENGLISH_POS_TYPES[cleanKey]) return ENGLISH_POS_TYPES[cleanKey].color;
         if (ENGLISH_POS_TYPES[normalized]) return ENGLISH_POS_TYPES[normalized].color;
@@ -367,12 +323,11 @@ export const getPosColor = (posKey, targetLanguage = null) => {
     return POS_TYPES[normalized]?.color || 
            POS_TYPES[cleanKey]?.color || 
            ENGLISH_POS_TYPES[cleanKey]?.color || 
-           KOREAN_POS_TYPES[cleanKey]?.color || 
            'bg-gray-100 text-gray-700 border-gray-200';
 };
 
 export const getLevelColor = (levelValue) => {
-    const level = JLPT_LEVELS.find(l => l.value === levelValue) || TOPIK_LEVELS.find(l => l.value === levelValue);
+    const level = JLPT_LEVELS.find(l => l.value === levelValue);
     return level ? level.color : 'bg-gray-100 text-gray-700 border-gray-200';
 };
 

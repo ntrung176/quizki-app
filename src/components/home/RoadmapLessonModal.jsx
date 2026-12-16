@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { RotateCcw } from 'lucide-react';
 import { playCorrectSound, playIncorrectSound, playCompletionFanfare } from '../../utils/soundEffects';
 import { launchFanfare } from '../../utils/celebrations';
-import { speakJapanese, speakKorean, speakEnglish } from '../../utils/audio';
+import { speakJapanese, speakEnglish } from '../../utils/audio';
 import { saveRoadmapLessonComplete } from '../../data/roadmap';
 import { addRoadmapLessonItemsToSrs } from '../../utils/roadmapSrsSync';
 
@@ -110,8 +110,7 @@ const RoadmapLessonModal = ({
         setTimeout(() => setIsPlayingAudio(false), 900);
 
         try {
-            if (targetLang === 'ko' || targetLang === 'korean') speakKorean(text);
-            else if (targetLang === 'en' || targetLang === 'english') speakEnglish(text);
+            if (targetLang === 'en' || targetLang === 'english') speakEnglish(text);
             else speakJapanese(text);
         } catch (e) {
             console.warn('Audio playback error:', e);

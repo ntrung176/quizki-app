@@ -1,7 +1,7 @@
 /**
  * Vocab Highlight Helper
  * Intelligently highlights:
- * 1) The target vocabulary word inside Japanese (or English/Korean) example sentences
+ * 1) The target vocabulary word inside Japanese (or English) example sentences
  *    without breaking inline furigana brackets like `俊(しゅん)足(そく)` or `俊足[しゅんそく]`.
  * 2) The translated vocabulary meaning inside Vietnamese example translations.
  */
@@ -25,7 +25,7 @@ const GODAN_CONJUGATION_MAP = {
 
 const JP_COMMON_SUFFIXES = '(?:ます|ました|ません|ませんでした|ている|ていた|てい|て|た|ない|なかった|なく|れる|られる|せる|させる|よう|ば|たら|たり|ながら|たい|たく|かった|ければ|く|さ|すぎ|すぎる|過ぎる)?';
 
-// Vietnamese stop words (never highlighted on their own during fallback matching)
+// Vietnamese & English stop words (never highlighted on their own during fallback matching)
 const VI_STOP_WORDS = new Set([
     'và', 'hoặc', 'là', 'của', 'có', 'không', 'trong', 'ngoài', 'trên', 'dưới',
     'với', 'cho', 'từ', 'đến', 'về', 'tại', 'ở', 'khi', 'nếu', 'thì', 'mà',
@@ -36,10 +36,17 @@ const VI_STOP_WORDS = new Set([
     'nào', 'gì', 'ai', 'đâu', 'sao', 'như', 'thế', 'vậy', 'thật', 'cách',
     'sự', 'việc', 'tính', 'điều', 'cái', 'con', 'người', 'chiếc', 'bản', 'nỗi',
     'anh', 'em', 'tôi', 'bạn', 'họ', 'chúng', 'mình', 'ấy', 'ông', 'bà', 'cô',
-    'nhau', 'hơn', 'nhất', 'hay', 'rồi', 'thôi', 'nữa', 'quả', 'hãy', 'đừng'
+    'nhau', 'hơn', 'nhất', 'hay', 'rồi', 'thôi', 'nữa', 'quả', 'hãy', 'đừng',
+    // Common English stop words (for JA -> EN example translation highlighting)
+    'the', 'and', 'for', 'that', 'with', 'from', 'this', 'into', 'have', 'been',
+    'will', 'are', 'was', 'were', 'one', 'you', 'your', 'his', 'her', 'its',
+    'our', 'not', 'but', 'can', 'all', 'has', 'had', 'did', 'does', 'she',
+    'they', 'them', 'their', 'out', 'about', 'who', 'what', 'when', 'where',
+    'which', 'very', 'just', 'some', 'than', 'then', 'there', 'also', 'more',
+    'most', 'make', 'get', 'being', 'thing', 'something', 'someone'
 ]);
 
-const VI_LEADING_PREFIX_REGEX = /^(?:sự|việc|tính|độ|cách|lời|người|kẻ|con|cái|chiếc|bản|nỗi|niềm|tình trạng|trạng thái|hành động|hiện tượng)\s+/iu;
+const VI_LEADING_PREFIX_REGEX = /^(?:sự|việc|tính|độ|cách|lời|người|kẻ|con|cái|chiếc|bản|nỗi|niềm|tình trạng|trạng thái|hành động|hiện tượng|to|a|an|the|be)\s+/iu;
 
 const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -274,9 +281,9 @@ const extractJapanesePatterns = (card) => {
 };
 
 /**
- * Highlight non-Japanese (English / Korean) vocabulary word inside an example sentence.
+ * Highlight non-Japanese (English) vocabulary word inside an example sentence.
  */
-const getLatinOrHangulSegments = (sentence, card) => {
+const getLatinSegments = (sentence, card) => {
     const rawTerm = String(card?.front || '').replace(/\([^)]*\)/g, '').trim();
     if (!rawTerm) return [{ text: sentence, highlighted: false }];
 
@@ -318,10 +325,10 @@ export const getJapaneseExampleSegments = (sentence, card) => {
     if (explicit) return explicit;
     if (!card || !card.front) return [{ text, highlighted: false }];
 
-    // If card is English or Korean (no Japanese characters in front or sentence)
+    // If card is English (no Japanese characters in front or sentence)
     const hasJapanese = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(String(card.front) + text);
     if (!hasJapanese) {
-        return getLatinOrHangulSegments(text, card);
+        return getLatinSegments(text, card);
     }
 
     const { plain, map } = projectFuriganaSurface(text);
@@ -431,16 +438,35 @@ const extractVietnameseMeaningTiers = (meaningStr) => {
 };
 
 /**
+ * Build an English inflection-tolerant regex fragment for a single ASCII word (length >= 4),
+ * e.g., "experience" -> "experienc(?:e|es|ed|ing)", "study" -> "stud(?:y|ies|ied|ying)".
+ */
+const buildEnglishInflectionPattern = (word) => {
+    const clean = word.trim();
+    if (!/^[a-zA-Z]{4,}$/.test(clean)) return escapeRegExp(clean);
+    const lower = clean.toLowerCase();
+    if (lower.endsWith('y') && !/[aeiou]y$/.test(lower)) {
+        return `${escapeRegExp(clean.slice(0, -1))}(?:y|ies|ied|ying)`;
+    }
+    if (lower.endsWith('e') && !lower.endsWith('ee')) {
+        return `${escapeRegExp(clean.slice(0, -1))}(?:e|es|ed|ing)`;
+    }
+    return `${escapeRegExp(clean)}(?:s|es|ed|ing)?`;
+};
+
+/**
  * Find Unicode-word-boundary case-insensitive matches of `candidates` in `text`.
  */
-const matchVietnameseCandidates = (text, candidates, stopAtFirstMatch = false) => {
+const matchVietnameseCandidates = (text, candidates, stopAtFirstMatch = false, allowEnglishInflection = false) => {
     const ranges = [];
     for (const cand of candidates) {
         if (!cand || cand.length < 2) continue;
         // Allow flexible whitespace between words
-        const patternStr = cand
-            .split(/\s+/)
-            .map(escapeRegExp)
+        const parts = cand.split(/\s+/);
+        const patternStr = parts
+            .map((part, idx) => (allowEnglishInflection && idx === parts.length - 1)
+                ? buildEnglishInflectionPattern(part)
+                : escapeRegExp(part))
             .join('\\s+');
         const rx = new RegExp(`(?<![\\p{L}\\p{N}])${patternStr}(?![\\p{L}\\p{N}])`, 'giu');
         let match;
@@ -455,7 +481,7 @@ const matchVietnameseCandidates = (text, candidates, stopAtFirstMatch = false) =
 };
 
 /**
- * Highlight the translated vocabulary meaning inside a Vietnamese example translation.
+ * Highlight the translated vocabulary meaning inside a Vietnamese or English example translation.
  *
  * @param {string} translation
  * @param {object} card
@@ -476,14 +502,22 @@ export const getVietnameseExampleSegments = (translation, card) => {
     // Tier 1: Exact meaning phrases (highest accuracy)
     let ranges = matchVietnameseCandidates(text, phrases, false);
 
+    // Tier 1b: English-inflected phrases (e.g., "To experience" -> "experienced")
+    if (ranges.length === 0) {
+        ranges = matchVietnameseCandidates(text, phrases, false, true);
+    }
+
     // Tier 2: Meaningful 2-3 word n-grams from meaning
     if (ranges.length === 0 && ngrams.length > 0) {
         ranges = matchVietnameseCandidates(text, ngrams, true);
     }
 
-    // Tier 3: Meaningful single content word from meaning (only if distinctive)
+    // Tier 3: Meaningful single content word from meaning (exact, then English inflection)
     if (ranges.length === 0 && words.length > 0) {
         ranges = matchVietnameseCandidates(text, words, true);
+        if (ranges.length === 0) {
+            ranges = matchVietnameseCandidates(text, words, true, true);
+        }
     }
 
     return buildSegmentsFromRanges(text, ranges);

@@ -109,8 +109,7 @@ const LandingScreen = () => {
                         <div className="hidden lg:flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200/80 dark:border-slate-800">
                             {[
                                 { id: 'ja', code: 'jp', label: '日本語' },
-                                { id: 'en', code: 'gb', label: 'English' },
-                                { id: 'ko', code: 'kr', label: '한국어' }
+                                { id: 'en', code: 'gb', label: 'English' }
                             ].map((lang) => (
                                 <button
                                     key={lang.id}

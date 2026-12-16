@@ -27,6 +27,8 @@ export const useAppNavigation = () => {
             'JLPT_KAIWA': ROUTES.JLPT_KAIWA,
             'VIDEO_KAIWA': ROUTES.VIDEO_KAIWA,
             'KANA': ROUTES.KANA,
+            'IPA': ROUTES.IPA,
+            'ENGLISH_HUB': ROUTES.ENGLISH_HUB,
         };
         const route = routeMap[viewName] || ROUTES.HOME;
         if (location.pathname !== route) {
@@ -41,8 +43,8 @@ export const useAppNavigation = () => {
         if (path === ROUTES.ACCOUNT) return 'ACCOUNT';
         if (path === ROUTES.HELP) return 'HELP';
         if (path === ROUTES.KANA || path.startsWith('/kana')) return 'KANA';
-        if (path === ROUTES.HANGUL || path.startsWith('/hangul')) return 'HANGUL';
         if (path === ROUTES.IPA || path.startsWith('/ipa')) return 'IPA';
+        if (path === ROUTES.ENGLISH_HUB || path.startsWith('/english')) return 'ENGLISH_HUB';
         if (path === ROUTES.VOCAB_REVIEW) return 'VOCAB_REVIEW';
         if (path === ROUTES.VOCAB_LIST || path.startsWith('/vocab/list')) return 'VOCAB_LIST';
         if (path === ROUTES.VOCAB_ADD) return 'VOCAB_ADD';

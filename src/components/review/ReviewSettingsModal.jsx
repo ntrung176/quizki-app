@@ -39,14 +39,11 @@ const ReviewSettingsModal = ({
 }) => {
     const { t } = useLanguage();
     let contextIsEnglish = false;
-    let contextIsKorean = false;
     try {
         const targetLang = useTargetLanguage();
         contextIsEnglish = targetLang?.isEnglishMode;
-        contextIsKorean = targetLang?.isKoreanMode;
     } catch (_) {}
 
-    const isKoreanMode = contextIsKorean || (localStorage.getItem('quizki_target_language') === 'ko');
     const isEnglishMode = isEnglishModeProp !== undefined ? isEnglishModeProp : (contextIsEnglish || (localStorage.getItem('quizki_target_language') === 'en'));
     return (
         <>
@@ -90,7 +87,7 @@ const ReviewSettingsModal = ({
                                         <button
                                             onClick={() => {
                                                 setInputMode('reading');
-                                                localStorage.setItem('meaning_input_lang', isKoreanMode ? 'ko' : isEnglishMode ? 'en' : 'ja');
+                                                localStorage.setItem('meaning_input_lang', isEnglishMode ? 'en' : 'ja');
                                                 setInputValue('');
                                                 setHintCount(0);
                                             }}
@@ -99,13 +96,13 @@ const ReviewSettingsModal = ({
                                                 : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
                                                 }`}
                                         >
-                                            {isKoreanMode ? t('reviewSettings.korean', '🇰🇷 Tiếng Hàn') : isEnglishMode ? t('reviewSettings.english', '🇺🇸 Tiếng Anh') : t('reviewSettings.japanese', '🇯🇵 Tiếng Nhật')}
+                                            {isEnglishMode ? t('reviewSettings.english', '🇺🇸 Tiếng Anh') : t('reviewSettings.japanese', '🇯🇵 Tiếng Nhật')}
                                         </button>
                                     </div>
                                 </div>
 
                                 <div className="flex items-center justify-between border-t border-gray-100 dark:border-slate-700 pt-3">
-                                    <span className="text-sm font-bold text-gray-600 dark:text-gray-300">{isKoreanMode ? t('reviewSettings.showRomaja', 'Hiện phiên âm Romaja') : isEnglishMode ? t('reviewSettings.showIpa', 'Hiện phiên âm IPA') : t('reviewSettings.showFurigana', 'Bật Furigana')}</span>
+                                    <span className="text-sm font-bold text-gray-600 dark:text-gray-300">{isEnglishMode ? t('reviewSettings.showIpa', 'Hiện phiên âm IPA') : t('reviewSettings.showFurigana', 'Bật Furigana')}</span>
                                     <label className="relative inline-flex items-center cursor-pointer">
                                         <input
                                             type="checkbox"
@@ -121,7 +118,7 @@ const ReviewSettingsModal = ({
                                 </div>
 
                                 <div className="flex items-center justify-between border-t border-gray-100 dark:border-slate-700 pt-3">
-                                    <span className="text-sm font-bold text-gray-600 dark:text-gray-300">{isKoreanMode ? t('reviewSettings.showHanja', 'Hiện âm Hán Hàn') : isEnglishMode ? t('reviewSettings.showPos', 'Hiện từ loại (POS)') : t('reviewSettings.showHanviet', 'Hiện âm Hán Việt')}</span>
+                                    <span className="text-sm font-bold text-gray-600 dark:text-gray-300">{isEnglishMode ? t('reviewSettings.showPos', 'Hiện từ loại (POS)') : t('reviewSettings.showHanviet', 'Hiện âm Hán Việt')}</span>
                                     <label className="relative inline-flex items-center cursor-pointer">
                                         <input
                                             type="checkbox"
@@ -324,35 +321,7 @@ const ReviewSettingsModal = ({
                                 </label>
                             </div>
                             {cardSettings.reviewType === 'typing' ? (
-                                isKoreanMode ? (
-                                    <>
-                                        <div className="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/60 rounded-2xl p-3 text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed space-y-1 mb-2">
-                                            <p className="font-bold flex items-center gap-1.5 text-emerald-900 dark:text-emerald-200">
-                                                <span>⌨️</span> {t('reviewSettings.typingMode', 'Chế độ gõ từ (Typing):')}
-                                            </p>
-                                            <p className="text-[11.5px] opacity-90">
-                                                {t('reviewSettings.typingModeKoreanDesc')}
-                                            </p>
-                                        </div>
-                                        <div>
-                                            <p className="text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 text-[10px]">{t('reviewSettings.questionSideHints', 'Gợi ý mặt câu hỏi:')}</p>
-                                            <div className="space-y-2.5 pl-1 text-[13px]">
-                                                <label className="flex items-center gap-2.5 cursor-pointer">
-                                                    <input type="checkbox" checked={cardSettings.front.reading !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, reading: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                                    <span>{t('reviewSettings.romajaHint', 'Phiên âm Romaja (gợi ý)')}</span>
-                                                </label>
-                                                <label className="flex items-center gap-2.5 cursor-pointer">
-                                                    <input type="checkbox" checked={cardSettings.front.hanviet !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, hanviet: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                                    <span>{t('reviewSettings.hanjaHint', 'Âm Hán Hàn (gợi ý)')}</span>
-                                                </label>
-                                                <label className="flex items-center gap-2.5 cursor-pointer">
-                                                    <input type="checkbox" checked={cardSettings.front.pos !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, pos: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                                    <span>{t('reviewSettings.posHint', 'Từ loại (Danh từ, Động từ...) (gợi ý)')}</span>
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </>
-                                ) : isEnglishMode ? (
+                                isEnglishMode ? (
                                     <>
                                         <div className="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/60 rounded-2xl p-3 text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed space-y-1 mb-2">
                                             <p className="font-bold flex items-center gap-1.5 text-emerald-900 dark:text-emerald-200">
@@ -395,29 +364,7 @@ const ReviewSettingsModal = ({
                                     </>
                                 )
                             ) : (
-                                isKoreanMode ? (
-                                    <div>
-                                        <p className="text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 text-[10px]">{t('reviewSettings.koreanSideDisplay', 'Mặt tiếng Hàn hiển thị:')}</p>
-                                        <div className="space-y-2.5 pl-1 text-[13px]">
-                                            <label className="flex items-center gap-2.5 cursor-pointer">
-                                                <input type="checkbox" checked={cardSettings.front.word !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, word: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                                <span>{t('reviewSettings.koreanWord', 'Từ vựng tiếng Hàn (Hangul)')}</span>
-                                            </label>
-                                            <label className="flex items-center gap-2.5 cursor-pointer">
-                                                <input type="checkbox" checked={cardSettings.front.reading !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, reading: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                                <span>{t('reviewSettings.romajaReading', 'Phiên âm Romaja')}</span>
-                                            </label>
-                                            <label className="flex items-center gap-2.5 cursor-pointer">
-                                                <input type="checkbox" checked={cardSettings.front.hanviet} onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, hanviet: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                                <span>{t('reviewSettings.sinoKorean', 'Âm Hán Hàn')}</span>
-                                            </label>
-                                            <label className="flex items-center gap-2.5 cursor-pointer">
-                                                <input type="checkbox" checked={cardSettings.front.pos !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, front: { ...prev.front, pos: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                                <span>{t('reviewSettings.posLabel', 'Từ loại (Danh từ, Động từ...)')}</span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                ) : isEnglishMode ? (
+                                isEnglishMode ? (
                                     <div>
                                         <p className="text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 text-[10px]">{t('reviewSettings.englishSideDisplay', 'Mặt tiếng Anh hiển thị:')}</p>
                                         <div className="space-y-2.5 pl-1 text-[13px]">
@@ -446,49 +393,7 @@ const ReviewSettingsModal = ({
                                     </div>
                                 )
                             )}
-                            {isKoreanMode ? (
-                                <div>
-                                    <p className="text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 text-[10px]">{t('reviewSettings.translatedSideDisplay', 'Mặt nghĩa dịch hiển thị:')}</p>
-                                    <div className="space-y-2.5 pl-1 text-[13px]">
-                                        <label className="flex items-center gap-2.5 cursor-pointer">
-                                            <input type="checkbox" checked={cardSettings.back.meaning !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, meaning: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                            <span>{t('reviewSettings.vietnameseMeaning', 'Nghĩa tiếng Việt')}</span>
-                                        </label>
-                                        <label className="flex items-center gap-2.5 cursor-pointer">
-                                            <input type="checkbox" checked={cardSettings.back.reading !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, reading: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                            <span>{t('reviewSettings.romajaReading', 'Phiên âm Romaja')}</span>
-                                        </label>
-                                        <label className="flex items-center gap-2.5 cursor-pointer">
-                                            <input type="checkbox" checked={cardSettings.back.hanviet !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, hanviet: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                            <span>{t('reviewSettings.sinoKorean', 'Âm Hán Hàn')}</span>
-                                        </label>
-                                        <label className="flex items-center gap-2.5 cursor-pointer">
-                                            <input type="checkbox" checked={cardSettings.back.pos !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, pos: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                            <span>{t('reviewSettings.posLabel', 'Từ loại (Danh từ, Động từ...)')}</span>
-                                        </label>
-                                        <label className="flex items-center gap-2.5 cursor-pointer">
-                                            <input type="checkbox" checked={cardSettings.back.synonym} onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, synonym: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                            <span>{t('reviewSettings.synonym', 'Từ đồng nghĩa')}</span>
-                                        </label>
-                                        <label className="flex items-center gap-2.5 cursor-pointer">
-                                            <input type="checkbox" checked={cardSettings.back.example} onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, example: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                            <span>{t('reviewSettings.exampleSentence', 'Câu ví dụ')}</span>
-                                        </label>
-                                        {cardSettings.back.example && (
-                                            <div className="pl-6 space-y-2 border-l border-gray-200 dark:border-slate-700 mt-1">
-                                                <label className="flex items-center gap-2 cursor-pointer">
-                                                    <input type="checkbox" checked={cardSettings.back.exampleMeaning !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, exampleMeaning: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                                    <span className="text-gray-500 dark:text-gray-400">{t('reviewSettings.translateExample', 'Dịch câu ví dụ')}</span>
-                                                </label>
-                                            </div>
-                                        )}
-                                        <label className="flex items-center gap-2.5 cursor-pointer">
-                                            <input type="checkbox" checked={cardSettings.back.image !== false} onChange={(e) => setCardSettings(prev => ({ ...prev, back: { ...prev.back, image: e.target.checked } }))} className="rounded border-gray-300 dark:border-slate-650 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500 w-4 h-4" />
-                                            <span>{t('reviewSettings.imageIllustration', 'Hình ảnh minh họa')}</span>
-                                        </label>
-                                    </div>
-                                </div>
-                            ) : isEnglishMode ? (
+                            {isEnglishMode ? (
                                 <div>
                                     <p className="text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 text-[10px]">{t('reviewSettings.translatedSideDisplay', 'Mặt nghĩa dịch hiển thị:')}</p>
                                     <div className="space-y-2.5 pl-1 text-[13px]">
