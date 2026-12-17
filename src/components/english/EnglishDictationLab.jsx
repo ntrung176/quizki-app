@@ -1,11 +1,21 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
     Volume2, RotateCcw, CheckCircle2, ArrowRight,
     Lightbulb, Eye, EyeOff, Headphones, Sparkles
 } from 'lucide-react';
 import { ENGLISH_DICTATION_SETS } from '../../data/english/englishPracticeData';
-import { ENGLISH_ACCENTS, speakEnglishWithAccent } from '../../utils/audio';
+import {
+    ENGLISH_ACCENTS,
+    speakEnglishWithAccent,
+    speakEnglishDialogue,
+    stopEnglishDialogue
+} from '../../utils/audio';
 import { playCorrectSound, playIncorrectSound } from '../../utils/soundEffects';
+import {
+    readLocalEnglishProgress,
+    syncEnglishProgressFromCloud,
+    markDictationCompleted
+} from '../../services/englishProgressService';
 
 const normalizeToken = (word) =>
     String(word || '')
@@ -45,20 +55,32 @@ export const diffDictationWords = (expectedSentence, typedSentence) => {
     return { details, matchedCount, total: expectedTokens.length, accuracy };
 };
 
-const EnglishDictationLab = ({ awardXP }) => {
+const EnglishDictationLab = ({ userId, awardXP }) => {
     const [selectedSetId, setSelectedSetId] = useState(ENGLISH_DICTATION_SETS[0].id);
     const [itemIdx, setItemIdx] = useState(0);
     const [accentOverride, setAccentOverride] = useState('auto'); // 'auto' | 'random' | 'en-US' | 'en-GB' | 'en-AU' | 'en-CA'
     const [speed, setSpeed] = useState(1.0);
     const [lastPlayedAccent, setLastPlayedAccent] = useState(null);
     const [isPlaying, setIsPlaying] = useState(false);
+    const [activeSpeaker, setActiveSpeaker] = useState(null);
 
     const [typedText, setTypedText] = useState('');
     const [checkedResult, setCheckedResult] = useState(null);
     const [hintWordCount, setHintWordCount] = useState(0);
     const [showTranslation, setShowTranslation] = useState(false);
-    const [completedIds, setCompletedIds] = useState(() => new Set());
+    const [completedIds, setCompletedIds] = useState(() => new Set(readLocalEnglishProgress(userId).dictationCompletedIds || []));
     const inputRef = useRef(null);
+
+    useEffect(() => {
+        let active = true;
+        setCompletedIds(new Set(readLocalEnglishProgress(userId).dictationCompletedIds || []));
+        if (userId) {
+            syncEnglishProgressFromCloud(userId).then(p => {
+                if (active) setCompletedIds(new Set(p.dictationCompletedIds || []));
+            }).catch(() => {});
+        }
+        return () => { active = false; };
+    }, [userId]);
 
     const activeSet = useMemo(
         () => ENGLISH_DICTATION_SETS.find(s => s.id === selectedSetId) || ENGLISH_DICTATION_SETS[0],
@@ -74,14 +96,26 @@ const EnglishDictationLab = ({ awardXP }) => {
     const handlePlay = async () => {
         if (!currentItem) return;
         setIsPlaying(true);
+        setActiveSpeaker(null);
         try {
-            const played = await speakEnglishWithAccent(currentItem.text, resolveAccentForCurrent(), speed);
-            setLastPlayedAccent(played);
+            if (Array.isArray(currentItem.dialogueTurns) && currentItem.dialogueTurns.length > 0) {
+                await speakEnglishDialogue(currentItem.dialogueTurns, {
+                    rate: speed,
+                    onTurnChange: (_, turn) => setActiveSpeaker(turn)
+                });
+                setLastPlayedAccent(currentItem.accent || 'en-US');
+            } else {
+                const played = await speakEnglishWithAccent(currentItem.text, resolveAccentForCurrent(), speed);
+                setLastPlayedAccent(played);
+            }
         } finally {
             setIsPlaying(false);
+            setActiveSpeaker(null);
             inputRef.current?.focus();
         }
     };
+
+    useEffect(() => () => stopEnglishDialogue(), []);
 
     const handleCheck = (e) => {
         e?.preventDefault();
@@ -93,6 +127,7 @@ const EnglishDictationLab = ({ awardXP }) => {
             playCorrectSound();
             if (!completedIds.has(currentItem.id)) {
                 setCompletedIds(prev => new Set(prev).add(currentItem.id));
+                markDictationCompleted(userId, currentItem.id);
                 if (awardXP) awardXP(10, 'Dictation TOEIC/IELTS');
             }
         } else {
@@ -210,20 +245,65 @@ const EnglishDictationLab = ({ awardXP }) => {
                     </div>
                 </div>
 
+                {/* Optional 2-Voice Conversational Lead Context */}
+                {currentItem.leadText && (
+                    <div className="p-3.5 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/70 space-y-1">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                                🎙️ Người 1 ({currentItem.leadSpeaker}) hỏi:
+                            </span>
+                            {activeSpeaker && (
+                                <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black animate-pulse ${
+                                    activeSpeaker.gender === 'male'
+                                        ? 'bg-sky-500 text-white'
+                                        : 'bg-rose-500 text-white'
+                                }`}>
+                                    {activeSpeaker.gender === 'male' ? '👨' : '👩'} {activeSpeaker.speaker} đang nói...
+                                </span>
+                            )}
+                        </div>
+                        <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
+                            &ldquo;{currentItem.leadText}&rdquo;
+                        </p>
+                        <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                            → Nhiệm vụ của bạn: nghe &amp; chép lại câu trả lời của Người 2!
+                        </p>
+                    </div>
+                )}
+
                 {/* Big Audio Trigger */}
                 <div className="flex flex-col items-center justify-center py-2 space-y-3">
-                    <button
-                        type="button"
-                        onClick={handlePlay}
-                        className={`px-6 py-3.5 rounded-2xl border-2 border-b-4 active:translate-y-0.5 active:border-b-2 font-black text-sm flex items-center gap-2.5 transition-all cursor-pointer shadow-sm ${
-                            isPlaying
-                                ? 'bg-sky-600 border-sky-800 text-white scale-[0.99]'
-                                : 'bg-sky-500 hover:bg-sky-400 border-sky-700 text-white'
-                        }`}
-                    >
-                        <Volume2 className={`w-5 h-5 ${isPlaying ? 'animate-pulse' : ''}`} />
-                        <span>{isPlaying ? 'Đang phát câu nghe...' : 'Nghe câu tiếng Anh'}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={handlePlay}
+                            className={`px-6 py-3.5 rounded-2xl border-2 border-b-4 active:translate-y-0.5 active:border-b-2 font-black text-sm flex items-center gap-2.5 transition-all cursor-pointer shadow-sm ${
+                                isPlaying
+                                    ? 'bg-sky-600 border-sky-800 text-white scale-[0.99]'
+                                    : 'bg-sky-500 hover:bg-sky-400 border-sky-700 text-white'
+                            }`}
+                        >
+                            <Volume2 className={`w-5 h-5 ${isPlaying ? 'animate-pulse' : ''}`} />
+                            <span>
+                                {isPlaying
+                                    ? 'Đang phát...'
+                                    : (Array.isArray(currentItem.dialogueTurns) ? 'Nghe hội thoại 2 giọng' : 'Nghe câu tiếng Anh')}
+                            </span>
+                        </button>
+                        {isPlaying && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    stopEnglishDialogue();
+                                    setIsPlaying(false);
+                                    setActiveSpeaker(null);
+                                }}
+                                className="px-3.5 py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-400 border-2 border-b-4 border-rose-700 text-white font-black text-xs cursor-pointer"
+                            >
+                                Dừng
+                            </button>
+                        )}
+                    </div>
                     <p className="text-[11px] text-slate-400 font-medium">
                         Mẹo: Nghe kỹ nối âm và đuôi số nhiều (-s/-es/-ed), sau đó gõ lại nguyên câu bên dưới.
                     </p>

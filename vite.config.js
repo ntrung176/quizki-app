@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { writeFileSync, readFileSync } from 'fs'
+import { writeFileSync, readFileSync, unlinkSync, existsSync } from 'fs'
 import { nodePolyfills } from 'vite-plugin-node-polyfills'
 import { resolve } from 'path'
 
@@ -18,6 +18,27 @@ const create404Plugin = () => ({
       console.log('✅ Created 404.html for GitHub Pages SPA routing')
     } catch (error) {
       console.error('❌ Failed to create 404.html:', error.message)
+    }
+  }
+})
+
+// Plugin xóa 5 file JLPT nguyên khối cũ (~222MB) khỏi dist/ vì app đã chuyển hoàn toàn sang /data/jlpt/chunks/
+const pruneLegacyJlptMonolithsPlugin = () => ({
+  name: 'prune-legacy-jlpt-monoliths',
+  closeBundle() {
+    const legacyFiles = ['n1.json', 'n2.json', 'n3.json', 'n4.json', 'n5.json']
+    let removed = 0
+    for (const file of legacyFiles) {
+      const target = resolve(__dirname, 'dist', 'data', 'jlpt', file)
+      try {
+        if (existsSync(target)) {
+          unlinkSync(target)
+          removed++
+        }
+      } catch (_) {}
+    }
+    if (removed > 0) {
+      console.log(`✅ Pruned ${removed} legacy monolithic JLPT files (~222MB) from dist/data/jlpt/`)
     }
   }
 })
@@ -45,6 +66,7 @@ export default defineConfig({
   plugins: [
     react(),
     create404Plugin(),
+    pruneLegacyJlptMonolithsPlugin(),
     createVersionPlugin(),
     nodePolyfills({
       include: ['path', 'fs', 'url', 'os', 'util']

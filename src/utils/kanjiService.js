@@ -2,7 +2,6 @@ import { db, storage, appId } from '../config/firebase';
 import { collection, getDocs, query, where, doc, setDoc, onSnapshot, limit, startAfter } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { getCacheConfig } from './cacheConfigService';
-import { getJotobaKanjiData } from '../data/jotobaKanjiData';
 import { isSrsCardDue, isKanjiMastered, getLearnAheadLimitMs, parseNextReviewMs } from './srs';
 import { safeSetLocalStorage } from './storageCleanup';
 
@@ -197,6 +196,7 @@ export const getSharedKanjiList = async () => {
 
             const rawKanjiList = await dataRes.json();
             lastLoadedExportedAt = exportedAt || currentExport || null;
+            const { getJotobaKanjiData } = await import('../data/jotobaKanjiData');
 
             // Normalize and strictly deduplicate with OpenJLPT authoritative data
             const canonicalKanjiMap = new Map();
@@ -1225,6 +1225,7 @@ export const syncKanjiAndVocabToCDN = async (forceFull = true) => {
     }
 
     // 2. Build canonical map for Kanji with OpenJLPT authoritative data
+    const { getJotobaKanjiData } = await import('../data/jotobaKanjiData');
     const canonicalKanjiMap = new Map();
     (baseKanji || []).forEach(k => {
         const char = (k.character || k.literal || '').trim();

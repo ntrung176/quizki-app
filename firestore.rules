@@ -233,7 +233,7 @@ service cloud.firestore {
                               (!('xpGained' in request.resource.data) || (request.resource.data.xpGained is number && request.resource.data.xpGained >= 0 && request.resource.data.xpGained <= 3000)) &&
                               (!('reviewsDone' in request.resource.data) || (request.resource.data.reviewsDone is number && request.resource.data.reviewsDone >= 0 && request.resource.data.reviewsDone <= 1500))
                             );
-      allow delete: if isOwner(userId) || hasAdminPrivileges(appId);
+      allow delete: if hasAdminPrivileges(appId);
     }
 
     // Sổ nhật ký kiểm toán XP bất biến (chỉ thêm mới, không cho user sửa/xóa)

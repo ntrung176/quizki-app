@@ -18,6 +18,7 @@ import EnglishWritingExaminer from '../english/EnglishWritingExaminer';
 import EnglishMiniTestLab from '../english/EnglishMiniTestLab';
 
 const EnglishExamHubScreen = ({
+    userId,
     allCards = [],
     handleSaveNewCard,
     awardXP,
@@ -119,7 +120,7 @@ const EnglishExamHubScreen = ({
             </div>
 
             {/* Tab 1: Listening Dictation */}
-            {activeTab === 'listening' && <EnglishDictationLab awardXP={awardXP} />}
+            {activeTab === 'listening' && <EnglishDictationLab userId={userId} awardXP={awardXP} />}
 
             {/* Tab 2: Reading & TOEIC Part 5 (clean 2-pill sub-switch) */}
             {activeTab === 'reading' && (
@@ -156,7 +157,7 @@ const EnglishExamHubScreen = ({
                             awardXP={awardXP}
                         />
                     ) : (
-                        <ToeicPart5Drill awardXP={awardXP} />
+                        <ToeicPart5Drill userId={userId} awardXP={awardXP} />
                     )}
                 </div>
             )}
@@ -164,6 +165,7 @@ const EnglishExamHubScreen = ({
             {/* Tab 3: Writing AI Examiner */}
             {activeTab === 'writing' && (
                 <EnglishWritingExaminer
+                    userId={userId}
                     aiCreditsRemaining={aiCreditsRemaining}
                     canUserUseAI={canUserUseAI}
                     awardXP={awardXP}
@@ -173,6 +175,7 @@ const EnglishExamHubScreen = ({
             {/* Tab 4: Timed Diagnostic Mini-Tests */}
             {activeTab === 'minitest' && (
                 <EnglishMiniTestLab
+                    userId={userId}
                     awardXP={awardXP}
                     onJumpToTab={handleJumpFromMiniTest}
                 />

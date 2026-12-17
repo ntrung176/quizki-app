@@ -17,6 +17,7 @@ const TranscriptDialogueItem = memo(({
     formattedTime,
     showFurigana,
     showVietnamese,
+    isEnglishVideo = false,
     isAdmin,
     isEditing,
     keywords = [],
@@ -100,13 +101,13 @@ const TranscriptDialogueItem = memo(({
                 <div className="space-y-2 text-xs">
                     <div>
                         <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
-                            {t('videoKaiwa.kanjiKanaLabel', 'Tiếng Nhật (Kanji/Kana):')}
+                            {isEnglishVideo ? 'Phụ đề Tiếng Anh:' : t('videoKaiwa.kanjiKanaLabel', 'Tiếng Nhật (Kanji/Kana):')}
                         </label>
                         <textarea
                             value={editJa}
                             onChange={(e) => {
                                 setEditJa(e.target.value);
-                                if (!editFurigana || editFurigana === editJa) {
+                                if (isEnglishVideo || !editFurigana || editFurigana === editJa) {
                                     setEditFurigana(e.target.value);
                                 }
                             }}
@@ -115,17 +116,19 @@ const TranscriptDialogueItem = memo(({
                         />
                     </div>
 
-                    <div>
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
-                            {t('videoKaiwa.furiganaLabel', 'Furigana (ví dụ: 私[わたし]も、英語[えいご]の):')}
-                        </label>
-                        <input
-                            type="text"
-                            value={editFurigana}
-                            onChange={(e) => setEditFurigana(e.target.value)}
-                            className="w-full p-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                        />
-                    </div>
+                    {!isEnglishVideo && (
+                        <div>
+                            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+                                {t('videoKaiwa.furiganaLabel', 'Furigana (ví dụ: 私[わたし]も、英語[えいご]の):')}
+                            </label>
+                            <input
+                                type="text"
+                                value={editFurigana}
+                                onChange={(e) => setEditFurigana(e.target.value)}
+                                className="w-full p-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                        </div>
+                    )}
 
                     <div>
                         <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
@@ -604,6 +607,7 @@ const VideoKaiwaTranscript = ({
                                             formattedTime={formatTime(sub.start)}
                                             showFurigana={showFurigana}
                                             showVietnamese={showVietnamese}
+                                            isEnglishVideo={video?.targetLanguage === 'en'}
                                             isAdmin={isAdmin}
                                             isEditing={isEditing}
                                             keywords={allKeywords}

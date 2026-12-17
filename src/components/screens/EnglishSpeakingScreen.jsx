@@ -5,6 +5,7 @@ import { ROUTES } from '../../router';
 import IeltsSpeakingMockTest from '../english/IeltsSpeakingMockTest';
 
 const EnglishSpeakingScreen = ({
+    userId,
     aiCreditsRemaining = null,
     canUserUseAI = true,
     awardXP
@@ -31,6 +32,7 @@ const EnglishSpeakingScreen = ({
             </div>
 
             <IeltsSpeakingMockTest
+                userId={userId}
                 aiCreditsRemaining={aiCreditsRemaining}
                 canUserUseAI={canUserUseAI}
                 awardXP={awardXP}

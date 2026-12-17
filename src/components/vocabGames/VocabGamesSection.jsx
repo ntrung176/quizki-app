@@ -6,7 +6,9 @@ import {
     ACCENT_STYLES,
     normalizeGameCards,
     getGameBestScore,
+    getLocalizedGameMeta,
 } from './vocabGameUtils';
+import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { arcadeBgm } from './gameAudioEngine';
 import { GameIllustration } from './GameIllustrations';
 import { GoldMinerGame } from './games/GoldMinerGame';
@@ -34,6 +36,7 @@ const GAME_COMPONENTS = {
 };
 
 const VocabGamesSection = ({ cards = [], folderId = 'all', folderName = '' }) => {
+    const { isEnglishMode } = useTargetLanguage();
     const [isExpanded, setIsExpanded] = useState(false);
     const [activeGameId, setActiveGameId] = useState(null);
     const [showPickerOverlay, setShowPickerOverlay] = useState(false);
@@ -86,7 +89,8 @@ const VocabGamesSection = ({ cards = [], folderId = 'all', folderName = '' }) =>
 
     const ActiveGameComponent = activeGameId ? GAME_COMPONENTS[activeGameId] : null;
 
-    const renderGameCard = (game, compact = false) => {
+    const renderGameCard = (rawGame, compact = false) => {
+        const game = getLocalizedGameMeta(rawGame, isEnglishMode);
         const style = ACCENT_STYLES[game.accent] || ACCENT_STYLES.emerald;
         const disabled = normalizedCards.length < game.minCards;
         // Refresh cached personal best whenever a game session closes
@@ -166,7 +170,9 @@ const VocabGamesSection = ({ cards = [], folderId = 'all', folderName = '' }) =>
                                 </span>
                             </div>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
-                                Đào Vàng, Bắn Bia, Băng Chuyền Sushi, Rắn Săn Từ, Hải Tặc, Xếp Tháp...
+                                {isEnglishMode
+                                    ? 'Đào Vàng, Bắn Bia, Quầy Fast Food, Rắn Săn Từ, Hải Tặc, Metro Express...'
+                                    : 'Đào Vàng, Bắn Bia, Băng Chuyền Sushi, Rắn Săn Từ, Hải Tặc, Xếp Tháp...'}
                             </p>
                         </div>
                     </div>
@@ -264,6 +270,7 @@ const VocabGamesSection = ({ cards = [], folderId = 'all', folderName = '' }) =>
                             key={activeGameId}
                             cards={normalizedCards}
                             folderId={folderId}
+                            isEnglishMode={isEnglishMode}
                             soundEnabled={soundEnabled}
                             onToggleSound={() => setSoundEnabled(s => !s)}
                             bgmEnabled={bgmEnabled}

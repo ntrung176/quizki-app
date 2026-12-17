@@ -1,13 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
     PenTool, Clock, Sparkles, Loader2, CheckCircle2, AlertCircle,
-    ArrowRight, FileText, Play, Pause, RotateCcw, Award
+    ArrowRight, FileText, Play, Pause, RotateCcw, Award, History
 } from 'lucide-react';
 import { ENGLISH_WRITING_PROMPTS } from '../../data/english/englishPracticeData';
 import { evaluateEnglishWriting } from '../../services/ai/englishWritingAiService';
+import {
+    readLocalEnglishProgress,
+    syncEnglishProgressFromCloud,
+    saveWritingAttempt
+} from '../../services/englishProgressService';
 import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
+import { getExplanationOptions } from '../../utils/explanationLanguage';
 import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
 import { showToast } from '../../utils/toast';
+import IeltsTask1Visual from './IeltsTask1Visual';
 
 const PROMPT_TYPE_FILTERS = [
     { id: 'all', label: 'Tất cả' },
@@ -17,7 +24,7 @@ const PROMPT_TYPE_FILTERS = [
     { id: 'toeic_essay', label: 'TOEIC Essay' },
 ];
 
-const EnglishWritingExaminer = ({ aiCreditsRemaining, canUserUseAI = true, awardXP }) => {
+const EnglishWritingExaminer = ({ userId, aiCreditsRemaining, canUserUseAI = true, awardXP }) => {
     const { explanationLanguage, setExplanationLanguage } = useExplanationLanguage();
     const [typeFilter, setTypeFilter] = useState('all');
     const [selectedPromptId, setSelectedPromptId] = useState(ENGLISH_WRITING_PROMPTS[0].id);
@@ -29,6 +36,19 @@ const EnglishWritingExaminer = ({ aiCreditsRemaining, canUserUseAI = true, award
     const [isGrading, setIsGrading] = useState(false);
     const [gradeResult, setGradeResult] = useState(null);
     const [errorMsg, setErrorMsg] = useState('');
+    const [history, setHistory] = useState(() => readLocalEnglishProgress(userId).writingHistory || []);
+    const [showHistory, setShowHistory] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        setHistory(readLocalEnglishProgress(userId).writingHistory || []);
+        if (userId) {
+            syncEnglishProgressFromCloud(userId).then(p => {
+                if (active) setHistory(p.writingHistory || []);
+            }).catch(() => {});
+        }
+        return () => { active = false; };
+    }, [userId]);
 
     const filteredPrompts = useMemo(() => (
         typeFilter === 'all'
@@ -86,7 +106,16 @@ const EnglishWritingExaminer = ({ aiCreditsRemaining, canUserUseAI = true, award
                 essayText: essay
             });
             setGradeResult(res);
-            showToast('Giám khảo AI đã chấm bài xong! 🎉', 'success');
+            const saved = saveWritingAttempt(userId, {
+                taskType: useCustomPrompt ? customExamType : activePrompt.examType,
+                promptId: useCustomPrompt ? 'custom' : activePrompt.id,
+                title: useCustomPrompt ? (customPromptText.slice(0, 60) || 'Đề tự nhập') : activePrompt.title,
+                essay,
+                wordCount,
+                report: res
+            });
+            setHistory(saved.writingHistory || []);
+            showToast('Giám khảo AI đã chấm & lưu lịch sử bài viết! 🎉', 'success');
             if (awardXP) awardXP(25, 'Luyện Writing TOEIC/IELTS');
         } catch (err) {
             console.error('Writing grade error:', err);
@@ -108,22 +137,19 @@ const EnglishWritingExaminer = ({ aiCreditsRemaining, canUserUseAI = true, award
                         </span>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
-                        <div className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700" title="Ngôn ngữ nhận xét từ Giám khảo AI">
-                            {[
-                                { id: 'vi', label: '🇻🇳 VI' },
-                                { id: 'en', label: '🇬🇧 EN' }
-                            ].map(opt => (
+                        <div className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700" title="Ngôn ngữ nhận xét từ Giám khảo AI (VI / JP / EN)">
+                            {getExplanationOptions(true).map(opt => (
                                 <button
                                     key={opt.id}
                                     type="button"
                                     onClick={() => setExplanationLanguage(opt.id)}
                                     className={`px-2 py-0.5 rounded-md text-[10px] font-black cursor-pointer transition-all ${
                                         explanationLanguage === opt.id
-                                            ? (opt.id === 'en' ? 'bg-sky-500 text-white' : 'bg-emerald-500 text-white')
+                                            ? opt.badgeCls
                                             : 'text-slate-500 dark:text-slate-400'
                                     }`}
                                 >
-                                    {opt.label}
+                                    {opt.code}
                                 </button>
                             ))}
                         </div>
@@ -190,6 +216,11 @@ const EnglishWritingExaminer = ({ aiCreditsRemaining, canUserUseAI = true, award
                             <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 whitespace-pre-line leading-relaxed">
                                 {activePrompt.prompt}
                             </p>
+                            {activePrompt.examType === 'ielts_task1' && (
+                                <div className="pt-1.5">
+                                    <IeltsTask1Visual promptId={activePrompt.id} />
+                                </div>
+                            )}
                         </div>
                     </div>
                 ) : (
@@ -402,6 +433,50 @@ const EnglishWritingExaminer = ({ aiCreditsRemaining, canUserUseAI = true, award
                             <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed">
                                 {gradeResult.modelRewrite}
                             </p>
+                        </div>
+                    )}
+                </div>
+            )}
+            {/* Saved AI Writing History Strip */}
+            {history.length > 0 && (
+                <div className="bg-white/95 dark:bg-slate-900/95 rounded-2xl border-2 border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5">
+                    <button
+                        type="button"
+                        onClick={() => setShowHistory(v => !v)}
+                        className="w-full flex items-center justify-between text-xs font-black text-slate-700 dark:text-slate-200 cursor-pointer"
+                    >
+                        <span className="inline-flex items-center gap-1.5">
+                            <History className="w-4 h-4 text-emerald-500" />
+                            Lịch sử bài Writing AI đã chấm ({history.length} bài)
+                        </span>
+                        <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400">
+                            {showHistory ? 'Thu gọn' : 'Xem lại miễn phí'}
+                        </span>
+                    </button>
+                    {showHistory && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            {history.map(item => (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => {
+                                        if (item.essay) setEssay(item.essay);
+                                        if (item.report) setGradeResult(item.report);
+                                        if (item.promptId && item.promptId !== 'custom') setSelectedPromptId(item.promptId);
+                                        showToast(`Đã mở lại bài "${item.title}"`, 'info');
+                                    }}
+                                    className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 text-left space-y-1 cursor-pointer"
+                                >
+                                    <div className="flex items-center justify-between gap-2 text-[10px] font-black">
+                                        <span className="text-emerald-600 dark:text-emerald-400">
+                                            {item.overallBand ? `Band/Điểm ${item.overallBand}` : 'Đã chấm'} {item.cefr ? `• ${item.cefr}` : ''}
+                                        </span>
+                                        <span className="text-slate-400">{item.date}</span>
+                                    </div>
+                                    <p className="text-xs font-bold text-slate-800 dark:text-white line-clamp-1">{item.title}</p>
+                                    <p className="text-[10px] text-slate-500">{item.wordCount} từ • Nhấn để xem nhận xét AI</p>
+                                </button>
+                            ))}
                         </div>
                     )}
                 </div>

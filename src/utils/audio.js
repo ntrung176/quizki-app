@@ -1355,6 +1355,114 @@ export const speakEnglishWithAccent = (text, accentOverride = null, rate = 1.0) 
 };
 
 /**
+ * Phát âm 1 lượt nói Tiếng Anh phân biệt rõ giọng Nam (male) và giọng Nữ (female)
+ * dùng cho hội thoại 2 vai TOEIC Part 3 & IELTS Listening Section 1/3.
+ */
+let activeDialogueSessionId = 0;
+
+export const stopEnglishDialogue = () => {
+    activeDialogueSessionId++;
+    if (currentAudioObj) {
+        try { currentAudioObj.pause(); currentAudioObj.currentTime = 0; } catch (_) {}
+        currentAudioObj = null;
+    }
+    safeCancelSpeechSynthesis();
+};
+
+export const speakEnglishWithGender = (text, { accent = 'en-US', gender = 'female', rate = 1.0 } = {}) => {
+    const resolvedAccent = resolveEnglishAccent(accent);
+    const cleanText = String(text || '').replace(/[\n\r]+/g, ' ').trim();
+    if (!cleanText) return Promise.resolve(resolvedAccent);
+
+    return new Promise((resolve) => {
+        if (typeof window === 'undefined' || !window.speechSynthesis) {
+            speakEnglishWithAccent(cleanText, resolvedAccent, rate).then(() => resolve(resolvedAccent));
+            return;
+        }
+
+        let settled = false;
+        const done = () => {
+            if (!settled) {
+                settled = true;
+                clearTimeout(safetyTimer);
+                resolve(resolvedAccent);
+            }
+        };
+        const safetyTimer = setTimeout(done, 15000);
+
+        try {
+            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            window.speechSynthesis.cancel();
+        } catch (_) {}
+
+        const voices = window.speechSynthesis.getVoices() || [];
+        const exactLocale = resolvedAccent.toLowerCase();
+        const isMale = gender === 'male';
+        const genderRegex = isMale
+            ? /male|guy|david|george|ryan|william|liam|daniel|mark|james|arthur|oliver/i
+            : /female|jenny|sonia|natasha|clara|samantha|zira|libby|karen|hazel|susan|emma|ava|aria/i;
+
+        const matched =
+            voices.find(v => v.lang.toLowerCase() === exactLocale && genderRegex.test(v.name)) ||
+            voices.find(v => v.lang.toLowerCase().startsWith('en') && genderRegex.test(v.name)) ||
+            voices.find(v => v.lang.toLowerCase() === exactLocale) ||
+            voices.find(v => v.lang.toLowerCase().startsWith('en'));
+
+        const utt = new SpeechSynthesisUtterance(cleanText);
+        utt.lang = resolvedAccent;
+        utt.rate = Math.max(0.65, Math.min(1.35, Number(rate) || 0.98));
+        // Distinct pitch separation guarantees unmistakable 2-voice dialogue even on devices with 1 English voice
+        utt.pitch = isMale ? 0.88 : 1.12;
+        if (matched) utt.voice = matched;
+
+        window._activeUtterances = window._activeUtterances || [];
+        window._activeUtterances.push(utt);
+        utt.onend = () => {
+            window._activeUtterances = (window._activeUtterances || []).filter(u => u !== utt);
+            done();
+        };
+        utt.onerror = () => {
+            window._activeUtterances = (window._activeUtterances || []).filter(u => u !== utt);
+            done();
+        };
+        try {
+            window.speechSynthesis.speak(utt);
+        } catch (_) {
+            done();
+        }
+    });
+};
+
+/**
+ * Phát hội thoại 2 vai Nam–Nữ liên tiếp (TOEIC Part 3 & IELTS Listening Section 1/3)
+ * turns: Array<{ speaker: string, gender: 'male'|'female', accent?: string, text: string }>
+ */
+export const speakEnglishDialogue = async (turns = [], { rate = 0.98, onTurnChange = null } = {}) => {
+    if (!Array.isArray(turns) || turns.length === 0) return;
+    stopEnglishDialogue();
+    const sessionId = activeDialogueSessionId;
+
+    for (let i = 0; i < turns.length; i++) {
+        if (sessionId !== activeDialogueSessionId) break;
+        const turn = turns[i];
+        if (!turn?.text) continue;
+        onTurnChange?.(i, turn);
+        await speakEnglishWithGender(turn.text, {
+            accent: turn.accent || 'en-US',
+            gender: turn.gender || (i % 2 === 0 ? 'male' : 'female'),
+            rate
+        });
+        if (sessionId !== activeDialogueSessionId) break;
+        // Natural conversational pause between speakers
+        await new Promise(r => setTimeout(r, 320));
+    }
+
+    if (sessionId === activeDialogueSessionId) {
+        onTurnChange?.(-1, null);
+    }
+};
+
+/**
  * Phát âm từ vựng hoặc ngữ âm tiếng Anh chuẩn (en)
  */
 export const speakEnglish = (text, accentOverride = null, rate = 1.0) => {

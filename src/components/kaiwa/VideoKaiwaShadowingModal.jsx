@@ -24,6 +24,7 @@ const VideoKaiwaShadowingModal = ({
     const [spokenText, setSpokenText] = useState('');
     const [interimText, setInterimText] = useState('');
     const [score, setScore] = useState(null); // null | number
+    const [englishWordDiff, setEnglishWordDiff] = useState(null);
     const [feedback, setFeedback] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
     const [hasAwarded, setHasAwarded] = useState(false);
@@ -41,6 +42,7 @@ const VideoKaiwaShadowingModal = ({
             setSpokenText('');
             setInterimText('');
             setScore(null);
+            setEnglishWordDiff(null);
             setFeedback('');
             setErrorMessage('');
             setHasAwarded(false);
@@ -124,6 +126,45 @@ const VideoKaiwaShadowingModal = ({
         return Math.min(100, Math.max(scoreKanji, scoreKana, charScore));
     };
 
+    // Word-level English shadowing scorer (prevents false character-soup inflation on English sentences)
+    const evaluateEnglishShadowing = (targetText, spoken) => {
+        const norm = (w) => String(w || '').toLowerCase().replace(/[^a-z0-9']/g, '').trim();
+        const targetWords = String(targetText || '').trim().split(/\s+/).filter(Boolean);
+        const spokenNorm = String(spoken || '').trim().split(/\s+/).map(norm).filter(Boolean);
+        if (targetWords.length === 0 || spokenNorm.length === 0) {
+            return { score: 0, words: targetWords.map(raw => ({ raw, status: 'missed' })) };
+        }
+        let matched = 0;
+        let cursor = 0;
+        const words = targetWords.map((raw) => {
+            const tNorm = norm(raw);
+            if (!tNorm) return { raw, status: 'correct' };
+            let hitIdx = -1;
+            const windowEnd = Math.min(spokenNorm.length, cursor + 4);
+            for (let i = cursor; i < windowEnd; i++) {
+                const sNorm = spokenNorm[i];
+                if (sNorm === tNorm || (tNorm.length >= 5 && getLevenshteinDistance(tNorm, sNorm) <= 1)) {
+                    hitIdx = i;
+                    break;
+                }
+            }
+            if (hitIdx !== -1) {
+                matched++;
+                cursor = hitIdx + 1;
+                return { raw, status: 'correct' };
+            }
+            // Fallback: allow unordered hit anywhere in sentence at slightly reduced weight if missed sequentially
+            const anyIdx = spokenNorm.findIndex(s => s === tNorm);
+            if (anyIdx !== -1) {
+                matched += 0.7;
+                return { raw, status: 'correct' };
+            }
+            return { raw, status: 'missed' };
+        });
+        const pct = Math.min(100, Math.round((matched / targetWords.length) * 100));
+        return { score: pct, words };
+    };
+
     // Process evaluated result
     const evaluateSpokenResult = (finalTranscript) => {
         const text = finalTranscript.trim();
@@ -132,7 +173,15 @@ const VideoKaiwaShadowingModal = ({
         setSpokenText(text);
         setInterimText('');
 
-        const finalScore = calculateSimilarity(subtitle.ja, subtitle.furigana, text);
+        let finalScore = 0;
+        if (isEnglishVideo) {
+            const res = evaluateEnglishShadowing(subtitle.ja || subtitle.text || '', text);
+            finalScore = res.score;
+            setEnglishWordDiff(res.words);
+        } else {
+            setEnglishWordDiff(null);
+            finalScore = calculateSimilarity(subtitle.ja, subtitle.furigana, text);
+        }
         setScore(finalScore);
 
         if (finalScore >= 80) {
@@ -143,7 +192,11 @@ const VideoKaiwaShadowingModal = ({
                 setHasAwarded(true);
             }
         } else if (finalScore >= 50) {
-            setFeedback(t('videoKaiwa.shadowingFeedbackGood', '👍 Khá tốt! Chú ý các trường âm, âm ngắt hoặc từ nối nhé.'));
+            setFeedback(
+                isEnglishVideo
+                    ? '👍 Khá tốt! Chú ý các từ tô đỏ, âm cuối (-s/-ed) và trọng âm câu nhé.'
+                    : t('videoKaiwa.shadowingFeedbackGood', '👍 Khá tốt! Chú ý các trường âm, âm ngắt hoặc từ nối nhé.')
+            );
             playFocusCompleteSound();
             if (awardXP && !hasAwarded) {
                 awardXP(10);
@@ -225,6 +278,7 @@ const VideoKaiwaShadowingModal = ({
             setSpokenText('');
             setInterimText('');
             setScore(null);
+            setEnglishWordDiff(null);
             setFeedback('');
 
             // 3. In parallel, run Web Speech API if supported
@@ -316,12 +370,33 @@ const VideoKaiwaShadowingModal = ({
                     </span>
 
                     <div className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-loose py-1">
-                        <FuriganaRenderer 
-                            text={subtitle.furigana || subtitle.ja} 
-                            showFurigana={true} 
-                            keywords={allKeywords.length > 0 ? allKeywords : (subtitle.keywords || [])}
-                            grammar={allGrammar.length > 0 ? allGrammar : (subtitle.grammar || [])}
-                        />
+                        {isEnglishVideo ? (
+                            Array.isArray(englishWordDiff) ? (
+                                <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
+                                    {englishWordDiff.map((w, wi) => (
+                                        <span
+                                            key={wi}
+                                            className={`px-1.5 py-0.5 rounded-lg transition-colors ${
+                                                w.status === 'correct'
+                                                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                                    : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 underline decoration-rose-400 decoration-wavy'
+                                            }`}
+                                        >
+                                            {w.raw}
+                                        </span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <span>{subtitle.ja || subtitle.text}</span>
+                            )
+                        ) : (
+                            <FuriganaRenderer 
+                                text={subtitle.furigana || subtitle.ja} 
+                                showFurigana={true} 
+                                keywords={allKeywords.length > 0 ? allKeywords : (subtitle.keywords || [])}
+                                grammar={allGrammar.length > 0 ? allGrammar : (subtitle.grammar || [])}
+                            />
+                        )}
                     </div>
 
                     {/* Vietnamese translation */}
@@ -340,7 +415,11 @@ const VideoKaiwaShadowingModal = ({
                             <span>{t('videoKaiwa.shadowingListening', 'Đang lắng nghe giọng của bạn... Bấm dừng khi đọc xong')}</span>
                         </div>
                         <p className="text-sm font-bold text-slate-800 dark:text-slate-100 min-h-[24px]">
-                            {interimText || spokenText || t('videoKaiwa.shadowingReadHint', '(Hãy đọc to câu tiếng Nhật phía trên...)')}
+                            {interimText || spokenText || (
+                                isEnglishVideo
+                                    ? '(Hãy đọc to câu tiếng Anh phía trên...)'
+                                    : t('videoKaiwa.shadowingReadHint', '(Hãy đọc to câu tiếng Nhật phía trên...)')
+                            )}
                         </p>
                     </div>
                 ) : isTranscribing ? (

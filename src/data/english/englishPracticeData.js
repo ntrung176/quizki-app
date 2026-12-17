@@ -13,6 +13,7 @@ import {
     EXTRA2_DICTATION_SETS,
     EXTRA2_WRITING_PROMPTS
 } from './englishPracticeExtra2.js';
+import { TWO_VOICE_DIALOGUE_DICTATION_SET } from './englishDialogueDictation.js';
 
 const BASE_TOEIC_PART5_QUESTIONS = [
     {
@@ -294,6 +295,7 @@ export const TOEIC_PART5_QUESTIONS = [
 ];
 
 export const ENGLISH_DICTATION_SETS = [
+    TWO_VOICE_DIALOGUE_DICTATION_SET,
     ...FULL_ENGLISH_DICTATION_SETS,
     ...EXTRA2_DICTATION_SETS
 ];

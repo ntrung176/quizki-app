@@ -1,39 +1,51 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-    Clock, Volume2, CheckCircle2, AlertTriangle,
-    ChevronLeft, ChevronRight, History, Award
+    Clock, Volume2, CheckCircle2, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import {
     ENGLISH_MINI_TESTS,
     estimateToeicScore,
-    estimateIeltsBand
+    estimateIeltsBand,
+    isExamQuestionCorrect,
+    isExamQuestionAnswered
 } from '../../data/english/englishMiniTestData';
-import { speakEnglishWithAccent } from '../../utils/audio';
+import { speakEnglishWithAccent, speakEnglishDialogue, stopEnglishDialogue } from '../../utils/audio';
 import { playCompletionFanfare } from '../../utils/soundEffects';
+import {
+    readLocalEnglishProgress,
+    syncEnglishProgressFromCloud,
+    saveMiniTestAttempt
+} from '../../services/englishProgressService';
 import EnglishMiniTestResult from './EnglishMiniTestResult';
-
-const HISTORY_KEY = 'quizki_english_minitest_history_v1';
+import EnglishMiniTestLobby from './EnglishMiniTestLobby';
+import ToeicPart1SceneSvg from './ToeicPart1SceneSvg';
 
 const formatClock = (sec) => {
     const s = Math.max(0, sec);
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-const EnglishMiniTestLab = ({ awardXP, onJumpToTab }) => {
+const EnglishMiniTestLab = ({ userId, awardXP, onJumpToTab }) => {
     const [activeTestId, setActiveTestId] = useState(null);
     const [qIndex, setQIndex] = useState(0);
     const [answers, setAnswers] = useState({});
     const [secondsLeft, setSecondsLeft] = useState(600);
     const [submitted, setSubmitted] = useState(false);
     const [isSpeaking, setIsSpeaking] = useState(false);
-    const [history, setHistory] = useState(() => {
-        try {
-            const raw = localStorage.getItem(HISTORY_KEY);
-            return raw ? JSON.parse(raw) : [];
-        } catch {
-            return [];
+    const [activeSpeaker, setActiveSpeaker] = useState(null);
+    const [examFilter, setExamFilter] = useState('all'); // 'all' | 'toeic' | 'ielts'
+    const [history, setHistory] = useState(() => readLocalEnglishProgress(userId).miniTestHistory || []);
+
+    useEffect(() => {
+        let active = true;
+        setHistory(readLocalEnglishProgress(userId).miniTestHistory || []);
+        if (userId) {
+            syncEnglishProgressFromCloud(userId).then(p => {
+                if (active) setHistory(p.miniTestHistory || []);
+            }).catch(() => {});
         }
-    });
+        return () => { active = false; };
+    }, [userId]);
 
     const activeTest = ENGLISH_MINI_TESTS.find(t => t.id === activeTestId) || null;
 
@@ -43,15 +55,15 @@ const EnglishMiniTestLab = ({ awardXP, onJumpToTab }) => {
             setSubmitted(true);
             playCompletionFanfare();
 
-            const correct = testObj.questions.filter(q => currentAnswers[q.id] === q.correctIndex).length;
+            const correct = testObj.questions.filter(q => isExamQuestionCorrect(q, currentAnswers[q.id])).length;
             const total = testObj.questions.length;
 
             let scoreLabel = '';
             if (testObj.examType === 'toeic') {
                 const lQs = testObj.questions.filter(q => q.skill === 'Listening');
                 const rQs = testObj.questions.filter(q => q.skill !== 'Listening');
-                const lC = lQs.filter(q => currentAnswers[q.id] === q.correctIndex).length;
-                const rC = rQs.filter(q => currentAnswers[q.id] === q.correctIndex).length;
+                const lC = lQs.filter(q => isExamQuestionCorrect(q, currentAnswers[q.id])).length;
+                const rC = rQs.filter(q => isExamQuestionCorrect(q, currentAnswers[q.id])).length;
                 const est = estimateToeicScore(lC, lQs.length, rC, rQs.length);
                 scoreLabel = `${est.totalScore}/990 (${est.cefr})`;
             } else {
@@ -69,17 +81,14 @@ const EnglishMiniTestLab = ({ awardXP, onJumpToTab }) => {
                 date: new Date().toLocaleDateString('vi-VN')
             };
 
-            setHistory(prev => {
-                const next = [entry, ...prev].slice(0, 8);
-                try { localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); } catch (_) {}
-                return next;
-            });
+            const updated = saveMiniTestAttempt(userId, entry);
+            setHistory(updated.miniTestHistory || []);
 
             if (awardXP && correct > 0) {
                 awardXP(correct * 5 + 15);
             }
         };
-    }, [awardXP]);
+    }, [awardXP, userId]);
 
     // Countdown Timer
     useEffect(() => {
@@ -98,6 +107,9 @@ const EnglishMiniTestLab = ({ awardXP, onJumpToTab }) => {
     }, [activeTest, submitted, answers, handleSubmit]);
 
     const startTest = (test) => {
+        stopEnglishDialogue();
+        setActiveSpeaker(null);
+        setIsSpeaking(false);
         setActiveTestId(test.id);
         setQIndex(0);
         setAnswers({});
@@ -105,13 +117,24 @@ const EnglishMiniTestLab = ({ awardXP, onJumpToTab }) => {
         setSubmitted(false);
     };
 
+    useEffect(() => () => stopEnglishDialogue(), []);
+
     const handlePlayAudio = async (q) => {
-        if (!q?.audioScript) return;
+        if (!q?.audioScript && (!Array.isArray(q?.dialogueTurns) || q.dialogueTurns.length === 0)) return;
         setIsSpeaking(true);
+        setActiveSpeaker(null);
         try {
-            await speakEnglishWithAccent(q.audioScript, q.accent || 'en-US', 0.96);
+            if (Array.isArray(q.dialogueTurns) && q.dialogueTurns.length > 0) {
+                await speakEnglishDialogue(q.dialogueTurns, {
+                    rate: 0.96,
+                    onTurnChange: (_, turn) => setActiveSpeaker(turn || null)
+                });
+            } else {
+                await speakEnglishWithAccent(q.audioScript, q.accent || 'en-US', 0.96);
+            }
         } finally {
             setIsSpeaking(false);
+            setActiveSpeaker(null);
         }
     };
 
@@ -132,7 +155,7 @@ const EnglishMiniTestLab = ({ awardXP, onJumpToTab }) => {
     // ACTIVE TIMED EXAM VIEW
     if (activeTest) {
         const q = activeTest.questions[qIndex];
-        const answeredCount = activeTest.questions.filter(item => answers[item.id] !== undefined).length;
+        const answeredCount = activeTest.questions.filter(item => isExamQuestionAnswered(item, answers[item.id])).length;
         const picked = answers[q.id];
 
         return (
@@ -174,7 +197,7 @@ const EnglishMiniTestLab = ({ awardXP, onJumpToTab }) => {
                     {/* Question Number Pills */}
                     <div className="flex flex-wrap gap-1.5">
                         {activeTest.questions.map((item, idx) => {
-                            const isAnswered = answers[item.id] !== undefined;
+                            const isAnswered = isExamQuestionAnswered(item, answers[item.id]);
                             const isCurrent = idx === qIndex;
                             return (
                                 <button
@@ -205,28 +228,66 @@ const EnglishMiniTestLab = ({ awardXP, onJumpToTab }) => {
                         <span className="text-xs font-bold text-slate-400">{q.skill}</span>
                     </div>
 
-                    {/* Audio Listening Box */}
-                    {q.audioScript && (
+                    {/* Audio Listening Box (Supports Single-Voice & 2-Speaker Man–Woman Dialogue!) */}
+                    {(q.audioScript || (Array.isArray(q.dialogueTurns) && q.dialogueTurns.length > 0)) && (
                         <div className="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border-2 border-sky-200 dark:border-sky-800 flex flex-wrap items-center justify-between gap-3">
-                            <div className="text-xs text-sky-900 dark:text-sky-200">
-                                <p className="font-black text-sm">🎧 Đoạn âm thanh thi thật ({q.accent})</p>
-                                <p className="mt-0.5">Bản chép lời sẽ mở khóa sau khi nộp bài để rèn phản xạ nghe thật.</p>
+                            <div className="text-xs text-sky-900 dark:text-sky-200 space-y-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="font-black text-sm">
+                                        {Array.isArray(q.dialogueTurns) && q.dialogueTurns.length > 0
+                                            ? '🎧 Hội thoại 2 giọng Nam – Nữ (Chuẩn đề thi thật)'
+                                            : `🎧 Đoạn âm thanh thi thật (${q.accent || 'en-US'})`}
+                                    </p>
+                                    {activeSpeaker && (
+                                        <span className={`px-2 py-0.5 rounded-lg text-[11px] font-black animate-pulse ${
+                                            activeSpeaker.gender === 'male'
+                                                ? 'bg-sky-500 text-white'
+                                                : 'bg-rose-500 text-white'
+                                        }`}>
+                                            {activeSpeaker.gender === 'male' ? '👨' : '👩'} {activeSpeaker.speaker} đang nói...
+                                        </span>
+                                    )}
+                                </div>
+                                <p>Bản chép lời sẽ mở khóa sau khi nộp bài để rèn phản xạ nghe thật.</p>
                             </div>
-                            <button
-                                type="button"
-                                disabled={isSpeaking}
-                                onClick={() => handlePlayAudio(q)}
-                                className="px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
-                            >
-                                <Volume2 className={`w-4 h-4 ${isSpeaking ? 'animate-pulse' : ''}`} />
-                                {isSpeaking ? 'Đang phát...' : 'Nghe đoạn audio'}
-                            </button>
+                            <div className="flex items-center gap-2">
+                                {isSpeaking && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            stopEnglishDialogue();
+                                            setIsSpeaking(false);
+                                            setActiveSpeaker(null);
+                                        }}
+                                        className="px-3 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-400 border-b-4 border-rose-700 text-white font-black text-xs cursor-pointer"
+                                    >
+                                        Dừng
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    disabled={isSpeaking}
+                                    onClick={() => handlePlayAudio(q)}
+                                    className="px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                                >
+                                    <Volume2 className={`w-4 h-4 ${isSpeaking ? 'animate-pulse' : ''}`} />
+                                    {isSpeaking ? 'Đang phát...' : (Array.isArray(q.dialogueTurns) ? 'Nghe hội thoại 2 giọng' : 'Nghe đoạn audio')}
+                                </button>
+                            </div>
                         </div>
                     )}
 
-                    {/* Reading Passage Box */}
+                    {/* TOEIC Part 1 Photo Scene Illustration */}
+                    {q.sceneId && <ToeicPart1SceneSvg sceneId={q.sceneId} />}
+
+                    {/* Reading Passage / IELTS Form Note Box */}
                     {q.passage && (
-                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 leading-relaxed">
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line max-h-72 overflow-y-auto">
+                            {q.passageTitle && (
+                                <p className="text-xs font-black uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-2">
+                                    {q.passageTitle}
+                                </p>
+                            )}
                             {q.passage}
                         </div>
                     )}
@@ -235,25 +296,48 @@ const EnglishMiniTestLab = ({ awardXP, onJumpToTab }) => {
                         {q.prompt}
                     </p>
 
-                    <div className="grid grid-cols-1 gap-2.5">
-                        {q.options.map((opt, oIdx) => {
-                            const isPicked = picked === oIdx;
-                            return (
-                                <button
-                                    key={oIdx}
-                                    type="button"
-                                    onClick={() => setAnswers(prev => ({ ...prev, [q.id]: oIdx }))}
-                                    className={`p-3.5 rounded-2xl border-2 text-left text-sm font-bold transition-all cursor-pointer ${
-                                        isPicked
-                                            ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200'
-                                            : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-sky-400'
-                                    }`}
-                                >
-                                    ({String.fromCharCode(65 + oIdx)}) {opt}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    {q.questionType === 'fill_blank' ? (
+                        <div className="space-y-2">
+                            {q.wordLimit && (
+                                <span className="inline-block px-2.5 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-black uppercase tracking-wider">
+                                    Giới hạn đáp án: {q.wordLimit}
+                                </span>
+                            )}
+                            <input
+                                type="text"
+                                value={typeof picked === 'string' ? picked : ''}
+                                onChange={(e) => setAnswers(prev => ({ ...prev, [q.id]: e.target.value }))}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        if (qIndex + 1 < activeTest.questions.length) setQIndex(i => i + 1);
+                                    }
+                                }}
+                                placeholder="Gõ chính xác từ hoặc số bạn nghe được (nhấn Enter sang câu tiếp)..."
+                                className="w-full px-4 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border-2 border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-base font-black text-slate-900 dark:text-white"
+                            />
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-2.5">
+                            {(q.options || []).map((opt, oIdx) => {
+                                const isPicked = picked === oIdx;
+                                return (
+                                    <button
+                                        key={oIdx}
+                                        type="button"
+                                        onClick={() => setAnswers(prev => ({ ...prev, [q.id]: oIdx }))}
+                                        className={`p-3.5 rounded-2xl border-2 text-left text-sm font-bold transition-all cursor-pointer ${
+                                            isPicked
+                                                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200'
+                                                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-sky-400'
+                                        }`}
+                                    >
+                                        ({String.fromCharCode(65 + oIdx)}) {opt}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
 
                     {/* Prev / Next Footer */}
                     <div className="flex items-center justify-between pt-2">
@@ -290,77 +374,13 @@ const EnglishMiniTestLab = ({ awardXP, onJumpToTab }) => {
 
     // LOBBY VIEW
     return (
-        <div className="space-y-4 animate-fade-in">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {ENGLISH_MINI_TESTS.map(test => (
-                    <div
-                        key={test.id}
-                        className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between gap-4 shadow-xs"
-                    >
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black border ${
-                                    test.examType === 'toeic'
-                                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                                        : 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800'
-                                }`}>
-                                    {test.badge}
-                                </span>
-                                <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                                    <Clock className="w-3.5 h-3.5" /> {test.durationMinutes} phút
-                                </span>
-                            </div>
-                            <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                                {test.title}
-                            </h3>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                                {test.subtitle}
-                            </p>
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={() => startTest(test)}
-                            className={`w-full py-3 rounded-2xl border-b-4 active:translate-y-0.5 active:border-b-2 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer ${
-                                test.examType === 'toeic'
-                                    ? 'bg-emerald-500 hover:bg-emerald-400 border-emerald-700'
-                                    : 'bg-sky-500 hover:bg-sky-400 border-sky-700'
-                            }`}
-                        >
-                            <Award className="w-4 h-4" /> Bắt đầu thi thử ngay
-                        </button>
-                    </div>
-                ))}
-            </div>
-
-            {/* Saved Diagnostic History */}
-            {history.length > 0 && (
-                <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3 shadow-xs">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <History className="w-4 h-4 text-emerald-500" /> Lịch sử thi thử gần đây
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                        {history.map(item => (
-                            <div key={item.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-0.5">
-                                <div className="flex items-center justify-between text-[10px] font-black uppercase">
-                                    <span className={item.examType === 'toeic' ? 'text-emerald-600' : 'text-sky-600'}>
-                                        {item.examType}
-                                    </span>
-                                    <span className="text-slate-400">{item.date}</span>
-                                </div>
-                                <p className="text-sm font-black text-slate-900 dark:text-white">{item.scoreLabel}</p>
-                                <p className="text-[11px] font-bold text-slate-500">Đúng {item.correct}/{item.total} câu</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            <div className="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
-                <span>Mẹo: Bật loa hoặc đeo tai nghe trước khi bắt đầu để làm phần Listening 4 giọng Anh – Mỹ – Úc – Canada chuẩn nhất.</span>
-            </div>
-        </div>
+        <EnglishMiniTestLobby
+            tests={ENGLISH_MINI_TESTS}
+            examFilter={examFilter}
+            setExamFilter={setExamFilter}
+            history={history}
+            onStartTest={startTest}
+        />
     );
 };
 

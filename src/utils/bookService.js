@@ -111,14 +111,31 @@ export const deepMergeBookGroups = (baseGroups, overrideGroups) => {
     return Array.from(groupMap.values()).sort((a, b) => (a.order || 0) - (b.order || 0));
 };
 
+const BOOK_BUNDLE_VERSION = '20261217_v1';
+let localBooksBundlePromise = null;
+
+const fetchLocalBooksBundle = async (forceRefresh = false) => {
+    if (!forceRefresh && localBooksBundlePromise) return localBooksBundlePromise;
+    const url = forceRefresh
+        ? `/data/books_data.json?v=${BOOK_BUNDLE_VERSION}&r=${Date.now()}`
+        : `/data/books_data.json?v=${BOOK_BUNDLE_VERSION}`;
+    const promise = fetch(url)
+        .then(res => (res && res.ok ? res.json() : null))
+        .catch(() => null);
+    if (!forceRefresh) localBooksBundlePromise = promise;
+    const data = await promise;
+    if (!Array.isArray(data) || data.length === 0) {
+        if (!forceRefresh) localBooksBundlePromise = null;
+        return null;
+    }
+    return data;
+};
+
 const mergeWithLocalBundle = async (groups) => {
     try {
-        const localRes = await fetch(`/data/books_data.json?t=${Date.now()}`);
-        if (localRes && localRes.ok) {
-            const localData = await localRes.json();
-            if (Array.isArray(localData) && localData.length > 0) {
-                return deepMergeBookGroups(localData, groups);
-            }
+        const localData = await fetchLocalBooksBundle(false);
+        if (Array.isArray(localData) && localData.length > 0) {
+            return deepMergeBookGroups(localData, groups);
         }
     } catch (err) {
         console.warn('Could not merge local books bundle:', err);
@@ -258,17 +275,14 @@ export const getSharedBookGroups = async (forceRefresh = false, forceLiveFiresto
             }
         }
 
-        // 2. Try Local Bundle file /data/books_data.json as primary fast offline fallback
+        // 2. Try Local Bundle file /data/books_data.json (browser-cached by version!)
         try {
             console.log('Fetching shared book groups from local bundle (/data/books_data.json)...');
-            const dataRes = await fetch(`/data/books_data.json?t=${Date.now()}`);
-            if (dataRes && dataRes.ok) {
-                const data = await dataRes.json();
-                if (Array.isArray(data) && data.length > 0) {
-                    cachedBookGroups = data;
-                    lastLoadedExportedAt = null;
-                    return mergeEditedBookGroups(cachedBookGroups);
-                }
+            const data = await fetchLocalBooksBundle(Boolean(forceRefresh));
+            if (Array.isArray(data) && data.length > 0) {
+                cachedBookGroups = data;
+                lastLoadedExportedAt = null;
+                return mergeEditedBookGroups(cachedBookGroups);
             }
         } catch (localErr) {
             console.warn('Local bundle fetch for books failed, falling back to Firestore...', localErr);

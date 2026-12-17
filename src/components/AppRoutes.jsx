@@ -716,6 +716,7 @@ const AppRoutes = ({
                                 folders={folders}
                                 parentFolders={parentFolders}
                                 onSaveCard={handleSaveNewCard}
+                                onAddFolder={onAddFolder}
                                 onGeminiAssist={canUserUseAI ? handleGeminiAssist : null}
                                 canUserUseAI={canUserUseAI}
                                 profile={profile}
@@ -931,7 +932,7 @@ const AppRoutes = ({
                 {/* Ngữ Pháp Tiếng Anh Độc Lập (60 bài + SRS) */}
                 <Route
                     path={ROUTES.ENGLISH_GRAMMAR}
-                    element={<EnglishGrammarScreen awardXP={awardXP} />}
+                    element={<EnglishGrammarScreen userId={userId} awardXP={awardXP} />}
                 />
 
                 {/* Phòng Luyện Nói Tiếng Anh (IELTS Speaking Mock + Chat AI 1-1) */}
@@ -939,6 +940,7 @@ const AppRoutes = ({
                     path={ROUTES.ENGLISH_SPEAKING}
                     element={
                         <EnglishSpeakingScreen
+                            userId={userId}
                             aiCreditsRemaining={aiCreditsRemaining}
                             canUserUseAI={canUserUseAI}
                             awardXP={awardXP}
@@ -951,6 +953,7 @@ const AppRoutes = ({
                     path={ROUTES.ENGLISH_EXAM}
                     element={
                         <EnglishExamHubScreen
+                            userId={userId}
                             allCards={allCards}
                             handleSaveNewCard={handleSaveNewCard}
                             awardXP={awardXP}
@@ -963,6 +966,7 @@ const AppRoutes = ({
                     path={ROUTES.ENGLISH_HUB}
                     element={
                         <EnglishExamHubScreen
+                            userId={userId}
                             allCards={allCards}
                             handleSaveNewCard={handleSaveNewCard}
                             awardXP={awardXP}

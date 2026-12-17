@@ -1,8 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import {
-    Plus, Check, Layers, Sparkles,
-    ChevronLeft, Loader2, Search, Database, ChevronRight
-} from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import { ENGLISH_VOCAB_DECKS } from '../../data/english/englishVocabDecks';
 import {
     loadEnglishCorpusManifest,
@@ -11,8 +8,10 @@ import {
 } from '../../services/englishCorpusService';
 import { ENGLISH_ACCENTS, getEnglishAccent, setEnglishAccent, speakEnglishWithAccent } from '../../utils/audio';
 import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
+import { getExplanationOptions } from '../../utils/explanationLanguage';
 import { showToast } from '../../utils/toast';
 import EnglishVocabDetailView from './EnglishVocabDetailView';
+import EnglishVocabCatalogGrid from './EnglishVocabCatalogGrid';
 
 const ACCENT_STYLES = {
     emerald: {
@@ -45,7 +44,12 @@ const EnglishVocabDeckBrowser = ({
     onSaveNewCard,
     awardXP
 }) => {
-    const { explanationLanguage, isEnglishExplanation, setExplanationLanguage } = useExplanationLanguage();
+    const {
+        explanationLanguage,
+        isEnglishExplanation,
+        isJapaneseExplanation,
+        setExplanationLanguage
+    } = useExplanationLanguage();
     const [trackFilter, setTrackFilter] = useState('all'); // 'all' | 'toeic' | 'ielts'
     const [selectedDeckId, setSelectedDeckId] = useState(null);
     const [selectedCorpusPackId, setSelectedCorpusPackId] = useState(null);
@@ -202,6 +206,8 @@ const EnglishVocabDeckBrowser = ({
                 const ok = await onSaveNewCard({
                     front: w.front,
                     back: w.back,
+                    definitionEn: w.definitionEn || '',
+                    meaningJa: w.meaningJa || '',
                     ipa: w.ipa,
                     pos: w.pos,
                     level: w.level,
@@ -246,6 +252,8 @@ const EnglishVocabDeckBrowser = ({
             await onSaveNewCard({
                 front: word.front,
                 back: word.back,
+                definitionEn: word.definitionEn || '',
+                meaningJa: word.meaningJa || '',
                 ipa: word.ipa,
                 pos: word.pos,
                 level: word.level,
@@ -285,22 +293,19 @@ const EnglishVocabDeckBrowser = ({
                     </button>
                 ))}
             </div>
-            <div className="inline-flex items-center gap-1 rounded-lg bg-white dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-                {[
-                    { id: 'vi', label: '🇻🇳 EN→VI' },
-                    { id: 'en', label: '🇬🇧 EN→EN' }
-                ].map(opt => (
+            <div className="inline-flex items-center gap-0.5 rounded-lg bg-white dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+                {getExplanationOptions(true).map(opt => (
                     <button
                         key={opt.id}
                         type="button"
                         onClick={() => setExplanationLanguage(opt.id)}
                         className={`px-2 py-0.5 rounded-md text-[10px] font-black transition-all cursor-pointer ${
                             explanationLanguage === opt.id
-                                ? (opt.id === 'en' ? 'bg-sky-500 text-white' : 'bg-emerald-500 text-white')
+                                ? opt.badgeCls
                                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                         }`}
                     >
-                        {opt.label}
+                        {opt.shortLabel}
                     </button>
                 ))}
             </div>
@@ -390,133 +395,25 @@ const EnglishVocabDeckBrowser = ({
                 {renderAccentBar()}
             </div>
 
-            {/* SECTION 1: Curated Themed TOEIC & IELTS Decks */}
-            <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 px-0.5">
-                    <div className="flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
-                        <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                            {themedDecks.length} Bộ Chủ Đề Trọng Tâm ({totalThemedWords} từ)
-                        </h3>
-                    </div>
-                    <span className="text-[11px] font-bold text-slate-400">
-                        {isEnglishExplanation ? 'EN→EN Focus' : 'IPA • Word Family • Ví dụ'}
-                    </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {filteredCuratedDecks.map(deck => {
-                        const style = ACCENT_STYLES[deck.accent || deck.accentColor] || ACCENT_STYLES.emerald;
-                        const savedCount = (deck.words || []).filter(w => existingFrontSet.has(w.front.trim().toLowerCase())).length;
-                        return (
-                            <div
-                                key={deck.id}
-                                onClick={() => {
-                                    setSelectedDeckId(deck.id);
-                                    setSelectedCorpusPackId(null);
-                                }}
-                                className={`group bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 ${style.border} p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-all cursor-pointer hover:-translate-y-0.5 shadow-xs`}
-                            >
-                                <div className="space-y-2">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black border ${style.badge}`}>
-                                            {deck.badge}
-                                        </span>
-                                        <span className="text-xs font-extrabold text-slate-400 flex items-center gap-1">
-                                            <Layers className="w-3.5 h-3.5" /> {(deck.words || []).length} từ
-                                        </span>
-                                    </div>
-                                    <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                                        {deck.title}
-                                    </h3>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                                        {deck.subtitle}
-                                    </p>
-                                </div>
-
-                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                    <span className="text-[11px] font-bold text-slate-400">
-                                        {savedCount > 0 ? `Đã lưu ${savedCount}/${(deck.words || []).length} từ` : 'IPA + Word Family + Paraphrase + Ví dụ'}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        disabled={importingKey === deck.id}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleImportWordsToSrs(
-                                                deck.words || [],
-                                                `${deck.badge.split('•')[0].trim()} — ${deck.title}`,
-                                                deck.subtitle,
-                                                deck.id
-                                            );
-                                        }}
-                                        className={`px-3 py-1.5 rounded-xl border-b-3 active:translate-y-0.5 active:border-b-0 text-xs font-black inline-flex items-center gap-1 cursor-pointer ${style.btn}`}
-                                    >
-                                        {importingKey === deck.id ? (
-                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                        ) : savedCount === (deck.words || []).length && savedCount > 0 ? (
-                                            <><Check className="w-3.5 h-3.5" /> Đã lưu</>
-                                        ) : (
-                                            <><Plus className="w-3.5 h-3.5" /> Lưu SRS</>
-                                        )}
-                                    </button>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
-
-            {/* SECTION 2: Full 6,532-Word Open Corpus Library (Deep Expansion) */}
-            {filteredCorpusPacks.length > 0 && (
-                <div className="space-y-3 pt-2">
-                    <div className="flex items-center gap-2">
-                        <Database className="w-4 h-4 text-emerald-500" />
-                        <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                            Kho Từ Mở Rộng ({corpusManifest.totalWords.toLocaleString()} từ NGSL / TSL / BSL / NAWL)
-                        </h3>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        {filteredCorpusPacks.map(pack => {
-                            const style = ACCENT_STYLES[pack.accent] || ACCENT_STYLES.emerald;
-                            const units = Math.ceil(pack.total / (pack.unitSize || UNIT_SIZE));
-                            return (
-                                <div
-                                    key={pack.id}
-                                    onClick={() => handleOpenCorpusPack(pack.id)}
-                                    className={`group bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 ${style.border} p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-all cursor-pointer hover:-translate-y-0.5 shadow-xs`}
-                                >
-                                    <div className="space-y-2">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black border ${style.badge}`}>
-                                                {pack.badge}
-                                            </span>
-                                            <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
-                                                {pack.total.toLocaleString()} từ • {units} Unit
-                                            </span>
-                                        </div>
-                                        <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                                            {pack.title}
-                                        </h4>
-                                        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                                            {pack.subtitle}
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
-                                        <span className="text-[11px] font-bold text-slate-400 truncate max-w-[65%]">
-                                            IPA US/UK + Nghĩa đã làm sạch + Word Family
-                                        </span>
-                                        <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
-                                            Mở lộ trình <ChevronRight className="w-3.5 h-3.5" />
-                                        </span>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
+            <EnglishVocabCatalogGrid
+                themedDecks={themedDecks}
+                filteredCuratedDecks={filteredCuratedDecks}
+                totalThemedWords={totalThemedWords}
+                filteredCorpusPacks={filteredCorpusPacks}
+                corpusManifest={corpusManifest}
+                existingFrontSet={existingFrontSet}
+                importingKey={importingKey}
+                accentStyles={ACCENT_STYLES}
+                unitSize={UNIT_SIZE}
+                isEnglishExplanation={isEnglishExplanation}
+                isJapaneseExplanation={isJapaneseExplanation}
+                onSelectDeck={(deckId) => {
+                    setSelectedDeckId(deckId);
+                    setSelectedCorpusPackId(null);
+                }}
+                onImportWords={handleImportWordsToSrs}
+                onOpenCorpusPack={handleOpenCorpusPack}
+            />
         </div>
     );
 };

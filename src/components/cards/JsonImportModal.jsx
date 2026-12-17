@@ -7,6 +7,7 @@ import { normalizePosKey } from '../../config/constants';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
+import { getExplanationOptions, getStudyPairBadge } from '../../utils/explanationLanguage';
 import { useAiCredits } from '../../hooks/useAiCredits';
 import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
 import {
@@ -169,6 +170,43 @@ Format output:
   }
 ]`;
 
+const SAMPLE_PROMPT_EN_JA = `You are an English-Japanese TOEIC & IELTS flashcard assistant (英和辞典) for QuizKi.
+Output ONLY a valid JSON Array, NO markdown, NO code block. ALL meanings, example translations & nuances MUST BE IN JAPANESE (日本語).
+
+Format output:
+[
+  {
+    "word": "English word/phrase",
+    "ipa": "/IPA pronunciation/",
+    "meaning": "簡潔な日本語訳（1〜3語）",
+    "pos": "noun | verb | adjective | adverb | phrasal_verb | idiom | phrase | other",
+    "level": "A2 / B1 / B2 / C1 / TOEIC / IELTS",
+    "wordFamily": "related (adj) • relation (n) • relate (v)",
+    "synonym": "2-3 English synonyms / IELTS paraphrases",
+    "example": "1 short natural English example sentence (6 - 14 words)",
+    "exampleMeaning": "自然な日本語訳",
+    "nuance": "コロケーションやTOEIC/IELTSでの使い方を日本語で1〜2文（必須）"
+  }
+]`;
+
+const SAMPLE_PROMPT_JA_JA = `あなたは日本語学習者向けの国語辞典（日日辞典）フラッシュカード作成ツールです。
+JSON配列のみ出力してください（マークダウン・コードブロック禁止）。すべての意味・言い換え・解説を「やさしい日本語」で記述してください。
+
+Format output:
+[
+  {
+    "word": "日本語の単語（漢字・かな）",
+    "reading": "ひらがな読み（カタカナ語はそのまま、漢字禁止）",
+    "sinoVietnamese": "",
+    "meaning": "やさしい日本語での簡潔な定義（10〜25文字）",
+    "pos": "noun | verb | suru_verb | adj-i | adj-na | noun/adj-na | adverb | conjunction | particle | phrase | other",
+    "level": "N5 / N4 / N3 / N2 / N1",
+    "example": "日常でよく使う自然な日本語例文（5〜10語、ふりがな括弧禁止）",
+    "exampleMeaning": "例文のやさしい日本語での言い換え",
+    "nuance": "使う場面や類義語との違いをやさしい日本語で1〜2文（必須）"
+  }
+]`;
+
 const normalizeFrontText = (str) => {
     if (!str) return '';
     return String(str).split('（')[0].split('(')[0].trim().toLowerCase();
@@ -301,7 +339,7 @@ const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode) => {
 
 const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
     const { t } = useLanguage();
-    const { explanationLanguage, isEnglishExplanation, setExplanationLanguage } = useExplanationLanguage();
+    const { explanationLanguage, isEnglishExplanation, isJapaneseExplanation, setExplanationLanguage } = useExplanationLanguage();
     const { remaining: aiCreditsRemaining, isUnlimited } = useAiCredits();
     let isEnglishMode = false;
     try {
@@ -312,8 +350,8 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
     }
 
     const currentPrompt = isEnglishMode
-        ? (isEnglishExplanation ? SAMPLE_PROMPT_EN_MONO : SAMPLE_PROMPT_EN)
-        : (isEnglishExplanation ? SAMPLE_PROMPT_JA_EN : SAMPLE_PROMPT_JA);
+        ? (isEnglishExplanation ? SAMPLE_PROMPT_EN_MONO : isJapaneseExplanation ? SAMPLE_PROMPT_EN_JA : SAMPLE_PROMPT_EN)
+        : (isEnglishExplanation ? SAMPLE_PROMPT_JA_EN : isJapaneseExplanation ? SAMPLE_PROMPT_JA_JA : SAMPLE_PROMPT_JA);
 
     const [jsonInput, setJsonInput] = useState('');
     const [copiedPrompt, setCopiedPrompt] = useState(false);
@@ -489,26 +527,21 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
                             <div className="flex items-center gap-2 flex-wrap">
                                 <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                                 <span className="font-black text-xs sm:text-sm text-sky-900 dark:text-sky-200">
-                                    Prompt AI ({isEnglishMode
-                                        ? (isEnglishExplanation ? 'EN → EN • Anh-Anh' : 'EN → VI • Anh-Việt')
-                                        : (isEnglishExplanation ? 'JA → EN • English' : 'JA → VI • Tiếng Việt')})
+                                    Prompt AI ({getStudyPairBadge(isEnglishMode ? 'en' : 'ja', explanationLanguage)})
                                 </span>
                                 <div className="inline-flex rounded-lg bg-white/90 dark:bg-slate-900/80 p-0.5 border border-sky-200 dark:border-sky-800">
-                                    {[
-                                        { id: 'vi', label: '🇻🇳 VI' },
-                                        { id: 'en', label: '🇬🇧 EN' }
-                                    ].map(opt => (
+                                    {getExplanationOptions(isEnglishMode).map(opt => (
                                         <button
                                             key={opt.id}
                                             type="button"
                                             onClick={() => setExplanationLanguage(opt.id)}
                                             className={`px-2 py-0.5 rounded-md text-[10px] font-black transition-all cursor-pointer ${
                                                 explanationLanguage === opt.id
-                                                    ? (opt.id === 'en' ? 'bg-sky-500 text-white shadow-xs' : 'bg-emerald-500 text-white shadow-xs')
+                                                    ? `${opt.badgeCls} shadow-xs`
                                                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                                             }`}
                                         >
-                                            {opt.label}
+                                            {opt.code}
                                         </button>
                                     ))}
                                 </div>

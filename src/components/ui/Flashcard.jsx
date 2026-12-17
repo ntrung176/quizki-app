@@ -5,10 +5,18 @@ import { fetchJotobaWordData, accentNumberToPitchParts } from '../../utils/pitch
 import { getPosLabel, getPosShortLabel } from '../../config/constants';
 import { isLeechCard } from '../../utils/srs';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
+import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
 import { formatIPA, isEnglishCard as checkIsEnglishCard } from '../../utils/englishVocab';
 import InlineMnemonicEditor from './InlineMnemonicEditor';
 import { Volume2, X, Lightbulb } from 'lucide-react';
-import { speakJapanese, speakExampleSentence } from '../../utils/audio';
+import {
+    speakJapanese,
+    speakExampleSentence,
+    ENGLISH_ACCENTS,
+    getEnglishAccent,
+    setEnglishAccent,
+    speakEnglishWithAccent
+} from '../../utils/audio';
 import {
     splitExampleLines,
     getJapaneseExampleSegments,
@@ -83,6 +91,8 @@ const Flashcard = ({
     mobileTyping = false,
 }) => {
     const { isEnglishMode } = useTargetLanguage();
+    const { isEnglishExplanation, isJapaneseExplanation } = useExplanationLanguage();
+    const [enAccent, setEnAccentState] = useState(() => getEnglishAccent());
     const [pitchData, setPitchData] = useState(null);
     const [isEditingMnemonic, setIsEditingMnemonic] = useState(false);
     const [showMnemonicView, setShowMnemonicView] = useState(false);
@@ -93,6 +103,37 @@ const Flashcard = ({
 
     const isEnglishCard = card ? checkIsEnglishCard(card, isEnglishMode) : false;
     const hasCardImage = Boolean(card?.imageUrl || card?.imageBase64);
+
+    // Resolve primary & secondary meaning for English cards across VI / EN / JA explanation settings
+    const primaryEnglishMeaning = (() => {
+        if (!card) return '';
+        if (!isEnglishCard) return card.back || '';
+        if (isEnglishExplanation && card.definitionEn) return card.definitionEn;
+        if (isJapaneseExplanation && card.meaningJa) return card.meaningJa;
+        return card.back || card.definitionEn || '';
+    })();
+    const secondaryEnglishHint = (() => {
+        if (!card || !isEnglishCard) return '';
+        if (isEnglishExplanation && card.definitionEn && card.back && card.back !== card.definitionEn) {
+            return card.back;
+        }
+        if (isJapaneseExplanation && card.meaningJa && card.back && card.back !== card.meaningJa) {
+            return card.back;
+        }
+        return '';
+    })();
+
+    const handleCycleEnglishAccent = (e) => {
+        e.stopPropagation();
+        const ids = ENGLISH_ACCENTS.map(a => a.id);
+        const curIdx = ids.indexOf(enAccent);
+        const nextId = ids[(curIdx + 1) % ids.length];
+        setEnglishAccent(nextId);
+        setEnAccentState(nextId);
+        if (card?.front) {
+            speakEnglishWithAccent(card.front, nextId);
+        }
+    };
 
     useEffect(() => {
         if (!hasCardImage || !backTextColRef.current) {
@@ -214,21 +255,39 @@ const Flashcard = ({
 
     const renderSpeakerButton = () => {
         if (cardSettings?.audioEnabled === false) return null;
+        const activeEnAccent = ENGLISH_ACCENTS.find(a => a.id === enAccent) || ENGLISH_ACCENTS[0];
         return (
-            <button
-                type="button"
-                onClick={handlePlayWordAudio}
-                onTouchStart={(e) => e.stopPropagation()}
-                onTouchEnd={(e) => e.stopPropagation()}
-                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-90 cursor-pointer shadow-2xs ${isGradientVariant
-                    ? 'bg-white/20 hover:bg-white/30 text-white border border-white/25'
-                    : 'bg-sky-100/90 hover:bg-sky-200/90 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 text-sky-500 dark:text-sky-400 border border-sky-200/60 dark:border-sky-500/30'
-                    }`}
-                title="Phát âm từ vựng"
-                aria-label="Phát âm từ vựng"
-            >
-                <Volume2 className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
-            </button>
+            <div className="inline-flex items-center gap-1.5 shrink-0">
+                <button
+                    type="button"
+                    onClick={handlePlayWordAudio}
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onTouchEnd={(e) => e.stopPropagation()}
+                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-90 cursor-pointer shadow-2xs ${isGradientVariant
+                        ? 'bg-white/20 hover:bg-white/30 text-white border border-white/25'
+                        : 'bg-sky-100/90 hover:bg-sky-200/90 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 text-sky-500 dark:text-sky-400 border border-sky-200/60 dark:border-sky-500/30'
+                        }`}
+                    title="Phát âm từ vựng"
+                    aria-label="Phát âm từ vựng"
+                >
+                    <Volume2 className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+                </button>
+                {isEnglishCard && (
+                    <button
+                        type="button"
+                        onClick={handleCycleEnglishAccent}
+                        onTouchStart={(e) => e.stopPropagation()}
+                        onTouchEnd={(e) => e.stopPropagation()}
+                        title={`Đổi giọng phát âm Anh/Mỹ/Úc/Canada (đang dùng: ${activeEnAccent.label})`}
+                        className={`px-2 py-1 rounded-full text-[10px] font-black tracking-wide transition-all active:scale-95 cursor-pointer ${isGradientVariant
+                            ? 'bg-white/20 hover:bg-white/30 text-white border border-white/25'
+                            : 'bg-slate-100 hover:bg-sky-100 dark:bg-slate-900/90 dark:hover:bg-sky-950/60 text-slate-600 dark:text-sky-300 border border-slate-200/80 dark:border-slate-700'
+                            }`}
+                    >
+                        {activeEnAccent.short}
+                    </button>
+                )}
+            </div>
         );
     };
 
@@ -403,7 +462,7 @@ const Flashcard = ({
                 <div className={`flex-1 min-h-0 flex flex-col items-center text-center w-full px-5 sm:px-7 ${mobileTyping ? 'py-2' : 'pt-2 pb-5'} overflow-y-auto no-scrollbar`}>
                     <div className="my-auto w-full flex flex-col items-center space-y-2">
                         <div className={`${mobileTyping ? 'text-xl sm:text-3xl font-extrabold leading-snug' : typo.frontWordSize} ${wordColorClass} select-none break-words max-w-full w-full text-center`}>
-                            {card.back}
+                            {isEnglishCard ? primaryEnglishMeaning : card.back}
                         </div>
                         {isEnglishCard && formatIPA(card.ipa, card.front) && (cardSettings?.front?.ipa !== false) && (
                             <span className="text-sm font-mono font-semibold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-0.5 rounded-full border border-sky-200/60 dark:border-sky-800/60">
@@ -581,10 +640,17 @@ const Flashcard = ({
                                 )
                             )}
 
-                            {/* Main Vietnamese Meaning */}
+                            {/* Main Meaning (supports EN→VI, EN→EN, EN→JA dynamically on English cards) */}
                             {showMeaning && (
-                                <div className={`${typo.meaningSize} ${meaningColorClass} break-words whitespace-pre-line max-w-full`}>
-                                    {card.back}
+                                <div className="space-y-0.5 max-w-full">
+                                    <div className={`${typo.meaningSize} ${meaningColorClass} break-words whitespace-pre-line max-w-full`}>
+                                        {isEnglishCard ? primaryEnglishMeaning : card.back}
+                                    </div>
+                                    {secondaryEnglishHint && (
+                                        <p className={`text-xs font-semibold ${isGradientVariant ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'}`}>
+                                            {secondaryEnglishHint}
+                                        </p>
+                                    )}
                                 </div>
                             )}
 

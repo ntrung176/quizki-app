@@ -10,9 +10,8 @@ import { doc, getDoc, getDocs, collection, query, collectionGroup, setDoc, updat
 import { normalizePosKey } from '../config/constants';
 import { isEnglishText } from './englishVocab';
 import { getLanguageService } from '../languages';
-import { getJotobaKanjiData } from '../data/jotobaKanjiData';
 import { assertCanAffordAi, canAffordFeature, consumeAiCredits } from './aiCreditManager';
-import { isEnglishExplanation } from './explanationLanguage.js';
+import { isEnglishExplanation, isJapaneseExplanation, getExplanationLanguage } from './explanationLanguage.js';
 import { generateVocabPrompt as generateJaVocabPromptLang, generateMoreExamplePrompt as generateJaMoreExamplePromptLang } from '../languages/ja/jaPrompts.js';
 import { generateEnglishVocabPrompt as generateEnVocabPromptLang, generateEnglishMoreExamplePrompt as generateEnMoreExamplePromptLang } from '../languages/en/enPrompts.js';
 // ============== KEY MANAGEMENT ==============
@@ -283,162 +282,18 @@ export const callAI = async (prompt, forcedOpenRouterModel = null, featureId = n
 };
 
 
-// ============== PARSE JSON RESPONSE ==============
-
-// Helper to fix malformed, extra-braced, or truncated JSON strings returned by AI
-export const repairTruncatedJson = (str) => {
-    if (!str) return '{}';
-    let s = str.trim();
-
-    // 1. Remove markdown code blocks if present
-    if (s.startsWith('```json')) s = s.slice(7);
-    if (s.startsWith('```')) s = s.slice(3);
-    if (s.endsWith('```')) s = s.slice(0, -3);
-    s = s.trim();
-
-    // 2. Find starting brace or bracket
-    const firstBrace = s.indexOf('{');
-    const firstBracket = s.indexOf('[');
-    
-    let startIdx = -1;
-    if (firstBrace !== -1 && (firstBracket === -1 || firstBrace < firstBracket)) {
-        startIdx = firstBrace;
-    } else if (firstBracket !== -1) {
-        startIdx = firstBracket;
-    }
-
-    if (startIdx !== -1) {
-        s = s.slice(startIdx);
-    }
-
-    // Try parsing as-is first
-    try {
-        JSON.parse(s);
-        return s;
-    } catch (_) {}
-
-    // 3. Track open braces/brackets/quotes to close unclosed JSON or trim extra trailing characters
-    let inString = false;
-    let escaped = false;
-    const stack = [];
-
-    for (let i = 0; i < s.length; i++) {
-        const char = s[i];
-
-        if (inString) {
-            if (escaped) {
-                escaped = false;
-            } else if (char === '\\') {
-                escaped = true;
-            } else if (char === '"') {
-                inString = false;
-            }
-            continue;
-        }
-
-        if (char === '"') {
-            inString = true;
-            continue;
-        }
-
-        if (char === '{' || char === '[') {
-            stack.push(char);
-        } else if (char === '}') {
-            if (stack.length > 0 && stack[stack.length - 1] === '{') {
-                stack.pop();
-                if (stack.length === 0) {
-                    // Reached complete balanced top-level object!
-                    return s.slice(0, i + 1);
-                }
-            }
-        } else if (char === ']') {
-            if (stack.length > 0 && stack[stack.length - 1] === '[') {
-                stack.pop();
-                if (stack.length === 0) {
-                    // Reached complete balanced top-level array!
-                    return s.slice(0, i + 1);
-                }
-            }
-        }
-    }
-
-    // If string was truncated mid-way:
-    let repaired = s;
-    if (inString) {
-        repaired += '"';
-    }
-
-    // Remove any trailing comma inside unclosed object/array
-    repaired = repaired.replace(/,\s*$/, '');
-
-    // Close any unclosed braces/brackets
-    while (stack.length > 0) {
-        const open = stack.pop();
-        if (open === '{') repaired += '}';
-        if (open === '[') repaired += ']';
-    }
-
-    return repaired;
-};
-
-export const parseJsonFromAI = (text) => {
-    if (!text) return null;
-
-    let jsonStr = text.trim();
-    // Clean markdown code blocks if present
-    jsonStr = jsonStr.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-
-    // 1. Direct JSON parse attempt
-    try {
-        return JSON.parse(jsonStr);
-    } catch (_) {}
-
-    // 2. Extract JSON Array [...] or Object candidate {...} if wrapped in intro/outro text
-    try {
-        const firstBracket = jsonStr.indexOf('[');
-        const lastBracket = jsonStr.lastIndexOf(']');
-        if (firstBracket !== -1 && lastBracket > firstBracket) {
-            const candidate = jsonStr.substring(firstBracket, lastBracket + 1);
-            return JSON.parse(candidate);
-        }
-    } catch (_) {}
-
-    try {
-        const firstBrace = jsonStr.indexOf('{');
-        const lastBrace = jsonStr.lastIndexOf('}');
-        if (firstBrace !== -1 && lastBrace > firstBrace) {
-            const candidate = jsonStr.substring(firstBrace, lastBrace + 1);
-            return JSON.parse(candidate);
-        }
-    } catch (_) {}
-
-    // 3. Fix unescaped quotes inside JSON string field values (e.g. "replyVi": "Text with "quote" inside")
-    try {
-        const sanitized = jsonStr.replace(/("(?:replyVi|replyJa|explanationVi|pronunciationTips|userOriginal|correctedJa|meaning|example|exampleMeaning|nuance|mnemonic|vi|furigana|ja)"\s*:\s*")([\s\S]*?)("\s*,\s*"\w+"|\s*}\s*$)/g, (match, prefix, val, suffix) => {
-            // Escape any inner unescaped double quotes inside value
-            const cleanVal = val.replace(/(?<!\\)"/g, '’');
-            return prefix + cleanVal + suffix;
-        });
-        return JSON.parse(sanitized);
-    } catch (_) {}
-
-    // 4. Structural repair and parse
-    try {
-        const repaired = repairTruncatedJson(jsonStr);
-        const parsed = JSON.parse(repaired);
-        return parsed;
-    } catch (err) {
-        console.error('Error parsing AI response JSON:', err, 'Raw text:', text);
-        return null;
-    }
-};
-
+// ============== PARSE JSON RESPONSE (Extracted to aiJsonParser.js) ==============
+import { repairTruncatedJson, parseJsonFromAI } from './aiJsonParser';
+export { repairTruncatedJson, parseJsonFromAI };
+import { getWhisperApiConfig, callWhisperSTT, callOpenAITTS } from './aiAudioService';
+export { getWhisperApiConfig, callWhisperSTT, callOpenAITTS };
 
 // ============== VOCAB GENERATION PROMPT ==============
 
 export const generateVocabPrompt = (frontText, contextPos = '', contextLevel = '', contextMeaning = '') => {
-    if (isEnglishExplanation()) {
-        return generateJaVocabPromptLang(frontText, contextPos, contextLevel, contextMeaning, 'en');
+    const expLang = getExplanationLanguage();
+    if (expLang === 'en' || expLang === 'ja') {
+        return generateJaVocabPromptLang(frontText, contextPos, contextLevel, contextMeaning, expLang);
     }
     const isGrammar = contextPos === 'grammar';
     const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
@@ -499,8 +354,9 @@ Không trả lời gì ngoài JSON.`;
 };
 
 export const generateEnglishVocabPrompt = (frontText, contextPos = '', contextLevel = '', contextMeaning = '') => {
-    if (isEnglishExplanation()) {
-        return generateEnVocabPromptLang(frontText, contextPos, contextLevel, contextMeaning, 'en');
+    const expLang = getExplanationLanguage();
+    if (expLang === 'en' || expLang === 'ja') {
+        return generateEnVocabPromptLang(frontText, contextPos, contextLevel, contextMeaning, expLang);
     }
     const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
 
@@ -524,8 +380,9 @@ DO NOT OUTPUT ANY JAPANESE CHARACTERS (KANJI, HIRAGANA, KATAKANA). OUTPUT VALID 
 };
 
 export const generateEnglishMoreExamplePrompt = (frontText, targetMeaning) => {
-    if (isEnglishExplanation()) {
-        return generateEnMoreExamplePromptLang(frontText, targetMeaning, 'en');
+    const expLang = getExplanationLanguage();
+    if (expLang === 'en' || expLang === 'ja') {
+        return generateEnMoreExamplePromptLang(frontText, targetMeaning, expLang);
     }
     return `You are an expert English teacher. Create 1 short, natural, and clear example sentence showing the most common usage/collocation for the English vocabulary "${frontText}" with the specific Vietnamese meaning "${targetMeaning}".
 
@@ -539,8 +396,9 @@ JSON ONLY (no markdown, no backticks):
 };
 
 export const generateMoreExamplePrompt = (frontText, targetMeaning) => {
-    if (isEnglishExplanation()) {
-        return generateJaMoreExamplePromptLang(frontText, targetMeaning, 'en');
+    const expLang = getExplanationLanguage();
+    if (expLang === 'en' || expLang === 'ja') {
+        return generateJaMoreExamplePromptLang(frontText, targetMeaning, expLang);
     }
     return `Bạn là giáo viên tiếng Nhật. Hãy tạo 1 câu ví dụ ngắn gọn, tự nhiên và thể hiện CÁCH DÙNG THÔNG DỤNG NHẤT (collocation / ngữ cảnh quen thuộc) cho từ vựng "${frontText}" với nghĩa cụ thể là "${targetMeaning}".
 
@@ -1297,220 +1155,6 @@ export const callKaiwaAI = async (systemPrompt, conversationHistory = [], userMe
     return callWithMessagesRetry(messages, 0, 0, activeModel);
 };
 
-// ============== WHISPER STT CALL ==============
-/**
- * Resolves the Whisper API endpoint, key, and model (OpenAI or Groq).
- */
-export const getWhisperApiConfig = async () => {
-    let groqKey = import.meta.env.VITE_GROQ_API_KEY;
-    const openaiKey = import.meta.env.VITE_OPENAI_API_KEY;
-
-    // Nếu chưa có trong .env, kiểm tra xem Admin đã lưu trong Firestore adminConfig chưa
-    if (!groqKey && !openaiKey) {
-        try {
-            const { loadAdminConfig } = await import('./adminSettings');
-            const config = await loadAdminConfig();
-            if (config?.groqApiKey) {
-                groqKey = config.groqApiKey;
-            }
-        } catch (e) {
-            console.warn('Failed to load admin config for Groq key:', e);
-        }
-    }
-
-    if (!groqKey && !openaiKey) {
-        throw new Error('Thiếu API Key cho Whisper STT. Vui lòng cấu hình VITE_GROQ_API_KEY trong file .env hoặc tab Quản trị Admin (nhận key miễn phí tại https://console.groq.com/keys)');
-    }
-
-    if (openaiKey) {
-        return {
-            provider: 'openai',
-            url: 'https://api.openai.com/v1/audio/transcriptions',
-            apiKey: openaiKey,
-            model: 'whisper-1'
-        };
-    }
-
-    return {
-        provider: 'groq',
-        url: 'https://api.groq.com/openai/v1/audio/transcriptions',
-        apiKey: groqKey,
-        model: 'whisper-large-v3'
-    };
-};
-
-export const callWhisperSTT = async (audioBlob, langCode = 'ja', options = {}) => {
-    const { skipCreditCharge = false } = options || {};
-    if (!skipCreditCharge) {
-        assertCanAffordAi('whisper_stt');
-    }
-
-    const { provider, url, apiKey, model } = await getWhisperApiConfig();
-
-    const formData = new FormData();
-    // Name the file 'audio.webm' or 'audio.wav' so the API maps the container type
-    const file = new File([audioBlob], 'audio.webm', { type: audioBlob.type || 'audio/webm' });
-    formData.append('file', file);
-    formData.append('model', model);
-    formData.append('language', langCode || 'ja');
-    formData.append('prompt', langCode === 'en' ? 'Natural conversational English speech.' : '日本語の日常会話。です、ます、ひらがな、漢字、カタカナ。');
-
-    console.log(`🎙️ Sending speech to Whisper STT (${langCode || 'ja'}) via ${provider}...`);
-
-    const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${apiKey}`
-        },
-        body: formData
-    });
-
-    if (!response.ok) {
-        const errText = await response.text();
-        console.error('Whisper STT Error:', errText);
-        throw new Error(`Whisper API error: ${response.status} - ${errText}`);
-    }
-
-    const data = await response.json();
-    console.log('🎙️ Whisper STT result:', data.text);
-    const transcribed = data.text || '';
-    if (!skipCreditCharge && transcribed.trim()) {
-        await consumeAiCredits('whisper_stt');
-    }
-    return transcribed;
-};
-
-// ============== OPENAI / AZURE TTS CALL ==============
-// Session cache to prevent duplicate paid Neural TTS API calls when replaying Kaiwa bubbles
-const kaiwaNeuralTtsCache = new Map();
-const MAX_KAIWA_TTS_CACHE = 120;
-
-export const callOpenAITTS = async (text, gender = 'female', langCode = 'ja', teacherId = null, options = {}) => {
-    const { fromPaidTurn = false } = options || {};
-    const cleanInput = String(text || '').trim();
-    if (!cleanInput) return null;
-
-    const cacheKey = `${langCode || 'ja'}:${teacherId || gender}:${cleanInput}`;
-    if (kaiwaNeuralTtsCache.has(cacheKey)) {
-        return kaiwaNeuralTtsCache.get(cacheKey);
-    }
-
-    const azureProxyUrl = import.meta.env.VITE_AZURE_SPEECH_PROXY_URL;
-    const openaiKey = import.meta.env.VITE_OPENAI_API_KEY;
-
-    // Anti-spam guard: if a non-admin user has 0 credits and this is NOT an auto-play from a freshly paid Kaiwa turn,
-    // use free Google Translate TTS instead of burning paid Azure/OpenAI Neural TTS API quota.
-    const creditStatus = canAffordFeature('audio_regen');
-    const allowPaidNeuralTts = fromPaidTurn || creditStatus.isUnlimited || creditStatus.allowed;
-
-    const storeInCache = (url) => {
-        if (!url) return url;
-        if (kaiwaNeuralTtsCache.size >= MAX_KAIWA_TTS_CACHE) {
-            const oldestKey = kaiwaNeuralTtsCache.keys().next().value;
-            const oldestUrl = kaiwaNeuralTtsCache.get(oldestKey);
-            if (typeof oldestUrl === 'string' && oldestUrl.startsWith('blob:')) {
-                try { URL.revokeObjectURL(oldestUrl); } catch (_) {}
-            }
-            kaiwaNeuralTtsCache.delete(oldestKey);
-        }
-        kaiwaNeuralTtsCache.set(cacheKey, url);
-        return url;
-    };
-
-    // Per-persona Azure Neural Japanese & English Voices Map
-    const AZURE_VOICE_MAP = {
-        sakura: 'ja-JP-ShioriNeural',   // Nữ nhẹ nhàng chuẩn Tokyo
-        kenji: 'ja-JP-NaokiNeural',     // Nam điềm đạc chuẩn giảng viên
-        tama: 'ja-JP-MayuNeural',       // Nữ nhí nhảnh giọng mèo AI
-        tanaka: 'ja-JP-DaichiNeural',   // Nam rất trầm, quản lý uy nghiêm Keigo
-        yuki: 'ja-JP-AoiNeural',        // Nữ Gen-Z năng động, khẩu ngữ Tokyo
-        alex: 'en-US-GuyNeural',        // Nam Anh-Mỹ
-        emma: 'en-GB-SoniaNeural'       // Nữ Anh-Anh
-    };
-
-    // Per-persona OpenAI TTS Voices Map (nova, onyx, fable, echo, shimmer)
-    const OPENAI_VOICE_MAP = {
-        sakura: 'nova',                 // Warm, polite female
-        kenji: 'onyx',                  // Confident male
-        tama: 'fable',                  // High, playful cat voice
-        tanaka: 'echo',                 // Deep executive male
-        yuki: 'shimmer',                // Youthful, expressive female
-        alex: 'echo',                   // American male
-        emma: 'shimmer'                 // British female
-    };
-
-    // 1. Try Azure Speech Proxy first if configured & allowed
-    if (allowPaidNeuralTts && azureProxyUrl) {
-        try {
-            const baseProxy = azureProxyUrl.replace(/\/+$/, '');
-            const azureVoiceName = (teacherId && AZURE_VOICE_MAP[teacherId])
-                ? AZURE_VOICE_MAP[teacherId]
-                : (langCode === 'en' 
-                    ? (gender === 'female' ? 'en-US-JennyNeural' : 'en-US-GuyNeural')
-                    : (gender === 'male' ? 'ja-JP-DaichiNeural' : 'ja-JP-ShioriNeural'));
-
-            const response = await fetch(baseProxy, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    text: cleanInput,
-                    voiceName: azureVoiceName
-                })
-            });
-
-            if (response.ok) {
-                const blob = await response.blob();
-                return storeInCache(URL.createObjectURL(blob));
-            } else {
-                console.warn(`Azure TTS Proxy error status: ${response.status}`);
-            }
-        } catch (error) {
-            console.error('Azure TTS via Proxy failed, trying fallback:', error);
-        }
-    }
-
-    // 2. Fallback to OpenAI TTS if key is configured & allowed
-    if (allowPaidNeuralTts && openaiKey) {
-        const voice = (teacherId && OPENAI_VOICE_MAP[teacherId]) 
-            ? OPENAI_VOICE_MAP[teacherId] 
-            : (gender === 'female' ? 'nova' : 'onyx');
-
-        try {
-            const response = await fetch('https://api.openai.com/v1/audio/speech', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${openaiKey}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    model: 'tts-1',
-                    input: cleanInput,
-                    voice: voice
-                })
-            });
-
-            if (response.ok) {
-                const blob = await response.blob();
-                return storeInCache(URL.createObjectURL(blob));
-            } else {
-                throw new Error(`TTS API error: ${response.status}`);
-            }
-        } catch (error) {
-            console.error('OpenAI TTS failed:', error);
-        }
-    }
-
-    // Fallback miễn phí: Google Translate TTS
-    if (cleanInput) {
-        const lang = langCode || 'ja';
-        return `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(cleanInput)}`;
-    }
-
-    return null;
-};
-
 // ============== AI VERB NORMALIZATION TOOL ==============
 export const aiNormalizeVerbs = async (verbsInput) => {
     if (!verbsInput) return null;
@@ -1918,6 +1562,7 @@ export const generateVocabForKanjiWithAI = async (kanjiChar, kanjiDoc = null) =>
     const char = (kanjiChar || '').trim();
     if (!char) throw new Error('Chữ Kanji không hợp lệ');
 
+    const { getJotobaKanjiData } = await import('../data/jotobaKanjiData');
     const jData = getJotobaKanjiData(char);
     const sinoViet = kanjiDoc?.sinoViet || jData?.sinoViet || getSinoVietnamese(char) || '';
     const meaning = kanjiDoc?.meaning || jData?.meaningVi || '';

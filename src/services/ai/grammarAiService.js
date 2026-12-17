@@ -1,6 +1,6 @@
 import { callAI, getEffectiveModel } from '../../utils/aiProvider';
 import { updateGrammarPoint, getSharedGrammarData, invalidateGrammarCache, getStandardizedGrammarIds, addStandardizedGrammarIds } from '../../utils/grammarService';
-import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
+import { isEnglishExplanation, isJapaneseExplanation } from '../../utils/explanationLanguage.js';
 
 /**
  * Check if a grammar point has already been standardized
@@ -32,6 +32,23 @@ const buildStandardizePrompt = ({ pattern, meaning, meaningFull, currentStructur
     const examplesText = Array.isArray(examples) && examples.length > 0
         ? examples.slice(0, 4).map(ex => `• ${typeof ex === 'string' ? ex : `${ex.ja || ''} (${ex.vi || ''})`}`).join('\n')
         : '';
+
+    if (isJapaneseExplanation()) {
+        return `あなたは日本語JLPT教材の専門家です。以下の日本語文法項目を標準化し、すべての意味・解説・ヒントを「やさしい日本語（日→日）」のみで作成してください（ベトナム語・英語は禁止）。
+- 文法項目: ${pattern || ''} (JLPT ${level || 'N/A'})
+- 現在の意味: ${meaning || ''}
+- 現在の接続: ${currentStructure || 'なし'}
+${examplesText ? `- 参考例文:\n${examplesText}` : ''}
+
+必須ルール:
+1. 接続公式 (structureRaw / connection) は [ V-る ] + ばかりだ のように角括弧 [ ... ] で正確な語順で記述。
+2. meaningShort / meaning: やさしい日本語で簡潔な言い換え（15文字以内）。
+3. meaningFull: ニュアンス・場面（話し言葉/書き言葉）をやさしい日本語で1〜2文。
+4. tips: 使い方や注意点をやさしい日本語で1〜2個。
+
+有効なJSONのみ返してください（マークダウン禁止）:
+{"pattern":"${pattern || ''}","meaningShort":"ますます〜になる","meaning":"ますます〜になる","meaningFull":"物事が一方の方向へどんどん変化し続けることを表します。悪い変化に使うことが多いです。","structureRaw":"[ V-る ] + ばかりだ","connection":["[ V-る ] + ばかりだ"],"tips":["「増える・減る・悪くなる」など変化の動詞とよく使います。"]}`;
+    }
 
     if (isEnglishExplanation()) {
         return `You are an expert Japanese JLPT textbook author (Shinkanzen Master, Soumatome, Try! style).

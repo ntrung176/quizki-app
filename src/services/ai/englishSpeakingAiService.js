@@ -3,11 +3,15 @@
  */
 
 import { callAI, parseJsonFromAI } from '../../utils/aiProvider';
-import { isEnglishExplanation } from '../../utils/explanationLanguage';
+import { getExplanationLanguage } from '../../utils/explanationLanguage';
 
 export const evaluateIeltsSpeakingMock = async ({ setTopic, responses = [] }) => {
-    const useEnglish = isEnglishExplanation();
-    const feedbackLang = useEnglish ? 'English' : 'Vietnamese';
+    const expLang = getExplanationLanguage();
+    const feedbackLang = expLang === 'en'
+        ? 'English'
+        : expLang === 'ja'
+            ? 'Japanese (日本語)'
+            : 'Vietnamese';
 
     const transcriptBlock = responses
         .map((r, i) => `[${r.part} - Q${i + 1}] Examiner: ${r.question}\nCandidate: ${r.answer || '(No response recorded)'}`)

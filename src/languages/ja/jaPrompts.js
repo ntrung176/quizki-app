@@ -1,8 +1,8 @@
 /**
  * Japanese AI Prompt Generators (Standardized with QuizKi High-Efficiency Prompting)
- * Supports both Vietnamese ('vi') and English ('en') explanation languages.
+ * Supports 3 explanation languages: Vietnamese ('vi'), English ('en'), and Monolingual Japanese ('ja' / 国語辞典).
  */
-import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
+import { isEnglishExplanation, isJapaneseExplanation } from '../../utils/explanationLanguage.js';
 
 export const generateVocabPrompt = (
     frontText,
@@ -13,6 +13,28 @@ export const generateVocabPrompt = (
 ) => {
     const isGrammar = contextPos === 'grammar';
     const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
+
+    if (isJapaneseExplanation(explanationLang)) {
+        const grammarNote = isGrammar
+            ? `\n文法項目の特別ルール:\n- "meaning": やさしい日本語で超簡潔な言い換え・意味（15文字以内）。\n- "nuance": 接続公式（例: V-て + から）と使い分け・ニュアンスをやさしい日本語で1〜2文。`
+            : '';
+        return `あなたは日本語学習者向けのやさしい国語辞典（日日辞典）です。対象語: "${frontText}"${contextPos ? ` (品詞: ${contextPos})` : ''}${contextLevel ? ` [レベル: ${contextLevel}]` : ''}${hasMeaning ? ` [指定意味: ${contextMeaning}]` : ''}
+すべての意味・言い換え・解説を「やさしい日本語」のみで出力してください（ベトナム語・英語は禁止）。
+JSON ONLY（マークダウン・コードブロック禁止）:
+{"front":"${frontText}","reading":"すいどう","meaning":"飲み水などを家まで運ぶ管や仕組み","pos":"noun","level":"N3","sinoVietnamese":"","synonym":"配管","synonymReading":"はいかん","synonymSinoVietnamese":"","example":"水道の水が止まった。","exampleMeaning":"家に来る飲み水が出なくなった。","nuance":"生活で使う水を通す設備やシステムを指す日常語。","accent":"0"}
+${grammarNote}
+必須ルール（日→日 モノリンガル）:
+1. front: 元の漢字・仮名をそのまま保持。ふりがな括弧は入れない。
+2. reading: ひらがなのみ（カタカナ語はカタカナ）。漢字を含めない。
+3. sinoVietnamese & synonymSinoVietnamese: 空文字 "" にする。
+4. meaning: 学習者に分かりやすい「やさしい日本語」の簡潔な定義（10〜25文字程度）。
+5. example: 日常でよく使う自然な例文を1つ（5〜10語、下線やふりがな括弧禁止）。
+6. exampleMeaning: 上記例文をさらにやさしい日本語で言い換えた説明文。
+7. nuance: 丁寧・カジュアル・書き言葉などのニュアンスやよく使う表現をやさしい日本語で1〜2文。
+8. pos: 次から1つのみ選択: "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "grammar", "phrase", "other".
+9. level: N5 / N4 / N3 / N2 / N1（不明なら ""）。accent: ピッチアクセント数字文字列。
+有効なJSONのみ返してください。`;
+    }
 
     if (isEnglishExplanation(explanationLang)) {
         let grammarInstruction = '';
@@ -106,6 +128,15 @@ Không trả lời gì ngoài JSON.`;
 };
 
 export const generateMoreExamplePrompt = (frontText, targetMeaning, explanationLang = null) => {
+    if (isJapaneseExplanation(explanationLang)) {
+        return `あなたは日本語教師です。「${frontText}」（意味: ${targetMeaning}）の最も自然な日常例文を1つ作成してください。
+要件:
+1. 5〜10語の短く自然な日本語例文（ふりがな括弧・下線禁止、対象語をそのまま含める）。
+2. "exampleMeaning": その例文のやさしい日本語での言い換え。
+JSON ONLY:
+{"example":"[${frontText}を含む自然な例文]","exampleMeaning":"[やさしい日本語での言い換え]"}`;
+    }
+
     if (isEnglishExplanation(explanationLang)) {
         return `You are an expert Japanese teacher. Create 1 SHORT, natural Japanese example sentence or phrase (5-10 Japanese words) showing the MOST COMMON real-life collocation for "${frontText}" with the specific meaning "${targetMeaning}".
 

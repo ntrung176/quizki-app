@@ -3,7 +3,7 @@
  * Uses QuizKi's unified OpenRouter/Gemini AI provider and respects Explanation Language (VI/EN).
  */
 import { callAI, parseJsonFromAI } from '../../utils/aiProvider';
-import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
+import { getExplanationLanguage } from '../../utils/explanationLanguage.js';
 
 export const evaluateEnglishWriting = async ({
     examType = 'ielts_task2',
@@ -16,8 +16,12 @@ export const evaluateEnglishWriting = async ({
     }
 
     const isToeic = examType.startsWith('toeic');
-    const useEnglish = isEnglishExplanation();
-    const feedbackLang = useEnglish ? 'concise, clear ENGLISH' : 'concise, clear VIETNAMESE';
+    const expLang = getExplanationLanguage();
+    const feedbackLang = expLang === 'en'
+        ? 'concise, clear ENGLISH'
+        : expLang === 'ja'
+            ? 'concise, natural JAPANESE (日本語)'
+            : 'concise, clear VIETNAMESE';
 
     const examSpec = isToeic
         ? (examType === 'toeic_email'

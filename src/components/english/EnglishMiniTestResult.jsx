@@ -1,6 +1,11 @@
 import React from 'react';
 import { Volume2, CheckCircle2, XCircle, Trophy, RotateCcw, ArrowRight } from 'lucide-react';
-import { estimateToeicScore, estimateIeltsBand } from '../../data/english/englishMiniTestData';
+import {
+    estimateToeicScore,
+    estimateIeltsBand,
+    isExamQuestionCorrect,
+    isExamQuestionAnswered
+} from '../../data/english/englishMiniTestData';
 
 const EnglishMiniTestResult = ({
     activeTest,
@@ -11,7 +16,7 @@ const EnglishMiniTestResult = ({
     onPlayAudio
 }) => {
     const total = activeTest.questions.length;
-    const correct = activeTest.questions.filter(q => answers[q.id] === q.correctIndex).length;
+    const correct = activeTest.questions.filter(q => isExamQuestionCorrect(q, answers[q.id])).length;
 
     let toeicEst = null;
     let ieltsEst = null;
@@ -19,9 +24,9 @@ const EnglishMiniTestResult = ({
         const lQs = activeTest.questions.filter(q => q.skill === 'Listening');
         const rQs = activeTest.questions.filter(q => q.skill !== 'Listening');
         toeicEst = estimateToeicScore(
-            lQs.filter(q => answers[q.id] === q.correctIndex).length,
+            lQs.filter(q => isExamQuestionCorrect(q, answers[q.id])).length,
             lQs.length,
-            rQs.filter(q => answers[q.id] === q.correctIndex).length,
+            rQs.filter(q => isExamQuestionCorrect(q, answers[q.id])).length,
             rQs.length
         );
     } else {
@@ -32,7 +37,7 @@ const EnglishMiniTestResult = ({
     activeTest.questions.forEach(q => {
         const cur = skillMap.get(q.skill) || { skill: q.skill, tab: q.skillTab, correct: 0, total: 0 };
         cur.total++;
-        if (answers[q.id] === q.correctIndex) cur.correct++;
+        if (isExamQuestionCorrect(q, answers[q.id])) cur.correct++;
         skillMap.set(q.skill, cur);
     });
     const skillStats = [...skillMap.values()].map(s => ({
@@ -141,7 +146,14 @@ const EnglishMiniTestResult = ({
                 </h3>
                 {activeTest.questions.map((q, idx) => {
                     const picked = answers[q.id];
-                    const ok = picked === q.correctIndex;
+                    const ok = isExamQuestionCorrect(q, picked);
+                    const answered = isExamQuestionAnswered(q, picked);
+                    const correctText = q.questionType === 'fill_blank'
+                        ? (q.displayAnswer || q.acceptedAnswers?.[0] || '')
+                        : (q.options?.[q.correctIndex] || '');
+                    const pickedText = q.questionType === 'fill_blank'
+                        ? String(picked || '')
+                        : (q.options?.[picked] || '');
                     return (
                         <div
                             key={q.id}
@@ -163,23 +175,47 @@ const EnglishMiniTestResult = ({
                                     </span>
                                 )}
                             </div>
-                            {q.audioScript && (
-                                <div className="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-xs text-sky-900 dark:text-sky-200 flex items-start gap-2">
+                            {(q.audioScript || (Array.isArray(q.dialogueTurns) && q.dialogueTurns.length > 0)) && (
+                                <div className="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-xs text-sky-900 dark:text-sky-200 flex items-start gap-2.5">
                                     <button
                                         type="button"
                                         onClick={() => onPlayAudio(q)}
-                                        className="p-1.5 rounded-lg bg-sky-500 text-white shrink-0 cursor-pointer"
+                                        className="p-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white shrink-0 cursor-pointer mt-0.5"
+                                        title="Nghe lại audio"
                                     >
                                         <Volume2 className="w-3.5 h-3.5" />
                                     </button>
-                                    <span><strong>Audio Script ({q.accent}):</strong> {q.audioScript}</span>
+                                    {Array.isArray(q.dialogueTurns) && q.dialogueTurns.length > 0 ? (
+                                        <div className="space-y-1 flex-1 min-w-0">
+                                            <div className="font-black text-[11px] uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                                                Hội thoại 2 giọng ({q.accent || 'Multi-accent'})
+                                            </div>
+                                            {q.dialogueTurns.map((turn, tIdx) => (
+                                                <div key={tIdx} className="leading-relaxed">
+                                                    <span className={`inline-block font-black mr-1.5 px-1.5 py-0.5 rounded-md text-[10px] ${
+                                                        turn.gender === 'female'
+                                                            ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200'
+                                                            : 'bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200'
+                                                    }`}>
+                                                        {turn.speaker || (turn.gender === 'female' ? 'Woman' : 'Man')}
+                                                    </span>
+                                                    <span>{turn.text}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <span><strong>Audio Script ({q.accent}):</strong> {q.audioScript}</span>
+                                    )}
                                 </div>
                             )}
                             <p className="text-sm font-bold text-slate-900 dark:text-white">{q.prompt}</p>
                             <p className="text-xs text-slate-600 dark:text-slate-300">
-                                Đáp án đúng: <strong className="text-emerald-600 dark:text-emerald-400">{q.options[q.correctIndex]}</strong>
-                                {!ok && picked !== undefined && (
-                                    <> • Bạn chọn: <strong className="text-rose-600 dark:text-rose-400">{q.options[picked]}</strong></>
+                                Đáp án đúng: <strong className="text-emerald-600 dark:text-emerald-400">{correctText}</strong>
+                                {!ok && answered && (
+                                    <> • Bạn trả lời: <strong className="text-rose-600 dark:text-rose-400">{pickedText}</strong></>
+                                )}
+                                {!ok && !answered && (
+                                    <> • <span className="text-slate-400 italic">(Chưa trả lời)</span></>
                                 )}
                             </p>
                             <p className="text-xs text-slate-500 dark:text-slate-400">{q.explanation}</p>

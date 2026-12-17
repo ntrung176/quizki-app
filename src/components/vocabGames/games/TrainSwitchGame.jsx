@@ -17,6 +17,7 @@ const SPEED_MODES = {
 export const TrainSwitchGame = ({
     cards,
     folderId,
+    isEnglishMode = false,
     soundEnabled,
     onToggleSound,
     bgmEnabled,
@@ -182,7 +183,7 @@ export const TrainSwitchGame = ({
     return (
         <div className="flex flex-col h-full w-full">
             <GameHudBar
-                title="Tàu Cao Tốc Shinkansen"
+                title={isEnglishMode ? 'Tàu Điện Ngầm Express' : 'Tàu Cao Tốc Shinkansen'}
                 accent="sky"
                 score={`${score}đ`}
                 combo={combo}
@@ -200,7 +201,9 @@ export const TrainSwitchGame = ({
             {finished ? (
                 <GameResultView
                     title={hearts > 0 ? 'Tàu Cập Bến Đúng Giờ!' : 'Trật đường ray rồi!'}
-                    subtitle={`Shinkansen đã lao qua đúng ${passedGates} cổng ga từ vựng.`}
+                    subtitle={isEnglishMode
+                        ? `Tàu Express đã lao qua đúng ${passedGates} cổng ga từ vựng.`
+                        : `Shinkansen đã lao qua đúng ${passedGates} cổng ga từ vựng.`}
                     primaryStatLabel="Điểm hành trình"
                     primaryStatValue={`${score}đ`}
                     isNewBest={bestResult.isNewBest}

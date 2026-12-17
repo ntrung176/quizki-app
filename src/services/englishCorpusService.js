@@ -3,7 +3,7 @@
  * (NGSL 2,787 + TSL 1,187 + BSL 1,701 + NAWL 946 = 6,621 cards under public/data/english/)
  */
 
-const DATA_CACHE_VERSION = 'v20261216_v2';
+const DATA_CACHE_VERSION = 'v20261217_v3';
 let manifestCache = null;
 let themedDecksCache = null;
 const packCache = new Map();
@@ -40,13 +40,15 @@ export const loadEnglishCorpusPack = async (packId) => {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
-    // Normalize compact keys (w, p, pos, m, wf, ex, exm) into full QuizKi card objects
+    // Normalize compact keys (w, p, pos, m, en, ja, wf, ex, exm) into full QuizKi card objects
     const normalizedWords = (data.words || []).map((item) => ({
         front: item.w,
         ipa: item.p || '',
         pos: item.pos || '',
         level: data.level || 'B2',
         back: item.m || '',
+        definitionEn: item.en || '',
+        meaningJa: item.ja || '',
         wordFamily: item.wf || '',
         synonym: '',
         collocations: '',

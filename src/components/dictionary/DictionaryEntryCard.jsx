@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
 import { Volume2, Loader2, Wand2, Check, BookPlus } from 'lucide-react';
 import { speakExampleSentence } from '../../utils/audio';
 import { aiTranslateSentence } from '../../utils/aiProvider';
@@ -52,6 +53,7 @@ const DictionaryEntryCard = ({
     const [translatedVi, setTranslatedVi] = useState(null);
     const [isTranslating, setIsTranslating] = useState(false);
     const { t, language } = useLanguage();
+    const { isEnglishExplanation } = useExplanationLanguage();
 
     const getPosLabelText = (posKey) => {
         if (!posKey) return '';
@@ -277,8 +279,22 @@ const DictionaryEntryCard = ({
                         {entry.ex.ja}
                     </p>
 
-                    {/* Translation: Vietnamese with English reference */}
-                    {(translatedVi || entry.ex.vi) ? (
+                    {/* Translation: automatically prioritizes EN when JA→EN explanation mode is active */}
+                    {isEnglishExplanation && entry.ex.en ? (
+                        <div className="space-y-1 pt-1.5 border-t border-slate-200/60 dark:border-slate-800">
+                            <p className="text-xs font-bold text-sky-600 dark:text-sky-400 flex items-start gap-1.5 leading-snug">
+                                <span className="text-[10px] uppercase font-black px-1.5 py-0.2 rounded bg-sky-100 dark:bg-sky-950/60 border border-sky-300 dark:border-sky-700 shrink-0 mt-0.5">
+                                    EN
+                                </span>
+                                <span>{entry.ex.en}</span>
+                            </p>
+                            {(translatedVi || entry.ex.vi) && (
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 italic pl-6 leading-tight">
+                                    {translatedVi || entry.ex.vi}
+                                </p>
+                            )}
+                        </div>
+                    ) : (translatedVi || entry.ex.vi) ? (
                         <div className="space-y-1 pt-1.5 border-t border-slate-200/60 dark:border-slate-800">
                             <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-start gap-1.5 leading-snug">
                                 <span className="text-[10px] uppercase font-black px-1.5 py-0.2 rounded bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 shrink-0 mt-0.5">

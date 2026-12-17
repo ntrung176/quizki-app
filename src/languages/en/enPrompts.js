@@ -1,8 +1,7 @@
 /**
- * English AI Prompt Generators
- * Supports both Vietnamese ('vi') and English ('en', monolingual learner's dictionary) explanation languages.
+ * English AI Prompt Generators (3-Way: EN → VI, EN → JA, EN → EN)
  */
-import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
+import { isEnglishExplanation, isJapaneseExplanation } from '../../utils/explanationLanguage.js';
 
 export const generateEnglishVocabPrompt = (
     frontText,
@@ -12,6 +11,27 @@ export const generateEnglishVocabPrompt = (
     explanationLang = null
 ) => {
     const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
+
+    if (isJapaneseExplanation(explanationLang)) {
+        return `You are an expert English-Japanese dictionary (英和辞典 / TOEIC & IELTS specialist). Output data ONLY for the English word/phrase: "${frontText}"${contextPos ? ` (Part of speech: ${contextPos})` : ''}${contextLevel ? ` [Level: ${contextLevel}]` : ''}${hasMeaning ? ` [Requested Meaning: ${contextMeaning}]` : ''}.
+ALL meanings, example translations, and usage notes MUST be in natural, concise JAPANESE (日本語). DO NOT output Vietnamese.
+JSON ONLY, NO MARKDOWN, NO BACKTICKS:
+{"front":"${frontText}","meaning":"知能、知性","ipa":"/ɪnˈtɛlɪdʒəns/","pos":"noun","level":"B2","wordFamily":"intelligent (adj) • intelligently (adv) • intellect (n)","synonym":"intellect, wisdom, insight","example":"Artificial intelligence is transforming modern medicine.","exampleMeaning":"人工知能は現代医療を変革している。","nuance":"よく使われるコロケーション: artificial intelligence (AI)、emotional intelligence。ビジネスやIELTSでも頻出。"}
+
+MANDATORY RULES (ENGLISH-TO-JAPANESE 英和):
+1. front: ALWAYS KEEP EXACTLY the original English word/phrase "${frontText}".
+2. meaning: ${hasMeaning ? `Keep closely aligned with "${contextMeaning}".` : 'Concise, accurate Japanese translation (1-3 common meanings separated by "、").'}
+3. ipa: MANDATORY! Valid IPA enclosed in slashes (e.g. "/ɪnˈtɛlɪdʒəns/").
+4. pos: Choose one of: "noun", "verb", "adjective", "adverb", "preposition", "conjunction", "pronoun", "phrasal_verb", "idiom", "other".
+5. level: CEFR level (A1, A2, B1, B2, C1, C2) or exam tag (TOEIC, IELTS).
+6. wordFamily: 2-4 related English word forms with POS tags separated by " • " (e.g. "comply (v) • compliance (n) • compliant (adj)").
+7. synonym: 2-3 common English synonyms / IELTS paraphrases.
+8. example: Exactly 1 natural, complete English example sentence showing common usage of "${frontText}". Keep "${frontText}" intact.
+9. exampleMeaning: Natural Japanese translation of the example sentence.
+10. nuance: 1-2 concise Japanese sentences explaining collocations, register, or TOEIC/IELTS usage tips.
+
+OUTPUT VALID JSON ONLY.`;
+    }
 
     if (isEnglishExplanation(explanationLang)) {
         return `You are an expert English learner's dictionary (Oxford/Cambridge style). Output data ONLY for the English word/phrase: "${frontText}"${contextPos ? ` (Part of speech: ${contextPos})` : ''}${contextLevel ? ` [Level: ${contextLevel}]` : ''}${hasMeaning ? ` [Requested Meaning: ${contextMeaning}]` : ''}.
@@ -55,6 +75,15 @@ DO NOT OUTPUT ANY JAPANESE CHARACTERS (KANJI, HIRAGANA, KATAKANA). OUTPUT VALID 
 };
 
 export const generateEnglishMoreExamplePrompt = (frontText, targetMeaning, explanationLang = null) => {
+    if (isJapaneseExplanation(explanationLang)) {
+        return `You are an expert English teacher for Japanese learners. Create 1 short, natural English example sentence showing common usage/collocation for "${frontText}" (meaning: "${targetMeaning}").
+REQUIREMENTS:
+1. Natural, concise English sentence (6-14 words) keeping "${frontText}" intact (no blanks/underscores).
+2. "exampleMeaning": Natural Japanese translation (日本語訳).
+JSON ONLY (no markdown, no backticks):
+{"example":"[short English sentence containing ${frontText}]","exampleMeaning":"[natural Japanese translation]"}`;
+    }
+
     if (isEnglishExplanation(explanationLang)) {
         return `You are an expert English teacher. Create 1 short, natural, and clear example sentence showing the most common usage/collocation for "${frontText}" with the meaning "${targetMeaning}".
 

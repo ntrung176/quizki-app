@@ -10,7 +10,7 @@ import { calculateAnkiSRS, isSrsCardDue, getLearnAheadLimitMs } from '../utils/s
 import { getSafeLocalDateString } from '../utils/streakHelper';
 
 const STORAGE_PREFIX = 'quizki_en_grammar_srs_v1_';
-const DATA_CACHE_VERSION = 'v20261216_v2';
+const DATA_CACHE_VERSION = 'v20261217_v3';
 let grammarDbCache = null;
 
 const getBaseDataUrl = () => {

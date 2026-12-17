@@ -1,6 +1,6 @@
 import { callAI, parseJsonFromAI } from '../../utils/aiProvider';
 import { extractSourceUnderlineRules, injectUnderlinesIntoSentenceHtml } from '../../utils/jlptExplanationParser';
-import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
+import { isEnglishExplanation, isJapaneseExplanation } from '../../utils/explanationLanguage.js';
 
 /**
  * Strips HTML tags for clean AI prompt context
@@ -40,8 +40,20 @@ export const aiGenerateAndCheckQuestionExplanation = async ({
 
     const currentLetter = String.fromCharCode(65 + (Number.isInteger(currentCorrectIndex) ? currentCorrectIndex : 0));
     const useEnglish = isEnglishExplanation();
+    const useJapanese = isJapaneseExplanation();
 
-    const prompt = useEnglish
+    const prompt = useJapanese
+        ? `あなたはJLPT試験の専門解説者です。以下の問題の正解を検証し、すべての解説を「やさしい日本語（日→日）」で簡潔に作成してください（ベトナム語・英語は禁止）。
+- レベル: ${level || 'N/A'} / パート: ${sectionName || 'N/A'}
+${cleanPassage ? `- 本文:\n"""\n${cleanPassage.slice(0, 3000)}\n"""\n` : ''}
+${cleanTranscript ? `- 音声スクリプト:\n"""\n${cleanTranscript.slice(0, 2000)}\n"""\n` : ''}
+- 質問: ${cleanQ || '最も適切なものを選びなさい'}
+- 選択肢:\n${cleanOpts}
+- 現在の設定正解: ${currentLetter} (Index ${currentCorrectIndex})
+
+JSON ONLY（マークダウン禁止）:
+{"detectedCorrectIndex":0,"detectedCorrectLetter":"A","isCurrentAnswerCorrect":true,"mismatchNotice":null,"explanation":"✅ 正解の理由:\\n...\\n\\n📌 他の選択肢が違う理由:\\n✗ (b) ...\\n\\n📖 ポイント:\\n...\\n\\n💡 解くコツ:\\n..."}`
+        : useEnglish
         ? `You are an expert JLPT Japanese exam creator and auditor.
 Your task: VERIFY the correct answer and write a SUPER CONCISE, structured ENGLISH explanation for the following JLPT question.
 

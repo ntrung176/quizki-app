@@ -19,6 +19,7 @@ import { aiAssistVocab } from '../../utils/aiProvider';
 import { assertCanAffordAi } from '../../utils/aiCreditManager';
 import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
 import { ensureFuriganaFormat } from '../../utils/furiganaHelper';
+import { useKanjiMeaningResolver } from '../../utils/kanjiEnglishMeanings';
 import { showToast } from '../../utils/toast';
 
 const RADICAL_NAME_MAP = {};
@@ -73,6 +74,7 @@ const KanjiDetailView = ({
 }) => {
     // --- SVG Stroke Count State (from stroke animation controller) ---
     const [svgStrokeCount, setSvgStrokeCount] = useState(null);
+    const { resolveKanjiMeaning, isEnglishExplanation } = useKanjiMeaningResolver();
 
     const detail = selectedKanji ? getKanjiDetail(selectedKanji) : null;
     const baseVocab = selectedKanji ? getVocabForKanji(selectedKanji) : [];
@@ -578,9 +580,18 @@ const KanjiDetailView = ({
                         <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border-2 border-b-4 border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
                             <div className="flex gap-3 sm:gap-4 items-start justify-between">
                                 <div className="space-y-2 text-sm flex-1 min-w-0">
-                                    <div className="flex items-baseline gap-1.5">
-                                        <span className="text-slate-500 dark:text-slate-400 font-bold text-xs">Ý nghĩa:</span> 
-                                        <span className="text-amber-600 dark:text-amber-400 font-black text-sm sm:text-base">{det.meaning || det.meaningVi || '-'}</span>
+                                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                                        <span className="text-slate-500 dark:text-slate-400 font-bold text-xs">
+                                            {isEnglishExplanation ? 'Meaning (EN):' : 'Ý nghĩa:'}
+                                        </span>
+                                        <span className="text-amber-600 dark:text-amber-400 font-black text-sm sm:text-base">
+                                            {resolveKanjiMeaning(selectedKanji, det.meaning || det.meaningVi || '-') || '-'}
+                                        </span>
+                                        {isEnglishExplanation && (det.meaning || det.meaningVi) && (
+                                            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                                                ({det.meaning || det.meaningVi})
+                                            </span>
+                                        )}
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <span className="text-slate-500 dark:text-slate-400 font-bold text-xs">Trình độ JLPT:</span> 

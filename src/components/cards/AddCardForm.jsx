@@ -14,6 +14,7 @@ import PremiumLockedModal from '../ui/PremiumLockedModal';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
+import { getExplanationOptions, getStudyPairBadge } from '../../utils/explanationLanguage';
 import { getLanguageService, isEnglishCard } from '../../languages';
 import { AiCreditPill, AiCostTag } from '../ui/AiCreditBadge';
 
@@ -36,7 +37,7 @@ export const CardEditorItem = ({
 }) => {
     const { t, language } = useLanguage();
     const { isEnglishMode } = useTargetLanguage();
-    const { isEnglishExplanation, setExplanationLanguage } = useExplanationLanguage();
+    const { explanationLanguage, isEnglishExplanation, isJapaneseExplanation, setExplanationLanguage } = useExplanationLanguage();
     const cardIsEnglish = isEnglishCard(card, isEnglishMode);
     const [showAdvanced, setShowAdvanced] = useState(false);
     const [isGeneratingExample, setIsGeneratingExample] = useState(false);
@@ -169,28 +170,24 @@ export const CardEditorItem = ({
                     <button
                         type="button"
                         onClick={() => {
-                            const next = isEnglishExplanation ? 'vi' : 'en';
+                            const order = isEnglishMode ? ['vi', 'ja', 'en'] : ['vi', 'en', 'ja'];
+                            const nextIdx = (order.indexOf(explanationLanguage) + 1) % order.length;
+                            const next = order[nextIdx];
                             setExplanationLanguage(next);
-                            showToast(
-                                next === 'en'
-                                    ? 'Đã chuyển giải nghĩa AI sang Tiếng Anh (EN)'
-                                    : 'Đã chuyển giải nghĩa AI sang Tiếng Việt (VI)',
-                                'success'
-                            );
+                            const pair = getStudyPairBadge(isEnglishMode ? 'en' : 'ja', next);
+                            showToast(`Đã chuyển giải nghĩa AI sang ${pair}`, 'success');
                         }}
-                        title="Bấm để chuyển nhanh ngôn ngữ giải nghĩa AI (VI ↔ EN)"
+                        title="Bấm để chuyển nhanh 3 chế độ giải nghĩa AI (VI ↔ EN ↔ JA)"
                         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
                             isEnglishExplanation
                                 ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50'
-                                : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/70 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                : isJapaneseExplanation
+                                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                                    : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/70 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                     >
                         <Languages className="w-3.5 h-3.5" />
-                        <span>
-                            {isEnglishMode
-                                ? (isEnglishExplanation ? 'EN-EN' : 'EN-VI')
-                                : (isEnglishExplanation ? 'JA-EN' : 'JA-VI')}
-                        </span>
+                        <span>{getStudyPairBadge(isEnglishMode ? 'en' : 'ja', explanationLanguage, '-')}</span>
                     </button>
                 </div>
                 <button 

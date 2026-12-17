@@ -10,10 +10,10 @@ const EnglishVocabWordCard = ({
     onSpeak,
     onSave
 }) => {
-    const { isEnglishExplanation } = useExplanationLanguage();
+    const { isEnglishExplanation, isJapaneseExplanation } = useExplanationLanguage();
     const [revealVi, setRevealVi] = useState(false);
 
-    const showVi = !isEnglishExplanation || revealVi;
+    const showVi = (!isEnglishExplanation && !isJapaneseExplanation) || revealVi;
 
     return (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200/90 dark:border-slate-800 p-3.5 sm:p-4 space-y-2.5 shadow-2xs">
@@ -53,7 +53,9 @@ const EnglishVocabWordCard = ({
                             </p>
                         ) : (
                             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                                {word.definitionEn ? (
+                                {isJapaneseExplanation && word.meaningJa ? (
+                                    <p className="text-sm font-bold text-amber-700 dark:text-amber-300 font-japanese">{word.meaningJa}</p>
+                                ) : word.definitionEn ? (
                                     <p className="text-sm font-bold text-sky-700 dark:text-sky-300">{word.definitionEn}</p>
                                 ) : word.synonym ? (
                                     <p className="text-xs font-bold text-sky-700 dark:text-sky-300">≈ {word.synonym}</p>

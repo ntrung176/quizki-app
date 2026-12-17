@@ -5,16 +5,33 @@ import {
 } from 'lucide-react';
 import { TOEIC_PART5_QUESTIONS } from '../../data/english/englishPracticeData';
 import { playCorrectSound, playIncorrectSound } from '../../utils/soundEffects';
+import {
+    readLocalEnglishProgress,
+    syncEnglishProgressFromCloud,
+    recordPart5Answer
+} from '../../services/englishProgressService';
 
 const CATEGORIES = ['Tất cả', 'Word Form', 'Collocations', 'Prepositions', 'Conjunctions', 'Verb Tense', 'Relative Clauses'];
 
-const ToeicPart5Drill = ({ awardXP }) => {
+const ToeicPart5Drill = ({ userId, awardXP }) => {
     const [selectedCat, setSelectedCat] = useState('Tất cả');
     const [currentIdx, setCurrentIdx] = useState(0);
     const [selectedOption, setSelectedOption] = useState(null);
     const [answersLog, setAnswersLog] = useState([]);
     const [elapsedSec, setElapsedSec] = useState(0);
     const [isFinished, setIsFinished] = useState(false);
+    const [masteredIds, setMasteredIds] = useState(() => new Set(readLocalEnglishProgress(userId).part5CorrectIds || []));
+
+    useEffect(() => {
+        let active = true;
+        setMasteredIds(new Set(readLocalEnglishProgress(userId).part5CorrectIds || []));
+        if (userId) {
+            syncEnglishProgressFromCloud(userId).then(p => {
+                if (active) setMasteredIds(new Set(p.part5CorrectIds || []));
+            }).catch(() => {});
+        }
+        return () => { active = false; };
+    }, [userId]);
 
     const questions = useMemo(() => {
         if (selectedCat === 'Tất cả') return TOEIC_PART5_QUESTIONS;
@@ -42,8 +59,13 @@ const ToeicPart5Drill = ({ awardXP }) => {
         if (selectedOption !== null || !currentQ) return;
         setSelectedOption(optIdx);
         const isCorrect = optIdx === currentQ.correctIndex;
-        if (isCorrect) playCorrectSound();
-        else playIncorrectSound();
+        if (isCorrect) {
+            playCorrectSound();
+            setMasteredIds(prev => new Set(prev).add(currentQ.id));
+        } else {
+            playIncorrectSound();
+        }
+        recordPart5Answer(userId, currentQ.id, isCorrect);
 
         setAnswersLog(prev => [
             ...prev,
@@ -98,22 +120,27 @@ const ToeicPart5Drill = ({ awardXP }) => {
 
     return (
         <div className="space-y-4">
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-1.5 flex-wrap bg-white/95 dark:bg-slate-900/95 p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-800">
-                {CATEGORIES.map(cat => (
-                    <button
-                        key={cat}
-                        type="button"
-                        onClick={() => resetDrill(cat)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border-2 border-b-3 active:translate-y-0.5 active:border-b-2 ${
-                            selectedCat === cat
-                                ? 'bg-amber-500 text-white border-amber-700'
-                                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-                        }`}
-                    >
-                        {cat}
-                    </button>
-                ))}
+            {/* Category Filter Pills + Cumulative Mastery */}
+            <div className="flex items-center justify-between gap-2 flex-wrap bg-white/95 dark:bg-slate-900/95 p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-800">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                    {CATEGORIES.map(cat => (
+                        <button
+                            key={cat}
+                            type="button"
+                            onClick={() => resetDrill(cat)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border-2 border-b-3 active:translate-y-0.5 active:border-b-2 ${
+                                selectedCat === cat
+                                    ? 'bg-amber-500 text-white border-amber-700'
+                                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                            }`}
+                        >
+                            {cat}
+                        </button>
+                    ))}
+                </div>
+                <span className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[11px] font-black text-emerald-700 dark:text-emerald-300">
+                    ✓ Đã chinh phục {masteredIds.size}/{TOEIC_PART5_QUESTIONS.length} câu
+                </span>
             </div>
 
             {isFinished ? (

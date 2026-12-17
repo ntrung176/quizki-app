@@ -9,6 +9,7 @@ import { GameHudBar, GameResultView } from '../GameShell';
  * GAME 3: BĂNG CHUYỀN SUSHI (Kaiten-Zushi — Click, Hotkeys 1-5, OR Type Dish to Serve!)
  * ========================================================================== */
 const SUSHI_ICONS = ['🍣', '🍤', '🍙', '🥟', '🍥', '🍱'];
+const FOOD_BAR_ICONS = ['🍔', '🍕', '🌮', '🍩', '🍟', '🥤'];
 const PLATE_COLORS = [
     'bg-sky-500 border-sky-200',
     'bg-emerald-500 border-emerald-200',
@@ -20,6 +21,7 @@ const PLATE_COLORS = [
 export const SushiConveyorGame = ({
     cards,
     folderId,
+    isEnglishMode = false,
     soundEnabled,
     onToggleSound,
     bgmEnabled,
@@ -39,7 +41,7 @@ export const SushiConveyorGame = ({
             card,
             x: (i * (100 / opts.length)) % 100,
             belt: i % 2,
-            emoji: SUSHI_ICONS[i % SUSHI_ICONS.length],
+            emoji: (isEnglishMode ? FOOD_BAR_ICONS : SUSHI_ICONS)[i % SUSHI_ICONS.length],
             plateColor: PLATE_COLORS[i % PLATE_COLORS.length],
             served: false,
         }));
@@ -170,7 +172,7 @@ export const SushiConveyorGame = ({
     return (
         <div className="flex flex-col h-full w-full">
             <GameHudBar
-                title="Băng Chuyền Sushi"
+                title={isEnglishMode ? 'Quầy Fast Food' : 'Băng Chuyền Sushi'}
                 accent="orange"
                 score={`${score}đ`}
                 combo={combo}
@@ -188,7 +190,9 @@ export const SushiConveyorGame = ({
             {finished ? (
                 <GameResultView
                     title={hearts > 0 ? 'Bếp Trưởng 5 Sao!' : 'Quán đóng cửa rồi!'}
-                    subtitle={`Bạn đã phục vụ chuẩn xác ${servedCount} đĩa sushi cho thực khách.`}
+                    subtitle={isEnglishMode
+                        ? `Bạn đã phục vụ chuẩn xác ${servedCount} món ăn cho thực khách.`
+                        : `Bạn đã phục vụ chuẩn xác ${servedCount} đĩa sushi cho thực khách.`}
                     primaryStatLabel="Doanh thu"
                     primaryStatValue={`${score}đ`}
                     isNewBest={bestResult.isNewBest}
@@ -279,7 +283,9 @@ export const SushiConveyorGame = ({
                             type="text"
                             value={typedDish}
                             onChange={(e) => setTypedDish(e.target.value)}
-                            placeholder="Gõ tên món / Romaji để phục vụ ngay (+50đ) — hoặc nhấn phím 1-5 / chạm đĩa"
+                            placeholder={isEnglishMode
+                                ? 'Gõ từ tiếng Anh để phục vụ ngay (+50đ) — hoặc nhấn phím 1-5 / chạm đĩa'
+                                : 'Gõ tên món / Romaji để phục vụ ngay (+50đ) — hoặc nhấn phím 1-5 / chạm đĩa'}
                             className={`flex-1 max-w-lg px-3.5 py-2 rounded-xl bg-amber-950/70 border-2 text-amber-50 placeholder-amber-200/60 text-xs sm:text-sm font-bold outline-none ${
                                 missFlash ? 'border-rose-400 animate-shake' : 'border-amber-700 focus:border-amber-300'
                             }`}

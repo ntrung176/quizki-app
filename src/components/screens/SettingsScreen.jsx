@@ -29,7 +29,12 @@ import {
 import { getReferralStats, submitReferralCode } from '../../utils/referralService';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { getExplanationLanguage, setExplanationLanguage as saveExplanationLanguage } from '../../utils/explanationLanguage';
+import {
+    getExplanationLanguage,
+    setExplanationLanguage as saveExplanationLanguage,
+    getExplanationOptions,
+    getStudyPairBadge
+} from '../../utils/explanationLanguage';
 
 const SETTINGS_KEY = 'quizki-settings';
 const getSettings = () => {
@@ -246,7 +251,7 @@ const SettingsScreen = ({
         } catch (_) { return 20; }
     });
     const [explanationLanguage, setExplanationLanguageState] = useState(() => {
-        if (cloudSettings.explanationLanguage === 'en' || cloudSettings.explanationLanguage === 'vi') {
+        if (['en', 'vi', 'ja'].includes(cloudSettings.explanationLanguage)) {
             return cloudSettings.explanationLanguage;
         }
         return getExplanationLanguage();
@@ -264,7 +269,7 @@ const SettingsScreen = ({
 
     // Synchronize explanation language when cloud profile loads
     useEffect(() => {
-        if (cloudSettings.explanationLanguage === 'en' || cloudSettings.explanationLanguage === 'vi') {
+        if (['en', 'vi', 'ja'].includes(cloudSettings.explanationLanguage)) {
             setExplanationLanguageState(cloudSettings.explanationLanguage);
         }
     }, [cloudSettings.explanationLanguage]);
@@ -289,18 +294,14 @@ const SettingsScreen = ({
             }
         }
 
-        const pairLabel = isEnglishMode
-            ? (normalized === 'en' ? 'EN → EN' : 'EN → VI')
-            : (normalized === 'en' ? 'JA → EN' : 'JA → VI');
+        const pairLabel = getStudyPairBadge(isEnglishMode ? 'en' : 'ja', normalized);
+        const langNameVi = normalized === 'en' ? 'Tiếng Anh' : normalized === 'ja' ? 'Tiếng Nhật' : 'Tiếng Việt';
+        const langNameEn = normalized === 'en' ? 'English' : normalized === 'ja' ? 'Japanese' : 'Vietnamese';
 
         showToast(
-            normalized === 'en'
-                ? (language === 'vi'
-                    ? `Đã chuyển ngôn ngữ giải nghĩa sang Tiếng Anh (${pairLabel})!`
-                    : `Explanation language switched to English (${pairLabel})!`)
-                : (language === 'vi'
-                    ? `Đã chuyển ngôn ngữ giải nghĩa sang Tiếng Việt (${pairLabel})!`
-                    : `Explanation language switched to Vietnamese (${pairLabel})!`),
+            language === 'vi'
+                ? `Đã chuyển ngôn ngữ giải nghĩa sang ${langNameVi} (${pairLabel})!`
+                : `Explanation language switched to ${langNameEn} (${pairLabel})!`,
             'success'
         );
     };
@@ -1179,96 +1180,54 @@ const SettingsScreen = ({
                                 <span className={`self-start sm:self-center inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black tracking-wide shrink-0 ${
                                     explanationLanguage === 'en'
                                         ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 border border-sky-200 dark:border-sky-800'
-                                        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                        : explanationLanguage === 'ja'
+                                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                                            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                                 }`}>
                                     <Sparkles className="w-3 h-3" />
-                                    {isEnglishMode
-                                        ? (explanationLanguage === 'en' ? 'EN → EN' : 'EN → VI')
-                                        : (explanationLanguage === 'en' ? 'JA → EN' : 'JA → VI')}
+                                    {getStudyPairBadge(isEnglishMode ? 'en' : 'ja', explanationLanguage)}
                                 </span>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                {(isEnglishMode
-                                    ? [
-                                        {
-                                            id: 'vi',
-                                            flag: '🇻🇳',
-                                            label: 'Tiếng Việt (Anh – Việt)',
-                                            pair: 'EN → VI',
-                                            desc: 'Dịch nghĩa từ vựng, câu ví dụ, mẹo ngữ pháp TOEIC/IELTS và chấm chữa Writing/Speaking AI bằng Tiếng Việt',
-                                            sample: 'sustainable → Bền vững, lâu dài',
-                                            activeCls: 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 border-b-emerald-600 text-emerald-900 dark:text-emerald-100',
-                                            badgeCls: 'bg-emerald-500 text-white'
-                                        },
-                                        {
-                                            id: 'en',
-                                            flag: '🇬🇧',
-                                            label: 'English (Anh – Anh)',
-                                            pair: 'EN → EN',
-                                            desc: 'Học tiếng Anh hoàn toàn bằng tiếng Anh chuẩn từ điển Oxford/Cambridge: định nghĩa Anh-Anh & chấm điểm AI bằng Tiếng Anh',
-                                            sample: 'sustainable → Able to continue over a long period',
-                                            activeCls: 'bg-sky-50 dark:bg-sky-950/30 border-sky-500 border-b-sky-600 text-sky-900 dark:text-sky-100',
-                                            badgeCls: 'bg-sky-500 text-white'
-                                        }
-                                    ]
-                                    : [
-                                        {
-                                            id: 'vi',
-                                            flag: '🇻🇳',
-                                            label: 'Tiếng Việt',
-                                            pair: 'JA → VI',
-                                            desc: t('settings.general.explanationLangViDesc', 'Giải nghĩa, dịch ví dụ, Hán Việt & giải thích ngữ pháp bằng Tiếng Việt'),
-                                            sample: '経験 → Kinh nghiệm (KINH NGHIỆM)',
-                                            activeCls: 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 border-b-emerald-600 text-emerald-900 dark:text-emerald-100',
-                                            badgeCls: 'bg-emerald-500 text-white'
-                                        },
-                                        {
-                                            id: 'en',
-                                            flag: '🇬🇧',
-                                            label: 'English',
-                                            pair: 'JA → EN',
-                                            desc: t('settings.general.explanationLangEnDesc', 'Study Japanese with English definitions, examples, nuances & grammar notes'),
-                                            sample: '経験 → Experience',
-                                            activeCls: 'bg-sky-50 dark:bg-sky-950/30 border-sky-500 border-b-sky-600 text-sky-900 dark:text-sky-100',
-                                            badgeCls: 'bg-sky-500 text-white'
-                                        }
-                                    ]
-                                ).map((opt) => {
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
+                                {getExplanationOptions(isEnglishMode).map((opt) => {
                                     const isSelected = explanationLanguage === opt.id;
                                     return (
                                         <button
                                             key={opt.id}
                                             type="button"
                                             onClick={() => handleSelectExplanationLanguage(opt.id)}
-                                            className={`text-left p-3.5 sm:p-4 rounded-2xl border-2 border-b-4 transition-all cursor-pointer select-none active:translate-y-0.5 active:border-b-2 ${
+                                            className={`text-left p-3.5 rounded-2xl border-2 border-b-4 transition-all cursor-pointer select-none active:translate-y-0.5 active:border-b-2 flex flex-col justify-between ${
                                                 isSelected
                                                     ? `${opt.activeCls} shadow-sm`
                                                     : 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700 border-b-slate-300 dark:border-b-slate-900 hover:bg-white dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300'
                                             }`}
                                         >
-                                            <div className="flex items-center justify-between gap-2 mb-1.5">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-xl leading-none">{opt.flag}</span>
-                                                    <span className="text-sm font-black">{opt.label}</span>
-                                                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
-                                                        isSelected
-                                                            ? opt.badgeCls
-                                                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                                                    }`}>
-                                                        {opt.pair}
-                                                    </span>
+                                            <div>
+                                                <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                                                    <div className="flex items-center gap-1.5 min-w-0">
+                                                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
+                                                            isSelected ? opt.badgeCls : opt.codeBg
+                                                        }`}>
+                                                            {opt.code}
+                                                        </span>
+                                                        <span className="text-xs sm:text-sm font-black truncate">{opt.label}</span>
+                                                    </div>
+                                                    {isSelected ? (
+                                                        <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${opt.badgeCls}`}>
+                                                            <Check className="w-3 h-3" />
+                                                        </span>
+                                                    ) : (
+                                                        <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black bg-slate-200/80 dark:bg-slate-700 text-slate-500 dark:text-slate-300 shrink-0">
+                                                            {opt.pair}
+                                                        </span>
+                                                    )}
                                                 </div>
-                                                {isSelected && (
-                                                    <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${opt.badgeCls}`}>
-                                                        <Check className="w-3 h-3" />
-                                                    </span>
-                                                )}
+                                                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                                                    {opt.desc}
+                                                </p>
                                             </div>
-                                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                                                {opt.desc}
-                                            </p>
-                                            <div className="mt-2.5 px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 text-[11px] font-semibold text-slate-600 dark:text-slate-300 font-japanese">
+                                            <div className="mt-2.5 px-2.5 py-1.5 rounded-xl bg-white/85 dark:bg-slate-800/85 border border-slate-200/70 dark:border-slate-700/70 text-[11px] font-semibold text-slate-600 dark:text-slate-300 font-japanese truncate">
                                                 {opt.sample}
                                             </div>
                                         </button>

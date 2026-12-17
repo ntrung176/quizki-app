@@ -27,6 +27,8 @@ import HomeDailyQuests from '../home/HomeDailyQuests';
 import HomeQuickLaunchpad from '../home/HomeQuickLaunchpad';
 import HomeAddVocabModal from '../home/HomeAddVocabModal';
 import HomeTelemetryBar from '../home/HomeTelemetryBar';
+import EnglishQuickStartCard from '../home/EnglishQuickStartCard';
+import HomeEnglishSearchBar from '../home/HomeEnglishSearchBar';
 import LandingScreen from '../landing/LandingScreen';
 
 const KanaHomeIcon = () => (
@@ -71,6 +73,7 @@ const HomeScreen = ({
     folders = [],
     parentFolders = [],
     onSaveCard,
+    onAddFolder,
     onGeminiAssist,
     canUserUseAI = true,
     profile = null,
@@ -626,8 +629,8 @@ const HomeScreen = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 lg:gap-6 relative min-w-0 w-full">
                 {/* LEFT / CENTER COLUMN: Primary Focus & Study Pillars (8 cols) */}
                 <div className="lg:col-span-8 min-w-0 space-y-3.5 sm:space-y-5 lg:space-y-6">
-                    {/* Unified Multi-Pillar Search Bar (Vocab, Kanji, Grammar) */}
-                    {isJapaneseMode && (
+                    {/* Unified Multi-Pillar Search Bar (Japanese OR English) */}
+                    {isJapaneseMode ? (
                         <HomeUnifiedSearchBar
                             userId={userId}
                             allCards={allCards}
@@ -640,6 +643,23 @@ const HomeScreen = ({
                             profile={profile}
                             isAdmin={isAdmin}
                             hasPremium={hasPremium}
+                        />
+                    ) : (
+                        <HomeEnglishSearchBar
+                            allCards={allCards}
+                            onSaveCard={onSaveCard}
+                            awardXP={awardXP}
+                        />
+                    )}
+
+                    {/* 1b. One-Click English Quick-Start Onboarding (when English SRS deck is empty) */}
+                    {isEnglishMode && !isVocabLoading && (stats?.totalCards ?? 0) === 0 && (
+                        <EnglishQuickStartCard
+                            userId={userId}
+                            onSaveCard={onSaveCard}
+                            onAddFolder={onAddFolder}
+                            awardXP={awardXP}
+                            onStartReview={() => handleTriggerReview('vocab')}
                         />
                     )}
 

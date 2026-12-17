@@ -3,11 +3,12 @@ import {
   EXPLANATION_LANG_EVENT,
   EXPLANATION_LANG_KEY,
   getExplanationLanguage,
+  normalizeExplanationLanguage,
   setExplanationLanguage as persistExplanationLanguage,
 } from '@/utils/explanationLanguage';
 
 /**
- * React hook subscribing to Explanation / Study Meaning Language ('vi' | 'en').
+ * React hook subscribing to 3-way Explanation / Study Meaning Language ('vi' | 'en' | 'ja').
  */
 export function useExplanationLanguage() {
   const [explanationLanguage, setState] = useState(() => getExplanationLanguage());
@@ -18,7 +19,7 @@ export function useExplanationLanguage() {
     };
 
     const handleCustom = (e) => {
-      const next = e?.detail === 'en' ? 'en' : e?.detail === 'vi' ? 'vi' : getExplanationLanguage();
+      const next = e?.detail ? normalizeExplanationLanguage(e.detail) : getExplanationLanguage();
       setState(next);
     };
 
@@ -47,6 +48,8 @@ export function useExplanationLanguage() {
   return {
     explanationLanguage,
     isEnglishExplanation: explanationLanguage === 'en',
+    isJapaneseExplanation: explanationLanguage === 'ja',
+    isVietnameseExplanation: explanationLanguage === 'vi',
     setExplanationLanguage,
   };
 }

@@ -4,6 +4,35 @@
  */
 
 import { EXTRA_ENGLISH_MINI_TESTS } from './englishMiniTestExtra.js';
+import { TOEIC_HALF_TEST } from './toeicHalfTestData.js';
+import { IELTS_FULL_READING_TEST } from './ieltsFullReadingData.js';
+import { IELTS_LISTENING_COMPLETION_TEST } from './ieltsListeningCompletionData.js';
+
+const normalizeFillAnswer = (raw) =>
+    String(raw ?? '')
+        .toLowerCase()
+        .replace(/[£$€,]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+export const isExamQuestionCorrect = (question, userAnswer) => {
+    if (!question) return false;
+    if (question.questionType === 'fill_blank') {
+        const cleaned = normalizeFillAnswer(userAnswer);
+        if (!cleaned) return false;
+        const accepted = (question.acceptedAnswers || []).map(normalizeFillAnswer);
+        return accepted.includes(cleaned);
+    }
+    return userAnswer === question.correctIndex;
+};
+
+export const isExamQuestionAnswered = (question, userAnswer) => {
+    if (!question) return false;
+    if (question.questionType === 'fill_blank') {
+        return typeof userAnswer === 'string' && userAnswer.trim().length > 0;
+    }
+    return userAnswer !== undefined && userAnswer !== null;
+};
 
 export const estimateToeicScore = (lCorrect, lTotal, rCorrect, rTotal) => {
     const lRatio = lTotal > 0 ? lCorrect / lTotal : 0;
@@ -78,13 +107,18 @@ const BASE_ENGLISH_MINI_TESTS = [
                 id: 'mt_l3',
                 skill: 'Listening',
                 skillTab: 'dictation',
-                section: 'Listening • Part 3',
-                accent: 'en-US',
-                audioScript: 'Attention passengers. Due to scheduled track maintenance, the 8:15 express train to Greenfield will depart from Platform 6 instead of Platform 2. Please check the digital boards for updates.',
-                prompt: 'Nghe thông báo nhà ga (giọng Mỹ - US): Chuyến tàu 8:15 sẽ khởi hành từ sân ga nào?',
+                section: 'Listening • Part 3 (2 Giọng)',
+                accent: 'en-US / en-GB',
+                dialogueTurns: [
+                    { speaker: 'Woman', gender: 'female', accent: 'en-US', text: 'Excuse me, did they move the 8:15 express train to Greenfield? The monitor near Platform 2 is blank.' },
+                    { speaker: 'Man', gender: 'male', accent: 'en-GB', text: 'Yes, due to scheduled track maintenance, it will depart from Platform 6 instead of Platform 2 today.' },
+                    { speaker: 'Woman', gender: 'female', accent: 'en-US', text: 'Thanks for letting me know—I will head over to Platform 6 right away.' }
+                ],
+                audioScript: 'Woman: Excuse me, did they move the 8:15 express train to Greenfield? Man: Yes, due to scheduled track maintenance, it will depart from Platform 6 instead of Platform 2 today.',
+                prompt: 'Nghe hội thoại nhà ga 2 giọng (Mỹ–Anh): Chuyến tàu 8:15 sẽ khởi hành từ sân ga nào?',
                 options: ['Platform 2', 'Platform 4', 'Platform 6', 'Platform 8'],
                 correctIndex: 2,
-                explanation: 'Thông báo nêu rõ: "will depart from Platform 6 instead of Platform 2" (bẫy số cũ Platform 2).'
+                explanation: 'Người đàn ông nói rõ: "it will depart from Platform 6 instead of Platform 2 today" (bẫy số cũ Platform 2).'
             },
             {
                 id: 'mt_l4',
@@ -255,10 +289,15 @@ const BASE_ENGLISH_MINI_TESTS = [
                 id: 'mi_l3',
                 skill: 'Listening',
                 skillTab: 'dictation',
-                section: 'IELTS Listening • Section 3',
-                accent: 'en-GB',
-                audioScript: 'Your literature review covers recent articles thoroughly, Maya, yet your sample size of twelve respondents is too narrow to generalize nationwide.',
-                prompt: 'Nghe (giọng Anh - UK): Giảng viên góp ý điểm yếu nào trong nghiên cứu của Maya?',
+                section: 'IELTS Listening • Section 3 (2 Giọng)',
+                accent: 'en-GB / en-AU',
+                dialogueTurns: [
+                    { speaker: 'Tutor (Man)', gender: 'male', accent: 'en-GB', text: 'Maya, your literature review covers recent articles thoroughly, which is impressive.' },
+                    { speaker: 'Maya (Woman)', gender: 'female', accent: 'en-AU', text: 'Thank you! Should I start drafting the final discussion chapter this week?' },
+                    { speaker: 'Tutor (Man)', gender: 'male', accent: 'en-GB', text: 'Hold on—your sample size of twelve respondents is still too narrow to generalize nationwide. Try recruiting at least forty more.' }
+                ],
+                audioScript: 'Tutor: Your literature review covers recent articles thoroughly, Maya, yet your sample size of twelve respondents is too narrow to generalize nationwide.',
+                prompt: 'Nghe hội thoại học thuật 2 giọng (Anh–Úc): Giảng viên góp ý điểm yếu nào trong nghiên cứu của Maya?',
                 options: [
                     'Her literature review is outdated.',
                     'Her survey sample size is too small.',
@@ -266,7 +305,7 @@ const BASE_ENGLISH_MINI_TESTS = [
                     'Her statistical software crashed.'
                 ],
                 correctIndex: 1,
-                explanation: 'Giảng viên khen literature review nhưng chỉ rõ "sample size of twelve respondents is too narrow" (cỡ mẫu quá nhỏ).'
+                explanation: 'Giảng viên khen literature review nhưng chỉ rõ "sample size of twelve respondents is still too narrow" (cỡ mẫu quá nhỏ).'
             },
             {
                 id: 'mi_l4',
@@ -378,6 +417,9 @@ const BASE_ENGLISH_MINI_TESTS = [
 ];
 
 export const ENGLISH_MINI_TESTS = [
+    TOEIC_HALF_TEST,
+    IELTS_LISTENING_COMPLETION_TEST,
+    IELTS_FULL_READING_TEST,
     ...BASE_ENGLISH_MINI_TESTS,
     ...EXTRA_ENGLISH_MINI_TESTS
 ];

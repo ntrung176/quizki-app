@@ -3,6 +3,7 @@ import { Cpu, Upload, Image as ImageIcon, X, Play, StopCircle, Loader2, CheckCir
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
+import { getExplanationOptions, getStudyPairBadge } from '../../utils/explanationLanguage';
 import { getLanguageService } from '../../languages';
 import { compressImage } from '../../utils/image';
 import { showToast } from '../../utils/toast';
@@ -21,7 +22,7 @@ const BatchAiModal = ({
 }) => {
     const { isEnglishMode } = useTargetLanguage();
     const { t, language } = useLanguage();
-    const { explanationLanguage, isEnglishExplanation, setExplanationLanguage } = useExplanationLanguage();
+    const { explanationLanguage, isEnglishExplanation, isJapaneseExplanation, setExplanationLanguage } = useExplanationLanguage();
     const [activeTab, setActiveTab] = useState(initialTab); // 'text' | 'image'
 
     // Text input state
@@ -286,17 +287,18 @@ const BatchAiModal = ({
                                     : (isEnglishMode
                                         ? (isEnglishExplanation
                                             ? 'AI tự tạo định nghĩa chuẩn Anh–Anh (EN → EN), IPA, Word Family & ví dụ'
-                                            : 'AI tự dịch nghĩa Tiếng Việt (EN → VI), IPA, Word Family & câu ví dụ')
+                                            : isJapaneseExplanation
+                                                ? 'AI tự dịch nghĩa Tiếng Nhật (EN → JA), IPA, Word Family & câu ví dụ'
+                                                : 'AI tự dịch nghĩa Tiếng Việt (EN → VI), IPA, Word Family & câu ví dụ')
                                         : (isEnglishExplanation
                                             ? 'AI tự tra từ điển, tạo nghĩa & câu ví dụ giải nghĩa bằng Tiếng Anh (JA → EN)'
-                                            : 'AI tự tra từ điển, tạo câu ví dụ ngắn thông dụng và âm Hán Việt'))}
+                                            : isJapaneseExplanation
+                                                ? 'AI tự giải nghĩa trực tiếp bằng Tiếng Nhật dễ hiểu (JA → JA / 国語辞典)'
+                                                : 'AI tự tra từ điển, tạo câu ví dụ ngắn thông dụng và âm Hán Việt'))}
                             </p>
                             {activeTab !== 'image' && (
                                 <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-white dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-                                    {[
-                                        { id: 'vi', label: '🇻🇳 Giải nghĩa VI' },
-                                        { id: 'en', label: '🇬🇧 English EN' }
-                                    ].map(opt => (
+                                    {getExplanationOptions(isEnglishMode).map(opt => (
                                         <button
                                             key={opt.id}
                                             type="button"
@@ -304,11 +306,11 @@ const BatchAiModal = ({
                                             onClick={() => setExplanationLanguage(opt.id)}
                                             className={`px-2 py-0.5 rounded-md text-[10px] font-black transition-all cursor-pointer disabled:opacity-50 ${
                                                 explanationLanguage === opt.id
-                                                    ? (opt.id === 'en' ? 'bg-sky-500 text-white shadow-xs' : 'bg-emerald-500 text-white shadow-xs')
+                                                    ? `${opt.badgeCls} shadow-xs`
                                                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                                             }`}
                                         >
-                                            {opt.label}
+                                            {opt.shortLabel}
                                         </button>
                                     ))}
                                 </div>

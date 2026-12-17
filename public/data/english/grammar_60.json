@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-16T11:16:19.924Z",
   "provider": "groq",
   "totalPoints": 60,
-  "totalQuiz": 120,
+  "totalQuiz": 240,
   "modules": [
     {
       "id": "foundation",
@@ -70,11 +70,37 @@
               ],
               "answer": 0,
               "explain": "Lịch trình cố định, dùng hiện tại đơn với động từ nguyên thể."
+            },
+            {
+              "q": "I ____ to the office by bus every day.",
+              "options": [
+                "go",
+                "goes",
+                "going",
+                "gone"
+              ],
+              "answer": 0,
+              "explain": "Câu hỏi yêu cầu động từ ở dạng hiện tại đơn; 'go' là dạng đúng.",
+              "explainEn": "Use present simple for habitual action."
+            },
+            {
+              "q": "The museum ____ at 9 a.m. on Sundays.",
+              "options": [
+                "opens",
+                "open",
+                "opening",
+                "opened"
+              ],
+              "answer": 0,
+              "explain": "Câu hỏi về thời gian cố định; động từ 'open' chia thành 'opens'.",
+              "explainEn": "Use present simple for scheduled events."
             }
           ],
           "moduleId": "foundation",
           "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
-          "badge": "Nền tảng bắt buộc"
+          "badge": "Nền tảng bắt buộc",
+          "summaryEn": "Use for habits, facts, and fixed schedules.",
+          "summaryJa": "現在形は習慣・事実・固定スケジュールを表す。"
         },
         {
           "id": "en_g02",
@@ -134,11 +160,37 @@
               ],
               "answer": 0,
               "explain": "Câu khẳng định hiện tại tiếp diễn, cần am + V+ing."
+            },
+            {
+              "q": "She ____ a letter right now.",
+              "options": [
+                "writes",
+                "writing",
+                "is writing",
+                "wrote"
+              ],
+              "answer": 2,
+              "explain": "Câu hỏi yêu cầu dạng hiện tại tiếp diễn; 'is writing' là đúng.",
+              "explainEn": "Use present continuous for actions happening at the moment."
+            },
+            {
+              "q": "We ____ a meeting tomorrow at 3 p.m.",
+              "options": [
+                "have",
+                "having",
+                "are having",
+                "had"
+              ],
+              "answer": 2,
+              "explain": "Câu hỏi về kế hoạch đã định; 'are having' là dạng hiện tại tiếp diễn.",
+              "explainEn": "Use present continuous for scheduled future events."
             }
           ],
           "moduleId": "foundation",
           "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
-          "badge": "Nền tảng bắt buộc"
+          "badge": "Nền tảng bắt buộc",
+          "summaryEn": "Use for actions happening now or planned future events.",
+          "summaryJa": "現在進行形は今起きている行動や予定された未来の出来事を表す。"
         },
         {
           "id": "en_g03",
@@ -198,11 +250,37 @@
               ],
               "answer": 0,
               "explain": "Quá khứ đơn, động từ regular, dùng dạng đã hoàn thành."
+            },
+            {
+              "q": "They ____ a new product last week.",
+              "options": [
+                "launch",
+                "launched",
+                "launching",
+                "launches"
+              ],
+              "answer": 1,
+              "explain": "Câu hỏi yêu cầu quá khứ đơn; 'launched' là đúng.",
+              "explainEn": "Use past simple for completed past actions."
+            },
+            {
+              "q": "I ____ to the concert yesterday.",
+              "options": [
+                "go",
+                "went",
+                "going",
+                "gone"
+              ],
+              "answer": 1,
+              "explain": "Câu hỏi về hành động đã hoàn thành; 'went' là dạng đúng.",
+              "explainEn": "Use past simple for actions finished in the past."
             }
           ],
           "moduleId": "foundation",
           "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
-          "badge": "Nền tảng bắt buộc"
+          "badge": "Nền tảng bắt buộc",
+          "summaryEn": "Use for completed actions in the past or past data.",
+          "summaryJa": "過去形は過去に完了した行動や過去のデータを表す。"
         },
         {
           "id": "en_g04",
@@ -262,11 +340,37 @@
               ],
               "answer": 0,
               "explain": "Hành động đang diễn ra khi tin tức đến, dùng were + V+ing."
+            },
+            {
+              "q": "At 9 a.m., the manager ____ the report when the phone rang.",
+              "options": [
+                "was reviewing",
+                "reviewed",
+                "had reviewed",
+                "reviews"
+              ],
+              "answer": 0,
+              "explain": "Dùng was reviewing vì hành động đang diễn ra tại thời điểm 9 giờ.",
+              "explainEn": "Use was reviewing for an action in progress at that past time."
+            },
+            {
+              "q": "While we ____ dinner, the lights suddenly went out.",
+              "options": [
+                "were having",
+                "had",
+                "have",
+                "have had"
+              ],
+              "answer": 0,
+              "explain": "Dùng were having vì hành động đang diễn ra khi điện tắt.",
+              "explainEn": "Use were having for an action in progress when another event occurred."
             }
           ],
           "moduleId": "foundation",
           "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
-          "badge": "Nền tảng bắt buộc"
+          "badge": "Nền tảng bắt buộc",
+          "summaryEn": "Use was/were + verb‑ing to describe an ongoing action at a specific past time.",
+          "summaryJa": "過去の特定の時間に続いていた動作は、wasやwereに動詞の‑ing形を付けて言います。"
         },
         {
           "id": "en_g05",
@@ -326,11 +430,37 @@
               ],
               "answer": 1,
               "explain": "Phủ định hiện tại hoàn thành, dạng ngắn gọn."
+            },
+            {
+              "q": "She ____ three countries since she graduated.",
+              "options": [
+                "has visited",
+                "visited",
+                "had visited",
+                "visits"
+              ],
+              "answer": 0,
+              "explain": "Dùng has visited vì nói về kinh nghiệm từ quá khứ tới hiện tại.",
+              "explainEn": "Use has visited to talk about experience up to now."
+            },
+            {
+              "q": "I ____ my keys yet.",
+              "options": [
+                "haven't found",
+                "didn't find",
+                "haven't been finding",
+                "don't find"
+              ],
+              "answer": 0,
+              "explain": "Dùng haven't found vì câu hỏi về kết quả chưa xảy ra tới hiện tại.",
+              "explainEn": "Use haven't found for a negative present perfect result."
             }
           ],
           "moduleId": "foundation",
           "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
-          "badge": "Nền tảng bắt buộc"
+          "badge": "Nền tảng bắt buộc",
+          "summaryEn": "Use have/has + past participle for actions started in the past and continuing now, experiences, or present results.",
+          "summaryJa": "過去に始まり今も続くことや経験、現在の結果は、have/has＋過去分詞で表します。"
         },
         {
           "id": "en_g06",
@@ -390,11 +520,37 @@
               ],
               "answer": 1,
               "explain": "\"is going to\" dùng cho kế hoạch đã lên trước."
+            },
+            {
+              "q": "Look at those clouds! It ____ rain soon.",
+              "options": [
+                "will",
+                "is going to",
+                "goes to",
+                "going to"
+              ],
+              "answer": 0,
+              "explain": "Dùng will để dự đoán dựa trên nhận xét hiện tại.",
+              "explainEn": "Use will for a prediction based on present observation."
+            },
+            {
+              "q": "She ____ start her new job next Monday.",
+              "options": [
+                "will",
+                "is going to",
+                "goes",
+                "going"
+              ],
+              "answer": 1,
+              "explain": "Dùng is going to vì việc bắt đầu đã được lên kế hoạch.",
+              "explainEn": "Use is going to for a planned future action."
             }
           ],
           "moduleId": "foundation",
           "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
-          "badge": "Nền tảng bắt buộc"
+          "badge": "Nền tảng bắt buộc",
+          "summaryEn": "Future Simple predicts or decides instantly; be going to expresses planned intentions.",
+          "summaryJa": "Future Simpleは予測やその場の決定、be going toは計画した意志を表します。"
         },
         {
           "id": "en_g07",
@@ -454,11 +610,37 @@
               ],
               "answer": 2,
               "explain": "\"the\" dùng với danh từ đã được đề cập."
+            },
+            {
+              "q": "The company announced ____ major change in its policy.",
+              "options": [
+                "a",
+                "an",
+                "the",
+                "Ø"
+              ],
+              "answer": 0,
+              "explain": "Dùng mạo từ 'a' trước danh từ đếm được số ít bắt đầu bằng âm tiết phụ âm.",
+              "explainEn": "Use the indefinite article 'a' before a singular countable noun starting with a consonant sound."
+            },
+            {
+              "q": "Please turn off ____ lights when you leave the office.",
+              "options": [
+                "a",
+                "an",
+                "the",
+                "Ø"
+              ],
+              "answer": 2,
+              "explain": "Dùng mạo từ 'the' vì đang nói về những bóng đèn cụ thể trong văn phòng.",
+              "explainEn": "Use the definite article 'the' because the lights are specific and known to the listener."
             }
           ],
           "moduleId": "foundation",
           "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
-          "badge": "Nền tảng bắt buộc"
+          "badge": "Nền tảng bắt buộc",
+          "summaryEn": "Use 'a' or 'an' for singular countable nouns and 'the' for specific or unique items.",
+          "summaryJa": "単数可算名詞には「a」または「an」、特定の物には「the」を使います。"
         },
         {
           "id": "en_g08",
@@ -518,11 +700,37 @@
               ],
               "answer": 1,
               "explain": "\"information\" là danh từ không đếm được, dùng \"much\"."
+            },
+            {
+              "q": "We do not have ____ time to finish the report today.",
+              "options": [
+                "many",
+                "much",
+                "a few",
+                "a little"
+              ],
+              "answer": 1,
+              "explain": "Dùng 'much' với danh từ không đếm được 'time' trong câu phủ định.",
+              "explainEn": "Use 'much' with the uncountable noun 'time' in a negative sentence."
+            },
+            {
+              "q": "There are ____ employees in the new branch office.",
+              "options": [
+                "much",
+                "many",
+                "a lot",
+                "fewer"
+              ],
+              "answer": 1,
+              "explain": "Dùng 'many' với danh từ đếm được số nhiều 'employees'.",
+              "explainEn": "Use 'many' with the plural countable noun 'employees'."
             }
           ],
           "moduleId": "foundation",
           "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
-          "badge": "Nền tảng bắt buộc"
+          "badge": "Nền tảng bắt buộc",
+          "summaryEn": "Use 'many' with countable nouns and 'much' with uncountable nouns in negative and interrogative sentences.",
+          "summaryJa": "数えられる名詞には「many」、数えられない名詞には「much」を使います。"
         },
         {
           "id": "en_g09",
@@ -587,11 +795,37 @@
               ],
               "answer": 1,
               "explain": "\"mine\" là possessive pronoun dùng thay thế danh từ."
+            },
+            {
+              "q": "The manager gave ____ a bonus for excellent performance.",
+              "options": [
+                "he",
+                "him",
+                "his",
+                "himself"
+              ],
+              "answer": 1,
+              "explain": "Dùng đại từ tân ngữ 'him' sau động từ 'gave'.",
+              "explainEn": "Use the object pronoun 'him' after the verb 'gave'."
+            },
+            {
+              "q": "Is this notebook ____? I think I left mine in the meeting room.",
+              "options": [
+                "you",
+                "your",
+                "yours",
+                "yourself"
+              ],
+              "answer": 2,
+              "explain": "Dùng đại từ sở hữu 'yours' để thay thế cho 'your notebook'.",
+              "explainEn": "Use the possessive pronoun 'yours' to replace 'your notebook'."
             }
           ],
           "moduleId": "foundation",
           "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
-          "badge": "Nền tảng bắt buộc"
+          "badge": "Nền tảng bắt buộc",
+          "summaryEn": "Distinguish between subject pronouns, object pronouns, possessive adjectives, and possessive pronouns based on their function.",
+          "summaryJa": "主格、対格、所有形容詞、所有代名詞の役割の違いを理解しましょう。"
         },
         {
           "id": "en_g10",
@@ -661,11 +895,37 @@
               ],
               "answer": 1,
               "explain": "\"on\" dùng cho ngày cụ thể."
+            },
+            {
+              "q": "The conference will start ____ 9 a.m tomorrow.",
+              "options": [
+                "in",
+                "on",
+                "at",
+                "by"
+              ],
+              "answer": 2,
+              "explain": "Dùng 'at' cho thời gian cụ thể.",
+              "explainEn": "Use 'at' for a specific time."
+            },
+            {
+              "q": "Please send the documents ____ Friday.",
+              "options": [
+                "in",
+                "on",
+                "at",
+                "by"
+              ],
+              "answer": 3,
+              "explain": "'by' chỉ thời hạn chót, nghĩa là không muộn hơn ngày Friday.",
+              "explainEn": "'by' indicates a deadline, meaning no later than Friday."
             }
           ],
           "moduleId": "foundation",
           "moduleTitle": "Chặng 1: Nền tảng A1–A2 (10 chuyên đề)",
-          "badge": "Nền tảng bắt buộc"
+          "badge": "Nền tảng bắt buộc",
+          "summaryEn": "Use in, on, at, by, until to show time or place in TOEIC emails.",
+          "summaryJa": "TOEICのメールでは時間や場所を表すときに in, on, at, by, until を使います。"
         }
       ]
     },
@@ -734,11 +994,37 @@
               ],
               "answer": 0,
               "explain": "Câu mô tả hành động đã hoàn thành trước khi thời hạn trôi qua, nên dùng past perfect: had completed."
+            },
+            {
+              "q": "When I arrived, the train ____ already left.",
+              "options": [
+                "had",
+                "has",
+                "was",
+                "did"
+              ],
+              "answer": 0,
+              "explain": "‘had’ tạo quá khứ hoàn thành, chỉ hành động trước khi tôi đến.",
+              "explainEn": "'had' forms the past perfect, indicating the action occurred before another past event."
+            },
+            {
+              "q": "She didn't recognize him because she ____ him years ago.",
+              "options": [
+                "had met",
+                "met",
+                "has met",
+                "was meeting"
+              ],
+              "answer": 0,
+              "explain": "‘had met’ dùng để nói việc gặp đã xảy ra trước thời điểm quá khứ đang nói.",
+              "explainEn": "'had met' shows the meeting happened prior to the past moment."
             }
           ],
           "moduleId": "verbs_tenses",
           "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
-          "badge": "TOEIC 550–700"
+          "badge": "TOEIC 550–700",
+          "summaryEn": "Use past perfect to describe an action completed before another past event.",
+          "summaryJa": "過去のある時点より前に起きたことは過去完了形で表します。"
         },
         {
           "id": "en_g12",
@@ -798,11 +1084,37 @@
               ],
               "answer": 0,
               "explain": "Câu mô tả hành động kéo dài trong buổi chiều, nên dùng has been."
+            },
+            {
+              "q": "She ____ English for three years now.",
+              "options": [
+                "has been studying",
+                "has studied",
+                "is studying",
+                "studied"
+              ],
+              "answer": 0,
+              "explain": "‘has been studying’ là hiện tại hoàn thành tiếp diễn, chỉ hành động kéo dài tới hiện tại.",
+              "explainEn": "'has been studying' is present perfect continuous, indicating an action ongoing up to now."
+            },
+            {
+              "q": "They ____ at the airport since 5 a.m.",
+              "options": [
+                "have been waiting",
+                "have waited",
+                "are waiting",
+                "waited"
+              ],
+              "answer": 0,
+              "explain": "‘have been waiting’ diễn tả việc chờ từ lúc 5 giờ sáng đến hiện tại.",
+              "explainEn": "'have been waiting' describes waiting from 5 a.m. up to the present."
             }
           ],
           "moduleId": "verbs_tenses",
           "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
-          "badge": "TOEIC 550–700"
+          "badge": "TOEIC 550–700",
+          "summaryEn": "Use present perfect continuous for actions that began in the past and continue up to now.",
+          "summaryJa": "現在完了進行形は、過去に始まり今も続く動作を表します。"
         },
         {
           "id": "en_g13",
@@ -861,11 +1173,37 @@
               ],
               "answer": 0,
               "explain": "Câu diễn tả hoàn thành trước thời điểm tới, nên dùng future perfect: will have written."
+            },
+            {
+              "q": "By 6 p.m., the team _______ the presentation.",
+              "options": [
+                "will have finished",
+                "will finish",
+                "finished",
+                "will be finished"
+              ],
+              "answer": 0,
+              "explain": "Câu này yêu cầu sử dụng future perfect: 'will have finished'.",
+              "explainEn": "Future perfect is used to indicate completion before a future time."
+            },
+            {
+              "q": "She _______ the report before the boss arrives.",
+              "options": [
+                "will have completed",
+                "will complete",
+                "completed",
+                "will be completing"
+              ],
+              "answer": 0,
+              "explain": "Câu này yêu cầu sử dụng future perfect: 'will have completed'.",
+              "explainEn": "Future perfect is used to indicate completion before a future time."
             }
           ],
           "moduleId": "verbs_tenses",
           "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
-          "badge": "TOEIC 550–700"
+          "badge": "TOEIC 550–700",
+          "summaryEn": "Use future perfect to describe an action completed before a future time or event.",
+          "summaryJa": "未来完了形は、未来のある時点や出来事より前に完了する行動を表す。"
         },
         {
           "id": "en_g14",
@@ -924,11 +1262,37 @@
               ],
               "answer": 0,
               "explain": "Mệnh đề phụ diễn tả thời điểm cho đến khi buổi hòa nhạc kết thúc, nên dùng ends."
+            },
+            {
+              "q": "She will finish the report _______ the manager arrives.",
+              "options": [
+                "before",
+                "after",
+                "during",
+                "while"
+              ],
+              "answer": 0,
+              "explain": "Câu này yêu cầu sử dụng 'before' để chỉ thời điểm trước khi manager đến.",
+              "explainEn": "Use 'before' to indicate an action occurring prior to the manager's arrival."
+            },
+            {
+              "q": "They will stay until the concert _______.",
+              "options": [
+                "ends",
+                "has ended",
+                "will end",
+                "ending"
+              ],
+              "answer": 0,
+              "explain": "Câu này yêu cầu sử dụng 'ends' để chỉ thời điểm cuối cùng của buổi hòa nhạc.",
+              "explainEn": "Use 'ends' to indicate the concert's conclusion."
             }
           ],
           "moduleId": "verbs_tenses",
           "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
-          "badge": "TOEIC 550–700"
+          "badge": "TOEIC 550–700",
+          "summaryEn": "When using time clauses, the verb tense in the main clause is usually future, while the subordinate clause uses present.",
+          "summaryJa": "時間を表す従属節では、主節は未来形、従属節は現在形を使うことが多い。"
         },
         {
           "id": "en_g15",
@@ -987,11 +1351,37 @@
               ],
               "answer": 0,
               "explain": "Câu diễn tả khả năng, nên dùng may."
+            },
+            {
+              "q": "She _______ finish the assignment before the deadline.",
+              "options": [
+                "must",
+                "may",
+                "might",
+                "should"
+              ],
+              "answer": 0,
+              "explain": "Câu này yêu cầu sử dụng 'must' để diễn tả nghĩa vụ.",
+              "explainEn": "Use 'must' to express obligation."
+            },
+            {
+              "q": "They _______ go to the meeting if they are available.",
+              "options": [
+                "must",
+                "should",
+                "might",
+                "will"
+              ],
+              "answer": 2,
+              "explain": "Câu này yêu cầu sử dụng 'might' để diễn tả khả năng.",
+              "explainEn": "Use 'might' to express possibility."
             }
           ],
           "moduleId": "verbs_tenses",
           "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
-          "badge": "TOEIC 550–700"
+          "badge": "TOEIC 550–700",
+          "summaryEn": "Modal verbs express obligation, advice, permission, or possibility.",
+          "summaryJa": "モーダル動詞は義務・助言・許可・可能性を表す。"
         },
         {
           "id": "en_g16",
@@ -1051,11 +1441,37 @@
               ],
               "answer": 2,
               "explain": "Câu diễn tả khả năng không chắc chắn, nên dùng *might have*."
+            },
+            {
+              "q": "She ____ missed the train, otherwise she would have arrived on time.",
+              "options": [
+                "must have",
+                "might have",
+                "could have",
+                "should have"
+              ],
+              "answer": 0,
+              "explain": "Dùng must have để diễn tả sự chắc chắn về một hành động đã xảy ra trong quá khứ.",
+              "explainEn": "Use must have to express certainty about a past action."
+            },
+            {
+              "q": "He ____ studied harder, but he still failed the exam.",
+              "options": [
+                "might have",
+                "should have",
+                "could have",
+                "must have"
+              ],
+              "answer": 1,
+              "explain": "Should have diễn tả sự hối tiếc về việc không làm gì đó trong quá khứ.",
+              "explainEn": "Should have expresses regret about not doing something in the past."
             }
           ],
           "moduleId": "verbs_tenses",
           "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
-          "badge": "TOEIC 550–700"
+          "badge": "TOEIC 550–700",
+          "summaryEn": "Use perfect modals to infer or regret actions that happened before another past point.",
+          "summaryJa": "過去の出来事を推測したり、後悔したりするときに完了形の助動詞を使います。"
         },
         {
           "id": "en_g17",
@@ -1110,11 +1526,37 @@
               ],
               "answer": 1,
               "explain": "Sau committed to phải dùng V-ing, nên *finishing*."
+            },
+            {
+              "q": "They are committed ____ reducing waste in the office.",
+              "options": [
+                "to reduce",
+                "to reducing",
+                "for reducing",
+                "about reducing"
+              ],
+              "answer": 1,
+              "explain": "commit + to 後接動名詞，表示承諾做某事。",
+              "explainEn": "Commit + to is followed by a gerund to show dedication to an action."
+            },
+            {
+              "q": "She looks forward ____ her vacation next month.",
+              "options": [
+                "to go",
+                "to going",
+                "for going",
+                "at going"
+              ],
+              "answer": 1,
+              "explain": "look forward to 後必須接動名詞，表示期待。",
+              "explainEn": "Look forward to is followed by a gerund to express anticipation."
             }
           ],
           "moduleId": "verbs_tenses",
           "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
-          "badge": "TOEIC 550–700"
+          "badge": "TOEIC 550–700",
+          "summaryEn": "Use the gerund after preposition 'to' and in phrasal verbs like look forward to.",
+          "summaryJa": "前置詞 to の後や look forward to などで動名詞 (V‑ing) を使います。"
         },
         {
           "id": "en_g18",
@@ -1169,11 +1611,37 @@
               ],
               "answer": 0,
               "explain": "Sau động từ *let* dùng V-bare, nên *leave*."
+            },
+            {
+              "q": "The manager made the team ____ the report by Friday.",
+              "options": [
+                "to submit",
+                "submit",
+                "submitting",
+                "have submitted"
+              ],
+              "answer": 1,
+              "explain": "make 後接原形不定詞，表示強制行為。",
+              "explainEn": "Make is followed by a bare infinitive to indicate a forced action."
+            },
+            {
+              "q": "She hopes ____ the conference next week.",
+              "options": [
+                "to attend",
+                "attend",
+                "attending",
+                "to be attending"
+              ],
+              "answer": 0,
+              "explain": "hope 後接 to V 表示對未來的期望。",
+              "explainEn": "Hope is followed by a to‑infinitive to express a future desire."
             }
           ],
           "moduleId": "verbs_tenses",
           "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
-          "badge": "TOEIC 550–700"
+          "badge": "TOEIC 550–700",
+          "summaryEn": "Use infinitives after certain verbs and with bare infinitive after make, let, have.",
+          "summaryJa": "特定の動詞の後や make, let, have の後では不定詞 (to V) または原形不定詞を使います。"
         },
         {
           "id": "en_g19",
@@ -1228,11 +1696,37 @@
               ],
               "answer": 1,
               "explain": "Câu có hai tân ngữ: *to + N* và *by + N*."
+            },
+            {
+              "q": "The report _______ to the board by the manager yesterday.",
+              "options": [
+                "was submitted",
+                "submitted",
+                "has been submitted",
+                "will be submitted"
+              ],
+              "answer": 0,
+              "explain": "Câu này yêu cầu động từ ở dạng bị động quá khứ đơn.",
+              "explainEn": "The sentence requires the past simple passive form."
+            },
+            {
+              "q": "The new policy _______ to all employees during the meeting.",
+              "options": [
+                "was announced",
+                "announced",
+                "has been announced",
+                "will announce"
+              ],
+              "answer": 0,
+              "explain": "Câu này yêu cầu động từ ở dạng bị động quá khứ đơn.",
+              "explainEn": "The sentence requires the past simple passive form."
             }
           ],
           "moduleId": "verbs_tenses",
           "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
-          "badge": "TOEIC 550–700"
+          "badge": "TOEIC 550–700",
+          "summaryEn": "Transform active sentences into passive, ensuring both subject and object become appropriate passive subjects and objects.",
+          "summaryJa": "能動文を受動態に変換し、主語と目的語を正しく受動形に置き換える。"
         },
         {
           "id": "en_g20",
@@ -1287,11 +1781,37 @@
               ],
               "answer": 0,
               "explain": "Cấu trúc *be expected to + V* dùng infinitive *be completed*."
+            },
+            {
+              "q": "It is expected that the new software _______ by the end of the year.",
+              "options": [
+                "will be implemented",
+                "will implement",
+                "implemented",
+                "implementing"
+              ],
+              "answer": 0,
+              "explain": "Câu này dùng cấu trúc bị động trong ngữ cảnh dự đoán.",
+              "explainEn": "The sentence uses future passive to express expectation."
+            },
+            {
+              "q": "The report was written by the team, but the data _______ by the analyst.",
+              "options": [
+                "was analyzed",
+                "analyzed",
+                "has been analyzed",
+                "analyzing"
+              ],
+              "answer": 0,
+              "explain": "Câu này yêu cầu động từ ở dạng bị động quá khứ đơn.",
+              "explainEn": "The sentence requires the past simple passive form."
             }
           ],
           "moduleId": "verbs_tenses",
           "moduleTitle": "Chặng 2: Thì nâng cao & Động từ B1–B2 (10 chuyên đề)",
-          "badge": "TOEIC 550–700"
+          "badge": "TOEIC 550–700",
+          "summaryEn": "Use impersonal passive structures to describe processes and general statements in IELTS tasks.",
+          "summaryJa": "IELTSの課題でプロセスや一般的な事柄を説明するために、無人称受動態を使う。"
         }
       ]
     },
@@ -1360,11 +1880,37 @@
               ],
               "answer": 2,
               "explain": "\"A number of\" luôn đi kèm với danh từ số nhiều và động từ số nhiều; vì vậy \"were\" là đúng."
+            },
+            {
+              "q": "The manager asked the team to _______ the report before the meeting.",
+              "options": [
+                "prepare",
+                "preparing",
+                "prepared",
+                "prepares"
+              ],
+              "answer": 0,
+              "explain": "Câu này cần động từ nguyên thể (base form) sau động từ ask.",
+              "explainEn": "The sentence requires the base form verb after 'ask'."
+            },
+            {
+              "q": "She spoke _______ during the presentation.",
+              "options": [
+                "softly",
+                "soft",
+                "softening",
+                "softlying"
+              ],
+              "answer": 0,
+              "explain": "Câu này yêu cầu trạng từ để miêu tả cách nói.",
+              "explainEn": "The sentence requires an adverb to describe how she spoke."
             }
           ],
           "moduleId": "toeic_core",
           "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
-          "badge": "Ăn điểm nhanh Part 5"
+          "badge": "Ăn điểm nhanh Part 5",
+          "summaryEn": "Identify word types (noun, verb, adjective, adverb) to quickly fill blanks in Part 5.",
+          "summaryJa": "名詞・動詞・形容詞・副詞の種類を特定し、Part 5の空欄を迅速に埋める。"
         },
         {
           "id": "en_g22",
@@ -1424,11 +1970,37 @@
               ],
               "answer": 0,
               "explain": "\"Costly\" là tính từ; dạng -ly không tồn tại."
+            },
+            {
+              "q": "The report was ____ detailed, making it easy to understand.",
+              "options": [
+                "highly",
+                "extremely",
+                "quick",
+                "quickly"
+              ],
+              "answer": 0,
+              "explain": "‘Highly’ là tính từ -ly dùng trước danh từ/động từ để chỉ mức độ cao.",
+              "explainEn": "'Highly' is an -ly adjective used to modify the noun phrase, indicating a high degree."
+            },
+            {
+              "q": "She answered the questions ____ , impressing the examiners.",
+              "options": [
+                "confident",
+                "confidently",
+                "confidential",
+                "confidentness"
+              ],
+              "answer": 1,
+              "explain": "‘Confidently’ là trạng từ -ly mô tả cách hành động.",
+              "explainEn": "'Confidently' is an -ly adverb describing the manner of answering."
             }
           ],
           "moduleId": "toeic_core",
           "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
-          "badge": "Ăn điểm nhanh Part 5"
+          "badge": "Ăn điểm nhanh Part 5",
+          "summaryEn": "Adjectives ending in -ly can function as adjectives or adverbs, so choose the form that matches the noun or verb.",
+          "summaryJa": "-lyで終わる形容詞は形容詞にも副詞にもなるので、名詞か動詞に合わせて使い分けます。"
         },
         {
           "id": "en_g23",
@@ -1488,11 +2060,37 @@
               ],
               "answer": 0,
               "explain": "Cụm đúng là \"customer satisfaction\" (tính từ + danh từ)."
+            },
+            {
+              "q": "The ___ of the quarterly report was discussed in the meeting.",
+              "options": [
+                "deadline",
+                "schedule",
+                "timeline",
+                "due date"
+              ],
+              "answer": 0,
+              "explain": "‘Deadline’ là danh từ ghép N+N, chỉ thời hạn cuối cùng.",
+              "explainEn": "'Deadline' is a compound noun (N+N) meaning the final time limit."
+            },
+            {
+              "q": "Customer ___ is essential for retaining clients.",
+              "options": [
+                "feedback",
+                "response",
+                "service",
+                "support"
+              ],
+              "answer": 0,
+              "explain": "‘Feedback’ là danh từ ghép, dùng để chỉ phản hồi của khách hàng.",
+              "explainEn": "'Feedback' is a compound noun referring to customer responses."
             }
           ],
           "moduleId": "toeic_core",
           "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
-          "badge": "Ăn điểm nhanh Part 5"
+          "badge": "Ăn điểm nhanh Part 5",
+          "summaryEn": "In business writing, two nouns often combine (N+N) to form a single compound noun, e.g., ‘project deadline’.",
+          "summaryJa": "ビジネス文書では、名詞＋名詞の形で合成名詞を作り、‘project deadline’のように使います。"
         },
         {
           "id": "en_g24",
@@ -1552,11 +2150,37 @@
               ],
               "answer": 1,
               "explain": "Chủ ngữ \"group\" là số ít, nhưng có cụm \"of investors\" chèn vào; động từ phải số nhiều \"are\"."
+            },
+            {
+              "q": "The list of candidates ___ posted online yesterday.",
+              "options": [
+                "was",
+                "were",
+                "is",
+                "are"
+              ],
+              "answer": 0,
+              "explain": "Chủ ngữ 'list' là số ít, vì vậy động từ phải là 'was'.",
+              "explainEn": "The subject 'list' is singular, so the verb should be 'was'."
+            },
+            {
+              "q": "A number of employees ___ attending the training session.",
+              "options": [
+                "is",
+                "are",
+                "was",
+                "were"
+              ],
+              "answer": 1,
+              "explain": "‘A number of’ mang nghĩa số nhiều, nên dùng 'are'.",
+              "explainEn": "'A number of' implies a plural sense, thus the verb is 'are'."
             }
           ],
           "moduleId": "toeic_core",
           "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
-          "badge": "Ăn điểm nhanh Part 5"
+          "badge": "Ăn điểm nhanh Part 5",
+          "summaryEn": "When a prepositional phrase separates the subject and verb, the verb must agree with the main subject, not the noun inside the phrase.",
+          "summaryJa": "前置詞句が入っても、動詞は主語（前置詞句の中の名詞ではなく）に合わせます。"
         },
         {
           "id": "en_g25",
@@ -1624,11 +2248,37 @@
               ],
               "answer": 2,
               "explain": "\"The number of\" là danh từ số ít, nên động từ phải số ít \"was\"."
+            },
+            {
+              "q": "A number of students ____ attended the workshop.",
+              "options": [
+                "has",
+                "have",
+                "were",
+                "were attending"
+              ],
+              "answer": 1,
+              "explain": "Câu này dùng 'a number of' nên động từ phải ở dạng số nhiều.",
+              "explainEn": "With 'a number of', the verb is plural."
+            },
+            {
+              "q": "The number of applicants ____ considered for the position.",
+              "options": [
+                "has",
+                "have",
+                "was",
+                "were"
+              ],
+              "answer": 2,
+              "explain": "'The number of' là danh từ số ít nên động từ phải ở số ít.",
+              "explainEn": "'The number of' is singular, so the verb is singular."
             }
           ],
           "moduleId": "toeic_core",
           "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
-          "badge": "Ăn điểm nhanh Part 5"
+          "badge": "Ăn điểm nhanh Part 5",
+          "summaryEn": "Use 'a number of' with plural nouns and verbs; 'the number of' with singular nouns and verbs; indefinite pronouns with singular nouns and verbs.",
+          "summaryJa": "「a number of」は複数名詞と複数動詞に使い、「the number of」は単数名詞と単数動詞に使う。代名詞は単数名詞と単数動詞に合わせる。"
         },
         {
           "id": "en_g26",
@@ -1688,11 +2338,37 @@
               ],
               "answer": 0,
               "explain": "Sau giới từ \"by\" cần dùng đại từ phản thân \"themselves\"."
+            },
+            {
+              "q": "She introduced herself ____ at the conference.",
+              "options": [
+                "to",
+                "at",
+                "by",
+                "for"
+              ],
+              "answer": 1,
+              "explain": "Câu này cần giới từ 'at' để chỉ địa điểm.",
+              "explainEn": "The sentence needs the preposition 'at' to indicate location."
+            },
+            {
+              "q": "He finished the work ____.",
+              "options": [
+                "by himself",
+                "by herself",
+                "by themselves",
+                "by themselves"
+              ],
+              "answer": 0,
+              "explain": "Câu này cần 'by himself' vì chủ ngữ là 'he'.",
+              "explainEn": "The sentence requires 'by himself' because the subject is 'he'."
             }
           ],
           "moduleId": "toeic_core",
           "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
-          "badge": "Ăn điểm nhanh Part 5"
+          "badge": "Ăn điểm nhanh Part 5",
+          "summaryEn": "Use reflexive pronouns to emphasize the subject's action or after prepositions.",
+          "summaryJa": "反射代名詞は主語の行動を強調したり、前置詞の後で使う。"
         },
         {
           "id": "en_g27",
@@ -1752,11 +2428,37 @@
               ],
               "answer": 0,
               "explain": "Câu cần so sánh hơn, nên dùng \"much harder\"."
+            },
+            {
+              "q": "The test is ____ difficult than the previous one.",
+              "options": [
+                "far",
+                "much",
+                "slightly",
+                "very"
+              ],
+              "answer": 1,
+              "explain": "Câu này so sánh mức độ khó, nên dùng 'much'.",
+              "explainEn": "This compares difficulty, so use 'much'."
+            },
+            {
+              "q": "The meeting is ____ long than expected.",
+              "options": [
+                "far",
+                "much",
+                "slightly",
+                "very"
+              ],
+              "answer": 2,
+              "explain": "Câu này so sánh độ dài, nên dùng 'slightly'.",
+              "explainEn": "This compares length, so use 'slightly'."
             }
           ],
           "moduleId": "toeic_core",
           "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
-          "badge": "Ăn điểm nhanh Part 5"
+          "badge": "Ăn điểm nhanh Part 5",
+          "summaryEn": "Use comparative with adverbs before it, avoid 'very'.",
+          "summaryJa": "比較級は強調副詞を前置し、'very'は使わない。"
         },
         {
           "id": "en_g28",
@@ -1816,11 +2518,37 @@
               ],
               "answer": 3,
               "explain": "Câu cần \"twice as long as the old one\"."
+            },
+            {
+              "q": "The new model is ____ efficient as the previous one.",
+              "options": [
+                "as",
+                "more",
+                "twice",
+                "half"
+              ],
+              "answer": 2,
+              "explain": "Dùng \"twice as ... as\" để nói hiệu suất gấp đôi.",
+              "explainEn": "Use \"twice as ... as\" to indicate double efficiency."
+            },
+            {
+              "q": "Among all candidates, she has the ____ experience.",
+              "options": [
+                "most",
+                "more",
+                "least",
+                "better"
+              ],
+              "answer": 0,
+              "explain": "Superlative \"most\" dùng cho tính từ không có dạng -er.",
+              "explainEn": "Superlative \"most\" is used for adjectives without -er form."
             }
           ],
           "moduleId": "toeic_core",
           "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
-          "badge": "Ăn điểm nhanh Part 5"
+          "badge": "Ăn điểm nhanh Part 5",
+          "summaryEn": "Use \"twice as ... as\" to compare quantities and superlatives for the highest degree.",
+          "summaryJa": "「twice as … as」で数量を2倍に比較し、最上級で最高度を表す。"
         },
         {
           "id": "en_g29",
@@ -1880,11 +2608,37 @@
               ],
               "answer": 3,
               "explain": "Cặp liên từ \"neither...nor\"."
+            },
+            {
+              "q": "Both the CEO ____ the employees ___ attending the meeting.",
+              "options": [
+                "and",
+                "or",
+                "but",
+                "nor"
+              ],
+              "answer": 0,
+              "explain": "both...and で二つを結び、and が正解。",
+              "explainEn": "'both...and' connects the two subjects, so 'and' is required."
+            },
+            {
+              "q": "Neither the manager ____ the assistant ____ aware of the change.",
+              "options": [
+                "or",
+                "nor",
+                "and",
+                "but"
+              ],
+              "answer": 1,
+              "explain": "neither...nor の構文では nor が必要。",
+              "explainEn": "'neither...nor' requires 'nor' between the subjects."
             }
           ],
           "moduleId": "toeic_core",
           "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
-          "badge": "Ăn điểm nhanh Part 5"
+          "badge": "Ăn điểm nhanh Part 5",
+          "summaryEn": "Pair correlative conjunctions \"both...and\" and \"neither...nor\" link two elements and control verb agreement.",
+          "summaryJa": "『both…and』と『neither…nor』は二つを結び、動詞は近くの主語に合わせる。"
         },
         {
           "id": "en_g30",
@@ -1949,11 +2703,37 @@
               ],
               "answer": 3,
               "explain": "Câu cần \"due to\" để chỉ nguyên nhân."
+            },
+            {
+              "q": "____ the project was delayed, we finished on time.",
+              "options": [
+                "Although",
+                "Despite",
+                "Because",
+                "Due to"
+              ],
+              "answer": 0,
+              "explain": "遅れたがという意味の接続詞は although。",
+              "explainEn": "'Although' introduces a clause showing contrast."
+            },
+            {
+              "q": "We cancelled the flight ____ the bad weather.",
+              "options": [
+                "due to",
+                "because",
+                "although",
+                "despite"
+              ],
+              "answer": 0,
+              "explain": "bad weather の原因は due to を使う。",
+              "explainEn": "'Due to' is used before a noun phrase indicating cause."
             }
           ],
           "moduleId": "toeic_core",
           "moduleTitle": "Chặng 3: Trọng tâm TOEIC Part 5–6 (10 chuyên đề)",
-          "badge": "Ăn điểm nhanh Part 5"
+          "badge": "Ăn điểm nhanh Part 5",
+          "summaryEn": "Distinguish clause groups (S+V) from noun phrase groups after connectors like although, because, despite, due to.",
+          "summaryJa": "although/because は節、despite/due to は名詞句を続ける違いを覚える。"
         }
       ]
     },
@@ -2017,11 +2797,37 @@
               ],
               "answer": 0,
               "explain": "‘Person’ là chủ ngữ, nên dùng who."
+            },
+            {
+              "q": "The manager ____ we met yesterday will lead the project.",
+              "options": [
+                "who",
+                "whom",
+                "which",
+                "that"
+              ],
+              "answer": 0,
+              "explain": "Dùng who cho chủ ngữ của mệnh đề quan hệ xác định.",
+              "explainEn": "Use who as the subject of a defining relative clause."
+            },
+            {
+              "q": "Paris, ____ is known as the City of Light, attracts millions of tourists.",
+              "options": [
+                "which",
+                "who",
+                "whom",
+                "where"
+              ],
+              "answer": 0,
+              "explain": "which dùng cho mệnh đề không xác định, bổ sung thông tin.",
+              "explainEn": "which introduces a non‑defining clause adding extra information."
             }
           ],
           "moduleId": "clauses_b2",
           "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
-          "badge": "IELTS 6.5 / TOEIC 750"
+          "badge": "IELTS 6.5 / TOEIC 750",
+          "summaryEn": "Defining clauses use who/whom/which; non‑defining add extra info with commas and which/whom.",
+          "summaryJa": "限定節はwho/whom/which、非限定節はコンマとwhich/whomで付加情報を付けます。"
         },
         {
           "id": "en_g32",
@@ -2081,11 +2887,37 @@
               ],
               "answer": 3,
               "explain": "Mệnh đề rút gọn dùng to V: to finish."
+            },
+            {
+              "q": "The students ____ (study) late often get tired.",
+              "options": [
+                "studying",
+                "studied",
+                "to study",
+                "study"
+              ],
+              "answer": 0,
+              "explain": "Dùng V‑ing để rút gọn mệnh đề quan hệ khi chủ ngữ chung.",
+              "explainEn": "Use V‑ing to reduce a relative clause when the subject is shared."
+            },
+            {
+              "q": "The report ____ (prepare) by the team was published yesterday.",
+              "options": [
+                "prepared",
+                "preparing",
+                "to prepare",
+                "prepares"
+              ],
+              "answer": 0,
+              "explain": "Dùng quá khứ phân từ để rút gọn mệnh đề bị động.",
+              "explainEn": "Use the past participle to reduce a passive relative clause."
             }
           ],
           "moduleId": "clauses_b2",
           "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
-          "badge": "IELTS 6.5 / TOEIC 750"
+          "badge": "IELTS 6.5 / TOEIC 750",
+          "summaryEn": "Reduce relative clauses with V‑ing, past participle, or to V for a shorter, same‑meaning phrase.",
+          "summaryJa": "V‑ing・過去分詞・to Vで関係節を短くできます。"
         },
         {
           "id": "en_g33",
@@ -2140,11 +2972,37 @@
               ],
               "answer": 2,
               "explain": "Mệnh đề sentential: , which."
+            },
+            {
+              "q": "The conference, ____ we attended last year, was recorded.",
+              "options": [
+                "which",
+                "who",
+                "whom",
+                "where"
+              ],
+              "answer": 0,
+              "explain": "which theo dấu phẩy giới thiệu mệnh đề không xác định.",
+              "explainEn": "which after a comma introduces a non‑defining clause."
+            },
+            {
+              "q": "The policy ____ the employees must adhere was revised.",
+              "options": [
+                "to which",
+                "which",
+                "whom",
+                "where"
+              ],
+              "answer": 0,
+              "explain": "Preposition to đặt trước which trong mệnh đề quan hệ trang trọng.",
+              "explainEn": "Place the preposition before which in a formal relative clause."
             }
           ],
           "moduleId": "clauses_b2",
           "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
-          "badge": "IELTS 6.5 / TOEIC 750"
+          "badge": "IELTS 6.5 / TOEIC 750",
+          "summaryEn": "Place the preposition before which/whom, and use \", which\" to add a non‑defining clause.",
+          "summaryJa": "前置詞はwhich/whomの前に置き、\", which\"で非限定節を作ります。"
         },
         {
           "id": "en_g34",
@@ -2209,11 +3067,37 @@
               ],
               "answer": 1,
               "explain": "Mệnh đề danh từ dùng whether."
+            },
+            {
+              "q": "The manager insisted ____ the project was on schedule.",
+              "options": [
+                "that",
+                "which",
+                "what",
+                "who"
+              ],
+              "answer": 0,
+              "explain": "Sau động từ 'insist' (khẳng định), ta dùng 'that' để dẫn dắt mệnh đề danh từ làm tân ngữ.",
+              "explainEn": "Use 'that' to introduce a noun clause as the object after the verb 'insist'."
+            },
+            {
+              "q": "____ caused the accident is still under investigation.",
+              "options": [
+                "Whether",
+                "What",
+                "That",
+                "If"
+              ],
+              "answer": 1,
+              "explain": "'What' đóng vai trò là chủ ngữ của mệnh đề danh từ, đồng thời là chủ ngữ của cả câu chính.",
+              "explainEn": "'What' acts as the subject of the noun clause and the main clause."
             }
           ],
           "moduleId": "clauses_b2",
           "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
-          "badge": "IELTS 6.5 / TOEIC 750"
+          "badge": "IELTS 6.5 / TOEIC 750",
+          "summaryEn": "Noun clauses function as subjects or objects, introduced by that, what, whether, or wh-words.",
+          "summaryJa": "名詞節は主語や目的語として働き、thatやwhatなどで始まります。"
         },
         {
           "id": "en_g35",
@@ -2278,11 +3162,37 @@
               ],
               "answer": 2,
               "explain": "Type 3: if + past perfect, would have + V3."
+            },
+            {
+              "q": "If it rains tomorrow, we ____ the picnic.",
+              "options": [
+                "will cancel",
+                "would cancel",
+                "would have cancelled",
+                "cancelled"
+              ],
+              "answer": 0,
+              "explain": "Câu điều kiện loại 1 (hiện tại/tương lai): If + hiện tại đơn, S + will + V.",
+              "explainEn": "Type 1 conditional: If + present simple, main clause uses 'will + verb'."
+            },
+            {
+              "q": "If she ____ harder, she would have gotten the job.",
+              "options": [
+                "worked",
+                "works",
+                "had worked",
+                "will work"
+              ],
+              "answer": 2,
+              "explain": "Câu điều kiện loại 3 (quá khứ): If + quá khứ hoàn thành, S + would have + V3.",
+              "explainEn": "Type 3 conditional: If + past perfect, main clause uses 'would have + past participle'."
             }
           ],
           "moduleId": "clauses_b2",
           "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
-          "badge": "IELTS 6.5 / TOEIC 750"
+          "badge": "IELTS 6.5 / TOEIC 750",
+          "summaryEn": "Standard conditionals follow specific tense patterns for real, hypothetical, and past situations.",
+          "summaryJa": "条件文は、現実的、仮定、過去の状況に応じて、特定の時制の組み合わせを使います。"
         },
         {
           "id": "en_g36",
@@ -2337,11 +3247,37 @@
               ],
               "answer": 1,
               "explain": "Điều kiện quá khứ, kết quả quá khứ nên dùng would have left."
+            },
+            {
+              "q": "If I had taken that job, I ____ in New York now.",
+              "options": [
+                "would be",
+                "would have been",
+                "am",
+                "was"
+              ],
+              "answer": 0,
+              "explain": "Điều kiện quá khứ (had taken) ảnh hưởng đến hiện tại (now) -> dùng would + V nguyên thể.",
+              "explainEn": "Past condition affecting the present result uses 'would + base verb'."
+            },
+            {
+              "q": "If he were more careful, he ____ the deadline last week.",
+              "options": [
+                "would meet",
+                "would have met",
+                "meets",
+                "met"
+              ],
+              "answer": 1,
+              "explain": "Điều kiện hiện tại (were careful) ảnh hưởng đến quá khứ (last week) -> dùng would have + V3.",
+              "explainEn": "Present condition affecting a past result uses 'would have + past participle'."
             }
           ],
           "moduleId": "clauses_b2",
           "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
-          "badge": "IELTS 6.5 / TOEIC 750"
+          "badge": "IELTS 6.5 / TOEIC 750",
+          "summaryEn": "Mixed conditionals combine past conditions with present results or present conditions with past results.",
+          "summaryJa": "混合条件文は、過去の条件と現在の結果、または現在の条件と過去の結果を結びつけます。"
         },
         {
           "id": "en_g37",
@@ -2401,11 +3337,37 @@
               ],
               "answer": 0,
               "explain": "Đảo ngữ should + V, nên dùng will."
+            },
+            {
+              "q": "____ you arrive early, the manager would have been pleased.",
+              "options": [
+                "Should",
+                "Were",
+                "Had",
+                "If"
+              ],
+              "answer": 0,
+              "explain": "Câu đảo ngữ với 'Should' đặt ở đầu câu, tương đương với 'If you should arrive early'.",
+              "explainEn": "Inversion with Should at clause start means 'If you should arrive early'."
+            },
+            {
+              "q": "____ the team had finished the report, the deadline would have been met.",
+              "options": [
+                "Had",
+                "Should",
+                "Were",
+                "If"
+              ],
+              "answer": 0,
+              "explain": "Câu đảo ngữ với 'Had' đặt ở đầu câu, tương đương với 'If the team had finished the report'.",
+              "explainEn": "Inversion with Had at clause start means 'If the team had finished the report'."
             }
           ],
           "moduleId": "clauses_b2",
           "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
-          "badge": "IELTS 6.5 / TOEIC 750"
+          "badge": "IELTS 6.5 / TOEIC 750",
+          "summaryEn": "Use inversion with should, were, or had at the start of a conditional clause for formal emphasis.",
+          "summaryJa": "条件節の冒頭に should・were・had を置き、倒置してフォーマルな強調を表す。"
         },
         {
           "id": "en_g38",
@@ -2465,11 +3427,37 @@
               ],
               "answer": 1,
               "explain": "Than phiền, nên dùng if only + had V3 (met)."
+            },
+            {
+              "q": "I wish I ____ more time to finish the project.",
+              "options": [
+                "had",
+                "have",
+                "had had",
+                "having"
+              ],
+              "answer": 0,
+              "explain": "Câu ước hiện tại dùng 'wish' + had.",
+              "explainEn": "Present wish uses 'wish' + past simple."
+            },
+            {
+              "q": "If only we ____ the deadline, we could have shipped the product.",
+              "options": [
+                "met",
+                "had met",
+                "meet",
+                "meeting"
+              ],
+              "answer": 0,
+              "explain": "Câu ước quá khứ dùng 'if only' + had + past participle.",
+              "explainEn": "Past wish uses 'if only' + had + past participle."
             }
           ],
           "moduleId": "clauses_b2",
           "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
-          "badge": "IELTS 6.5 / TOEIC 750"
+          "badge": "IELTS 6.5 / TOEIC 750",
+          "summaryEn": "Express present or past wishes with 'wish' or 'if only', using appropriate verb forms.",
+          "summaryJa": "現在・過去の願望を 'wish' や 'if only' で表し、適切な動詞形を使う。"
         },
         {
           "id": "en_g39",
@@ -2534,11 +3522,37 @@
               ],
               "answer": 1,
               "explain": "Câu hỏi yes/no trong reported speech, lùi thì past perfect."
+            },
+            {
+              "q": "He said that he ____ the report by Friday.",
+              "options": [
+                "had finished",
+                "finished",
+                "would finish",
+                "finishes"
+              ],
+              "answer": 0,
+              "explain": "Câu tường thuật chuyển động từ 'finished' sang 'had finished'.",
+              "explainEn": "Reported speech shifts past simple to past perfect."
+            },
+            {
+              "q": "She asked if we ____ the new policy.",
+              "options": [
+                "had implemented",
+                "implement",
+                "implemented",
+                "will implement"
+              ],
+              "answer": 0,
+              "explain": "Câu hỏi tường thuật chuyển 'implement' sang 'had implemented'.",
+              "explainEn": "Reported question uses past perfect for past action."
             }
           ],
           "moduleId": "clauses_b2",
           "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
-          "badge": "IELTS 6.5 / TOEIC 750"
+          "badge": "IELTS 6.5 / TOEIC 750",
+          "summaryEn": "Convert direct speech into reported speech, shifting tenses and pronouns appropriately.",
+          "summaryJa": "直接話を報告話に変換し、時制と代名詞を適切に変える。"
         },
         {
           "id": "en_g40",
@@ -2598,11 +3612,37 @@
               ],
               "answer": 1,
               "explain": "Cấu trúc get + V3 + done, nên dùng V3."
+            },
+            {
+              "q": "The manager will have the team ____ the report by Friday.",
+              "options": [
+                "review",
+                "reviewed",
+                "reviewing",
+                "to review"
+              ],
+              "answer": 0,
+              "explain": "Sau have, dùng nguyên mẫu để chỉ người thực hiện hành động.",
+              "explainEn": "After 'have', use the base verb to indicate the person performing the action."
+            },
+            {
+              "q": "She got her assistant ____ the meeting agenda before the conference.",
+              "options": [
+                "prepare",
+                "preparing",
+                "prepared",
+                "to prepare"
+              ],
+              "answer": 0,
+              "explain": "Sau get, dùng nguyên mẫu (đôi khi có to) để nói người khác làm việc.",
+              "explainEn": "After 'get', use the base verb (often with 'to') to express that someone else does the task."
             }
           ],
           "moduleId": "clauses_b2",
           "moduleTitle": "Chặng 4: Câu phức & Mệnh đề B2 (10 chuyên đề)",
-          "badge": "IELTS 6.5 / TOEIC 750"
+          "badge": "IELTS 6.5 / TOEIC 750",
+          "summaryEn": "Use have/get + object + past participle or base verb to show someone else does something for you.",
+          "summaryJa": "他の人に仕事をさせるときは have/get + 目的語 + 動詞の形を使います。"
         }
       ]
     },
@@ -2666,11 +3706,37 @@
               ],
               "answer": 0,
               "explain": "'Little' mang nghĩa phủ định (ít ỏi/không đáng kể). Khi đứng đầu câu, nó yêu cầu đảo ngữ: Little + did (aux) + S + V. Đáp án B và C sai vì không đảo ngữ. Đáp án D sai thứ tự từ."
+            },
+            {
+              "q": "_____ have I seen such a mistake in the financial report.",
+              "options": [
+                "Never",
+                "Rarely",
+                "Seldom",
+                "Hardly"
+              ],
+              "answer": 0,
+              "explain": "Câu bắt đầu bằng từ phủ định như Never, cần đảo trợ động từ và chủ ngữ.",
+              "explainEn": "When a sentence starts with a negative adverb like 'Never', invert the auxiliary verb and subject."
+            },
+            {
+              "q": "_____ does the company announce a new policy during the holiday season.",
+              "options": [
+                "Hardly",
+                "Only",
+                "Rarely",
+                "Seldom"
+              ],
+              "answer": 0,
+              "explain": "Hardly ở đầu câu yêu cầu đảo trợ động từ và chủ ngữ.",
+              "explainEn": "Placing 'Hardly' at the start requires inversion of auxiliary and subject."
             }
           ],
           "moduleId": "ielts_c1",
           "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
-          "badge": "Band 7.5–9.0 Grammar"
+          "badge": "Band 7.5–9.0 Grammar",
+          "summaryEn": "Begin a sentence with not only, rarely, seldom, or little, then invert subject and auxiliary verb.",
+          "summaryJa": "Not only, rarely, seldom, little で始めたら、助動詞と主語を入れ替えます。"
         },
         {
           "id": "en_g42",
@@ -2725,11 +3791,37 @@
               ],
               "answer": 0,
               "explain": "Câu cần một cụm từ phủ định mạnh để đảo ngữ 'will the project be delayed'. 'Under no circumstances' (Không bao giờ) phù hợp ngữ cảnh và cấu trúc. 'Only by' cần đi kèm V-ing. 'Not only' cần vế 'but also'. 'Rarely' không phù hợp ngữ nghĩa với 'if' ở đây bằng 'Under no circumstances' trong văn phong trang trọng."
+            },
+            {
+              "q": "Only after the deadline ____ the manager consider any extensions.",
+              "options": [
+                "will",
+                "did",
+                "has",
+                "does"
+              ],
+              "answer": 0,
+              "explain": "Only after ... thì dùng trợ động từ will + chủ ngữ.",
+              "explainEn": "After 'Only after', use the auxiliary 'will' before the subject."
+            },
+            {
+              "q": "Only by improving communication ____ the team achieve higher productivity.",
+              "options": [
+                "will",
+                "can",
+                "does",
+                "did"
+              ],
+              "answer": 0,
+              "explain": "Only by ... yêu cầu đảo trợ động từ will trước chủ ngữ.",
+              "explainEn": "With 'Only by', invert by placing 'will' before the subject."
             }
           ],
           "moduleId": "ielts_c1",
           "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
-          "badge": "Band 7.5–9.0 Grammar"
+          "badge": "Band 7.5–9.0 Grammar",
+          "summaryEn": "When a clause or phrase starts with Only, place the auxiliary verb before the subject.",
+          "summaryJa": "Only で始まる節では、助動詞を主語の前に置きます。"
         },
         {
           "id": "en_g43",
@@ -2784,11 +3876,37 @@
               ],
               "answer": 1,
               "explain": "Động từ 'suggested' (khuyến nghị) kích hoạt thức giả định. Cấu trúc: S + suggested + that + S + V-bare (hoặc be + V3 nếu bị động). Ở đây 'budget' chịu tác động, nên dùng 'be increased'. Đáp án A, C, D đều là dạng chia bình thường, không đúng thức giả định trang trọng."
+            },
+            {
+              "q": "It is essential that the manager ____ the report by Friday.",
+              "options": [
+                "has finished",
+                "finish",
+                "finishes",
+                "finishing"
+              ],
+              "answer": 0,
+              "explain": "Câu này yêu cầu động từ ở dạng nguyên thể không chia, vì \"It is essential that\" đòi hỏi subjunctive.",
+              "explainEn": "The clause after \"It is essential that\" requires the base form of the verb, not a conjugated form."
+            },
+            {
+              "q": "The committee suggested that the budget ____ by 10% to accommodate new hires.",
+              "options": [
+                "be increased",
+                "increase",
+                "increased",
+                "increasing"
+              ],
+              "answer": 0,
+              "explain": "Sau \"suggested that\" cần dùng động từ nguyên thể, vì đây là mệnh đề subjunctive.",
+              "explainEn": "After \"suggested that\" the verb must be in the base form, not a past tense."
             }
           ],
           "moduleId": "ielts_c1",
           "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
-          "badge": "Band 7.5–9.0 Grammar"
+          "badge": "Band 7.5–9.0 Grammar",
+          "summaryEn": "Use the subjunctive to express advice or necessity in formal contexts, e.g., \"It is essential that S V‑bare.\"",
+          "summaryJa": "正式な場面で助言や必要性を表すとき、主語＋動詞の原形で「It is essential that S V‑bare」の形を使います。"
         },
         {
           "id": "en_g44",
@@ -2843,11 +3961,37 @@
               ],
               "answer": 0,
               "explain": "Chủ ngữ 'the factory' chịu tác động của 'power outage' (mất điện). Do đó, dùng phân từ quá khứ (V3) 'Affected' (Bị ảnh hưởng). 'Affecting' sai vì chủ động. 'Having affected' sai vì chủ động và thời gian. 'To affect' sai ngữ pháp."
+            },
+            {
+              "q": "____ the contract, the lawyer sent it to the client for signature.",
+              "options": [
+                "Having reviewed",
+                "Reviewing",
+                "Reviewed",
+                "Having review"
+              ],
+              "answer": 0,
+              "explain": "Để tạo mệnh đề phân từ, cần dạng Having V3, vì đây là động từ quá khứ phân từ.",
+              "explainEn": "The participle clause requires the \"Having V3\" form to indicate a completed action."
+            },
+            {
+              "q": "____ by the sudden power outage, the factory had to halt all production lines.",
+              "options": [
+                "Having been caused",
+                "Caused",
+                "Causing",
+                "Having caused"
+              ],
+              "answer": 3,
+              "explain": "Mệnh đề phân từ cần dạng Having V3; \"Having caused\" là đúng.",
+              "explainEn": "The participle clause needs \"Having V3\" to express a prior action."
             }
           ],
           "moduleId": "ielts_c1",
           "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
-          "badge": "Band 7.5–9.0 Grammar"
+          "badge": "Band 7.5–9.0 Grammar",
+          "summaryEn": "Use participle clauses to combine sentences, placing V‑ing, V3, or Having V3 at the start for conciseness.",
+          "summaryJa": "分詞句を使って文を結合し、V‑ing、V3、または Having V3 を先頭に置いて簡潔に表現します。"
         },
         {
           "id": "en_g45",
@@ -2902,11 +4046,37 @@
               ],
               "answer": 0,
               "explain": "Cụm 'responsible for' đi kèm với V-ing (hoặc danh từ). Do đó, cả hai hành động sau 'for' phải ở dạng V-ing để song song: 'approving' và 'reviewing'. Các đáp án khác trộn lẫn dạng động từ, gây lỗi song song."
+            },
+            {
+              "q": "The new policy aims to improve employee morale and ____ productivity.",
+              "options": [
+                "boost",
+                "boosting",
+                "boosts",
+                "boosted"
+              ],
+              "answer": 1,
+              "explain": "Cần dùng V‑ing để giữ cấu trúc song song với \"improve\".",
+              "explainEn": "The verb after \"and\" must be in the same form (V‑ing) as \"improve\"."
+            },
+            {
+              "q": "The committee is responsible for ____ the annual budget and ____ the quarterly reports.",
+              "options": [
+                "reviewing",
+                "review",
+                "reviewed",
+                "reviewing"
+              ],
+              "answer": 0,
+              "explain": "Cả hai phần cần dạng V‑ing để đồng bộ.",
+              "explainEn": "Both items require the same gerund form \"reviewing\" for parallelism."
             }
           ],
           "moduleId": "ielts_c1",
           "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
-          "badge": "Band 7.5–9.0 Grammar"
+          "badge": "Band 7.5–9.0 Grammar",
+          "summaryEn": "Ensure parallel structure by matching parts of speech in lists or comparisons for clarity and balance.",
+          "summaryJa": "列挙や比較で品詞を揃えて並列構造を保ち、明瞭でバランスの取れた文章にします。"
         },
         {
           "id": "en_g46",
@@ -2966,11 +4136,37 @@
               ],
               "answer": 0,
               "explain": "Câu chẻ bắt đầu bằng \"It is\" để nhấn mạnh thời gian."
+            },
+            {
+              "q": "____ the reason why the project succeeded was the team's dedication.",
+              "options": [
+                "It is",
+                "It was",
+                "That is",
+                "That was"
+              ],
+              "answer": 0,
+              "explain": "Câu cleft dùng \"It is/was ... that ...\" để nhấn mạnh phần sau.",
+              "explainEn": "Cleft uses \"It is/was … that …\" to emphasize the highlighted part."
+            },
+            {
+              "q": "____ the most surprising finding was the low error rate.",
+              "options": [
+                "What",
+                "That",
+                "It",
+                "The"
+              ],
+              "answer": 0,
+              "explain": "Trong câu cleft, \"What\" + verb + \"was\" ... dùng để nhấn mạnh danh từ.",
+              "explainEn": "In cleft, \"What\" + verb + \"was\" … emphasizes the noun."
             }
           ],
           "moduleId": "ielts_c1",
           "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
-          "badge": "Band 7.5–9.0 Grammar"
+          "badge": "Band 7.5–9.0 Grammar",
+          "summaryEn": "Cleft sentences split a clause to highlight a specific element, using structures like \"It is/was … that …\".",
+          "summaryJa": "Cleft文は文を分けて、強調したい部分を前に出す文型です。"
         },
         {
           "id": "en_g47",
@@ -3030,11 +4226,37 @@
               ],
               "answer": 1,
               "explain": "Cấu trúc \"the less... the more...\" diễn tả nguyên nhân – hệ quả."
+            },
+            {
+              "q": "____ we invest in training, the higher employee productivity becomes.",
+              "options": [
+                "The more",
+                "The less",
+                "The most",
+                "The fewest"
+              ],
+              "answer": 0,
+              "explain": "Cấu trúc double comparative dùng \"The more …, the more …\" để diễn tả mối quan hệ tỉ lệ.",
+              "explainEn": "Double comparative uses \"The more…, the more…\" to show proportional relationship."
+            },
+            {
+              "q": "____ the price rises, the demand falls.",
+              "options": [
+                "The more",
+                "The less",
+                "The higher",
+                "The lower"
+              ],
+              "answer": 2,
+              "explain": "Cấu trúc double comparative dùng \"The higher …, the lower …\" để diễn tả mối quan hệ ngược chiều.",
+              "explainEn": "Double comparative uses \"The higher …, the lower …\" to express an inverse relationship."
             }
           ],
           "moduleId": "ielts_c1",
           "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
-          "badge": "Band 7.5–9.0 Grammar"
+          "badge": "Band 7.5–9.0 Grammar",
+          "summaryEn": "The \"the more …, the more …\" pattern expresses a proportional relationship between two variables.",
+          "summaryJa": "『The more …, the more …』は、二つの要素が同時に増減する関係を示す文型です。"
         },
         {
           "id": "en_g48",
@@ -3089,11 +4311,37 @@
               ],
               "answer": 1,
               "explain": "Cấu trúc \"Much as + S + V\" thay thế \"Although\"."
+            },
+            {
+              "q": "____ talented she is, she often asks for help.",
+              "options": [
+                "Although",
+                "Because",
+                "Since",
+                "Unless"
+              ],
+              "answer": 0,
+              "explain": "Cấu trúc \"Although + S + V\" diễn tả sự nhượng bộ.",
+              "explainEn": "'Although' clause expresses concession."
+            },
+            {
+              "q": "____ he was tired, he continued working late.",
+              "options": [
+                "Much as",
+                "Even though",
+                "Because",
+                "So that"
+              ],
+              "answer": 1,
+              "explain": "\"Even though\" dùng để nhấn mạnh sự trái ngược mạnh mẽ.",
+              "explainEn": "'Even though' emphasizes a strong contrast."
             }
           ],
           "moduleId": "ielts_c1",
           "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
-          "badge": "Band 7.5–9.0 Grammar"
+          "badge": "Band 7.5–9.0 Grammar",
+          "summaryEn": "Advanced concession employs \"although/though/even though\" or phrases such as \"much as\" to express a contrast without using simple \"although\".",
+          "summaryJa": "高度な譲歩表現は 'although/though/even though' や 'much as' で対比を示します。"
         },
         {
           "id": "en_g49",
@@ -3153,11 +4401,37 @@
               ],
               "answer": 1,
               "explain": "Marker \"nevertheless\" dùng để chuyển tiếp mối quan hệ mâu thuẫn."
+            },
+            {
+              "q": "The data is incomplete; ____ we cannot draw a definitive conclusion.",
+              "options": [
+                "therefore",
+                "although",
+                "because",
+                "whereas"
+              ],
+              "answer": 0,
+              "explain": "Dùng 'therefore' (do đó) để chỉ kết quả logic sau dấu chấm phẩy.",
+              "explainEn": "Use 'therefore' to indicate a logical result following a semicolon."
+            },
+            {
+              "q": "The proposal was rejected; ____ the team decided to revise it.",
+              "options": [
+                "nevertheless",
+                "since",
+                "unless",
+                "despite"
+              ],
+              "answer": 0,
+              "explain": "'Nevertheless' (tuy nhiên) phù hợp để thể hiện sự tương phản sau dấu chấm phẩy.",
+              "explainEn": "'Nevertheless' is appropriate to show contrast after a semicolon."
             }
           ],
           "moduleId": "ielts_c1",
           "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
-          "badge": "Band 7.5–9.0 Grammar"
+          "badge": "Band 7.5–9.0 Grammar",
+          "summaryEn": "Use discourse markers like 'however' or 'consequently' with semicolons to logically connect independent clauses in academic writing.",
+          "summaryJa": "学術的な文章では、「しかし」や「したがって」などの接続詞とセミコロンを使って、文を論理的につなげます。"
         },
         {
           "id": "en_g50",
@@ -3222,11 +4496,37 @@
               ],
               "answer": 2,
               "explain": "Câu \"be likely to\" diễn tả khả năng."
+            },
+            {
+              "q": "Experts ______ that the economy will recover by next quarter.",
+              "options": [
+                "suggest",
+                "guarantee",
+                "insist",
+                "command"
+              ],
+              "answer": 0,
+              "explain": "'Suggest' là từ hedging nhẹ nhàng, phù hợp với văn phong học thuật.",
+              "explainEn": "'Suggest' is a soft hedging verb suitable for academic style."
+            },
+            {
+              "q": "The new method ______ reduce costs by 20%.",
+              "options": [
+                "may",
+                "must",
+                "shall",
+                "will"
+              ],
+              "answer": 0,
+              "explain": "'May' thể hiện khả năng, tránh khẳng định tuyệt đối như 'will'.",
+              "explainEn": "'May' indicates possibility, avoiding absolute assertions like 'will'."
             }
           ],
           "moduleId": "ielts_c1",
           "moduleTitle": "Chặng 5: Cấu trúc C1 ăn điểm IELTS Band 7.5–9.0 (10 chuyên đề)",
-          "badge": "Band 7.5–9.0 Grammar"
+          "badge": "Band 7.5–9.0 Grammar",
+          "summaryEn": "Employ hedging verbs like 'tend to' or 'appear to' to soften claims and avoid absolute statements in academic contexts.",
+          "summaryJa": "学術的な文脈では、「〜する傾向がある」などの表現を使って、断定を避け、主張を柔らかくします。"
         }
       ]
     },
@@ -3299,11 +4599,37 @@
               ],
               "answer": 0,
               "explain": "Mệnh đề không quan trọng, có dấu phẩy → dùng ‘which’."
+            },
+            {
+              "q": "The book ____ I borrowed from the library is very interesting.",
+              "options": [
+                "that",
+                "which",
+                "who",
+                "whom"
+              ],
+              "answer": 0,
+              "explain": "Mệnh đề quan hệ xác định (không có dấu phẩy) dùng 'that' hoặc 'which', nhưng 'that' phổ biến hơn cho vật.",
+              "explainEn": "Defining relative clauses (no comma) typically use 'that' or 'which', with 'that' being common for objects."
+            },
+            {
+              "q": "My car, ____ is ten years old, still runs well.",
+              "options": [
+                "that",
+                "which",
+                "who",
+                "whose"
+              ],
+              "answer": 1,
+              "explain": "Mệnh đề quan hệ không xác định (có dấu phẩy) bắt buộc dùng 'which' cho vật.",
+              "explainEn": "Non-defining relative clauses (with commas) must use 'which' for objects."
             }
           ],
           "moduleId": "confusable_traps",
           "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
-          "badge": "Chống mất điểm oan"
+          "badge": "Chống mất điểm oan",
+          "summaryEn": "Use 'that' for defining relative clauses without commas and 'which' for non-defining clauses separated by commas.",
+          "summaryJa": "関係節が文の意味に必要なら「that」を、不要ならカンマで区切った「which」を使います。"
         },
         {
           "id": "en_g52",
@@ -3363,11 +4689,37 @@
               ],
               "answer": 1,
               "explain": "‘is used to’ diễn tả trạng thái hiện tại quen với tiếng ồn."
+            },
+            {
+              "q": "I ____ to the old building before the renovation.",
+              "options": [
+                "used to live",
+                "used to be living",
+                "am used to living",
+                "get used to living"
+              ],
+              "answer": 0,
+              "explain": "Câu này dùng 'used to' để nói thói quen đã ngừng trong quá khứ.",
+              "explainEn": "This sentence uses 'used to' to describe a past habit that no longer exists."
+            },
+            {
+              "q": "After moving to the city, he ____ the noise.",
+              "options": [
+                "used to get",
+                "used to getting",
+                "got used to",
+                "get used to"
+              ],
+              "answer": 2,
+              "explain": "Câu này dùng 'get used to' để nói việc quen với điều gì.",
+              "explainEn": "This sentence uses 'get used to' to express becoming accustomed to something."
             }
           ],
           "moduleId": "confusable_traps",
           "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
-          "badge": "Chống mất điểm oan"
+          "badge": "Chống mất điểm oan",
+          "summaryEn": "Used to + V describes a past habit no longer present; Be/Get used to + V‑ing describes becoming accustomed to something.",
+          "summaryJa": "Used to + V は過去の習慣を、Be/Get used to + V‑ing は慣れを表す。"
         },
         {
           "id": "en_g53",
@@ -3432,11 +4784,37 @@
               ],
               "answer": 1,
               "explain": "‘forgot to’ diễn tả quên phải tham dự."
+            },
+            {
+              "q": "She ____ to call her mother every Sunday.",
+              "options": [
+                "remembered",
+                "remembered to call",
+                "remembered calling",
+                "remembered calling"
+              ],
+              "answer": 1,
+              "explain": "Câu này dùng 'remember to' để nói nhớ phải làm.",
+              "explainEn": "This sentence uses 'remember to' to indicate remembering to do something."
+            },
+            {
+              "q": "They ____ the meeting after the manager left.",
+              "options": [
+                "forgot",
+                "forgot to attend",
+                "forgot attending",
+                "forgot to attend the meeting"
+              ],
+              "answer": 1,
+              "explain": "Câu này dùng 'forget to' để nói quên phải làm.",
+              "explainEn": "This sentence uses 'forget to' to express forgetting to do something."
             }
           ],
           "moduleId": "confusable_traps",
           "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
-          "badge": "Chống mất điểm oan"
+          "badge": "Chống mất điểm oan",
+          "summaryEn": "Remember/Forget/Stop/Try + to V vs V‑ing: to‑form for future obligation, V‑ing for ongoing action.",
+          "summaryJa": "Remember/Forget/Stop/Try + to V は未来の義務、V‑ing は継続的な行動を表す。"
         },
         {
           "id": "en_g54",
@@ -3501,11 +4879,37 @@
               ],
               "answer": 3,
               "explain": "‘time’ là danh từ không đếm được, dùng ‘a little’ để chỉ thời gian ít nhưng đủ."
+            },
+            {
+              "q": "There are ____ students left for the exam.",
+              "options": [
+                "few",
+                "a few",
+                "little",
+                "a little"
+              ],
+              "answer": 1,
+              "explain": "Câu này dùng 'a few' để nói có một số ít nhưng vẫn đủ.",
+              "explainEn": "This sentence uses 'a few' to indicate a small but sufficient number."
+            },
+            {
+              "q": "She has ____ money to buy the ticket.",
+              "options": [
+                "few",
+                "a few",
+                "little",
+                "a little"
+              ],
+              "answer": 2,
+              "explain": "Câu này dùng 'little' để nói thiếu hụt, không đủ.",
+              "explainEn": "This sentence uses 'little' to indicate a lack of sufficient amount."
             }
           ],
           "moduleId": "confusable_traps",
           "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
-          "badge": "Chống mất điểm oan"
+          "badge": "Chống mất điểm oan",
+          "summaryEn": "Few/a few for countable nouns; little/a little for uncountable nouns; few/little negative, a few/a little positive.",
+          "summaryJa": "Few/a few は可算名詞、little/a little は不可算名詞に使い、否定的・肯定的意味を持つ。"
         },
         {
           "id": "en_g55",
@@ -3570,11 +4974,37 @@
               ],
               "answer": 3,
               "explain": "‘others’ dùng để chỉ những người còn lại."
+            },
+            {
+              "q": "I need ____ report before the meeting.",
+              "options": [
+                "another",
+                "other",
+                "the other",
+                "others"
+              ],
+              "answer": 0,
+              "explain": "Ở đây cần một báo cáo khác, dùng another.",
+              "explainEn": "We need one more report, so another is correct."
+            },
+            {
+              "q": "_____ of the candidates were shortlisted for the final interview.",
+              "options": [
+                "Another",
+                "Other",
+                "The other",
+                "Others"
+              ],
+              "answer": 3,
+              "explain": "Nói về những ứng viên còn lại, dùng others.",
+              "explainEn": "Refers to the remaining candidates, so others is correct."
             }
           ],
           "moduleId": "confusable_traps",
           "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
-          "badge": "Chống mất điểm oan"
+          "badge": "Chống mất điểm oan",
+          "summaryEn": "Use another for one more, other for additional items, the other for the remaining one, others for remaining people.",
+          "summaryJa": "anotherは別の1つ、otherは他のもの、the otherは残りの1つ、othersは残りの人々を指す。"
         },
         {
           "id": "en_g56",
@@ -3634,11 +5064,37 @@
               ],
               "answer": 1,
               "explain": "‘Tell’ luôn đi kèm với người nhận, nên ‘told’ là đáp án chính xác."
+            },
+            {
+              "q": "She ____ the manager about the schedule change.",
+              "options": [
+                "said",
+                "told",
+                "spoke",
+                "talked"
+              ],
+              "answer": 1,
+              "explain": "cần trực tiếp người, dùng tell.",
+              "explainEn": "Directly informs the manager, so tell is correct."
+            },
+            {
+              "q": "During the conference, the professor ____ on climate policy for 30 minutes.",
+              "options": [
+                "said",
+                "told",
+                "spoke",
+                "talked"
+              ],
+              "answer": 2,
+              "explain": "nói chung, không cần đối tượng, dùng spoke.",
+              "explainEn": "He delivered a talk without a direct object, so spoke is correct."
             }
           ],
           "moduleId": "confusable_traps",
           "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
-          "badge": "Chống mất điểm oan"
+          "badge": "Chống mất điểm oan",
+          "summaryEn": "Say is followed by to + person, tell needs a direct object, speak/talk can be intransitive or with to/about.",
+          "summaryJa": "sayはto＋人に使い、tellは人を直接目的語に、speak・talkは目的語なしでも可。"
         },
         {
           "id": "en_g57",
@@ -3698,11 +5154,37 @@
               ],
               "answer": 1,
               "explain": "‘Presentation’ là hành động, nên dùng ‘do’."
+            },
+            {
+              "q": "The marketing team will ____ a survey to understand customer preferences.",
+              "options": [
+                "make",
+                "do",
+                "take",
+                "conduct"
+              ],
+              "answer": 1,
+              "explain": "Thực hiện khảo sát, dùng do.",
+              "explainEn": "Performing a survey uses do."
+            },
+            {
+              "q": "She ____ a profit this year despite the economic downturn.",
+              "options": [
+                "made",
+                "did",
+                "earned",
+                "produced"
+              ],
+              "answer": 0,
+              "explain": "Kiếm lợi nhuận, dùng make.",
+              "explainEn": "Earning profit uses make."
             }
           ],
           "moduleId": "confusable_traps",
           "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
-          "badge": "Chống mất điểm oan"
+          "badge": "Chống mất điểm oan",
+          "summaryEn": "Make is used for creating, earning, or causing something; do is used for performing tasks, research, or work.",
+          "summaryJa": "makeは作る・得る・生む意味、doは仕事・研究・実行を表す。"
         },
         {
           "id": "en_g58",
@@ -3767,11 +5249,37 @@
               ],
               "answer": 1,
               "explain": "‘Lately’ chỉ thời gian gần đây, đúng ngữ cảnh."
+            },
+            {
+              "q": "The project was ____ completed on time, which surprised the manager.",
+              "options": [
+                "hardly",
+                "hard",
+                "late",
+                "lately"
+              ],
+              "answer": 0,
+              "explain": "hardly là trạng từ phủ định, có nghĩa \"không hề\".",
+              "explainEn": "hardly is a negative adverb meaning \"almost not\"."
+            },
+            {
+              "q": "She has been feeling ____ since the accident, so she missed the deadline.",
+              "options": [
+                "hard",
+                "hardly",
+                "late",
+                "lately"
+              ],
+              "answer": 3,
+              "explain": "lately là trạng từ chỉ thời gian gần đây.",
+              "explainEn": "lately is an adverb indicating recent time."
             }
           ],
           "moduleId": "confusable_traps",
           "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
-          "badge": "Chống mất điểm oan"
+          "badge": "Chống mất điểm oan",
+          "summaryEn": "Hard is an adjective; hardly is a negative adverb. Late is an adjective; lately is an adverb of recent time.",
+          "summaryJa": "Hardは形容詞、hardlyは否定の副詞。Lateは形容詞、latelyは最近を表す副詞です。"
         },
         {
           "id": "en_g59",
@@ -3836,11 +5344,37 @@
               ],
               "answer": 2,
               "explain": "‘Historic’ chỉ sự kiện có ý nghĩa quan trọng."
+            },
+            {
+              "q": "The government introduced an ____ policy to boost growth.",
+              "options": [
+                "economic",
+                "economical",
+                "historic",
+                "historical"
+              ],
+              "answer": 0,
+              "explain": "economic là tính từ liên quan tới nền kinh tế.",
+              "explainEn": "economic describes something related to the economy."
+            },
+            {
+              "q": "The museum's ____ collection includes artifacts from ancient Egypt.",
+              "options": [
+                "economic",
+                "economical",
+                "historic",
+                "historical"
+              ],
+              "answer": 3,
+              "explain": "historical là tính từ chỉ liên quan tới lịch sử.",
+              "explainEn": "historical means related to history."
             }
           ],
           "moduleId": "confusable_traps",
           "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
-          "badge": "Chống mất điểm oan"
+          "badge": "Chống mất điểm oan",
+          "summaryEn": "Economic relates to the economy; economical means cost‑saving. Historic refers to important events; historical pertains to history.",
+          "summaryJa": "Economicは経済に関する、economicalは節約を意味する。Historicは重要な出来事、historicalは歴史に関する。"
         },
         {
           "id": "en_g60",
@@ -3905,13 +5439,40 @@
               ],
               "answer": 2,
               "explain": "‘Lie’ là động từ nội động, nên dùng ‘lies’ ở hiện tại đơn."
+            },
+            {
+              "q": "The manager will ____ the salaries next quarter.",
+              "options": [
+                "raise",
+                "rise",
+                "lay",
+                "lie"
+              ],
+              "answer": 0,
+              "explain": "raise là động từ có tân ngữ, cần đối tượng (salaries).",
+              "explainEn": "raise is a transitive verb that takes an object."
+            },
+            {
+              "q": "The cat likes to ____ in the sunny spot.",
+              "options": [
+                "raise",
+                "rise",
+                "lay",
+                "lie"
+              ],
+              "answer": 3,
+              "explain": "lie là động từ không có tân ngữ, nghĩa là nằm.",
+              "explainEn": "lie is an intransitive verb meaning to recline."
             }
           ],
           "moduleId": "confusable_traps",
           "moduleTitle": "Chặng 6: 10 Cặp Bẫy Dễ Nhầm Kinh Điển (10 chuyên đề)",
-          "badge": "Chống mất điểm oan"
+          "badge": "Chống mất điểm oan",
+          "summaryEn": "Raise is transitive (needs an object); rise is intransitive. Lay requires an object; lie is intransitive.",
+          "summaryJa": "Raiseは他動詞で目的語が必要、riseは自動詞。Layは他動詞、lieは自動詞です。"
         }
       ]
     }
-  ]
+  ],
+  "updatedAt": "2026-12-17T03:58:07.326Z"
 }

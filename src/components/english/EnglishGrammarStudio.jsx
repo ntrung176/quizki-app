@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { getAuth } from 'firebase/auth';
 import {
     Volume2, CheckCircle2, XCircle, AlertTriangle, Bookmark, BookmarkCheck,
@@ -15,7 +16,13 @@ import {
 } from '../../services/englishGrammarSrsService';
 import { speakEnglishWithAccent } from '../../utils/audio';
 import { playCorrectSound, playIncorrectSound } from '../../utils/soundEffects';
+import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
 import { showToast } from '../../utils/toast';
+import {
+    readLocalEnglishProgress,
+    syncEnglishProgressFromCloud,
+    markEnglishGrammarDone
+} from '../../services/englishProgressService';
 import EnglishGrammarSrsReview from './EnglishGrammarSrsReview';
 
 const MODULE_COLORS = {
@@ -26,25 +33,37 @@ const MODULE_COLORS = {
     rose: 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
 };
 
-const EnglishGrammarStudio = ({ awardXP }) => {
-    const userId = getAuth().currentUser?.uid || null;
+const EnglishGrammarStudio = ({ userId: propUserId, awardXP }) => {
+    const userId = propUserId || getAuth().currentUser?.uid || null;
+    const [searchParams, setSearchParams] = useSearchParams();
+    const { isEnglishExplanation, isJapaneseExplanation } = useExplanationLanguage();
+    const resolveSummary = (item) => (
+        isEnglishExplanation && item?.summaryEn
+            ? item.summaryEn
+            : isJapaneseExplanation && item?.summaryJa
+                ? item.summaryJa
+                : (item?.summary || '')
+    );
     const [modules, setModules] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [activeModuleId, setActiveModuleId] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
-    const [selectedTopicId, setSelectedTopicId] = useState(null);
+    const [selectedTopicId, setSelectedTopicId] = useState(() => searchParams.get('topic') || null);
     const [isSrsReviewOpen, setIsSrsReviewOpen] = useState(false);
 
     const [srsMap, setSrsMap] = useState(() => readLocalEnglishGrammarSrs(userId));
     const [answers, setAnswers] = useState({});
-    const [completedTopics, setCompletedTopics] = useState(() => {
-        try {
-            const raw = localStorage.getItem('quizki_en_grammar_done');
-            return new Set(raw ? JSON.parse(raw) : []);
-        } catch {
-            return new Set();
+    const [completedTopics, setCompletedTopics] = useState(
+        () => new Set(readLocalEnglishProgress(userId).grammarDoneIds || [])
+    );
+
+    useEffect(() => {
+        const qTopic = searchParams.get('topic');
+        if (qTopic) {
+            setSelectedTopicId(qTopic);
+            setSearchParams({}, { replace: true });
         }
-    });
+    }, [searchParams, setSearchParams]);
 
     // Load full 60-point English grammar DB (fallback cleanly to built-in 12 core topics)
     useEffect(() => {
@@ -69,6 +88,9 @@ const EnglishGrammarStudio = ({ awardXP }) => {
     useEffect(() => {
         if (!userId) return;
         syncEnglishGrammarSrsFromCloud(userId).then(setSrsMap).catch(() => {});
+        syncEnglishProgressFromCloud(userId)
+            .then(p => setCompletedTopics(new Set(p.grammarDoneIds || [])))
+            .catch(() => {});
     }, [userId]);
 
     const allPoints = useMemo(
@@ -102,10 +124,12 @@ const EnglishGrammarStudio = ({ awardXP }) => {
         if (srsMap[point.id]) {
             const next = await removeGrammarPointFromSrs(userId, point.id);
             setSrsMap(next);
+            window.dispatchEvent(new CustomEvent('srs-updated'));
             showToast(`Đã bỏ "${point.title}" khỏi hàng đợi ôn SRS.`, 'info');
         } else {
             const next = await saveGrammarPointToSrs(userId, point.id);
             setSrsMap(next);
+            window.dispatchEvent(new CustomEvent('srs-updated'));
             showToast(`Đã lưu "${point.title}" vào Ôn tập Ngữ pháp SRS!`, 'success');
         }
     };
@@ -120,6 +144,7 @@ const EnglishGrammarStudio = ({ awardXP }) => {
             }
         }
         setSrsMap(next);
+        window.dispatchEvent(new CustomEvent('srs-updated'));
         showToast(
             added > 0 ? `Đã thêm ${added} điểm ngữ pháp của "${mod.title}" vào SRS!` : 'Tất cả bài trong chặng này đã có trong SRS.',
             added > 0 ? 'success' : 'info'
@@ -144,7 +169,7 @@ const EnglishGrammarStudio = ({ awardXP }) => {
         if (allAnswered && !completedTopics.has(topic.id)) {
             const nextDone = new Set(completedTopics).add(topic.id);
             setCompletedTopics(nextDone);
-            try { localStorage.setItem('quizki_en_grammar_done', JSON.stringify([...nextDone])); } catch (_) {}
+            markEnglishGrammarDone(userId, topic.id);
             if (awardXP) awardXP(10);
         }
     };
@@ -202,7 +227,7 @@ const EnglishGrammarStudio = ({ awardXP }) => {
                             </span>
                         </div>
                         <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">{activeTopic.title}</h2>
-                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">{activeTopic.summary}</p>
+                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">{resolveSummary(activeTopic)}</p>
                     </div>
 
                     {/* Formulas */}
@@ -302,7 +327,8 @@ const EnglishGrammarStudio = ({ awardXP }) => {
                                         </div>
                                         {hasAnswered && (
                                             <p className="text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                                                <strong className="text-emerald-600 dark:text-emerald-400">Giải thích:</strong> {qItem.explain}
+                                                <strong className="text-emerald-600 dark:text-emerald-400">{isEnglishExplanation ? 'Explanation:' : 'Giải thích:'}</strong>{' '}
+                                                {isEnglishExplanation && qItem.explainEn ? qItem.explainEn : qItem.explain}
                                             </p>
                                         )}
                                     </div>
@@ -443,7 +469,7 @@ const EnglishGrammarStudio = ({ awardXP }) => {
                                 {topic.title}
                             </h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                                {topic.summary}
+                                {resolveSummary(topic)}
                             </p>
                         </div>
                     );

@@ -18,6 +18,7 @@ import { getSafeLocalDateString } from '../../utils/streakHelper';
 import { renderMaziiStyleKanji, fetchKanjiSvg } from '../../utils/kanjiStroke';
 import { getSharedKanjiList, getSharedVocabList, getSharedKanjiSrs, updateCachedUserSrs, updateCachedKanjiProgress, getCachedKanjiList, getCachedVocabList, getCachedUserSrsData, getCachedKanjiMap } from '../../utils/kanjiService';
 import { normalize, toHiragana } from '../../utils/ankiDiff';
+import { useKanjiMeaningResolver } from '../../utils/kanjiEnglishMeanings';
 import KanjiGamesSection from '../kanjiGames/KanjiGamesSection';
 // ── Module-level data cache ────────────────────────────────────────────────
 // Survives component unmount/remount (e.g. Back from KanjiScreen detail).
@@ -83,6 +84,7 @@ const getInitialVocabList = () => {
 // ==================== MAIN COMPONENT ====================
 const KanjiLessonScreen = ({ awardXP, isAdmin = false, profile: propProfile = null }) => {
     const { t } = useLanguage();
+    const { resolveKanjiMeaning, isEnglishExplanation } = useKanjiMeaningResolver();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const level = searchParams.get('level') || 'N5';
@@ -937,9 +939,17 @@ const KanjiLessonScreen = ({ awardXP, isAdmin = false, profile: propProfile = nu
                                             {flipCard.imageBase64 && (
                                                 <img src={flipCard.imageBase64} alt={flipCard.character} className="w-28 h-28 rounded-2xl object-cover border-2 border-slate-200 dark:border-slate-700 mb-3 flex-shrink-0" />
                                             )}
-                                            <div className="text-4xl sm:text-5xl font-black text-emerald-600 dark:text-emerald-400 mb-2">{flipCard.sinoViet || flipCard.meaning || ''}</div>
-                                            {flipCard.meaning && (
-                                                <div className="text-lg sm:text-xl text-slate-700 dark:text-slate-200 font-semibold mb-4">{flipCard.meaning}</div>
+                                            <div className="text-4xl sm:text-5xl font-black text-emerald-600 dark:text-emerald-400 mb-2">
+                                                {isEnglishExplanation
+                                                    ? (resolveKanjiMeaning(flipCard.character, flipCard.meaning) || flipCard.sinoViet || '')
+                                                    : (flipCard.sinoViet || flipCard.meaning || '')}
+                                            </div>
+                                            {(isEnglishExplanation ? (flipCard.sinoViet || flipCard.meaning) : flipCard.meaning) && (
+                                                <div className="text-lg sm:text-xl text-slate-700 dark:text-slate-200 font-semibold mb-4">
+                                                    {isEnglishExplanation
+                                                        ? [flipCard.sinoViet, flipCard.meaning].filter(Boolean).join(' • ')
+                                                        : flipCard.meaning}
+                                                </div>
                                             )}
                                             {flipCard.mnemonic && (
                                                 <div className="bg-slate-50 dark:bg-slate-900/60 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 max-w-md w-full mx-auto text-left">
@@ -1481,13 +1491,13 @@ const KanjiFlashcard = ({
                         {/* Mobile-only Inline Hán Việt + Ý nghĩa right next to the Kanji box so everything fits above the fold! */}
                         <div className="flex-1 min-w-0 text-left space-y-1 lg:hidden">
                             <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block">
-                                {t('kanji.sinoVietLabel', 'Âm Hán Việt')}
+                                {isEnglishExplanation ? 'Meaning (EN) • Hán Việt' : t('kanji.sinoVietLabel', 'Âm Hán Việt')}
                             </span>
                             <h3 className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-wide leading-tight break-words">
-                                {kanji.sinoViet || '—'}
+                                {isEnglishExplanation ? (resolveKanjiMeaning(kanji.character, kanji.meaning) || kanji.sinoViet || '—') : (kanji.sinoViet || '—')}
                             </h3>
                             <p className="text-sm sm:text-base text-slate-800 dark:text-slate-100 font-bold leading-snug break-words">
-                                {kanji.meaning || '-'}
+                                {isEnglishExplanation ? [kanji.sinoViet, kanji.meaning].filter(Boolean).join(' • ') || '-' : (kanji.meaning || '-')}
                             </p>
                         </div>
                     </div>
@@ -1671,9 +1681,15 @@ const KanjiFlashcard = ({
                 {/* Meaning Card (Desktop only — shown inline inside Hero card on mobile!) */}
                 <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-3xl border-2 border-b-4 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
                     <div className="space-y-1.5 sm:space-y-2">
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block mb-1">{t('kanji.meaningLabel', 'Ý nghĩa')}</span>
-                        <h3 className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-wide">{kanji.sinoViet || ''}</h3>
-                        <p className="text-base sm:text-lg text-slate-800 dark:text-slate-100 font-bold leading-relaxed">{kanji.meaning || '-'}</p>
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-wider block mb-1">
+                            {isEnglishExplanation ? 'Meaning (EN)' : t('kanji.meaningLabel', 'Ý nghĩa')}
+                        </span>
+                        <h3 className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-wide">
+                            {isEnglishExplanation ? (resolveKanjiMeaning(kanji.character, kanji.meaning) || kanji.sinoViet || '') : (kanji.sinoViet || '')}
+                        </h3>
+                        <p className="text-base sm:text-lg text-slate-800 dark:text-slate-100 font-bold leading-relaxed">
+                            {isEnglishExplanation ? [kanji.sinoViet, kanji.meaning].filter(Boolean).join(' • ') || '-' : (kanji.meaning || '-')}
+                        </p>
                     </div>
                 </div>
                 {/* Mnemonics Card (Compact on mobile; hide empty placeholder on mobile if no mnemonic & no image) */}

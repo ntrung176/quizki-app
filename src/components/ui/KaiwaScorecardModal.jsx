@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Trophy, Award, Zap, Lightbulb, CheckCircle2, AlertCircle, RefreshCw, BarChart2, Star } from 'lucide-react';
 import { callAI } from '../../utils/aiProvider';
-import { isEnglishExplanation } from '../../utils/explanationLanguage.js';
+import { getExplanationLanguage } from '../../utils/explanationLanguage.js';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
 
 const KaiwaScorecardModal = ({ isOpen, onClose, conversation = [], selectedLevel = 'N5', selectedTeacher }) => {
@@ -21,7 +21,12 @@ const KaiwaScorecardModal = ({ isOpen, onClose, conversation = [], selectedLevel
             .map(m => m.text)
             .join(' | ');
 
-        const useEnglish = isEnglishExplanation();
+        const expLang = getExplanationLanguage();
+        const useEnglish = expLang === 'en';
+        const useJapanese = expLang === 'ja';
+        const jaOverride = useJapanese
+            ? `\n\nIMPORTANT OVERRIDE: Write ALL "strengths", "improvements", and "overallFeedback" strictly in concise, encouraging JAPANESE (日本語, NO Vietnamese or English).`
+            : '';
         const prompt = isEnglishMode
             ? (useEnglish
                 ? `You are a certified senior IELTS & TOEIC Speaking Examiner.
@@ -79,7 +84,7 @@ Trả về kết quả thuần JSON chuẩn với định dạng:
 }`);
 
         try {
-            const raw = await callAI(prompt, null, 'kaiwa_scorecard');
+            const raw = await callAI(prompt + jaOverride, null, 'kaiwa_scorecard');
             const clean = raw.replace(/```json/g, '').replace(/```/g, '').trim();
             const parsed = JSON.parse(clean);
             setScoreData(parsed);

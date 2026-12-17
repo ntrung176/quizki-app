@@ -311,6 +311,27 @@ export const matchesCardInput = (typedRaw = '', card = null) => {
     return candidateHiras.includes(typedHira);
 };
 
+export const getLocalizedGameMeta = (game, isEnglishMode = false) => {
+    if (!game || !isEnglishMode) return game;
+    if (game.id === 'sushi_conveyor') {
+        return {
+            ...game,
+            name: 'Quầy Fast Food',
+            shortDesc: 'Phục vụ đúng món ăn cho khách',
+            sourceTag: 'Food Bar Express'
+        };
+    }
+    if (game.id === 'train_switch') {
+        return {
+            ...game,
+            name: 'Tàu Điện Ngầm Express',
+            shortDesc: 'Chuyển làn ray lao qua đúng cổng ga',
+            sourceTag: 'Metro Runner'
+        };
+    }
+    return game;
+};
+
 export const getGameBestScore = (folderId, gameId) => {
     try {
         const raw = localStorage.getItem(`${BEST_KEY_PREFIX}${folderId || 'all'}_${gameId}`);
