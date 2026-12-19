@@ -248,7 +248,17 @@ const GrammarListScreen = ({ isAdmin = false, profile = null }) => {
                 setUserGrammarSRS(new Set(Object.keys(freshSrs)));
             });
         }
-        return () => unsubSrs();
+        const handleGrammarCacheUpdated = async () => {
+            try {
+                const fresh = await getSharedGrammarPointsList();
+                if (Array.isArray(fresh)) setGrammarList(fresh);
+            } catch (_) {}
+        };
+        window.addEventListener('grammar-cache-updated', handleGrammarCacheUpdated);
+        return () => {
+            unsubSrs();
+            window.removeEventListener('grammar-cache-updated', handleGrammarCacheUpdated);
+        };
     }, [userId]);
 
     // Debounce URL params sync so rapid typing doesn't lock UI or spam history

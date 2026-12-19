@@ -1578,6 +1578,8 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
                 ...updatedTest,
                 questionCount: totalQ,
                 hasListening: testHasListening(updatedTest),
+                _deleted: false,
+                isDeleted: false,
                 updatedAt: Date.now()
             });
             const testRef = doc(db, `artifacts/${appId}/jlptTests`, updatedTest.id);
@@ -1600,7 +1602,13 @@ const JLPTTestScreen = ({ isAdmin, allCards = [], profile = {}, userId, awardXP 
         if (!canEdit || !confirmDeleteTest?.id || deletingTest) return;
         setDeletingTest(true);
         try {
-            await deleteDoc(doc(db, `artifacts/${appId}/jlptTests`, confirmDeleteTest.id));
+            // Write tombstone so deleted tests from static summary.json/chunks stay permanently removed for ALL users
+            await setDoc(doc(db, `artifacts/${appId}/jlptTests`, confirmDeleteTest.id), {
+                id: confirmDeleteTest.id,
+                _deleted: true,
+                isDeleted: true,
+                updatedAt: Date.now()
+            }, { merge: true });
             removeSingleJLPTTestFromCache(confirmDeleteTest.id);
             setTests((prev) => prev.filter((t) => t.id !== confirmDeleteTest.id));
             if (activeTest?.id === confirmDeleteTest.id) exitTest();

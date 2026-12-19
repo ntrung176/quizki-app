@@ -1,14 +1,143 @@
 import { db, storage, appId } from '../config/firebase';
-import { collection, getDocs, doc, setDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, setDoc, query, where, onSnapshot } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { getCacheConfig } from './cacheConfigService';
+import { buildBookPatchId, stripHeavyBookFields, applyBookLivePatches } from './bookPatchHelper';
 
 // In-memory module cache
+let baseBookGroupsSnapshot = null;
 let cachedBookGroups = null;
 let lastLoadedExportedAt = null;
+let liveBookPatchesMap = new Map();
+let bookPatchesUnsub = null;
+let currentBooksDeltaSince = 0;
 
 // Loading promise to coordinate concurrent requests
 let bookGroupsPromise = null;
+
+const getBookPatchesCollection = () => collection(db, `artifacts/${appId}/bookVocabUpdates`);
+
+const getActiveBookPatches = (sinceTs = currentBooksDeltaSince) => {
+    const threshold = Number(sinceTs || 0);
+    const list = [];
+    liveBookPatchesMap.forEach((patch) => {
+        if (patch && patch.isBookPatch && Number(patch.updatedAt || 0) > threshold) {
+            list.push(patch);
+        }
+    });
+    return list;
+};
+
+const rebuildPatchedBookGroups = (dispatchEvent = false) => {
+    if (!baseBookGroupsSnapshot) return cachedBookGroups;
+    cachedBookGroups = applyBookLivePatches(baseBookGroupsSnapshot, getActiveBookPatches());
+    if (dispatchEvent && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('books-cache-updated', { detail: cachedBookGroups }));
+    }
+    return cachedBookGroups;
+};
+
+async function fetchBookLivePatches(sinceTs = 0) {
+    if (!db || !appId) return [];
+    try {
+        const q = query(getBookPatchesCollection(), where('isBookPatch', '==', true));
+        const snap = await getDocs(q);
+        liveBookPatchesMap = new Map();
+        snap.docs.forEach((d) => {
+            liveBookPatchesMap.set(d.id, { id: d.id, ...d.data() });
+        });
+        return getActiveBookPatches(sinceTs);
+    } catch (err) {
+        console.warn('[bookService] Live patches fetch warning:', err?.message || err);
+        return [];
+    }
+}
+
+function startBookPatchesListener() {
+    if (bookPatchesUnsub || !db || !appId) return;
+    try {
+        const q = query(getBookPatchesCollection(), where('isBookPatch', '==', true));
+        let initialized = false;
+        bookPatchesUnsub = onSnapshot(q, (snap) => {
+            let changed = false;
+            snap.docChanges().forEach((change) => {
+                if (change.type === 'removed') {
+                    if (liveBookPatchesMap.delete(change.doc.id)) changed = true;
+                } else {
+                    liveBookPatchesMap.set(change.doc.id, { id: change.doc.id, ...change.doc.data() });
+                    changed = true;
+                }
+            });
+            if (!initialized) {
+                initialized = true;
+                if (baseBookGroupsSnapshot && changed) {
+                    rebuildPatchedBookGroups(true);
+                }
+                return;
+            }
+            if (changed && baseBookGroupsSnapshot) {
+                rebuildPatchedBookGroups(true);
+            }
+        }, (err) => {
+            console.warn('[bookService] Live patches listener warning:', err?.message || err);
+        });
+    } catch (_) {}
+}
+
+/**
+ * Publishes an atomic live Firestore patch for any Admin edit/addition/deletion
+ * across Book Groups, Books, Chapters, Lessons, or Lesson Vocabulary.
+ * All users immediately receive this patch over their cached base snapshot.
+ */
+export const publishBookLivePatch = async ({
+    patchType,
+    groupId,
+    bookId = null,
+    chapterId = null,
+    lessonId = null,
+    data = null,
+    isDeleted = false
+}) => {
+    if (!patchType || !groupId) return;
+    const patchId = buildBookPatchId({ patchType, groupId, bookId, chapterId, lessonId });
+    const cleanData = data ? stripHeavyBookFields(data) : null;
+    const payload = {
+        isBookPatch: true,
+        patchType,
+        groupId,
+        bookId: bookId || null,
+        chapterId: chapterId || null,
+        lessonId: lessonId || null,
+        data: cleanData,
+        isDeleted: Boolean(isDeleted),
+        updatedAt: Date.now()
+    };
+
+    // Clear any stale localStorage group cache for this group so authoritative live patches always win
+    try {
+        const stored = localStorage.getItem(EDITED_BOOKS_KEY);
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            if (parsed && parsed[groupId]) {
+                delete parsed[groupId];
+                localStorage.setItem(EDITED_BOOKS_KEY, JSON.stringify(parsed));
+            }
+        }
+    } catch (_) {}
+
+    // Update RAM immediately so local navigation sees the latest state without waiting
+    liveBookPatchesMap.set(patchId, { id: patchId, ...payload });
+    if (baseBookGroupsSnapshot) {
+        rebuildPatchedBookGroups(true);
+    }
+
+    if (!db || !appId) return;
+    try {
+        await setDoc(doc(db, `artifacts/${appId}/bookVocabUpdates`, patchId), payload, { merge: false });
+    } catch (err) {
+        console.warn('[bookService] Failed to publish live book patch:', err?.message || err);
+    }
+};
 
 export const deepMergeBookGroups = (baseGroups, overrideGroups) => {
     const groupMap = new Map();
@@ -166,6 +295,7 @@ export const getSharedBookGroups = async (forceRefresh = false, forceLiveFiresto
     const needsRefresh = forceRefresh || (currentExport && (!lastLoadedExportedAt || currentExport > lastLoadedExportedAt));
 
     if (needsRefresh) {
+        baseBookGroupsSnapshot = null;
         cachedBookGroups = null;
         bookGroupsPromise = null;
     }
@@ -173,50 +303,59 @@ export const getSharedBookGroups = async (forceRefresh = false, forceLiveFiresto
     if (cachedBookGroups && !needsRefresh && !forceLiveFirestore) return mergeEditedBookGroups(cachedBookGroups);
     if (bookGroupsPromise && !needsRefresh && !forceLiveFirestore) return bookGroupsPromise;
 
+    const finalizeWithLivePatches = async (baseGroups, deltaSince) => {
+        baseBookGroupsSnapshot = baseGroups;
+        currentBooksDeltaSince = Math.max(0, Number(deltaSince || 0));
+        await fetchBookLivePatches(currentBooksDeltaSince);
+        rebuildPatchedBookGroups(false);
+        startBookPatchesListener();
+        return mergeEditedBookGroups(cachedBookGroups);
+    };
+
     bookGroupsPromise = (async () => {
         const fetchFromFirestoreFallback = async () => {
             try {
                 console.log('Fetching shared book groups from Firestore live database...');
                 const COLLECTION = 'bookGroups';
                 const groupsSnap = await getDocs(collection(db, COLLECTION));
-                
+
                 const groups = await Promise.all(groupsSnap.docs.map(async (groupDoc) => {
                     const group = { id: groupDoc.id, ...groupDoc.data(), books: [] };
-                    
+
                     // Fetch books inside this group
                     const booksSnap = await getDocs(collection(db, COLLECTION, groupDoc.id, 'books'));
-                    
+
                     group.books = await Promise.all(booksSnap.docs.map(async (bookDoc) => {
                         const book = { id: bookDoc.id, ...bookDoc.data(), chapters: [] };
-                        
+
                         // Fetch chapters inside this book
                         const chaptersSnap = await getDocs(collection(db, COLLECTION, groupDoc.id, 'books', bookDoc.id, 'chapters'));
-                        
+
                         book.chapters = await Promise.all(chaptersSnap.docs.map(async (chapterDoc) => {
                             const chapter = { id: chapterDoc.id, ...chapterDoc.data(), lessons: [] };
-                            
+
                             // Fetch lessons inside this chapter
                             const lessonsSnap = await getDocs(
                                 collection(db, COLLECTION, groupDoc.id, 'books', bookDoc.id, 'chapters', chapterDoc.id, 'lessons')
                             );
-                            
+
                             chapter.lessons = lessonsSnap.docs.map(lessonDoc => ({
                                 id: lessonDoc.id,
                                 _docPath: lessonDoc.ref.path,
                                 ...lessonDoc.data()
                             })).sort((a, b) => (a.order || 0) - (b.order || 0));
-                            
+
                             return chapter;
                         }));
-                        
+
                         book.chapters.sort((a, b) => (a.order || 0) - (b.order || 0));
                         return book;
                     }));
-                    
+
                     group.books.sort((a, b) => (a.order || 0) - (b.order || 0));
                     return group;
                 }));
-                
+
                 groups.sort((a, b) => (a.order || 0) - (b.order || 0));
                 const merged = await mergeWithLocalBundle(groups);
                 cachedBookGroups = merged;
@@ -230,7 +369,7 @@ export const getSharedBookGroups = async (forceRefresh = false, forceLiveFiresto
                         cachedBookGroups = localOnly;
                         return cachedBookGroups;
                     }
-                } catch (_) {}
+                } catch (_) { }
                 bookGroupsPromise = null;
                 throw fsErr;
             }
@@ -244,20 +383,20 @@ export const getSharedBookGroups = async (forceRefresh = false, forceLiveFiresto
                 if (adminCache === 'true') return true;
                 const profile = JSON.parse(localStorage.getItem('quizki-profile') || '{}');
                 if (profile?.isAdmin || profile?.role === 'admin') return true;
-            } catch (_) {}
+            } catch (_) { }
             return false;
         };
 
         if (forceLiveFirestore) {
             const fsResult = await fetchFromFirestoreFallback();
-            return mergeEditedBookGroups(fsResult);
+            return finalizeWithLivePatches(fsResult, 0);
         }
 
         // 1. Try Firebase Storage CDN if available
         if (cacheConfig && cacheConfig.booksUrl) {
             try {
                 console.log('Fetching shared book groups from Firebase Storage CDN...');
-                const urlWithBuster = cacheConfig.booksUrl.includes('?') 
+                const urlWithBuster = cacheConfig.booksUrl.includes('?')
                     ? `${cacheConfig.booksUrl}&t=${cacheConfig.exportedAt || Date.now()}`
                     : `${cacheConfig.booksUrl}?t=${cacheConfig.exportedAt || Date.now()}`;
                 const dataRes = await fetch(urlWithBuster);
@@ -265,9 +404,12 @@ export const getSharedBookGroups = async (forceRefresh = false, forceLiveFiresto
                     const data = await dataRes.json();
                     if (Array.isArray(data) && data.length > 0) {
                         const merged = await mergeWithLocalBundle(data);
-                        cachedBookGroups = merged;
                         lastLoadedExportedAt = currentExport || null;
-                        return mergeEditedBookGroups(cachedBookGroups);
+                        // Only skip patches older than dedicated booksExportedAt (legacy cacheConfig uses 0 so no patch is ever missed)
+                        const booksDeltaSince = cacheConfig?.booksExportedAt
+                            ? Math.max(0, Number(cacheConfig.booksExportedAt) - 60000)
+                            : 0;
+                        return finalizeWithLivePatches(merged, booksDeltaSince);
                     }
                 }
             } catch (cdnErr) {
@@ -280,9 +422,8 @@ export const getSharedBookGroups = async (forceRefresh = false, forceLiveFiresto
             console.log('Fetching shared book groups from local bundle (/data/books_data.json)...');
             const data = await fetchLocalBooksBundle(Boolean(forceRefresh));
             if (Array.isArray(data) && data.length > 0) {
-                cachedBookGroups = data;
                 lastLoadedExportedAt = null;
-                return mergeEditedBookGroups(cachedBookGroups);
+                return finalizeWithLivePatches(data, 0);
             }
         } catch (localErr) {
             console.warn('Local bundle fetch for books failed, falling back to Firestore...', localErr);
@@ -292,7 +433,7 @@ export const getSharedBookGroups = async (forceRefresh = false, forceLiveFiresto
         try {
             console.log('Fetching shared book groups from Firestore live database fallback...');
             const fsResult = await fetchFromFirestoreFallback();
-            return mergeEditedBookGroups(fsResult);
+            return finalizeWithLivePatches(fsResult, 0);
         } catch (fsErr) {
             console.warn('Firestore fallback failed:', fsErr);
         }
@@ -358,7 +499,7 @@ export const updateEditedBookGroupLocalCache = (groupData) => {
         } catch (_) {
             // Silently clear item if browser quota is strictly full.
             // Admin reads directly from live Firestore DB so no data is ever lost.
-            try { localStorage.removeItem(EDITED_BOOKS_KEY); } catch (__) {}
+            try { localStorage.removeItem(EDITED_BOOKS_KEY); } catch (__) { }
         }
     } catch (_) {
         // Ignore cache errors silently: Firestore remains authoritative
@@ -389,7 +530,7 @@ export const mergeEditedBookGroups = (groups) => {
         });
 
     if (hasCleaned) {
-        try { localStorage.setItem(EDITED_BOOKS_KEY, JSON.stringify(editedMap)); } catch (_) {}
+        try { localStorage.setItem(EDITED_BOOKS_KEY, JSON.stringify(editedMap)); } catch (_) { }
     }
 
     return result;
@@ -407,9 +548,14 @@ export const getCachedBookGroups = () => {
  * Invalidates the in-memory cache.
  */
 export const invalidateBookGroupsCache = () => {
+    baseBookGroupsSnapshot = null;
     cachedBookGroups = null;
     bookGroupsPromise = null;
     lastLoadedExportedAt = null;
+    if (bookPatchesUnsub) {
+        try { bookPatchesUnsub(); } catch (_) {}
+        bookPatchesUnsub = null;
+    }
 };
 
 /**
@@ -459,7 +605,9 @@ export const syncBooksToCDN = async () => {
         return group;
     }));
     groups.sort((a, b) => (a.order || 0) - (b.order || 0));
-    const mergedGroups = await mergeWithLocalBundle(groups);
+    const mergedRaw = await mergeWithLocalBundle(groups);
+    const activePatches = await fetchBookLivePatches(0);
+    const mergedGroups = applyBookLivePatches(mergedRaw, activePatches);
 
     const blob = new Blob([JSON.stringify(mergedGroups)], { type: 'application/json' });
     const fileRef = ref(storage, `cache/${appId}/books_data.json`);
@@ -467,7 +615,9 @@ export const syncBooksToCDN = async () => {
     const booksUrl = await getDownloadURL(fileRef);
     const exportedAt = Date.now();
 
-    await setDoc(doc(db, `artifacts/${appId}/settings/cacheConfig`), { booksUrl, exportedAt }, { merge: true });
+    await setDoc(doc(db, `artifacts/${appId}/settings/cacheConfig`), { booksUrl, booksExportedAt: exportedAt, exportedAt }, { merge: true });
+    baseBookGroupsSnapshot = mergedGroups;
+    currentBooksDeltaSince = exportedAt;
     cachedBookGroups = mergedGroups;
     lastLoadedExportedAt = exportedAt;
     window.dispatchEvent(new CustomEvent('cache-config-updated'));

@@ -912,6 +912,8 @@ export const saveAuthoredTestToFirestore = async (testObj, options = {}) => {
     const testRef = doc(db, `artifacts/${appId}/jlptTests`, clean.id);
     const firestorePayload = {
         ...clean,
+        _deleted: false,
+        isDeleted: false,
         updatedAtServer: serverTimestamp()
     };
     if (replaceDocument) {
@@ -951,9 +953,14 @@ export const splitAndOverwriteMondaiTests = async ({
 
         for (const oldId of legacyIds) {
             try {
-                await deleteDoc(doc(db, `artifacts/${appId}/jlptTests`, oldId));
+                await setDoc(doc(db, `artifacts/${appId}/jlptTests`, oldId), {
+                    id: oldId,
+                    _deleted: true,
+                    isDeleted: true,
+                    updatedAt: Date.now()
+                }, { merge: true });
             } catch (err) {
-                console.warn('[jlptAuthoringService] Could not delete superseded Mondai doc:', oldId, err);
+                console.warn('[jlptAuthoringService] Could not tombstone superseded Mondai doc:', oldId, err);
             }
             removeSingleJLPTTestFromCache(oldId);
             removedIds.push(oldId);

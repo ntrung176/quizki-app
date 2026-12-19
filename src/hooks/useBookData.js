@@ -4,7 +4,7 @@ import { db, appId } from '../config/firebase';
 import {
     collection, getDocs, addDoc, deleteDoc, doc, updateDoc, writeBatch, setDoc, getDoc, serverTimestamp
 } from 'firebase/firestore';
-import { getSharedBookGroups, getCachedBookGroups, updateEditedBookGroupLocalCache } from '../utils/bookService';
+import { getSharedBookGroups, getCachedBookGroups, updateEditedBookGroupLocalCache, publishBookLivePatch } from '../utils/bookService';
 import { showToast, showConfirm } from '../utils/toast';
 import { generateAudioSilentWithVoice, speakJapanese, playAudio } from '../utils/audio';
 import { ENGLISH_SAMPLE_BOOK_GROUPS, getGroupCategory } from '../components/books/bookConstants';
@@ -275,6 +275,14 @@ export const useBookData = ({
         // If we already have book groups in RAM cache, load silently in background (SWR pattern)
         // Never wipe out cache or force full-screen spinner on simple tab navigation!
         loadAllData(hasCached, false);
+
+        const handleLiveBookUpdate = (e) => {
+            if (Array.isArray(e?.detail)) {
+                setBookGroups(e.detail);
+            }
+        };
+        window.addEventListener('books-cache-updated', handleLiveBookUpdate);
+        return () => window.removeEventListener('books-cache-updated', handleLiveBookUpdate);
     }, []);
 
     const loadLessonAudio = useCallback(async () => {
@@ -533,6 +541,11 @@ export const useBookData = ({
                 id: docRef.id, name: formName.trim(), subtitle: formSubtitle.trim(),
                 imageUrl: formImageUrl.trim(), order: bookGroups.length, books: [], createdAt: Date.now()
             };
+            await publishBookLivePatch({
+                patchType: 'group',
+                groupId: docRef.id,
+                data: { name: newGroup.name, subtitle: newGroup.subtitle, imageUrl: newGroup.imageUrl, order: newGroup.order, createdAt: newGroup.createdAt }
+            });
             setBookGroups(prev => [...prev, newGroup].sort((a, b) => (a.order || 0) - (b.order || 0)));
             showToast('Đã thêm nhóm sách thành công!', 'success');
             resetForm(); setShowAddGroup(false);
@@ -554,6 +567,15 @@ export const useBookData = ({
                 id: docRef.id, name: formName.trim(), subtitle: formSubtitle.trim(), color: formColor,
                 wordCount: formWordCount.trim(), description: formDescription.trim(), order: booksCount, chapters: [], createdAt: Date.now()
             };
+            await publishBookLivePatch({
+                patchType: 'book',
+                groupId,
+                bookId: docRef.id,
+                data: {
+                    name: newBook.name, subtitle: newBook.subtitle, color: newBook.color,
+                    wordCount: newBook.wordCount, description: newBook.description, order: newBook.order, createdAt: newBook.createdAt
+                }
+            });
             setBookGroups(prev => prev.map(g => g.id === groupId ? { ...g, books: [...(g.books || []), newBook].sort((a, b) => (a.order || 0) - (b.order || 0)) } : g));
             showToast('Đã thêm sách thành công!', 'success');
             resetForm(); setShowAddBook(false);
@@ -571,6 +593,13 @@ export const useBookData = ({
                 name: formName.trim(), order: chaptersCount, createdAt: Date.now()
             });
             const newChapter = { id: docRef.id, name: formName.trim(), order: chaptersCount, lessons: [], createdAt: Date.now() };
+            await publishBookLivePatch({
+                patchType: 'chapter',
+                groupId,
+                bookId,
+                chapterId: docRef.id,
+                data: { name: newChapter.name, order: newChapter.order, createdAt: newChapter.createdAt }
+            });
             setBookGroups(prev => prev.map(g => g.id === groupId ? {
                 ...g,
                 books: g.books.map(b => b.id === bookId ? { ...b, chapters: [...(b.chapters || []), newChapter].sort((a, b) => (a.order || 0) - (b.order || 0)) } : b)
@@ -595,6 +624,14 @@ export const useBookData = ({
                 id: docRef.id, name: formName.trim(), vocab: [], order: lessonsCount, isPremium: false, createdAt: Date.now(),
                 _docPath: `${COLLECTION}/${groupId}/books/${bookId}/chapters/${chapterId}/lessons/${docRef.id}`
             };
+            await publishBookLivePatch({
+                patchType: 'lesson',
+                groupId,
+                bookId,
+                chapterId,
+                lessonId: docRef.id,
+                data: newLesson
+            });
             setBookGroups(prev => prev.map(g => g.id === groupId ? {
                 ...g,
                 books: g.books.map(b => b.id === bookId ? {
@@ -614,6 +651,7 @@ export const useBookData = ({
         if (!await showConfirm('Xóa nhóm sách này?', { type: 'danger', confirmText: 'Xóa' })) return;
         try {
             await deleteDoc(doc(db, COLLECTION, gId));
+            await publishBookLivePatch({ patchType: 'group', groupId: gId, isDeleted: true });
             setBookGroups(prev => prev.filter(g => g.id !== gId));
             showToast('Đã xóa nhóm sách thành công!', 'success');
             if (groupId === gId) navigateTo({});
@@ -639,6 +677,7 @@ export const useBookData = ({
             }
 
             await deleteDoc(doc(db, COLLECTION, activeGroupId, 'books', bId));
+            await publishBookLivePatch({ patchType: 'book', groupId: activeGroupId, bookId: bId, isDeleted: true });
             setBookGroups(prev => prev.map(g => g.id === activeGroupId ? {
                 ...g,
                 books: (g.books || []).filter(b => b.id !== bId)
@@ -675,6 +714,7 @@ export const useBookData = ({
             }
 
             await deleteDoc(doc(db, COLLECTION, activeGroupId, 'books', activeBookId, 'chapters', cId));
+            await publishBookLivePatch({ patchType: 'chapter', groupId: activeGroupId, bookId: activeBookId, chapterId: cId, isDeleted: true });
             setBookGroups(prev => prev.map(g => g.id === activeGroupId ? {
                 ...g,
                 books: (g.books || []).map(b => b.id === activeBookId ? {
@@ -729,6 +769,7 @@ export const useBookData = ({
             }
 
             await deleteDoc(doc(db, COLLECTION, activeGroupId, 'books', activeBookId, 'chapters', activeChapterId, 'lessons', lId));
+            await publishBookLivePatch({ patchType: 'lesson', groupId: activeGroupId, bookId: activeBookId, chapterId: activeChapterId, lessonId: lId, isDeleted: true });
             setBookGroups(prev => prev.map(g => g.id === activeGroupId ? {
                 ...g,
                 books: (g.books || []).map(b => b.id === activeBookId ? {
@@ -758,6 +799,14 @@ export const useBookData = ({
             const nextVal = !lessonItem.isPremium;
             const lessonRef = doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', activeChapterId, 'lessons', lessonItem.id);
             await setDoc(lessonRef, { isPremium: nextVal }, { merge: true });
+            await publishBookLivePatch({
+                patchType: 'lesson',
+                groupId,
+                bookId,
+                chapterId: activeChapterId,
+                lessonId: lessonItem.id,
+                data: { isPremium: nextVal }
+            });
             setBookGroups(prev => prev.map(g => g.id === groupId ? {
                 ...g,
                 books: g.books.map(b => b.id === bookId ? {
@@ -793,7 +842,7 @@ export const useBookData = ({
                 imageUrl: formImageUrl.trim()
             };
             await setDoc(ref, updateObj, { merge: true });
-            updateEditedBookGroupLocalCache({ id: editTarget.id, ...updateObj });
+            await publishBookLivePatch({ patchType: 'group', groupId: editTarget.id, data: updateObj });
             setBookGroups(prev => prev.map(g => g.id === editTarget.id ? {
                 ...g, ...updateObj
             } : g));
@@ -821,12 +870,7 @@ export const useBookData = ({
                 wordCount: formWordCount.trim(), description: formDescription.trim()
             };
             await setDoc(ref, updateObj, { merge: true });
-
-            const updatedGroup = (bookGroups || []).find(g => g.id === groupId);
-            if (updatedGroup) {
-                const newBooks = (updatedGroup.books || []).map(b => b.id === editTarget.id ? { ...b, ...updateObj } : b);
-                updateEditedBookGroupLocalCache({ id: groupId, books: newBooks });
-            }
+            await publishBookLivePatch({ patchType: 'book', groupId, bookId: editTarget.id, data: updateObj });
 
             setBookGroups(prev => prev.map(g => g.id === groupId ? {
                 ...g,
@@ -859,11 +903,18 @@ export const useBookData = ({
             const newVocab = [...(targetLesson.vocab || [])];
             newVocab[targetVocabIndex] = { ...updatedData };
             await setDoc(lessonRef, { vocab: newVocab }, { merge: true });
+            await publishBookLivePatch({
+                patchType: 'lesson',
+                groupId,
+                bookId,
+                chapterId: cId,
+                lessonId: lId,
+                data: { vocab: newVocab }
+            });
 
-            let updatedGroupToSave = null;
             setBookGroups(prev => prev.map(g => {
                 if (g.id !== groupId) return g;
-                const newGroup = {
+                return {
                     ...g,
                     books: (g.books || []).map(b => {
                         if (b.id !== bookId) return b;
@@ -879,12 +930,7 @@ export const useBookData = ({
                         };
                     })
                 };
-                updatedGroupToSave = newGroup;
-                return newGroup;
             }));
-            if (updatedGroupToSave) {
-                updateEditedBookGroupLocalCache(updatedGroupToSave);
-            }
 
             showToast('Đã lưu thay đổi từ vựng thành công! 🎉', 'success');
             return true;
@@ -909,11 +955,18 @@ export const useBookData = ({
         try {
             const lessonRef = doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', chapterId, 'lessons', lessonId);
             await setDoc(lessonRef, { vocab: newVocabList }, { merge: true });
+            await publishBookLivePatch({
+                patchType: 'lesson',
+                groupId,
+                bookId,
+                chapterId,
+                lessonId,
+                data: { vocab: newVocabList }
+            });
 
-            let updatedGroupToSave = null;
             setBookGroups(prev => prev.map(g => {
                 if (g.id !== groupId) return g;
-                const newGroup = {
+                return {
                     ...g,
                     books: (g.books || []).map(b => {
                         if (b.id !== bookId) return b;
@@ -929,12 +982,7 @@ export const useBookData = ({
                         };
                     })
                 };
-                updatedGroupToSave = newGroup;
-                return newGroup;
             }));
-            if (updatedGroupToSave) {
-                updateEditedBookGroupLocalCache(updatedGroupToSave);
-            }
             return true;
         } catch (e) {
             console.error('Error saving batch vocab:', e);
@@ -948,6 +996,14 @@ export const useBookData = ({
             const lessonRef = doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', chapterId, 'lessons', lessonId);
             const newVocab = (currentLesson?.vocab || []).filter((_, i) => i !== index);
             await setDoc(lessonRef, { vocab: newVocab }, { merge: true });
+            await publishBookLivePatch({
+                patchType: 'lesson',
+                groupId,
+                bookId,
+                chapterId,
+                lessonId,
+                data: { vocab: newVocab }
+            });
 
             setBookGroups(prev => prev.map(g => g.id === groupId ? {
                 ...g,
@@ -971,9 +1027,13 @@ export const useBookData = ({
             const batch = writeBatch(db);
             const chA = chapters[ci];
             const chB = chapters[swapIdx];
-            batch.update(doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', chA.id), { order: swapIdx });
-            batch.update(doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', chB.id), { order: ci });
+            batch.set(doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', chA.id), { order: swapIdx }, { merge: true });
+            batch.set(doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', chB.id), { order: ci }, { merge: true });
             await batch.commit();
+            await Promise.all([
+                publishBookLivePatch({ patchType: 'chapter', groupId, bookId, chapterId: chA.id, data: { order: swapIdx } }),
+                publishBookLivePatch({ patchType: 'chapter', groupId, bookId, chapterId: chB.id, data: { order: ci } })
+            ]);
 
             const reordered = [...chapters];
             reordered[ci] = { ...chA, order: swapIdx };
@@ -997,9 +1057,13 @@ export const useBookData = ({
             const batch = writeBatch(db);
             const lsA = lessons[li];
             const lsB = lessons[swapIdx];
-            batch.update(doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', chId, 'lessons', lsA.id), { order: swapIdx });
-            batch.update(doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', chId, 'lessons', lsB.id), { order: li });
+            batch.set(doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', chId, 'lessons', lsA.id), { order: swapIdx }, { merge: true });
+            batch.set(doc(db, COLLECTION, groupId, 'books', bookId, 'chapters', chId, 'lessons', lsB.id), { order: li }, { merge: true });
             await batch.commit();
+            await Promise.all([
+                publishBookLivePatch({ patchType: 'lesson', groupId, bookId, chapterId: chId, lessonId: lsA.id, data: { order: swapIdx } }),
+                publishBookLivePatch({ patchType: 'lesson', groupId, bookId, chapterId: chId, lessonId: lsB.id, data: { order: li } })
+            ]);
 
             const reordered = [...lessons];
             reordered[li] = { ...lsA, order: swapIdx };
@@ -1045,6 +1109,14 @@ export const useBookData = ({
                 }
             }
             await setDoc(lessonRef, { vocab: existing }, { merge: true });
+            await publishBookLivePatch({
+                patchType: 'lesson',
+                groupId,
+                bookId,
+                chapterId,
+                lessonId,
+                data: { vocab: existing }
+            });
 
             setBookGroups(prev => prev.map(g => g.id === groupId ? {
                 ...g,

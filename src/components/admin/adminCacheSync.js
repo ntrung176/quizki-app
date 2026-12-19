@@ -1,8 +1,10 @@
-import { doc, setDoc, getDocs, collection } from 'firebase/firestore';
+import { doc, setDoc, getDocs, collection, query, where } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, appId, storage } from '../../config/firebase';
 import { syncKanjiAndVocabToCDN } from '../../utils/kanjiService';
 import { deepMergeBookGroups } from '../../utils/bookService';
+import { applyBookLivePatches } from '../../utils/bookPatchHelper';
+import { applyGrammarLiveDeltas } from '../../utils/grammarDeltaHelper';
 
 export const fetchThirdPartyApiBalances = async () => {
     const results = { openRouter: null, speechGen: null, loading: false, error: '' };
@@ -111,7 +113,17 @@ export const fetchAllBooksDataForCdn = async () => {
         return group;
     }));
     groups.sort((a, b) => (a.order || 0) - (b.order || 0));
-    return deepMergeBookGroups(baseBooks, groups);
+    const mergedBase = deepMergeBookGroups(baseBooks, groups);
+    try {
+        const patchSnap = await getDocs(query(collection(db, `artifacts/${appId}/bookVocabUpdates`), where('isBookPatch', '==', true)));
+        const patches = patchSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (patches.length > 0) {
+            return applyBookLivePatches(mergedBase, patches);
+        }
+    } catch (patchErr) {
+        console.warn('Could not overlay book live patches during CDN export:', patchErr);
+    }
+    return mergedBase;
 };
 
 export const fetchAllGrammarDataForCdn = async () => {
@@ -158,6 +170,15 @@ export const fetchAllGrammarDataForCdn = async () => {
 
     const result = Array.from(mergedMap.values());
     result.sort((a, b) => (a.order || 0) - (b.order || 0));
+    try {
+        const masterSnap = await getDocs(collection(db, `${textbooksPath}/master_bank/lessons/master_lesson/points`));
+        const masterDeltas = masterSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (masterDeltas.length > 0) {
+            return applyGrammarLiveDeltas(result, masterDeltas);
+        }
+    } catch (deltaErr) {
+        console.warn('Could not overlay master_bank grammar deltas during CDN export:', deltaErr);
+    }
     return result;
 };
 
@@ -179,9 +200,12 @@ export const fetchAllJlptTestsDataForCdn = async () => {
         baseTests.forEach(t => { if (t && t.id) mergedMap.set(t.id, t); });
     }
     firestoreTests.forEach(t => {
-        if (t && t.id) {
-            mergedMap.set(t.id, mergedMap.has(t.id) ? { ...mergedMap.get(t.id), ...t } : t);
+        if (!t || !t.id) return;
+        if (t._deleted || t.isDeleted) {
+            mergedMap.delete(t.id);
+            return;
         }
+        mergedMap.set(t.id, mergedMap.has(t.id) ? { ...mergedMap.get(t.id), ...t } : t);
     });
     return Array.from(mergedMap.values());
 };
@@ -197,21 +221,21 @@ export const syncCdnDomain = async (domain, forceFull = false) => {
     if (domain === 'books') {
         const booksData = await fetchAllBooksDataForCdn();
         const booksUrl = await uploadCacheFile('books_data.json', booksData);
-        await setDoc(doc(db, `artifacts/${appId}/settings/cacheConfig`), { booksUrl, exportedAt }, { merge: true });
+        await setDoc(doc(db, `artifacts/${appId}/settings/cacheConfig`), { booksUrl, booksExportedAt: exportedAt, exportedAt }, { merge: true });
         window.dispatchEvent(new CustomEvent('cache-config-updated'));
         return { booksUrl, exportedAt };
     }
     if (domain === 'grammar') {
         const grammarData = await fetchAllGrammarDataForCdn();
         const grammarUrl = await uploadCacheFile('grammar_data.json', grammarData);
-        await setDoc(doc(db, `artifacts/${appId}/settings/cacheConfig`), { grammarUrl, exportedAt }, { merge: true });
+        await setDoc(doc(db, `artifacts/${appId}/settings/cacheConfig`), { grammarUrl, grammarExportedAt: exportedAt, exportedAt }, { merge: true });
         window.dispatchEvent(new CustomEvent('cache-config-updated'));
         return { grammarUrl, exportedAt };
     }
     if (domain === 'jlpt') {
         const jlptData = await fetchAllJlptTestsDataForCdn();
         const jlptUrl = await uploadCacheFile('jlpt_data.json', jlptData);
-        await setDoc(doc(db, `artifacts/${appId}/settings/cacheConfig`), { jlptUrl, exportedAt }, { merge: true });
+        await setDoc(doc(db, `artifacts/${appId}/settings/cacheConfig`), { jlptUrl, jlptExportedAt: exportedAt, exportedAt }, { merge: true });
         window.dispatchEvent(new CustomEvent('cache-config-updated'));
         return { jlptUrl, exportedAt };
     }

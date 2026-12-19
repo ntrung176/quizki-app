@@ -15,8 +15,8 @@ let lastLoadedExportedAt = null;
 let kanjiPromise = null;
 let vocabPromise = null;
 let categoriesPromise = null;
-let lastCheckedKanjiTimestamp = 0;
-let lastCheckedVocabTimestamp = 0;
+let kanjiDeltaUnsub = null;
+let vocabDeltaUnsub = null;
 const EDITED_KANJI_KEY = 'quizki_edited_kanji_map';
 
 export const getCachedKanjiMap = () => {
@@ -77,47 +77,98 @@ export const updateEditedVocabLocalCache = (vocabData) => {
     }
 };
 
-// Incremental sync in the background
-async function fetchKanjiUpdatesFromFirestore(exportedAt) {
-    if (!exportedAt || exportedAt <= lastCheckedKanjiTimestamp) return;
-    lastCheckedKanjiTimestamp = exportedAt;
+export const markKanjiDeletedLocalCache = (kanjiId, char = '') => {
     try {
-        console.log(`Checking Firestore for kanji updates after: ${new Date(exportedAt).toISOString()}`);
-        const q = query(collection(db, 'kanji'), where('updatedAt', '>', exportedAt));
+        const currentMap = getCachedKanjiMap();
+        const key = String(char || kanjiId || '').trim();
+        if (!key) return;
+        currentMap[key] = { id: kanjiId || key, character: char || '', _deleted: true, isDeleted: true, updatedAt: Date.now() };
+        localStorage.setItem(EDITED_KANJI_KEY, JSON.stringify(currentMap));
+    } catch (_) {}
+};
+
+export const markVocabDeletedLocalCache = (vocabId) => {
+    try {
+        if (!vocabId) return;
+        const currentMap = getCachedVocabMap();
+        currentMap[vocabId] = { id: vocabId, _deleted: true, isDeleted: true, updatedAt: Date.now() };
+        localStorage.setItem(EDITED_VOCAB_KEY, JSON.stringify(currentMap));
+    } catch (_) {}
+};
+
+// Live Firestore Delta Sync — guarantees ALL users immediately receive Admin Kanji & Vocab edits without manual CDN export
+async function fetchKanjiDeltasFromFirestore(sinceTimestamp = 0) {
+    if (!db) return [];
+    try {
+        const q = sinceTimestamp > 0
+            ? query(collection(db, 'kanji'), where('updatedAt', '>', sinceTimestamp))
+            : query(collection(db, 'kanji'), where('updatedAt', '>', 0));
         const snap = await getDocs(q);
-        if (!snap.empty) {
-            console.log(`Found ${snap.size} newer kanji records in Firestore. Syncing...`);
-            snap.docs.forEach(d => {
-                const updatedKanji = { id: d.id, ...d.data() };
-                updateCachedKanji(updatedKanji);
-            });
-        } else {
-            console.log('No new kanji updates found in Firestore.');
-        }
+        return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (e) {
-        console.warn('Error syncing kanji updates from Firestore:', e);
+        console.warn('[kanjiService] Delta fetch kanji warning:', e?.message || e);
+        return [];
     }
 }
 
-async function fetchVocabUpdatesFromFirestore(exportedAt) {
-    if (!exportedAt || exportedAt <= lastCheckedVocabTimestamp) return;
-    lastCheckedVocabTimestamp = exportedAt;
+function startKanjiDeltaListener(sinceTimestamp = 0) {
+    if (kanjiDeltaUnsub || !db) return;
     try {
-        console.log(`Checking Firestore for vocab updates after: ${new Date(exportedAt).toISOString()}`);
-        const q = query(collection(db, 'kanjiVocab'), where('updatedAt', '>', exportedAt));
-        const snap = await getDocs(q);
-        if (!snap.empty) {
-            console.log(`Found ${snap.size} newer vocab records in Firestore. Syncing...`);
-            snap.docs.forEach(d => {
-                const updatedVocab = { id: d.id, ...d.data() };
-                updateCachedVocab(updatedVocab);
+        const q = sinceTimestamp > 0
+            ? query(collection(db, 'kanji'), where('updatedAt', '>', sinceTimestamp))
+            : query(collection(db, 'kanji'), where('updatedAt', '>', 0));
+        kanjiDeltaUnsub = onSnapshot(q, (snap) => {
+            snap.docChanges().forEach((change) => {
+                if (change.type === 'added' || change.type === 'modified') {
+                    const data = { id: change.doc.id, ...change.doc.data() };
+                    if (data._deleted || data.isDeleted) {
+                        deleteCachedKanji(data.id || data.character);
+                    } else {
+                        updateCachedKanji({ ...data, _userEdited: true });
+                    }
+                }
             });
-        } else {
-            console.log('No new vocab updates found in Firestore.');
-        }
+        }, (err) => {
+            console.warn('[kanjiService] Live kanji delta listener warning:', err?.message || err);
+        });
+    } catch (_) {}
+}
+
+async function fetchVocabDeltasFromFirestore(sinceTimestamp = 0) {
+    if (!db) return [];
+    try {
+        const q = sinceTimestamp > 0
+            ? query(collection(db, 'kanjiVocab'), where('updatedAt', '>', sinceTimestamp))
+            : query(collection(db, 'kanjiVocab'), where('updatedAt', '>', 0));
+        const snap = await getDocs(q);
+        return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (e) {
-        console.warn('Error syncing vocab updates from Firestore:', e);
+        console.warn('[kanjiService] Delta fetch vocab warning:', e?.message || e);
+        return [];
     }
+}
+
+function startVocabDeltaListener(sinceTimestamp = 0) {
+    if (vocabDeltaUnsub || !db) return;
+    try {
+        const q = sinceTimestamp > 0
+            ? query(collection(db, 'kanjiVocab'), where('updatedAt', '>', sinceTimestamp))
+            : query(collection(db, 'kanjiVocab'), where('updatedAt', '>', 0));
+        vocabDeltaUnsub = onSnapshot(q, (snap) => {
+            snap.docChanges().forEach((change) => {
+                if (change.type === 'added' || change.type === 'modified') {
+                    const data = { id: change.doc.id, ...change.doc.data() };
+                    if (data._deleted || data.isDeleted) {
+                        deleteCachedVocab(data.id);
+                    } else {
+                        updateCachedVocab(data);
+                    }
+                }
+            });
+        }, (err) => {
+            console.warn('[kanjiService] Live vocab delta listener warning:', err?.message || err);
+        });
+    } catch (_) {}
 }
 
 export const invalidateKanjiCache = () => {
@@ -128,8 +179,8 @@ export const invalidateKanjiCache = () => {
     vocabPromise = null;
     categoriesPromise = null;
     lastLoadedExportedAt = null;
-    lastCheckedKanjiTimestamp = 0;
-    lastCheckedVocabTimestamp = 0;
+    if (kanjiDeltaUnsub) { try { kanjiDeltaUnsub(); } catch (_) {} kanjiDeltaUnsub = null; }
+    if (vocabDeltaUnsub) { try { vocabDeltaUnsub(); } catch (_) {} vocabDeltaUnsub = null; }
 };
 
 if (typeof window !== 'undefined') {
@@ -163,6 +214,7 @@ export const getSharedKanjiList = async () => {
             
             let dataRes = null;
             let exportedAt = 0;
+            let usedCdn = false;
 
             if (cacheConfig && cacheConfig.kanjiUrl) {
                 try {
@@ -173,6 +225,7 @@ export const getSharedKanjiList = async () => {
                     if (res.ok) {
                         dataRes = res;
                         exportedAt = currentExport;
+                        usedCdn = true;
                     }
                 } catch (cdnErr) {
                     console.warn('Kanji CDN fetch failed, falling back to local bundle:', cdnErr);
@@ -220,13 +273,55 @@ export const getSharedKanjiList = async () => {
                 canonicalKanjiMap.set(char, item);
             });
 
-            // Merge local edited kanji map cleanly over canonical map
+            // Merge authoritative live Firestore deltas (newer than THIS snapshot) so ALL users see Admin edits immediately!
+            // Use dedicated kanjiExportedAt when present, otherwise infer from actual snapshot max updatedAt
+            // so syncing Books or Grammar CDN never hides recent Kanji edits.
+            const maxBaseUpdatedAt = Array.isArray(rawKanjiList)
+                ? rawKanjiList.reduce((max, item) => Math.max(max, Number(item?.updatedAt || 0)), 0)
+                : 0;
+            const deltaSince = Math.max(0, usedCdn
+                ? (cacheConfig?.kanjiExportedAt
+                    ? Number(cacheConfig.kanjiExportedAt) - 60000
+                    : (maxBaseUpdatedAt > 0 ? maxBaseUpdatedAt : Number(exportedAt || 0)))
+                : (maxBaseUpdatedAt > 0 ? maxBaseUpdatedAt : Number(exportedAt || 0)));
+            const firestoreDeltas = await fetchKanjiDeltasFromFirestore(deltaSince);
+            if (firestoreDeltas.length > 0) {
+                firestoreDeltas.forEach(delta => {
+                    const char = (delta.character || delta.literal || '').trim();
+                    if (delta._deleted || delta.isDeleted) {
+                        if (char) canonicalKanjiMap.delete(char);
+                        if (delta.id) {
+                            for (const [k, v] of canonicalKanjiMap.entries()) {
+                                if (v.id === delta.id) canonicalKanjiMap.delete(k);
+                            }
+                        }
+                        return;
+                    }
+                    if (!char) return;
+                    const existing = canonicalKanjiMap.get(char);
+                    canonicalKanjiMap.set(char, {
+                        ...(existing || {}),
+                        ...delta,
+                        character: char,
+                        _userEdited: true
+                    });
+                });
+            }
+
+            // Merge local edited kanji map cleanly over canonical map (skip stale local entries if Firestore delta is newer)
             const localEditedMap = getCachedKanjiMap();
             if (localEditedMap && Object.keys(localEditedMap).length > 0) {
                 Object.values(localEditedMap).forEach(edited => {
                     const char = (edited.character || edited.literal || '').trim();
+                    if (edited._deleted || edited.isDeleted) {
+                        if (char) canonicalKanjiMap.delete(char);
+                        return;
+                    }
                     if (!char) return;
                     const existing = canonicalKanjiMap.get(char);
+                    if (existing?.updatedAt && edited.updatedAt && existing.updatedAt > edited.updatedAt) {
+                        return;
+                    }
                     canonicalKanjiMap.set(char, {
                         ...(existing || {}),
                         ...edited,
@@ -237,6 +332,7 @@ export const getSharedKanjiList = async () => {
             }
 
             cachedKanjiList = Array.from(canonicalKanjiMap.values());
+            startKanjiDeltaListener(deltaSince);
             if (cachedUserSrsData && Object.keys(cachedUserSrsData).length > 0) {
                 try {
                     cachedUserSrsData = harmonizeKanjiSrsMap(cachedUserSrsData);
@@ -266,6 +362,7 @@ export const getSharedVocabList = async () => {
             
             let dataRes = null;
             let exportedAt = 0;
+            let usedCdn = false;
 
             if (cacheConfig && cacheConfig.vocabUrl) {
                 try {
@@ -276,6 +373,7 @@ export const getSharedVocabList = async () => {
                     if (res.ok) {
                         dataRes = res;
                         exportedAt = currentExport;
+                        usedCdn = true;
                     }
                 } catch (cdnErr) {
                     console.warn('Vocab CDN fetch failed, falling back to local bundle:', cdnErr);
@@ -297,18 +395,56 @@ export const getSharedVocabList = async () => {
                 throw new Error('Could not load vocab data');
             }
 
-            cachedVocabList = await dataRes.json();
+            const baseVocabList = await dataRes.json();
+            const listMap = new Map((Array.isArray(baseVocabList) ? baseVocabList : []).map(v => [v.id || v.word, v]));
 
-            // Merge local edited vocab map over CDN list
+            // Merge authoritative live Firestore vocab deltas (newer than THIS vocab snapshot)
+            const maxBaseVocabUpdatedAt = Array.isArray(baseVocabList)
+                ? baseVocabList.reduce((max, item) => Math.max(max, Number(item?.updatedAt || 0)), 0)
+                : 0;
+            const FALLBACK_BASE_EXPORT = 1790975593378;
+            const vocabDeltaSince = Math.max(0, usedCdn
+                ? (cacheConfig?.kanjiExportedAt
+                    ? Number(cacheConfig.kanjiExportedAt) - 60000
+                    : (maxBaseVocabUpdatedAt > 0 ? maxBaseVocabUpdatedAt : FALLBACK_BASE_EXPORT))
+                : (maxBaseVocabUpdatedAt > 0 ? maxBaseVocabUpdatedAt : Number(exportedAt || FALLBACK_BASE_EXPORT)));
+            const firestoreVocabDeltas = await fetchVocabDeltasFromFirestore(vocabDeltaSince);
+            if (firestoreVocabDeltas.length > 0) {
+                firestoreVocabDeltas.forEach(delta => {
+                    const key = delta.id || delta.word;
+                    if (!key) return;
+                    if (delta._deleted || delta.isDeleted) {
+                        listMap.delete(delta.id);
+                        if (delta.word) listMap.delete(delta.word);
+                        for (const [k, v] of listMap.entries()) {
+                            if (v.id === delta.id) listMap.delete(k);
+                        }
+                        return;
+                    }
+                    listMap.set(key, { ...(listMap.get(key) || {}), ...delta });
+                });
+            }
+
+            // Merge local edited vocab map over merged list
             const localEditedVocabMap = getCachedVocabMap();
             if (localEditedVocabMap && Object.keys(localEditedVocabMap).length > 0) {
-                const listMap = new Map(cachedVocabList.map(v => [v.id || v.word, v]));
                 Object.values(localEditedVocabMap).forEach(edited => {
                     const key = edited.id || edited.word;
-                    if (key) listMap.set(key, { ...(listMap.get(key) || {}), ...edited });
+                    if (!key) return;
+                    if (edited._deleted || edited.isDeleted) {
+                        listMap.delete(key);
+                        return;
+                    }
+                    const existing = listMap.get(key);
+                    if (existing?.updatedAt && edited.updatedAt && existing.updatedAt > edited.updatedAt) {
+                        return;
+                    }
+                    listMap.set(key, { ...(existing || {}), ...edited });
                 });
-                cachedVocabList = Array.from(listMap.values());
             }
+
+            cachedVocabList = Array.from(listMap.values());
+            startVocabDeltaListener(vocabDeltaSince);
 
             return cachedVocabList;
         } catch (e) {
@@ -1260,10 +1396,17 @@ export const syncKanjiAndVocabToCDN = async (forceFull = true) => {
             : safeGetCollectionDocs(collection(db, 'vocabCategories'))
     ]);
 
-    // 4. Merge Firestore Kanji docs strictly by character (deduplicating any multiple IDs)
+    // 4. Merge Firestore Kanji docs strictly by character (deduplicating any multiple IDs & honoring tombstones)
     kanjiSnap.docs.forEach(docSnap => {
         const data = { id: docSnap.id, ...docSnap.data() };
         const char = (data.character || data.literal || '').trim();
+        if (data._deleted || data.isDeleted) {
+            if (char) canonicalKanjiMap.delete(char);
+            for (const [k, v] of canonicalKanjiMap.entries()) {
+                if (v.id === data.id) canonicalKanjiMap.delete(k);
+            }
+            return;
+        }
         if (!char) return;
         const existing = canonicalKanjiMap.get(char);
         const merged = {
@@ -1289,7 +1432,7 @@ export const syncKanjiAndVocabToCDN = async (forceFull = true) => {
 
     kanjiList = Array.from(canonicalKanjiMap.values());
 
-    // 5. Merge Vocab cleanly deduplicated by word
+    // 5. Merge Vocab cleanly deduplicated by word (honoring tombstones)
     const canonicalVocabMap = new Map();
     (baseVocab || []).forEach(v => {
         const key = (v.word || '').trim();
@@ -1298,6 +1441,13 @@ export const syncKanjiAndVocabToCDN = async (forceFull = true) => {
     vocabSnap.docs.forEach(docSnap => {
         const data = { id: docSnap.id, ...docSnap.data() };
         const key = (data.word || '').trim();
+        if (data._deleted || data.isDeleted) {
+            if (key) canonicalVocabMap.delete(key);
+            for (const [k, v] of canonicalVocabMap.entries()) {
+                if (v.id === data.id) canonicalVocabMap.delete(k);
+            }
+            return;
+        }
         if (key) {
             const existing = canonicalVocabMap.get(key);
             canonicalVocabMap.set(key, { ...(existing || {}), ...data });
@@ -1339,6 +1489,7 @@ export const syncKanjiAndVocabToCDN = async (forceFull = true) => {
         kanjiUrl,
         vocabUrl,
         vocabCategoriesUrl,
+        kanjiExportedAt: exportedAt,
         exportedAt
     }, { merge: true });
 
@@ -1348,6 +1499,8 @@ export const syncKanjiAndVocabToCDN = async (forceFull = true) => {
     cachedVocabList = vocabList;
     cachedVocabCategories = categories;
     lastLoadedExportedAt = exportedAt;
+    startKanjiDeltaListener(exportedAt);
+    startVocabDeltaListener(exportedAt);
 
     // Dispatch custom event to tell all listeners that the entire cache has been reloaded/updated!
     window.dispatchEvent(new CustomEvent('kanji-cache-reloaded', {

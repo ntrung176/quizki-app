@@ -791,7 +791,8 @@ export const aiEnrichKanjiBatch = async (characters) => {
 [${charListStr}]
 
 MANDATORY RULES FOR EACH KANJI (EXPLANATIONS IN ENGLISH):
-1. "character": Original Kanji (e.g., "炒").
+0. If an entry is a Kanji radical or component variant (e.g. "刂", "亻", "氵", "扌", "艹", "⻌", "阝", "忄", "犭", "礻", "衤"), NEVER leave it blank! Provide its radical name and meaning (e.g. "Standing knife radical (variant of 刀)"), exact strokeCount, base Kanji in "parts" (e.g. "刀"), and a short mnemonic.
+1. "character": Original Kanji or radical (e.g., "炒" or "刂").
 2. "sinoViet": Leave empty "".
 3. "meaning": Common, concise English meaning (1-3 words, capitalized first letter, e.g., "Stir-fry, roast").
 4. "onyomi": Standard Katakana On'yomi readings separated by "、" (e.g., "ソウ").
@@ -817,7 +818,8 @@ Pure JSON ONLY, NO markdown, NO backticks:
 [${charListStr}]
 
 QUY TẮC BẮT BUỘC CHO TỪNG CHỮ HÁN TỰ:
-1. "character": Chữ Hán gốc (ví dụ: "炒").
+0. Nếu ký tự là BỘ THỦ hoặc biến thể bộ thủ (ví dụ: "刂", "亻", "氵", "扌", "艹", "⻌", "阝", "忄", "犭", "礻", "衤"), TUYỆT ĐỐI KHÔNG bỏ trống! Hãy ghi rõ tên bộ thủ ở "sinoViet" (ví dụ: "ĐAO" hoặc "ĐAO ĐỨNG"), giải thích ngắn gọn ở "meaning" (ví dụ: "Bộ Đao đứng (dao, cắt, chia)"), ghi chữ gốc ở "parts" (ví dụ: "刀"), số nét chính xác và mẹo nhớ dễ hiểu.
+1. "character": Chữ Hán gốc hoặc bộ thủ (ví dụ: "炒" hoặc "刂").
 2. "sinoViet": Âm Hán Việt chuẩn, viết IN HOA (ví dụ: "SẢO, SAO", "QUẶC", "NGHỄ").
 3. "meaning": Ý nghĩa tiếng Việt thông dụng, ngắn gọn, súc tích (1 - 3 từ dễ hiểu nhất). Viết hoa chữ cái đầu. (Ví dụ: "Xào, rang", "Nắm bắt", "Lườm, liếc").
 4. "onyomi": Âm On viết bằng Katakana chuẩn (ngăn cách bởi dấu "、" nếu nhiều âm, ví dụ: "ソウ").

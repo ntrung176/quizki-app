@@ -1,4 +1,4 @@
-import { collection, query, onSnapshot } from 'firebase/firestore';
+import { collection, query, onSnapshot, getDocs } from 'firebase/firestore';
 import { db, appId } from '../config/firebase';
 import { getCacheConfig } from '../utils/cacheConfigService';
 import { normalizeTextbookMetadata } from '../utils/jlptBookCatalog';
@@ -11,6 +11,7 @@ const firestoreDocsMap = new Map();
 const subscribers = new Set();
 let sharedPromise = null;
 let firestoreUnsub = null;
+let firestoreInitialLoaded = false;
 
 const notifySubscribers = () => {
     const list = cachedTests || [];
@@ -48,8 +49,12 @@ const recomputeCombinedTests = () => {
         combinedMap.set(id, normalizeTest(test));
     });
 
-    // 2. Firestore overlay / custom docs
+    // 2. Firestore overlay / custom docs (honor tombstones so deleted static tests stay hidden)
     firestoreDocsMap.forEach((docItem, id) => {
+        if (docItem?._deleted || docItem?.isDeleted) {
+            combinedMap.delete(id);
+            return;
+        }
         if (docItem?._replaceBase || !combinedMap.has(id)) {
             combinedMap.set(id, normalizeTest(docItem));
         } else {
@@ -60,6 +65,20 @@ const recomputeCombinedTests = () => {
     cachedTests = Array.from(combinedMap.values());
     notifySubscribers();
     return cachedTests;
+};
+
+const fetchInitialFirestoreTests = async () => {
+    if (firestoreInitialLoaded || !db || !appId) return;
+    try {
+        const testsPath = `artifacts/${appId}/jlptTests`;
+        const snap = await getDocs(collection(db, testsPath));
+        snap.docs.forEach((d) => {
+            firestoreDocsMap.set(d.id, { id: d.id, ...d.data() });
+        });
+        firestoreInitialLoaded = true;
+    } catch (e) {
+        console.warn('[jlptDataService] Initial Firestore jlptTests fetch warning:', e);
+    }
 };
 
 const startFirestoreListener = () => {
@@ -74,6 +93,7 @@ const startFirestoreListener = () => {
                 snap.docs.forEach((d) => {
                     firestoreDocsMap.set(d.id, { id: d.id, ...d.data() });
                 });
+                firestoreInitialLoaded = true;
                 recomputeCombinedTests();
             },
             (err) => {
@@ -209,6 +229,7 @@ export const loadJLPTLevelData = async (level) => {
 const resolveCombinedSingleTest = (testId) => {
     const baseDoc = baseTestsMap.get(testId) || null;
     const fsDoc = firestoreDocsMap.get(testId) || null;
+    if (fsDoc?._deleted || fsDoc?.isDeleted) return null;
     if (fsDoc?._replaceBase) return fsDoc;
     if (baseDoc && fsDoc) return { ...baseDoc, ...fsDoc };
     return fsDoc || baseDoc;
@@ -259,6 +280,11 @@ export const ensureFullTestLoaded = async (testId, level) => {
 export const invalidateJLPTCache = () => {
     cachedTests = null;
     sharedPromise = null;
+    firestoreInitialLoaded = false;
+    if (firestoreUnsub) {
+        try { firestoreUnsub(); } catch (_) {}
+        firestoreUnsub = null;
+    }
     baseTestsMap.clear();
     firestoreDocsMap.clear();
     loadedLevels.clear();
@@ -315,27 +341,31 @@ export const getSharedJLPTTests = async (forceRefresh = false) => {
             console.warn('[jlptDataService] Cache config fetch warning:', e);
         }
 
-        // 1. ALWAYS load lightweight summary catalog first (fast, ~3MB, < 15MB RAM)
-        try {
-            const res = await fetch(`/data/jlpt/summary.json?v=${encodeURIComponent(currentCacheTag)}`);
-            if (res && res.ok) {
-                const data = await res.json();
-                if (Array.isArray(data) && data.length > 0) {
-                    data.forEach((t) => {
-                        if (t && t.id) {
-                            const existing = baseTestsMap.get(t.id);
-                            if (existing && existing.sections) {
-                                baseTestsMap.set(t.id, { ...t, ...existing });
-                            } else {
-                                baseTestsMap.set(t.id, t);
+        // 1. Load lightweight summary catalog + live Firestore overlay IN PARALLEL so initial return is already fresh
+        const summaryPromise = (async () => {
+            try {
+                const res = await fetch(`/data/jlpt/summary.json?v=${encodeURIComponent(currentCacheTag)}`);
+                if (res && res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data) && data.length > 0) {
+                        data.forEach((t) => {
+                            if (t && t.id) {
+                                const existing = baseTestsMap.get(t.id);
+                                if (existing && existing.sections) {
+                                    baseTestsMap.set(t.id, { ...t, ...existing });
+                                } else {
+                                    baseTestsMap.set(t.id, t);
+                                }
                             }
-                        }
-                    });
+                        });
+                    }
                 }
+            } catch (e) {
+                console.warn('[jlptDataService] Local summary.json load warning:', e);
             }
-        } catch (e) {
-            console.warn('[jlptDataService] Local summary.json load warning:', e);
-        }
+        })();
+
+        await Promise.all([summaryPromise, fetchInitialFirestoreTests()]);
 
         // Fallback to jlpt_data.json if summary.json failed or empty
         if (baseTestsMap.size === 0) {
@@ -402,32 +432,31 @@ export const subscribeJLPTTests = (callback) => {
 export const updateSingleJLPTTestInCache = (testId, updatedFields, options = {}) => {
     if (!testId) return;
     const { replace = false } = options;
+    const liveFields = { ...updatedFields, _deleted: false, isDeleted: false };
     if (replace) {
-        const cleanDoc = { id: testId, ...updatedFields, _replaceBase: true };
+        const cleanDoc = { id: testId, ...liveFields, _replaceBase: true };
         firestoreDocsMap.set(testId, cleanDoc);
         if (baseTestsMap.has(testId)) {
-            baseTestsMap.set(testId, { id: testId, ...updatedFields });
+            baseTestsMap.set(testId, { id: testId, ...liveFields });
         }
         recomputeCombinedTests();
         return;
     }
-    if (firestoreDocsMap.has(testId)) {
-        firestoreDocsMap.set(testId, { ...firestoreDocsMap.get(testId), ...updatedFields });
-    } else if (baseTestsMap.has(testId)) {
-        baseTestsMap.set(testId, { ...baseTestsMap.get(testId), ...updatedFields });
-    } else {
-        firestoreDocsMap.set(testId, { id: testId, ...updatedFields });
+    const existingFs = firestoreDocsMap.get(testId);
+    firestoreDocsMap.set(testId, { id: testId, ...(existingFs || {}), ...liveFields });
+    if (baseTestsMap.has(testId)) {
+        baseTestsMap.set(testId, { ...baseTestsMap.get(testId), ...liveFields });
     }
     recomputeCombinedTests();
 };
 
 /**
- * Helper to remove a test from cache immediately
+ * Helper to remove a test from cache immediately (records tombstone so static chunks cannot resurrect it)
  */
 export const removeSingleJLPTTestFromCache = (testId) => {
     if (!testId) return;
     baseTestsMap.delete(testId);
-    firestoreDocsMap.delete(testId);
+    firestoreDocsMap.set(testId, { id: testId, _deleted: true, isDeleted: true, updatedAt: Date.now() });
     recomputeCombinedTests();
 };
 

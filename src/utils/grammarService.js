@@ -1,10 +1,11 @@
 // grammarService.js — Firestore CRUD for Grammar module
-import { doc, getDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, onSnapshot, serverTimestamp, writeBatch, setDoc } from 'firebase/firestore'
+import { doc, getDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, onSnapshot, serverTimestamp, writeBatch, setDoc, query, where } from 'firebase/firestore'
 import { db, appId } from '../config/firebase';
 import { getCacheConfig } from './cacheConfigService';
 import { cleanFirestoreData } from './firestoreHelpers';
 import { safeSetLocalStorage } from './storageCleanup';
 import { isSrsCardDue, isKanjiMastered, getLearnAheadLimitMs, parseNextReviewMs } from './srs';
+import { applyGrammarLiveDeltas, mergeGrammarPointRecord } from './grammarDeltaHelper';
 
 const sanitizeGrammarPointForFirestore = (data) => {
     if (!data || typeof data !== 'object') return {};
@@ -24,10 +25,13 @@ const lessonsPath = (textbookId) => `artifacts/${appId}/grammarTextbooks/${textb
 const grammarPointsPath = (textbookId, lessonId) => `artifacts/${appId}/grammarTextbooks/${textbookId}/lessons/${lessonId}/points`;
 const masterGrammarPath = () => grammarPointsPath('master_bank', 'master_lesson');
 
-// ============== CDN CACHE ==============
+// ============== CDN CACHE + LIVE FIRESTORE DELTA OVERLAY ==============
+let baseGrammarDataSnapshot = null;
 let cachedGrammarData = null;
 let grammarPromise = null;
 let lastLoadedExportedAt = null;
+let liveGrammarDeltasMap = new Map();
+let grammarDeltaUnsub = null;
 
 let cachedSharedGrammarPointsList = null;
 let grammarPointsListPromise = null;
@@ -50,10 +54,132 @@ const pointsCache = {}; // "textbookId/lessonId" -> points array
 const pointsListeners = {}; // "textbookId/lessonId" -> Set of callbacks
 const pointsUnsubs = {}; // "textbookId/lessonId" -> unsub function
 
+const rebuildGrammarDataWithDeltas = (dispatchEvent = false) => {
+    if (!baseGrammarDataSnapshot) return cachedGrammarData;
+    const merged = applyGrammarLiveDeltas(baseGrammarDataSnapshot, Array.from(liveGrammarDeltasMap.values()));
+
+    // Apply any fresher localStorage edits on top (skipped if Firestore delta is newer or tombstoned)
+    const editedMap = getEditedGrammarMap();
+    const deletedSet = getDeletedGrammarIds();
+    if (Array.isArray(merged) && (Object.keys(editedMap).length > 0 || deletedSet.size > 0)) {
+        merged.forEach(textbook => {
+            (textbook.lessons || []).forEach(lesson => {
+                if (Array.isArray(lesson.points)) {
+                    lesson.points = lesson.points
+                        .filter(p => p && !deletedSet.has(p.id) && !p._deleted && !p.isDeleted)
+                        .map(p => {
+                            const localEd = editedMap[p.id];
+                            if (!localEd) return p;
+                            const fsTs = Number(p.updatedAtMs || 0);
+                            const localTs = Number(localEd.updatedAt || 0);
+                            return fsTs > localTs ? p : mergeGrammarPointRecord(p, localEd);
+                        });
+                }
+                if (Array.isArray(lesson.grammarPoints)) {
+                    lesson.grammarPoints = lesson.grammarPoints
+                        .filter(p => p && !deletedSet.has(p.id) && !p._deleted && !p.isDeleted)
+                        .map(p => {
+                            const localEd = editedMap[p.id];
+                            if (!localEd) return p;
+                            const fsTs = Number(p.updatedAtMs || 0);
+                            const localTs = Number(localEd.updatedAt || 0);
+                            return fsTs > localTs ? p : mergeGrammarPointRecord(p, localEd);
+                        });
+                }
+            });
+            if (Array.isArray(textbook.grammarPoints)) {
+                textbook.grammarPoints = textbook.grammarPoints
+                    .filter(p => p && !deletedSet.has(p.id) && !p._deleted && !p.isDeleted)
+                    .map(p => {
+                        const localEd = editedMap[p.id];
+                        if (!localEd) return p;
+                        const fsTs = Number(p.updatedAtMs || 0);
+                        const localTs = Number(localEd.updatedAt || 0);
+                        return fsTs > localTs ? p : mergeGrammarPointRecord(p, localEd);
+                    });
+            }
+        });
+    }
+
+    cachedGrammarData = merged;
+    clearSharedGrammarPointsListCache();
+
+    // Propagate updates to any active lesson grammar subscribers immediately
+    if (dispatchEvent && Array.isArray(cachedGrammarData)) {
+        Object.keys(pointsListeners).forEach((key) => {
+            const [tbId, lsId] = key.split('/');
+            const tb = cachedGrammarData.find(t => t.id === tbId);
+            const ls = tb?.lessons?.find(l => l.id === lsId);
+            if (ls && Array.isArray(ls.points)) {
+                const sorted = sortGrammarPointsByCreationTime(ls.points);
+                pointsCache[key] = sorted;
+                pointsListeners[key]?.forEach(cb => { try { cb(sorted); } catch (_) {} });
+            }
+        });
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('grammar-cache-updated'));
+        }
+    }
+    return cachedGrammarData;
+};
+
+async function fetchGrammarDeltasFromFirestore(sinceMs = 0) {
+    if (!db || !appId) return [];
+    try {
+        const threshold = Math.max(0, Number(sinceMs || 0));
+        const q = query(collection(db, masterGrammarPath()), where('updatedAtMs', '>', threshold));
+        const snap = await getDocs(q);
+        snap.docs.forEach((d) => {
+            liveGrammarDeltasMap.set(d.id, { id: d.id, ...d.data() });
+        });
+        return Array.from(liveGrammarDeltasMap.values());
+    } catch (err) {
+        console.warn('[grammarService] Live delta fetch warning:', err?.message || err);
+        return [];
+    }
+}
+
+function startGrammarDeltaListener(sinceMs = 0) {
+    if (grammarDeltaUnsub || !db || !appId) return;
+    try {
+        const threshold = Math.max(0, Number(sinceMs || 0));
+        const q = query(collection(db, masterGrammarPath()), where('updatedAtMs', '>', threshold));
+        let initialized = false;
+        grammarDeltaUnsub = onSnapshot(q, (snap) => {
+            let changed = false;
+            snap.docChanges().forEach((change) => {
+                if (change.type === 'removed') {
+                    if (liveGrammarDeltasMap.delete(change.doc.id)) changed = true;
+                } else {
+                    liveGrammarDeltasMap.set(change.doc.id, { id: change.doc.id, ...change.doc.data() });
+                    changed = true;
+                }
+            });
+            if (!initialized) {
+                initialized = true;
+                if (changed && baseGrammarDataSnapshot) {
+                    rebuildGrammarDataWithDeltas(true);
+                }
+                return;
+            }
+            if (changed && baseGrammarDataSnapshot) {
+                rebuildGrammarDataWithDeltas(true);
+            }
+        }, (err) => {
+            console.warn('[grammarService] Live delta listener warning:', err?.message || err);
+        });
+    } catch (_) {}
+}
+
 export const invalidateGrammarCache = () => {
+    baseGrammarDataSnapshot = null;
     cachedGrammarData = null;
     grammarPromise = null;
     lastLoadedExportedAt = null;
+    if (grammarDeltaUnsub) {
+        try { grammarDeltaUnsub(); } catch (_) {}
+        grammarDeltaUnsub = null;
+    }
     clearSharedGrammarPointsListCache();
 };
 
@@ -84,6 +210,7 @@ export const getSharedGrammarData = async (forceRefresh = false) => {
         try {
             console.log('Fetching shared grammar data...');
             let data = null;
+            let usedCdn = false;
 
             // 1. Try Firebase Storage CDN first if available in cacheConfig
             if (cacheConfig && cacheConfig.grammarUrl) {
@@ -100,6 +227,7 @@ export const getSharedGrammarData = async (forceRefresh = false) => {
                             : 0;
                         if (pointCount >= 500) {
                             data = json;
+                            usedCdn = true;
                         }
                     }
                 } catch (cdnErr) {
@@ -145,24 +273,14 @@ export const getSharedGrammarData = async (forceRefresh = false) => {
 
             if (!data) throw new Error('No grammar data available from CDN, local bundle, or Firestore');
 
-            cachedGrammarData = data;
+            baseGrammarDataSnapshot = data;
             lastLoadedExportedAt = currentExport || null;
-            const editedMap = getEditedGrammarMap();
-            if (Object.keys(editedMap).length > 0 && Array.isArray(cachedGrammarData)) {
-                cachedGrammarData.forEach(textbook => {
-                    (textbook.lessons || []).forEach(lesson => {
-                        if (lesson.points) {
-                            lesson.points = lesson.points.map(p => editedMap[p.id] ? { ...p, ...editedMap[p.id] } : p);
-                        }
-                        if (lesson.grammarPoints) {
-                            lesson.grammarPoints = lesson.grammarPoints.map(p => editedMap[p.id] ? { ...p, ...editedMap[p.id] } : p);
-                        }
-                    });
-                    if (textbook.grammarPoints) {
-                        textbook.grammarPoints = textbook.grammarPoints.map(p => editedMap[p.id] ? { ...p, ...editedMap[p.id] } : p);
-                    }
-                });
-            }
+            const grammarDeltaSince = usedCdn && cacheConfig?.grammarExportedAt
+                ? Math.max(0, Number(cacheConfig.grammarExportedAt) - 60000)
+                : 0;
+            await fetchGrammarDeltasFromFirestore(grammarDeltaSince);
+            rebuildGrammarDataWithDeltas(false);
+            startGrammarDeltaListener(grammarDeltaSince);
             return cachedGrammarData;
         } catch (e) {
             console.error('Grammar load failed:', e);
@@ -524,14 +642,26 @@ export const addGrammarPoint = async (textbookId, lessonId, data, adminUserId) =
         const colRef = collection(db, grammarPointsPath(textbookId, lessonId));
         const snap = await getDocs(colRef);
         const cleanPayload = sanitizeGrammarPointForFirestore(data);
-        const docRef = await addDoc(colRef, {
+        const now = Date.now();
+        const docPayload = {
             ...cleanPayload,
             order: snap.size,
             textbookId,
             lessonId,
+            _deleted: false,
+            isDeleted: false,
+            updatedAtMs: now,
+            updatedAt: serverTimestamp(),
             createdAt: serverTimestamp(),
             createdBy: adminUserId,
+        };
+        const docRef = await addDoc(colRef, docPayload);
+        // Mirror to master_bank so live delta overlay immediately propagates to ALL users
+        await setDoc(doc(db, masterGrammarPath(), docRef.id), { ...docPayload, id: docRef.id }, { merge: true }).catch(err => {
+            console.warn('[grammarService] Mirror new grammar point to master_bank warning:', err?.message || err);
         });
+        liveGrammarDeltasMap.set(docRef.id, { ...cleanPayload, id: docRef.id, order: snap.size, textbookId, lessonId, _deleted: false, isDeleted: false, updatedAtMs: now });
+        if (baseGrammarDataSnapshot) rebuildGrammarDataWithDeltas(true);
         return { success: true, id: docRef.id };
     } catch (e) {
         console.error('Add grammar point error:', e);
@@ -603,21 +733,34 @@ export const clearStandardizedGrammarIds = () => {
 export const updateGrammarPoint = async (textbookId, lessonId, grammarId, data) => {
     try {
         clearSharedGrammarPointsListCache();
-        const updatedDoc = { ...data, id: grammarId, textbookId, lessonId, updatedAt: Date.now() };
+        const now = Date.now();
+        const updatedDoc = { ...data, id: grammarId, textbookId, lessonId, _deleted: false, isDeleted: false, updatedAtMs: now, updatedAt: now };
         if (data.isStandardized) {
             addStandardizedGrammarIds([grammarId]);
         }
         updateEditedGrammarLocalCache(grammarId, updatedDoc);
 
         const cleanPayload = sanitizeGrammarPointForFirestore(data);
+        const firestoreWrite = {
+            ...cleanPayload,
+            id: grammarId,
+            ...(textbookId && textbookId !== 'master_bank' && textbookId !== 'master' ? { textbookId } : {}),
+            ...(lessonId && lessonId !== 'master_lesson' && lessonId !== 'master' ? { lessonId } : {}),
+            _deleted: false,
+            isDeleted: false,
+            updatedAtMs: now,
+            updatedAt: serverTimestamp()
+        };
 
         const promises = [];
         if (textbookId && lessonId && textbookId !== 'master_bank' && textbookId !== 'master') {
-            promises.push(setDoc(doc(db, grammarPointsPath(textbookId, lessonId), grammarId), { ...cleanPayload, updatedAt: serverTimestamp() }, { merge: true }));
+            promises.push(setDoc(doc(db, grammarPointsPath(textbookId, lessonId), grammarId), firestoreWrite, { merge: true }));
         }
-        promises.push(setDoc(doc(db, masterGrammarPath(), grammarId), { ...cleanPayload, updatedAt: serverTimestamp() }, { merge: true }));
+        promises.push(setDoc(doc(db, masterGrammarPath(), grammarId), firestoreWrite, { merge: true }));
 
         await Promise.all(promises);
+        liveGrammarDeltasMap.set(grammarId, { ...cleanPayload, id: grammarId, textbookId, lessonId, _deleted: false, isDeleted: false, updatedAtMs: now });
+        if (baseGrammarDataSnapshot) rebuildGrammarDataWithDeltas(true);
         return true;
     } catch (e) {
         console.error('Update grammar point error:', e);
@@ -644,54 +787,24 @@ export const addDeletedGrammarIds = (ids) => {
         });
         const arr = Array.from(current);
         safeSetLocalStorage(DELETED_GRAMMAR_KEY, JSON.stringify(arr));
-
-        // Background sync to Firestore deleted system collection
-        const deletedRef = doc(db, `artifacts/${appId}/system`, 'deletedGrammar');
-        const updateObj = {};
-        ids.forEach(id => {
-            if (id) updateObj[id] = true;
-        });
-        setDoc(deletedRef, updateObj, { merge: true }).catch(err => console.warn('Sync deleted IDs error:', err));
     } catch (e) {
         console.error('Error saving deleted grammar IDs:', e);
     }
 };
 
-// Sync remote deleted IDs on startup
-(async () => {
-    try {
-        const snap = await getDoc(doc(db, `artifacts/${appId}/system`, 'deletedGrammar'));
-        if (snap.exists()) {
-            const data = snap.data();
-            const remoteDeletedIds = Object.keys(data).filter(k => data[k] === true);
-            if (remoteDeletedIds.length > 0) {
-                const localSet = getDeletedGrammarIds();
-                let changed = false;
-                remoteDeletedIds.forEach(id => {
-                    if (!localSet.has(id)) {
-                        localSet.add(id);
-                        changed = true;
-                    }
-                });
-                if (changed) {
-                    safeSetLocalStorage(DELETED_GRAMMAR_KEY, JSON.stringify(Array.from(localSet)));
-                }
-            }
-        }
-    } catch (e) {
-        // Silently catch if user is offline or collection doesn't exist yet
-    }
-})();
-
 export const deleteGrammarPoint = async (textbookId, lessonId, grammarId) => {
     try {
+        const now = Date.now();
         addDeletedGrammarIds([grammarId]);
         clearSharedGrammarPointsListCache();
-        cachedGrammarData = null;
-        if (textbookId && lessonId && textbookId !== 'master') {
+        if (textbookId && lessonId && textbookId !== 'master' && textbookId !== 'master_bank') {
             await deleteDoc(doc(db, grammarPointsPath(textbookId, lessonId), grammarId)).catch(() => { });
         }
-        await deleteDoc(doc(db, masterGrammarPath(), grammarId)).catch(() => { });
+        // Write tombstone in master_bank (public-read / admin-write) so ALL users hide static/CDN deleted points immediately
+        const tombstone = { id: grammarId, _deleted: true, isDeleted: true, updatedAtMs: now, updatedAt: serverTimestamp() };
+        await setDoc(doc(db, masterGrammarPath(), grammarId), tombstone, { merge: true });
+        liveGrammarDeltasMap.set(grammarId, { id: grammarId, _deleted: true, isDeleted: true, updatedAtMs: now });
+        if (baseGrammarDataSnapshot) rebuildGrammarDataWithDeltas(true);
         return true;
     } catch (e) {
         console.error('Delete grammar point error:', e);
@@ -702,22 +815,30 @@ export const deleteGrammarPoint = async (textbookId, lessonId, grammarId) => {
 
 export const deleteGrammarPointsBatch = async (items) => {
     try {
+        const now = Date.now();
         const ids = items.map(item => typeof item === 'string' ? item : item.id).filter(Boolean);
         addDeletedGrammarIds(ids);
         clearSharedGrammarPointsListCache();
-        cachedGrammarData = null;
 
         await Promise.all(items.map(item => {
             const gid = typeof item === 'string' ? item : item.id;
             const tb = typeof item === 'string' ? null : item.textbookId;
             const ls = typeof item === 'string' ? null : item.lessonId;
             const promises = [];
-            if (tb && ls && tb !== 'master') {
+            if (tb && ls && tb !== 'master' && tb !== 'master_bank') {
                 promises.push(deleteDoc(doc(db, grammarPointsPath(tb, ls), gid)).catch(() => { }));
             }
-            promises.push(deleteDoc(doc(db, masterGrammarPath(), gid)).catch(() => { }));
+            promises.push(setDoc(doc(db, masterGrammarPath(), gid), {
+                id: gid,
+                _deleted: true,
+                isDeleted: true,
+                updatedAtMs: now,
+                updatedAt: serverTimestamp()
+            }, { merge: true }).catch(() => { }));
+            liveGrammarDeltasMap.set(gid, { id: gid, _deleted: true, isDeleted: true, updatedAtMs: now });
             return Promise.all(promises);
         }));
+        if (baseGrammarDataSnapshot) rebuildGrammarDataWithDeltas(true);
         return true;
     } catch (e) {
         console.error('Batch delete grammar points error:', e);
@@ -782,18 +903,13 @@ export const fetchGrammarPointById = async (grammarId, textbookId, lessonId) => 
         const masterSnap = await Promise.race([getDoc(masterRef), timeoutPromise]);
         if (masterSnap && masterSnap.exists()) {
             const data = masterSnap.data();
-            const baseData = cdnFound ? { ...cdnFound, ...data } : data;
-            // Preserve clean connection & structureRaw from canonical data if Firestore lacks them
-            if ((!baseData.connection || baseData.connection.length === 0) && cdnFound?.connection) {
-                baseData.connection = cdnFound.connection;
+            if (data?._deleted || data?.isDeleted) {
+                return null;
             }
-            if (!baseData.structureRaw && cdnFound?.structureRaw) {
-                baseData.structureRaw = cdnFound.structureRaw;
-            }
-            if ((!baseData.structure || baseData.structure.length === 0) && cdnFound?.structure) {
-                baseData.structure = cdnFound.structure;
-            }
-            const merged = localEdited ? { ...baseData, ...localEdited } : baseData;
+            const baseData = cdnFound ? mergeGrammarPointRecord(cdnFound, data) : data;
+            const merged = localEdited && Number(data.updatedAtMs || 0) <= Number(localEdited.updatedAt || 0)
+                ? mergeGrammarPointRecord(baseData, localEdited)
+                : baseData;
             return {
                 ...merged,
                 id: masterSnap.id,
@@ -1220,7 +1336,7 @@ export const getMasterGrammarPoints = async () => {
             }
         }
 
-        const filtered = list.filter(pt => !deletedSet.has(pt.id));
+        const filtered = list.filter(pt => !deletedSet.has(pt.id) && !pt._deleted && !pt.isDeleted);
         return sortGrammarPointsByCreationTime(filtered);
     } catch (e) {
         console.error('Fetch master grammar points error:', e);
@@ -1250,15 +1366,21 @@ export const addMasterGrammarPoint = async (gpData, adminUserId = 'admin') => {
             // Ignore if parent docs exist or warning
         }
 
+        const now = Date.now();
         const cleanPayload = sanitizeGrammarPointForFirestore(gpData);
         const docRef = await addDoc(collection(db, masterGrammarPath()), {
             ...cleanPayload,
             textbookId: 'master_bank',
             lessonId: 'master_lesson',
+            _deleted: false,
+            isDeleted: false,
+            updatedAtMs: now,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
             createdBy: adminUserId
         });
+        liveGrammarDeltasMap.set(docRef.id, { ...cleanPayload, id: docRef.id, textbookId: 'master_bank', lessonId: 'master_lesson', _deleted: false, isDeleted: false, updatedAtMs: now });
+        if (baseGrammarDataSnapshot) rebuildGrammarDataWithDeltas(true);
         return { success: true, id: docRef.id };
     } catch (e) {
         console.error('Add master grammar point error:', e);
@@ -1269,13 +1391,19 @@ export const addMasterGrammarPoint = async (gpData, adminUserId = 'admin') => {
 export const updateMasterGrammarPoint = async (id, gpData) => {
     try {
         clearSharedGrammarPointsListCache();
-        cachedGrammarData = null;
+        const now = Date.now();
         const cleanPayload = sanitizeGrammarPointForFirestore(gpData);
         const docRef = doc(db, masterGrammarPath(), id);
-        await updateDoc(docRef, {
+        await setDoc(docRef, {
             ...cleanPayload,
+            id,
+            _deleted: false,
+            isDeleted: false,
+            updatedAtMs: now,
             updatedAt: serverTimestamp()
-        });
+        }, { merge: true });
+        liveGrammarDeltasMap.set(id, { ...cleanPayload, id, _deleted: false, isDeleted: false, updatedAtMs: now });
+        if (baseGrammarDataSnapshot) rebuildGrammarDataWithDeltas(true);
         return { success: true };
     } catch (e) {
         console.error('Update master grammar point error:', e);
@@ -1285,10 +1413,18 @@ export const updateMasterGrammarPoint = async (id, gpData) => {
 
 export const deleteMasterGrammarPoint = async (id) => {
     try {
+        const now = Date.now();
         clearSharedGrammarPointsListCache();
-        cachedGrammarData = null;
         addDeletedGrammarIds([id]);
-        await deleteDoc(doc(db, masterGrammarPath(), id));
+        await setDoc(doc(db, masterGrammarPath(), id), {
+            id,
+            _deleted: true,
+            isDeleted: true,
+            updatedAtMs: now,
+            updatedAt: serverTimestamp()
+        }, { merge: true });
+        liveGrammarDeltasMap.set(id, { id, _deleted: true, isDeleted: true, updatedAtMs: now });
+        if (baseGrammarDataSnapshot) rebuildGrammarDataWithDeltas(true);
         return { success: true };
     } catch (e) {
         console.error('Delete master grammar point error:', e);
@@ -1367,13 +1503,28 @@ export const getSharedGrammarPointsList = async () => {
                 console.warn("CDN getSharedGrammarPointsList failed:", e);
             }
 
-            // 2. Fetch points directly from Master Grammar Bank
+            // 2. Fetch points directly from Master Grammar Bank and OVERLAY authoritative Firestore edits & tombstones
             try {
+                const pointIndexById = new Map();
+                allPoints.forEach((p, idx) => {
+                    if (p?.id) pointIndexById.set(p.id, idx);
+                });
                 const masterSnap = await getDocs(collection(db, masterGrammarPath()));
+                const tombstonedIds = new Set();
                 for (const d of masterSnap.docs) {
                     const mp = { id: d.id, ...d.data() };
-                    if (!deletedSet.has(mp.id) && !seenIds.has(mp.id)) {
+                    if (mp._deleted || mp.isDeleted) {
+                        tombstonedIds.add(mp.id);
+                        deletedSet.add(mp.id);
+                        continue;
+                    }
+                    if (deletedSet.has(mp.id)) continue;
+                    if (pointIndexById.has(mp.id)) {
+                        const idx = pointIndexById.get(mp.id);
+                        allPoints[idx] = mergeGrammarPointRecord(allPoints[idx], mp);
+                    } else if (!seenIds.has(mp.id)) {
                         seenIds.add(mp.id);
+                        pointIndexById.set(mp.id, allPoints.length);
                         allPoints.push({
                             ...mp,
                             textbookId: mp.textbookId || 'master',
@@ -1381,6 +1532,13 @@ export const getSharedGrammarPointsList = async () => {
                             textbookTitle: mp.textbookTitle || `Kho Ngữ Pháp (${mp.level || 'N4'})`,
                             lessonTitle: mp.lessonTitle || 'Kho Ngữ Pháp Trung Tâm',
                         });
+                    }
+                }
+                if (tombstonedIds.size > 0) {
+                    for (let i = allPoints.length - 1; i >= 0; i--) {
+                        if (tombstonedIds.has(allPoints[i]?.id)) {
+                            allPoints.splice(i, 1);
+                        }
                     }
                 }
             } catch (e) {
@@ -1415,16 +1573,14 @@ export const getSharedGrammarPointsList = async () => {
                 }
             }
 
-            // 4. Merge locally edited grammar points (persisted across F5 refreshes before CDN sync)
+            // 4. Merge locally edited grammar points (skip stale local cache if Firestore delta is fresher)
             const editedMap = getEditedGrammarMap();
             if (Object.keys(editedMap).length > 0) {
                 for (let i = 0; i < allPoints.length; i++) {
                     const p = allPoints[i];
-                    if (editedMap[p.id]) {
-                        allPoints[i] = {
-                            ...p,
-                            ...editedMap[p.id]
-                        };
+                    const localEd = editedMap[p.id];
+                    if (localEd && Number(p.updatedAtMs || 0) <= Number(localEd.updatedAt || 0)) {
+                        allPoints[i] = mergeGrammarPointRecord(p, localEd);
                     }
                 }
             }

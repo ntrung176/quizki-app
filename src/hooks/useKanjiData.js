@@ -12,7 +12,8 @@ import {
     getSharedKanjiList, getSharedVocabList, getSharedVocabCategories, updateCachedKanji,
     deleteCachedKanji, updateCachedVocab, deleteCachedVocab, getCachedKanjiList,
     getCachedVocabList, getCachedVocabCategories, syncKanjiAndVocabToCDN, getSharedKanjiSrs, updateCachedUserSrs,
-    sanitizeForFirestore, updateEditedKanjiLocalCache
+    sanitizeForFirestore, updateEditedKanjiLocalCache, updateEditedVocabLocalCache,
+    markKanjiDeletedLocalCache, markVocabDeletedLocalCache
 } from '../utils/kanjiService';
 import { JOTOBA_KANJI_DATA, getJotobaKanjiChars, getJotobaKanjiData } from '../data/jotobaKanjiData';
 import kanjiComponents from '../data/kanjiComponents.json' with { type: 'json' };
@@ -839,6 +840,8 @@ export const useKanjiData = ({
                 strokeCount: newKanji.strokeCount || newKanji.stroke_count || '',
                 parts: newKanji.parts || '',
                 _userEdited: true,
+                _deleted: false,
+                isDeleted: false,
                 updatedAt: Date.now()
             };
             await setDoc(doc(db, 'kanji', canonicalId), kanjiDataToSave, { merge: true });
@@ -895,6 +898,8 @@ export const useKanjiData = ({
                     radical: item.radical || '',
                     imageUrl: item.imageUrl || item.image || '',
                     _userEdited: true,
+                    _deleted: false,
+                    isDeleted: false,
                     updatedAt: now
                 };
 
@@ -940,6 +945,7 @@ export const useKanjiData = ({
             const docRef = await addDoc(collection(db, 'kanjiVocab'), vocabData);
             const addedVocab = { ...vocabData, id: docRef.id };
             updateCachedVocab(addedVocab);
+            updateEditedVocabLocalCache(addedVocab);
             setNewVocab({
                 word: '', reading: '', meaning: '', level: selectedLevel, source: 'Mimikara',
                 sinoViet: '', pos: '', synonym: '', example: '', exampleMeaning: '', nuance: '', category: ''
@@ -995,12 +1001,13 @@ export const useKanjiData = ({
                 const docRef = await addDoc(collection(db, 'kanjiVocab'), vocabObj);
                 const savedItem = { ...vocabObj, id: docRef.id };
                 updateCachedVocab(savedItem);
+                updateEditedVocabLocalCache(savedItem);
                 newItems.push(savedItem);
                 addedCount++;
             }
 
             if (newItems.length > 0) {
-                newItems.forEach(item => updateCachedVocab(item));
+                setVocabList(prev => [...prev, ...newItems]);
             }
 
             showToast(`Đã nhập thành công ${addedCount} từ vựng mới!`, 'success');
@@ -1045,11 +1052,14 @@ export const useKanjiData = ({
                 chunk.forEach(item => {
                     if (item.id) {
                         const ref = doc(db, 'kanjiVocab', item.id);
-                        batch.update(ref, { sinoViet: item.sinoViet, updatedAt: now });
+                        batch.set(ref, sanitizeForFirestore({ ...item, sinoViet: item.sinoViet, updatedAt: now }), { merge: true });
                     }
                 });
                 await batch.commit();
-                chunk.forEach(item => updateCachedVocab(item));
+                chunk.forEach(item => {
+                    updateCachedVocab(item);
+                    updateEditedVocabLocalCache(item);
+                });
             }
 
             showToast(`Đã tự động cập nhật và chuẩn hóa âm Hán Việt cho ${pendingUpdates.length} từ vựng!`, 'success');
@@ -1079,15 +1089,18 @@ export const useKanjiData = ({
                 if (vocabList.some(v => (v.word || '').split('（')[0].split('(')[0].trim() === cleanWord)) continue;
 
                 const newRef = doc(collection(db, 'kanjiVocab'));
-                const vocabObj = { ...item, id: newRef.id };
-                batch.set(newRef, vocabObj);
+                const vocabObj = { ...item, id: newRef.id, updatedAt: Date.now() };
+                batch.set(newRef, sanitizeForFirestore(vocabObj));
                 newItems.push(vocabObj);
                 addedCount++;
             }
 
             if (addedCount > 0) {
                 await batch.commit();
-                newItems.forEach(item => updateCachedVocab(item));
+                newItems.forEach(item => {
+                    updateCachedVocab(item);
+                    updateEditedVocabLocalCache(item);
+                });
                 showToast(`AI đã tạo thành công ${addedCount} từ vựng mới cho chữ ${targetChar}!`, 'success');
             } else {
                 showToast(`Từ vựng do AI tạo ra đã có sẵn trong ứng dụng cho chữ ${targetChar}.`, 'info');
@@ -1134,15 +1147,18 @@ export const useKanjiData = ({
                     if (vocabList.some(v => (v.word || '').split('（')[0].split('(')[0].trim() === cleanWord)) continue;
 
                     const newRef = doc(collection(db, 'kanjiVocab'));
-                    const vocabObj = { ...item, id: newRef.id };
-                    batch.set(newRef, vocabObj);
+                    const vocabObj = { ...item, id: newRef.id, updatedAt: Date.now() };
+                    batch.set(newRef, sanitizeForFirestore(vocabObj));
                     newItems.push(vocabObj);
                     addedForThisChar++;
                 }
 
                 if (addedForThisChar > 0) {
                     await batch.commit();
-                    newItems.forEach(item => updateCachedVocab(item));
+                    newItems.forEach(item => {
+                        updateCachedVocab(item);
+                        updateEditedVocabLocalCache(item);
+                    });
                     totalAdded += addedForThisChar;
                 }
             }
@@ -1183,14 +1199,23 @@ export const useKanjiData = ({
         if (selectedKanjiIds.length === 0) return;
         if (!await showConfirm(`Bạn có chắc muốn xóa ${selectedKanjiIds.length} kanji?`, { type: 'danger', confirmText: 'Xóa' })) return;
         try {
+            const now = Date.now();
+            const idToChar = new Map(kanjiList.map(k => [k.id, (k.character || '').trim()]));
             const batchSize = 500;
             for (let i = 0; i < selectedKanjiIds.length; i += batchSize) {
                 const batch = writeBatch(db);
                 const chunk = selectedKanjiIds.slice(i, i + batchSize);
-                chunk.forEach(id => { batch.delete(doc(db, 'kanji', id)); });
+                chunk.forEach(id => {
+                    const char = idToChar.get(id) || '';
+                    batch.set(doc(db, 'kanji', id), { id, character: char, _deleted: true, isDeleted: true, updatedAt: now }, { merge: true });
+                });
                 await batch.commit();
             }
-            selectedKanjiIds.forEach(id => deleteCachedKanji(id));
+            selectedKanjiIds.forEach(id => {
+                const char = idToChar.get(id) || '';
+                markKanjiDeletedLocalCache(id, char);
+                deleteCachedKanji(id);
+            });
             setKanjiList(prev => prev.filter(k => !selectedKanjiIds.includes(k.id)));
             setSelectedKanjiIds([]);
             setBulkSelectMode(false);
@@ -1220,6 +1245,8 @@ export const useKanjiData = ({
             parts: editingKanji.parts || '',
             imageUrl: editingKanji.imageUrl || '',
             _userEdited: true,
+            _deleted: false,
+            isDeleted: false,
             updatedAt: Date.now()
         };
 
@@ -1259,8 +1286,17 @@ export const useKanjiData = ({
     const handleDeleteKanji = async (kanjiId) => {
         if (!kanjiId || !await showConfirm('Bạn có chắc muốn xóa kanji này?', { type: 'danger', confirmText: 'Xóa' })) return;
         try {
-            await deleteDoc(doc(db, 'kanji', kanjiId));
-            setKanjiList(kanjiList.filter(k => k.id !== kanjiId));
+            const target = kanjiList.find(k => k.id === kanjiId);
+            const targetChar = (target?.character || '').trim();
+            await setDoc(doc(db, 'kanji', kanjiId), {
+                id: kanjiId,
+                character: targetChar,
+                _deleted: true,
+                isDeleted: true,
+                updatedAt: Date.now()
+            }, { merge: true });
+            markKanjiDeletedLocalCache(kanjiId, targetChar);
+            setKanjiList(prev => prev.filter(k => k.id !== kanjiId));
             deleteCachedKanji(kanjiId);
         } catch (e) {
             console.error('Error deleting kanji:', e);
@@ -1426,19 +1462,24 @@ export const useKanjiData = ({
                                 } catch (_) {}
                             }
 
+                            const cleanExistingMeaning = (existing.meaning && existing.meaning !== 'Chưa có thông tin') ? existing.meaning : '';
+                            const cleanExistingMeaningVi = (existing.meaningVi && existing.meaningVi !== 'Chưa có thông tin') ? existing.meaningVi : '';
                             const updatedData = {
                                 ...existing,
                                 id: canonicalId,
                                 character: char,
                                 sinoViet: (res.sinoViet || existing.sinoViet || computeSinoVietnameseForWord(char) || '').toUpperCase(),
-                                meaning: res.meaning || res.meaningVi || existing.meaning || '',
-                                meaningVi: res.meaning || res.meaningVi || existing.meaningVi || '',
+                                meaning: res.meaning || res.meaningVi || cleanExistingMeaning || '',
+                                meaningVi: res.meaning || res.meaningVi || cleanExistingMeaningVi || '',
                                 onyomi: res.onyomi || existing.onyomi || '',
                                 kunyomi: res.kunyomi || existing.kunyomi || '',
                                 strokeCount: String(finalStroke || ''),
                                 parts: res.parts || existing.parts || (kanjiComponents[char] || []).join('、'),
                                 mnemonic: res.mnemonic || existing.mnemonic || '',
                                 level: 'Mở rộng',
+                                _userEdited: true,
+                                _deleted: false,
+                                isDeleted: false,
                                 updatedAt: now
                             };
 
@@ -1450,7 +1491,10 @@ export const useKanjiData = ({
                         totalUpdated += updatedRecords.length;
 
                         // Update local cache & state
-                        updatedRecords.forEach(rec => updateCachedKanji(rec));
+                        updatedRecords.forEach(rec => {
+                            updateCachedKanji(rec);
+                            updateEditedKanjiLocalCache(rec);
+                        });
                         setKanjiList(prev => {
                             const updatedMap = new Map(updatedRecords.map(r => [r.character, r]));
                             return prev.map(k => updatedMap.get(k.character) || k);
@@ -1491,26 +1535,33 @@ export const useKanjiData = ({
                 }
 
                 const isJotobaStandard = Boolean(getJotobaKanjiData(char));
-                const newLevel = isJotobaStandard ? (existing.level || 'N1') : 'Mở rộng';
+                const newLevel = isJotobaStandard ? (existing.level || 'N1') : (existing.level && existing.level !== 'N5' ? existing.level : 'Mở rộng');
+                const cleanExistingMeaning = (existing.meaning && existing.meaning !== 'Chưa có thông tin') ? existing.meaning : '';
+                const cleanExistingMeaningVi = (existing.meaningVi && existing.meaningVi !== 'Chưa có thông tin') ? existing.meaningVi : '';
+                const resolvedMeaning = (res.meaning || res.meaningVi || cleanExistingMeaning || '').trim();
 
                 const updatedData = {
                     ...existing,
                     id: existing.id || canonicalId,
                     character: char,
                     sinoViet: (res.sinoViet || existing.sinoViet || computeSinoVietnameseForWord(char) || '').toUpperCase(),
-                    meaning: res.meaning || res.meaningVi || existing.meaning || '',
-                    meaningVi: res.meaning || res.meaningVi || existing.meaningVi || '',
+                    meaning: resolvedMeaning,
+                    meaningVi: resolvedMeaning || cleanExistingMeaningVi,
                     onyomi: res.onyomi || existing.onyomi || '',
                     kunyomi: res.kunyomi || existing.kunyomi || '',
                     strokeCount: String(finalStroke || ''),
                     parts: res.parts || existing.parts || (kanjiComponents[char] || []).join('、'),
                     mnemonic: res.mnemonic || existing.mnemonic || '',
                     level: newLevel,
+                    _userEdited: true,
+                    _deleted: false,
+                    isDeleted: false,
                     updatedAt: Date.now()
                 };
 
                 await setDoc(docRef, sanitizeForFirestore(updatedData), { merge: true });
                 updateCachedKanji(updatedData);
+                updateEditedKanjiLocalCache(updatedData);
                 setKanjiList(prev => {
                     const filtered = prev.filter(k => k.id !== updatedData.id && (k.character || '').trim() !== char);
                     return [...filtered, updatedData];
@@ -1609,12 +1660,15 @@ export const useKanjiData = ({
                 accent: editingVocab.accent !== undefined ? String(editingVocab.accent) : '0',
                 category: editingVocab.category || '',
                 kanjiList: kanjiChars,
+                _deleted: false,
+                isDeleted: false,
                 updatedAt: Date.now()
             };
-            await updateDoc(doc(db, 'kanjiVocab', editingVocab.id), vocabDoc);
-            const updatedVocab = { ...editingVocab, ...vocabDoc };
-            setVocabList(vocabList.map(v => v.id === editingVocab.id ? updatedVocab : v));
+            const updatedVocab = sanitizeForFirestore({ ...editingVocab, ...vocabDoc });
+            await setDoc(doc(db, 'kanjiVocab', editingVocab.id), updatedVocab, { merge: true });
+            setVocabList(prev => prev.map(v => v.id === editingVocab.id ? updatedVocab : v));
             updateCachedVocab(updatedVocab);
+            updateEditedVocabLocalCache(updatedVocab);
             setShowEditVocabModal(false);
             setEditingVocab(null);
         } catch (e) {
@@ -1626,8 +1680,14 @@ export const useKanjiData = ({
     const handleDeleteVocab = async (vocabId) => {
         if (!vocabId || !await showConfirm('Bạn có chắc muốn xóa từ vựng này?', { type: 'danger', confirmText: 'Xóa' })) return;
         try {
-            await deleteDoc(doc(db, 'kanjiVocab', vocabId));
-            setVocabList(vocabList.filter(v => v.id !== vocabId));
+            await setDoc(doc(db, 'kanjiVocab', vocabId), {
+                id: vocabId,
+                _deleted: true,
+                isDeleted: true,
+                updatedAt: Date.now()
+            }, { merge: true });
+            markVocabDeletedLocalCache(vocabId);
+            setVocabList(prev => prev.filter(v => v.id !== vocabId));
             deleteCachedVocab(vocabId);
         } catch (e) {
             console.error('Error deleting vocab:', e);
