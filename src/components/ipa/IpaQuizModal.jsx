@@ -102,6 +102,22 @@ const IpaQuizModal = ({
 
     const currentQ = questions[quizIndex];
 
+    const advanceIpaQuiz = () => {
+        if (quizIndex + 1 < questions.length) {
+            const nextQ = questions[quizIndex + 1];
+            setQuizIndex(prev => prev + 1);
+            setSelectedOption(null);
+            setIsAnswered(false);
+            if (nextQ) {
+                setTimeout(() => speakEnglish(nextQ.keyWord), 200);
+            }
+        } else {
+            setIsQuizCompleted(true);
+            launchFanfare();
+            if (awardXP) awardXP(30);
+        }
+    };
+
     // Handle Option Selection
     const handleSelectOption = (opt) => {
         if (isAnswered || !currentQ) return;
@@ -120,21 +136,9 @@ const IpaQuizModal = ({
 
         speakEnglish(currentQ.keyWord);
 
-        setTimeout(() => {
-            if (quizIndex + 1 < questions.length) {
-                const nextQ = questions[quizIndex + 1];
-                setQuizIndex(prev => prev + 1);
-                setSelectedOption(null);
-                setIsAnswered(false);
-                if (nextQ) {
-                    setTimeout(() => speakEnglish(nextQ.keyWord), 200);
-                }
-            } else {
-                setIsQuizCompleted(true);
-                launchFanfare();
-                if (awardXP) awardXP(30);
-            }
-        }, 1200);
+        if (isCorrect) {
+            setTimeout(advanceIpaQuiz, 1000);
+        }
     };
 
     // Handle Match Click
@@ -349,6 +353,26 @@ const IpaQuizModal = ({
                                     );
                                 })}
                             </div>
+
+                            {isAnswered && selectedOption !== currentQ.correct && (
+                                <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-300 dark:border-rose-700 space-y-2.5 animate-fade-in">
+                                    <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-300">
+                                        <span className="font-black">❌ Chưa đúng</span>
+                                        <span>Đã chọn:</span>
+                                        <span className="px-2 py-0.5 rounded bg-rose-500/15 line-through font-serif">/{selectedOption}/</span>
+                                        <span className="text-slate-400">→</span>
+                                        <span>Đáp án:</span>
+                                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-black font-serif">/{currentQ.correct}/</span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={advanceIpaQuiz}
+                                        className="w-full py-2.5 bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 text-white font-black uppercase tracking-wider text-xs rounded-xl transition-all cursor-pointer select-none"
+                                    >
+                                        {quizIndex + 1 < questions.length ? 'Tiếp tục →' : 'Xem kết quả →'}
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     ) : gameMode === 'symbol_match' ? (
                         /* MEMORY MATCH PAIR FLIP GAME */

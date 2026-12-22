@@ -307,7 +307,7 @@ const MCPhase = ({ card, currentSetCards, allCards, onCorrect, onWrong, onSaveCa
 
                     <button
                         onClick={() => onWrong()}
-                        className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-sky-700 text-white font-black text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center gap-1.5 shrink-0 self-end sm:self-auto cursor-pointer"
+                        className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-sky-700 text-white font-black text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer select-none"
                     >
                         <span>{t('studyModes.continue')}</span>
                         <span className="hidden sm:inline opacity-75 font-normal text-[10px]">(Enter)</span>
@@ -329,9 +329,10 @@ const WrittenPhase = ({ card, onCorrect, onWrong, onSaveCardAudio, furiganaEnabl
     const [feedback, setFeedback] = useState(null); // null | 'correct' | 'incorrect'
     const [needsRetype, setNeedsRetype] = useState(false);
     const [lastWrongInput, setLastWrongInput] = useState('');
+    const [wrongAttemptCount, setWrongAttemptCount] = useState(0);
     const inputRef = useRef(null);
+    const isComposingRef = useRef(false);
     const correct = formatCardForOption(card);
-    const correctFront = card.front;
 
     useEffect(() => {
         setTimeout(() => inputRef.current?.focus(), 100);
@@ -339,8 +340,9 @@ const WrittenPhase = ({ card, onCorrect, onWrong, onSaveCardAudio, furiganaEnabl
     }, [card]);
 
     const check = () => {
-        if (!input.trim()) return;
-        const isCorrect = checkJapaneseAnswer(input, card, card.pos);
+        const trimmed = input.trim();
+        if (!trimmed) return;
+        const isCorrect = checkJapaneseAnswer(trimmed, card, card.pos);
         if (isCorrect) {
             setFeedback('correct');
             playCorrectSound();
@@ -353,7 +355,8 @@ const WrittenPhase = ({ card, onCorrect, onWrong, onSaveCardAudio, furiganaEnabl
         } else {
             setFeedback('incorrect');
             setNeedsRetype(true);
-            setLastWrongInput(input);
+            setLastWrongInput(trimmed);
+            setWrongAttemptCount(1);
             setInput('');
             playIncorrectSound();
             if (audioEnabled) {
@@ -368,15 +371,20 @@ const WrittenPhase = ({ card, onCorrect, onWrong, onSaveCardAudio, furiganaEnabl
     };
 
     const handleRetypeCheck = () => {
-        if (!input.trim()) return;
-        const isCorrect = checkJapaneseAnswer(input, card, card.pos);
+        const trimmed = input.trim();
+        if (!trimmed) return;
+        const isCorrect = checkJapaneseAnswer(trimmed, card, card.pos);
         if (isCorrect) {
+            playCorrectSound();
             setNeedsRetype(false);
             setFeedback(null);
             setInput('');
             setLastWrongInput('');
+            setWrongAttemptCount(0);
             onWrong();
         } else {
+            setLastWrongInput(trimmed);
+            setWrongAttemptCount(c => c + 1);
             setInput('');
             playIncorrectSound();
             setTimeout(() => {
@@ -391,24 +399,72 @@ const WrittenPhase = ({ card, onCorrect, onWrong, onSaveCardAudio, furiganaEnabl
     else if (promptLen > 35) promptSize = 'text-xl sm:text-2xl md:text-3xl font-bold';
 
     return (
-        <div className="space-y-4 sm:space-y-5 animate-fade-in">
+        <div className="space-y-3.5 sm:space-y-4 animate-fade-in">
             {/* Prompt */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-7 md:p-8 text-center border border-slate-200 dark:border-slate-800 shadow-md min-h-[130px] sm:min-h-[160px] flex flex-col items-center justify-center">
-                <p className="text-xs sm:text-sm font-bold text-blue-500 uppercase tracking-widest mb-2.5">{isEnglishMode ? (language === 'vi' ? 'Nhập từ tiếng Anh' : 'Type English word') : (language === 'vi' ? 'Nhập từ tiếng Nhật' : 'Type Japanese word')}</p>
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-7 md:p-8 text-center border border-slate-200 dark:border-slate-800 shadow-md min-h-[120px] sm:min-h-[150px] flex flex-col items-center justify-center">
+                <p className="text-xs sm:text-sm font-bold text-sky-500 uppercase tracking-widest mb-2">{isEnglishMode ? (language === 'vi' ? 'Nhập từ tiếng Anh' : 'Type English word') : (language === 'vi' ? 'Nhập từ tiếng Nhật' : 'Type Japanese word')}</p>
                 <p className={`text-gray-800 dark:text-white break-words ${promptSize}`}>{card.back}</p>
                 {card.sinoVietnamese && (
-                    <p className="text-xs sm:text-sm text-yellow-600 dark:text-yellow-400 mt-2 font-medium">{language === 'vi' ? 'Hán Việt: ' : 'Sino-Vietnamese: '}{card.sinoVietnamese}</p>
+                    <p className="text-xs sm:text-sm text-amber-600 dark:text-amber-400 mt-2 font-medium">{language === 'vi' ? 'Hán Việt: ' : 'Sino-Vietnamese: '}{card.sinoVietnamese}</p>
                 )}
             </div>
+
+            {/* Wrong Answer Banner — placed ABOVE input so mobile keyboard never covers the correct answer */}
+            {needsRetype && (
+                <div
+                    key={`wrong-${wrongAttemptCount}`}
+                    className="w-full py-3 px-3.5 sm:px-4 rounded-2xl border-2 shadow-sm animate-fade-in bg-rose-50/95 dark:bg-rose-950/50 border-rose-300 dark:border-rose-700/70 text-rose-800 dark:text-rose-200 space-y-2"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0">
+                                <X className="w-3.5 h-3.5 stroke-[3]" />
+                            </div>
+                            <span className="font-black text-xs sm:text-sm text-rose-700 dark:text-rose-300 whitespace-nowrap">
+                                {t('studyModes.notQuiteRight')}
+                                {wrongAttemptCount > 1 ? ` (${language === 'vi' ? `lần ${wrongAttemptCount}` : `try #${wrongAttemptCount}`})` : ''}
+                            </span>
+                        </div>
+                        <span className="text-[11px] sm:text-xs font-semibold text-rose-600/90 dark:text-rose-300/90">
+                            {language === 'vi' ? '✏️ Gõ lại đáp án đúng bên dưới rồi bấm Kiểm tra' : '✏️ Retype the answer below and tap Check'}
+                        </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0 text-xs sm:text-sm">
+                        {lastWrongInput && (
+                            <div className="flex items-center gap-1.5 shrink-0 max-w-full">
+                                <span className="text-rose-700/80 dark:text-rose-300/80 font-medium text-[11px] sm:text-xs shrink-0">{t('studyModes.youTyped')}</span>
+                                <span className="font-bold font-japanese px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 line-through border border-rose-500/30 max-w-[180px] sm:max-w-none truncate" title={lastWrongInput}>
+                                    {lastWrongInput}
+                                </span>
+                                <span className="text-slate-400 dark:text-slate-500 shrink-0 font-bold text-xs mx-0.5">→</span>
+                            </div>
+                        )}
+                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                            <span className="text-slate-500 dark:text-slate-400 font-medium text-[11px] sm:text-xs shrink-0">{t('studyModes.correctAnswer')}</span>
+                            <span className="inline-flex items-center font-bold font-japanese px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-500/35 text-xs sm:text-sm shadow-xs" title={correct}>
+                                <FuriganaText text={correct} knownReading={card.reading} forceHide={!furiganaEnabled} compact={true} />
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Input */}
             <input
                 ref={inputRef}
                 type="text"
+                enterKeyHint="done"
+                autoComplete="off"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
                 value={input}
                 onChange={e => setInput(e.target.value)}
+                onCompositionStart={() => { isComposingRef.current = true; }}
+                onCompositionEnd={() => { isComposingRef.current = false; }}
                 onKeyDown={e => {
                     if (e.key === 'Enter') {
+                        if (e.nativeEvent?.isComposing || e.isComposing || isComposingRef.current || e.keyCode === 229) return;
                         e.preventDefault();
                         if (needsRetype) {
                             handleRetypeCheck();
@@ -419,22 +475,42 @@ const WrittenPhase = ({ card, onCorrect, onWrong, onSaveCardAudio, furiganaEnabl
                 }}
                 disabled={feedback === 'correct'}
                 placeholder={needsRetype ? t('studyModes.retypeToContinue') : t('studyModes.typeTargetWord')}
-                className={`w-full px-5 sm:px-6 py-3.5 sm:py-4 text-lg sm:text-xl font-japanese font-bold rounded-2xl border-2 outline-none transition-all shadow-sm focus:ring-4 focus:ring-blue-500/15
+                className={`w-full px-5 sm:px-6 py-3.5 sm:py-4 text-[16px] sm:text-xl font-japanese font-bold rounded-2xl border-2 outline-none transition-all shadow-sm focus:ring-4 focus:ring-sky-500/15
                     ${feedback === 'correct' ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                         : needsRetype ? 'border-rose-400 bg-rose-50/50 dark:bg-rose-950/30 text-rose-900 dark:text-rose-100 focus:border-rose-500'
-                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-blue-500'}`}
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-sky-500'}`}
             />
 
-            {!feedback && !needsRetype && (
-                <div className="space-y-1">
-                    <button
-                        onClick={check}
-                        disabled={!input.trim()}
-                        className="w-full py-3.5 sm:py-4 text-sm sm:text-base bg-sky-500 hover:bg-sky-400 active:translate-y-0.5 active:border-b-0 border-b-4 border-sky-700 text-white font-black uppercase tracking-wider rounded-2xl transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                        {t('studyModes.check')}
-                    </button>
-                    <p className="text-center text-[10px] sm:text-xs text-gray-400 dark:text-gray-500 opacity-70">
+            {/* Primary Check button — visible BOTH on initial attempt AND during retype so user always knows what to tap */}
+            {feedback !== 'correct' && (
+                <div className="space-y-1.5">
+                    <div className="flex items-center gap-2.5">
+                        <button
+                            type="button"
+                            onClick={needsRetype ? handleRetypeCheck : check}
+                            disabled={!input.trim()}
+                            className={`flex-1 py-3.5 sm:py-4 text-sm sm:text-base border-b-4 text-white font-black uppercase tracking-wider rounded-2xl transition-all active:translate-y-0.5 active:border-b-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer select-none flex items-center justify-center gap-2 ${
+                                needsRetype
+                                    ? 'bg-emerald-500 hover:bg-emerald-400 border-emerald-700 shadow-sm'
+                                    : 'bg-sky-500 hover:bg-sky-400 border-sky-700 shadow-sm'
+                            }`}
+                        >
+                            <Check className="w-4 h-4 stroke-[3]" />
+                            <span>{t('studyModes.check')}</span>
+                        </button>
+                        {needsRetype && (
+                            <button
+                                type="button"
+                                onClick={() => onWrong()}
+                                className="px-4 py-3.5 sm:py-4 text-xs sm:text-sm bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border-2 border-b-4 border-slate-200 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 font-black uppercase tracking-wider rounded-2xl transition-all cursor-pointer select-none shrink-0 flex items-center gap-1"
+                                title={language === 'vi' ? 'Bỏ qua và ôn lại từ này sau' : 'Skip and review this word later'}
+                            >
+                                <span>{language === 'vi' ? 'Bỏ qua' : 'Skip'}</span>
+                                <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                            </button>
+                        )}
+                    </div>
+                    <p className="hidden sm:block text-center text-[10px] sm:text-xs text-gray-400 dark:text-gray-500 opacity-70">
                         {t('studyModes.pressEnterToCheck')}
                     </p>
                 </div>
@@ -460,34 +536,6 @@ const WrittenPhase = ({ card, onCorrect, onWrong, onSaveCardAudio, furiganaEnabl
                         )}
                         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                             <span className="text-emerald-700/80 dark:text-emerald-300/80 font-medium text-[11px] sm:text-xs shrink-0">{t('studyModes.correctAnswer')}</span>
-                            <span className="inline-flex items-center font-bold font-japanese px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30 text-xs sm:text-sm shadow-xs" title={correct}>
-                                <FuriganaText text={correct} knownReading={card.reading} forceHide={!furiganaEnabled} compact={true} />
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {needsRetype && (
-                <div className="w-full py-2.5 px-3 sm:px-4 rounded-xl sm:rounded-2xl border flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 shadow-sm animate-fade-in bg-rose-50/90 dark:bg-rose-950/40 border-rose-200/80 dark:border-rose-800/60 text-rose-800 dark:text-rose-200">
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        <div className="w-5 h-5 rounded-full bg-rose-500/20 flex items-center justify-center shrink-0">
-                            <X className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 stroke-[2.5]" />
-                        </div>
-                        <span className="font-extrabold text-xs sm:text-sm text-rose-700 dark:text-rose-300 whitespace-nowrap">{t('studyModes.notQuiteRight')}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0 flex-1 text-xs sm:text-sm">
-                        {lastWrongInput && (
-                            <div className="flex items-center gap-1.5 shrink-0 max-w-full">
-                                <span className="text-rose-700/80 dark:text-rose-300/80 font-medium text-[11px] sm:text-xs shrink-0">{t('studyModes.youTyped')}</span>
-                                <span className="font-bold font-japanese px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 line-through border border-rose-500/25 max-w-[180px] sm:max-w-none truncate" title={lastWrongInput}>
-                                    {lastWrongInput}
-                                </span>
-                                <span className="text-slate-400 dark:text-slate-500 shrink-0 font-bold text-xs mx-0.5">→</span>
-                            </div>
-                        )}
-                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                            <span className="text-slate-500 dark:text-slate-400 font-medium text-[11px] sm:text-xs shrink-0">{t('studyModes.correctAnswer')}</span>
                             <span className="inline-flex items-center font-bold font-japanese px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30 text-xs sm:text-sm shadow-xs" title={correct}>
                                 <FuriganaText text={correct} knownReading={card.reading} forceHide={!furiganaEnabled} compact={true} />
                             </span>

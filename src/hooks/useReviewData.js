@@ -13,7 +13,7 @@ import { flashCorrect, launchFanfare, celebrateCorrectAnswer } from '../utils/ce
 import { playCorrectSound, playIncorrectSound, playFlipSound } from '../utils/soundEffects';
 import { saveStudyProgress, resetStudyProgress } from '../utils/studyProgressService';
 import { useTargetLanguage } from '../context/TargetLanguageContext';
-import { normalize, toHiragana as toHira, extractReadings } from '../utils/ankiDiff';
+import { normalize, toHiragana as toHira, extractReadings, normalizeVietnamese, decodeTelex } from '../utils/ankiDiff';
 import { DEFAULT_CARD_SETTINGS, formatMultipleMeanings, splitIgnoringParentheses } from '../components/review/reviewHelpers';
 import { safeSetLocalStorage } from '../utils/storageCleanup';
 import { loadVocabCardSettings, VOCAB_CARD_SETTINGS_KEY } from '../utils/vocabCardSettings';
@@ -42,7 +42,7 @@ export const useReviewData = ({
                 const data = JSON.parse(saved);
                 if (data && (data.cardIdsList || data.cardIds || data.cards)) {
                     // Safety check: Does savedProgress match initialCards?
-                    const savedIds = data.cardIdsList 
+                    const savedIds = data.cardIdsList
                         ? data.cardIdsList.map(item => typeof item === 'string' ? item : item?.id).filter(Boolean)
                         : (data.cardIds || (data.cards ? data.cards.map(c => c.id) : []));
                     if (initialCards && initialCards.length > 0 && savedIds.length > 0) {
@@ -122,7 +122,7 @@ export const useReviewData = ({
                     const img = new Image();
                     img.src = card.imageBase64;
                     if (typeof img.decode === 'function') {
-                        img.decode().catch(() => {});
+                        img.decode().catch(() => { });
                     }
                 }
             }
@@ -142,6 +142,8 @@ export const useReviewData = ({
     });
     const [showComplete, setShowComplete] = useState(false);
     const [needsRetype, setNeedsRetype] = useState(false);
+    const [lastWrongInput, setLastWrongInput] = useState('');
+    const [wrongAttemptCount, setWrongAttemptCount] = useState(0);
     const [hintCount, setHintCount] = useState(0);
     const [blurVietnamese, setBlurVietnamese] = useState(false);
     const [revealedMeanings, setRevealedMeanings] = useState(new Set());
@@ -786,10 +788,10 @@ export const useReviewData = ({
         const normalizedUser = toHiragana(userAnswer);
 
         if (inputMode === 'reading' || cardReviewType === 'dictation' || cardReviewType === 'example') {
-            isCorrect = normalizedUser === normalizedKanji || 
-                        (kanaPart && normalizedUser === normalizedKana) || 
-                        normalizedUser === normalizedFull ||
-                        normalizedReadings.includes(normalizedUser);
+            isCorrect = normalizedUser === normalizedKanji ||
+                (kanaPart && normalizedUser === normalizedKana) ||
+                normalizedUser === normalizedFull ||
+                normalizedReadings.includes(normalizedUser);
 
             if (!isCorrect && currentCard.pos === 'adj_na') {
                 const buildAdjNa = (val) => {
@@ -809,24 +811,26 @@ export const useReviewData = ({
                 isCorrect = accepted.has(normalizedUser);
             }
         } else {
-            const userAnswerNormalized = normalize(inputValue);
+            const userAnswerNormalized = normalizeVietnamese(inputValue);
+            const userTelexNormalized = normalizeVietnamese(decodeTelex(inputValue));
 
             const rawMeanings = (currentCard.back || '').split(/[,;，；\n/|~～〜\u301C\uFF5E]+/);
-            const meanings = rawMeanings.map(m => normalize(m.replace(/^\d+\.\s*/, '').trim())).filter(m => m.length > 0);
+            const meanings = rawMeanings.map(m => normalizeVietnamese(m.replace(/^\d+\.\s*/, '').trim())).filter(m => m.length > 0);
 
             isCorrect = meanings.some(meaning => {
                 if (!meaning) return false;
-                if (userAnswerNormalized === meaning) return true;
-                if (userAnswerNormalized.includes(meaning)) return true;
+                if (userAnswerNormalized === meaning || userTelexNormalized === meaning) return true;
+                if (userAnswerNormalized.includes(meaning) || userTelexNormalized.includes(meaning)) return true;
                 if (userAnswerNormalized.length >= 3 && meaning.includes(userAnswerNormalized)) return true;
+                if (userTelexNormalized.length >= 3 && meaning.includes(userTelexNormalized)) return true;
                 return false;
             });
 
             if (!isCorrect) {
-                isCorrect = normalizedUser === normalizedKanji || 
-                            (kanaPart && normalizedUser === normalizedKana) || 
-                            normalizedUser === normalizedFull ||
-                            normalizedReadings.includes(normalizedUser);
+                isCorrect = normalizedUser === normalizedKanji ||
+                    (kanaPart && normalizedUser === normalizedKana) ||
+                    normalizedUser === normalizedFull ||
+                    normalizedReadings.includes(normalizedUser);
             }
         }
 
@@ -842,6 +846,8 @@ export const useReviewData = ({
                 }
                 setIsProcessing(true);
                 setFeedback('correct');
+                setLastWrongInput('');
+                setWrongAttemptCount(0);
                 setMessage(hasFailedBefore ? `Chính xác! ${displayFront} - Đã hoàn thành!` : `Chính xác! ${displayFront}`);
                 setIsRevealed(true);
                 setIsLocked(false);
@@ -874,6 +880,8 @@ export const useReviewData = ({
                 setIsRevealed(true);
                 setIsLocked(true);
                 if ((cardReviewType === 'back' || cardReviewType === 'dictation' || cardReviewType === 'example') && !isMultipleChoice) {
+                    setLastWrongInput(inputValue.trim());
+                    setWrongAttemptCount(1);
                     setInputValue('');
                     setNeedsRetype(true);
                 }
@@ -968,6 +976,8 @@ export const useReviewData = ({
                 setTimeout(() => {
                     setCurrentIndex(nextIndex);
                     setInputValue('');
+                    setLastWrongInput('');
+                    setWrongAttemptCount(0);
                     setIsRevealed(false);
                     setIsLocked(false);
                     setFeedback(null);
@@ -986,6 +996,8 @@ export const useReviewData = ({
             } else {
                 setCurrentIndex(nextIndex);
                 setInputValue('');
+                setLastWrongInput('');
+                setWrongAttemptCount(0);
                 setIsRevealed(false);
                 setIsLocked(false);
                 setFeedback(null);
@@ -1020,8 +1032,10 @@ export const useReviewData = ({
 
     const handleRetypeSubmit = async () => {
         if (!needsRetype || isProcessingRef.current) return;
+        const trimmedInput = inputValue.trim();
+        if (!trimmedInput) return;
         isProcessingRef.current = true;
-        const retypeAns = normalizeAnswer(inputValue);
+        const retypeAns = normalizeAnswer(trimmedInput);
         let isRetypeCorrect = false;
 
         const rawFront = currentCard.front || '';
@@ -1037,10 +1051,10 @@ export const useReviewData = ({
         const normalizedRetype = toHiragana(retypeAns);
 
         if (inputMode === 'reading' || cardReviewType === 'dictation' || cardReviewType === 'example') {
-            isRetypeCorrect = normalizedRetype === normalizedKanji || 
-                              (kanaPart && normalizedRetype === normalizedKana) || 
-                              normalizedRetype === normalizedFull ||
-                              normalizedReadings.includes(normalizedRetype);
+            isRetypeCorrect = normalizedRetype === normalizedKanji ||
+                (kanaPart && normalizedRetype === normalizedKana) ||
+                normalizedRetype === normalizedFull ||
+                normalizedReadings.includes(normalizedRetype);
 
             if (!isRetypeCorrect && currentCard.pos === 'adj_na') {
                 const buildAdjNa = (val) => {
@@ -1060,27 +1074,30 @@ export const useReviewData = ({
                 isRetypeCorrect = accepted.has(normalizedRetype);
             }
         } else {
-            const normalizeVietnamese = (text) => text.toLowerCase().trim().replace(/\s+/g, ' ');
-            const userAnswerNorm = normalizeVietnamese(inputValue);
-            const rawMeanings = (currentCard.back || '').split(/[,;，；\n]/);
+            const userAnswerNorm = normalizeVietnamese(trimmedInput);
+            const userTelexNorm = normalizeVietnamese(decodeTelex(trimmedInput));
+            const rawMeanings = (currentCard.back || '').split(/[,;，；\n/|~～〜\u301C\uFF5E]+/);
             const meanings = rawMeanings.map(m => normalizeVietnamese(m.replace(/^\d+\.\s*/, '').trim())).filter(m => m.length > 0);
             isRetypeCorrect = meanings.some(meaning => {
                 if (!meaning) return false;
-                if (userAnswerNorm === meaning) return true;
-                if (userAnswerNorm.includes(meaning)) return true;
+                if (userAnswerNorm === meaning || userTelexNorm === meaning) return true;
+                if (userAnswerNorm.includes(meaning) || userTelexNorm.includes(meaning)) return true;
                 if (userAnswerNorm.length >= 3 && meaning.includes(userAnswerNorm)) return true;
+                if (userTelexNorm.length >= 3 && meaning.includes(userTelexNorm)) return true;
                 return false;
             });
             if (!isRetypeCorrect) {
-                isRetypeCorrect = normalizedRetype === normalizedKanji || 
-                                  (kanaPart && normalizedRetype === normalizedKana) || 
-                                  normalizedRetype === normalizedFull ||
-                                  normalizedReadings.includes(normalizedRetype);
+                isRetypeCorrect = normalizedRetype === normalizedKanji ||
+                    (kanaPart && normalizedRetype === normalizedKana) ||
+                    normalizedRetype === normalizedFull ||
+                    normalizedReadings.includes(normalizedRetype);
             }
         }
 
         if (isRetypeCorrect) {
             setNeedsRetype(false);
+            setLastWrongInput('');
+            setWrongAttemptCount(0);
             setFeedback('correct');
             setMessage('Đúng rồi! Tiếp tục nào...');
             flashCorrect();
@@ -1090,11 +1107,25 @@ export const useReviewData = ({
             await moveToNextCard(false);
         } else {
             setFeedback('incorrect');
+            setLastWrongInput(trimmedInput);
+            setWrongAttemptCount(prev => prev + 1);
             setMessage(`Chưa đúng! Hãy nhập: ${(inputMode === 'reading' || cardReviewType === 'dictation' || cardReviewType === 'example') ? displayFront : currentCard.back}`);
             setInputValue('');
             playIncorrectSound();
             isProcessingRef.current = false;
+            setTimeout(() => {
+                inputRef.current?.focus();
+            }, 80);
         }
+    };
+
+    const handleSkipRetype = () => {
+        if (!needsRetype || isProcessingRef.current) return;
+        setNeedsRetype(false);
+        setLastWrongInput('');
+        setWrongAttemptCount(0);
+        setIsProcessing(true);
+        moveToNextCard(false);
     };
 
     const handleMultipleChoiceClick = async (option) => {
@@ -1197,6 +1228,7 @@ export const useReviewData = ({
         showNuancePopup, setShowNuancePopup, touchStart, touchEnd, swipeOffset,
         selectedAnswer, setSelectedAnswer, multipleChoiceOptions, setMultipleChoiceOptions,
         failedCards, setFailedCards, showComplete, setShowComplete, needsRetype, setNeedsRetype,
+        lastWrongInput, wrongAttemptCount, handleSkipRetype,
         hintCount, setHintCount, blurVietnamese, setBlurVietnamese, revealedMeanings, setRevealedMeanings,
         inputMode, setInputMode, inputRef, showSettings, setShowSettings, reviewAudioEnabled,
         setReviewAudioEnabled, exampleTestFormat, setExampleTestFormat, exampleFuriganaEnabled,

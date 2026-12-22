@@ -17,7 +17,7 @@ import { showToast } from '../../utils/toast';
 import { getSafeLocalDateString } from '../../utils/streakHelper';
 import { renderMaziiStyleKanji, fetchKanjiSvg } from '../../utils/kanjiStroke';
 import { getSharedKanjiList, getSharedVocabList, getSharedKanjiSrs, updateCachedUserSrs, updateCachedKanjiProgress, getCachedKanjiList, getCachedVocabList, getCachedUserSrsData, getCachedKanjiMap } from '../../utils/kanjiService';
-import { normalize, toHiragana } from '../../utils/ankiDiff';
+import { normalize, toHiragana, normalizeVietnamese, decodeTelex, applyRealtimeTelexInput } from '../../utils/ankiDiff';
 import { useKanjiMeaningResolver } from '../../utils/kanjiEnglishMeanings';
 import KanjiGamesSection from '../kanjiGames/KanjiGamesSection';
 // ── Module-level data cache ────────────────────────────────────────────────
@@ -2036,39 +2036,44 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
         if (isCorrect) {
             playCorrectSound();
             setScore(s => s + 1);
+            setTimeout(() => {
+                nextQuestion();
+            }, 1100);
         } else {
             playIncorrectSound();
             setFailedCards(prev => new Set([...prev, qIndex]));
         }
-        // Auto-advance after delay
-        setTimeout(() => {
-            nextQuestion();
-        }, isCorrect ? 1200 : 2000);
     };
     const handleTypingSubmit = () => {
-        if (answered) return;
+        if (answered || !typingInput.trim()) return;
         try {
             inputRef.current?.blur();
             if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         } catch (_) { }
         setAnswered(true);
         const inputNorm = toHiragana(normalize(typingInput));
-        const isCorrect = Boolean(inputNorm) && currentQ.answers.some(a => {
+        const inputViNorm = normalizeVietnamese(typingInput);
+        const decodedViNorm = normalizeVietnamese(decodeTelex(typingInput));
+        const isCorrect = Boolean(inputNorm || inputViNorm) && currentQ.answers.some(a => {
             const aNorm = toHiragana(normalize(a));
-            return aNorm === inputNorm || normalize(a) === normalize(typingInput);
+            const aViNorm = normalizeVietnamese(a);
+            return (
+                aNorm === inputNorm ||
+                normalize(a) === normalize(typingInput) ||
+                (aViNorm && (aViNorm === inputViNorm || aViNorm === decodedViNorm))
+            );
         });
         setTypingIsCorrect(isCorrect);
         if (isCorrect) {
             playCorrectSound();
             setScore(s => s + 1);
+            setTimeout(() => {
+                nextQuestion();
+            }, 1100);
         } else {
             playIncorrectSound();
             setFailedCards(prev => new Set([...prev, qIndex]));
         }
-        // Auto-advance after delay
-        setTimeout(() => {
-            nextQuestion();
-        }, isCorrect ? 1200 : 2100);
     };
     const nextQuestion = () => {
         if (qIndex + 1 >= questions.length) { setTestDone(true); return; }
@@ -2083,17 +2088,19 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
         writingStrokesRef.current = [];
         currentWritingStrokeRef.current = { xs: [], ys: [] };
     };
-    // Keyboard shortcut: Enter to advance only in writing mode
+    // Keyboard shortcut: Enter to advance after answering (wrong in MC/typing, or after writing)
     useEffect(() => {
         const handler = (e) => {
-            if (answered && currentQ?.type === 'writing' && e.key === 'Enter') {
+            if (!answered || e.key !== 'Enter') return;
+            if (e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229) return;
+            if (currentQ?.type === 'writing' || (currentQ?.type === 'mc' && selectedAnswer !== currentQ.correct) || (currentQ?.type === 'typing' && !typingIsCorrect)) {
                 e.preventDefault();
                 nextQuestion();
             }
         };
         window.addEventListener('keydown', handler);
         return () => window.removeEventListener('keydown', handler);
-    }, [answered, qIndex, questions.length, currentQ]);
+    }, [answered, qIndex, questions.length, currentQ, selectedAnswer, typingIsCorrect]);
     // Keyboard shortcut: Enter to go back when test is done
     useEffect(() => {
         const handler = (e) => {
@@ -2247,7 +2254,7 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
                                                 </React.Fragment>
                                             ) : (
                                                 <React.Fragment>
-                                                    <Check className="w-4 h-4 stroke-[3]" /> {t('kanji.checkAnswer', 'Kiểm tra')}
+                                                    <Check className="w-4 h-4 stroke-[3]" /> {writingResult !== null && writingResult < 70 ? t('kanji.recheckAnswer', 'Kiểm tra lại') : t('kanji.checkAnswer', 'Kiểm tra')}
                                                 </React.Fragment>
                                             )}
                                         </button>
@@ -2337,8 +2344,30 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
                                             type="text"
                                             enterKeyHint="done"
                                             value={typingInput}
-                                            onChange={e => setTypingInput(e.target.value)}
-                                            onKeyDown={e => e.key === 'Enter' && !answered && handleTypingSubmit()}
+                                            onChange={e => {
+                                                const rawVal = e.target.value;
+                                                const rawCaret = e.target.selectionStart;
+                                                if (e.nativeEvent?.isComposing) {
+                                                    setTypingInput(rawVal);
+                                                    return;
+                                                }
+                                                const { value: nextVal, cursor } = applyRealtimeTelexInput(typingInput, rawVal, rawCaret);
+                                                setTypingInput(nextVal);
+                                                if (typeof cursor === 'number' && nextVal !== rawVal && inputRef.current) {
+                                                    requestAnimationFrame(() => {
+                                                        try {
+                                                            inputRef.current?.setSelectionRange(cursor, cursor);
+                                                        } catch (_) { }
+                                                    });
+                                                }
+                                            }}
+                                            onKeyDown={e => {
+                                                if (e.key === 'Enter' && !answered) {
+                                                    if (e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229) return;
+                                                    e.preventDefault();
+                                                    handleTypingSubmit();
+                                                }
+                                            }}
                                             placeholder={t('kanji.typeAnswerPlaceholder', 'Hán Việt hoặc âm On...')}
                                             className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-850 rounded-2xl text-slate-900 dark:text-white text-center text-[16px] sm:text-xl font-black focus:outline-none transition-colors shadow-inner"
                                             disabled={answered}
@@ -2346,19 +2375,42 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
                                     </div>
                                     {!answered && (
                                         <button
+                                            type="button"
                                             onClick={handleTypingSubmit}
-                                            className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 text-white rounded-2xl font-black text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                                            disabled={!typingInput.trim()}
+                                            className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-0 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-2xl font-black text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                                         >
                                             <Check className="w-5 h-5 stroke-[3]" /> {t('kanji.checkAnswer', 'Kiểm tra')}
                                         </button>
                                     )}
                                     {answered && (
-                                        <div className={`p-3.5 rounded-2xl text-center font-black text-sm sm:text-base border-2 border-b-4 animate-fade-in ${typingIsCorrect
+                                        <div className={`p-3.5 rounded-2xl border-2 border-b-4 animate-fade-in space-y-2.5 ${typingIsCorrect
                                             ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
                                             : 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-700 text-rose-700 dark:text-rose-300'}`}>
-                                            {typingIsCorrect
-                                                ? t('kanji.correctAnswerMsg', '✅ Chính xác!')
-                                                : t('kanji.incorrectAnswerMsg', '❌ Sai! Đáp án: {answer}').replace('{answer}', currentQ.answers.join(' / '))}
+                                            {typingIsCorrect ? (
+                                                <div className="text-center font-black text-sm sm:text-base">
+                                                    {t('kanji.correctAnswerMsg', '✅ Chính xác!')}
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-bold">
+                                                        <span className="font-black text-rose-700 dark:text-rose-300">❌ Chưa đúng</span>
+                                                        <span className="text-rose-600/80 dark:text-rose-300/80">Bạn gõ:</span>
+                                                        <span className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 line-through font-japanese">{typingInput}</span>
+                                                        <span className="text-slate-400">→</span>
+                                                        <span className="text-slate-500 dark:text-slate-400">Đáp án:</span>
+                                                        <span className="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-500/35 font-black font-japanese">{currentQ.answers.join(' / ')}</span>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={nextQuestion}
+                                                        className="w-full py-3 bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 text-white rounded-xl font-black text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none shadow-sm"
+                                                    >
+                                                        <span>{qIndex + 1 >= questions.length ? t('kanji.seeResultsBtn', 'Xem kết quả') : t('kanji.nextQuestionBtn', 'Tiếp tục')}</span>
+                                                        <ChevronRight className="w-4 h-4 stroke-[3]" />
+                                                    </button>
+                                                </>
+                                            )}
                                         </div>
                                     )}
                                 </div>
@@ -2366,12 +2418,35 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
 
                             {/* Feedback message for MCQ */}
                             {answered && currentQ.type === 'mc' && (
-                                <div className={`w-full p-3.5 rounded-2xl text-center text-sm sm:text-base font-black border-2 border-b-4 transition-all animate-fade-in ${selectedAnswer === currentQ.correct
+                                <div className={`w-full p-3.5 rounded-2xl border-2 border-b-4 transition-all animate-fade-in space-y-2.5 ${selectedAnswer === currentQ.correct
                                     ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-400 dark:border-emerald-700'
                                     : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-400 dark:border-rose-700'}`}>
-                                {selectedAnswer === currentQ.correct
-                                    ? `${t('kanji.correctAnswerMsg', '✅ Chính xác!')}${testMode === 'vocab' && currentQ.meaning ? ` (${currentQ.correct} — ${currentQ.meaning})` : ''}`
-                                    : `${t('kanji.incorrectAnswerMsg', '❌ Sai! Đáp án: {answer}').replace('{answer}', currentQ.correct)}${testMode === 'vocab' && currentQ.meaning ? ` — ${currentQ.meaning}` : ''}`}
+                                    {selectedAnswer === currentQ.correct ? (
+                                        <div className="text-center text-sm sm:text-base font-black">
+                                            {`${t('kanji.correctAnswerMsg', '✅ Chính xác!')}${testMode === 'vocab' && currentQ.meaning ? ` (${currentQ.correct} — ${currentQ.meaning})` : ''}`}
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-bold">
+                                                <span className="font-black text-rose-700 dark:text-rose-300">❌ Chưa đúng</span>
+                                                <span className="text-rose-600/80 dark:text-rose-300/80">Đã chọn:</span>
+                                                <span className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 line-through font-japanese">{selectedAnswer}</span>
+                                                <span className="text-slate-400">→</span>
+                                                <span className="text-slate-500 dark:text-slate-400">Đáp án:</span>
+                                                <span className="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-500/35 font-black font-japanese">
+                                                    {currentQ.correct}{testMode === 'vocab' && currentQ.meaning ? ` (${currentQ.meaning})` : ''}
+                                                </span>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={nextQuestion}
+                                                className="w-full py-3 bg-sky-500 hover:bg-sky-400 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-0 text-white rounded-xl font-black text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer select-none shadow-sm"
+                                            >
+                                                <span>{qIndex + 1 >= questions.length ? t('kanji.seeResultsBtn', 'Xem kết quả') : t('kanji.nextQuestionBtn', 'Tiếp tục')}</span>
+                                                <ChevronRight className="w-4 h-4 stroke-[3]" />
+                                            </button>
+                                        </>
+                                    )}
                                 </div>
                             )}
                         </>

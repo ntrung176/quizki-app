@@ -469,7 +469,7 @@ const SynonymQuizScreen = ({ cards, setId, isCustomSubset = false, onUpdateCard,
                             <button 
                                 onClick={() => handleNext(false)} 
                                 disabled={isTransitioning}
-                                className={`px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-0 border-b-2 border-emerald-700 text-white font-black text-xs uppercase tracking-wider transition-all flex items-center gap-1 shrink-0 self-end sm:self-auto cursor-pointer select-none ${isTransitioning ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                className={`w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 active:border-b-0 border-b-2 border-emerald-700 text-white font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer select-none ${isTransitioning ? 'opacity-70 cursor-not-allowed' : ''}`}
                             >
                                 {isTransitioning ? t('common.loading', 'Đang tải...') : (currentIndex < quizQueue.length - 1 ? <><span>{t('studyModes.continue', 'Tiếp tục')}</span><ChevronRight className="w-3.5 h-3.5" /></> : <span>{t('common.done', 'Xong 🎉')}</span>)}
                             </button>

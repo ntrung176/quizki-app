@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { Check, X, CornerDownLeft } from 'lucide-react';
-import { calculateAnkiDiff, transformVietnameseTelex } from '../../utils/ankiDiff';
+import { calculateAnkiDiff, applyRealtimeTelexInput } from '../../utils/ankiDiff';
+import { getExplanationLanguage } from '../../utils/explanationLanguage';
 import { playCorrectSound, playIncorrectSound } from '../../utils/soundEffects';
 import FuriganaText from '../ui/FuriganaText';
 
@@ -100,14 +101,29 @@ const SrsTypingInput = ({
 
     const isComposingRef = useRef(false);
 
-    // Xử lý thay đổi input với bộ chuyển đổi Telex thời gian thực (Realtime Telex Engine)
+    const shouldUseVietnameseTelex = useCallback(() => {
+        if (expectedLanguage === 'sino') return true;
+        if (expectedLanguage === 'ja' || expectedLanguage === 'en' || expectedLanguage === 'kanji') return false;
+        const isViLang = getExplanationLanguage() === 'vi';
+        if (!isViLang) return false;
+        return expectedLanguage === 'vi' || (!isReversed && expectedLanguage === 'auto');
+    }, [expectedLanguage, isReversed]);
+
+    // Xử lý thay đổi input với bộ gõ Telex chuẩn Unikey/EVKey (giữ nguyên vị trí con trỏ, không xung đột OS IME / Backspace)
     const handleChange = (e) => {
         const rawVal = e.target.value;
-        const isVietnameseTarget = expectedLanguage === 'sino' || expectedLanguage === 'vi' || (!isReversed && expectedLanguage === 'auto');
+        const rawCaret = e.target.selectionStart;
 
-        if (isVietnameseTarget && !isComposingRef.current) {
-            const transformed = transformVietnameseTelex(rawVal);
-            setInput(transformed);
+        if (shouldUseVietnameseTelex() && !isComposingRef.current) {
+            const { value: nextVal, cursor } = applyRealtimeTelexInput(input, rawVal, rawCaret);
+            setInput(nextVal);
+            if (typeof cursor === 'number' && nextVal !== rawVal && inputRef.current) {
+                requestAnimationFrame(() => {
+                    try {
+                        inputRef.current?.setSelectionRange(cursor, cursor);
+                    } catch (_) { }
+                });
+            }
         } else {
             setInput(rawVal);
         }
@@ -161,11 +177,7 @@ const SrsTypingInput = ({
                         onCompositionStart={() => { isComposingRef.current = true; }}
                         onCompositionEnd={(e) => {
                             isComposingRef.current = false;
-                            const isVietnameseTarget = expectedLanguage === 'sino' || expectedLanguage === 'vi' || (!isReversed && expectedLanguage === 'auto');
-                            if (isVietnameseTarget) {
-                                const transformed = transformVietnameseTelex(e.target.value);
-                                setInput(transformed);
-                            }
+                            setInput(e.target.value);
                         }}
                         placeholder={placeholder}
                         autoComplete="off"
@@ -195,11 +207,10 @@ const SrsTypingInput = ({
                 const displayCorrectAnswer = getFormattedCorrectAnswer();
                 return (
                     <div
-                        className={`w-full py-3 px-4 rounded-2xl border-2 border-b-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3.5 shadow-md animate-fade-in ${
-                            diffResult?.isMatch
-                                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-600 text-emerald-900 dark:text-emerald-100'
-                                : 'bg-rose-50 dark:bg-rose-950/50 border-rose-400 dark:border-rose-600 text-rose-900 dark:text-rose-100'
-                        }`}
+                        className={`w-full py-3 px-4 rounded-2xl border-2 border-b-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3.5 shadow-md animate-fade-in ${diffResult?.isMatch
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-600 text-emerald-900 dark:text-emerald-100'
+                            : 'bg-rose-50 dark:bg-rose-950/50 border-rose-400 dark:border-rose-600 text-rose-900 dark:text-rose-100'
+                            }`}
                     >
                         {/* Bên trái: Trạng thái Đúng / Sai */}
                         <div className="flex items-center gap-2 shrink-0">
@@ -224,19 +235,17 @@ const SrsTypingInput = ({
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0 flex-1 text-xs sm:text-sm">
                             {input ? (
                                 <div className="flex items-center gap-1.5 shrink-0 max-w-full">
-                                    <span className={`font-medium text-[11px] sm:text-xs shrink-0 ${
-                                        diffResult?.isMatch
-                                            ? 'text-emerald-700/80 dark:text-emerald-300/80'
-                                            : 'text-rose-700/80 dark:text-rose-300/80'
-                                    }`}>
+                                    <span className={`font-medium text-[11px] sm:text-xs shrink-0 ${diffResult?.isMatch
+                                        ? 'text-emerald-700/80 dark:text-emerald-300/80'
+                                        : 'text-rose-700/80 dark:text-rose-300/80'
+                                        }`}>
                                         Bạn gõ:
                                     </span>
                                     <span
-                                        className={`font-bold font-japanese px-2 py-0.5 rounded max-w-[180px] sm:max-w-none truncate border ${
-                                            diffResult?.isMatch
-                                                ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/20'
-                                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 line-through border-rose-500/25'
-                                        }`}
+                                        className={`font-bold font-japanese px-2 py-0.5 rounded max-w-[180px] sm:max-w-none truncate border ${diffResult?.isMatch
+                                            ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/20'
+                                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 line-through border-rose-500/25'
+                                            }`}
                                         title={input}
                                     >
                                         {input}

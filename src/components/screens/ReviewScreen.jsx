@@ -45,6 +45,7 @@ const ReviewScreen = ({
         showNuancePopup, setShowNuancePopup, touchStart, touchEnd, swipeOffset,
         selectedAnswer, setSelectedAnswer, multipleChoiceOptions, setMultipleChoiceOptions,
         failedCards, setFailedCards, showComplete, setShowComplete, needsRetype, setNeedsRetype,
+        lastWrongInput, wrongAttemptCount, handleSkipRetype,
         hintCount, setHintCount, blurVietnamese, setBlurVietnamese, revealedMeanings, setRevealedMeanings,
         inputMode, setInputMode, inputRef, showSettings, setShowSettings, reviewAudioEnabled,
         setReviewAudioEnabled, exampleTestFormat, setExampleTestFormat, exampleFuriganaEnabled,
@@ -193,7 +194,10 @@ const ReviewScreen = ({
                         inputValue={inputValue}
                         setInputValue={setInputValue}
                         needsRetype={needsRetype}
+                        lastWrongInput={lastWrongInput}
+                        wrongAttemptCount={wrongAttemptCount}
                         handleRetypeSubmit={handleRetypeSubmit}
+                        handleSkipRetype={handleSkipRetype}
                         checkAnswer={checkAnswer}
                         handleNext={handleNext}
                         message={message}
