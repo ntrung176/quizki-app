@@ -3,23 +3,26 @@ import {
     ChevronLeft, Volume2, RotateCw, CheckCircle2, AlertTriangle, Trophy, Sparkles
 } from 'lucide-react';
 import { speakEnglishWithAccent } from '../../utils/audio';
-import { rateEnglishGrammarSrs } from '../../services/englishGrammarSrsService';
+import { rateEnglishGrammarSrs, getEnglishGrammarRatingLabels } from '../../services/englishGrammarSrsService';
 import { playCorrectSound, playFlipSound, playCompletionFanfare } from '../../utils/soundEffects';
+import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
 
-const RATINGS = [
-    { id: 'again', label: 'Quên rồi', sub: '10 phút', cls: 'bg-rose-500 hover:bg-rose-400 border-rose-700' },
-    { id: 'hard', label: 'Khó', sub: '1 ngày', cls: 'bg-amber-500 hover:bg-amber-400 border-amber-700' },
-    { id: 'good', label: 'Tốt', sub: '3–4 ngày', cls: 'bg-emerald-500 hover:bg-emerald-400 border-emerald-700' },
-    { id: 'easy', label: 'Dễ', sub: '7+ ngày', cls: 'bg-sky-500 hover:bg-sky-400 border-sky-700' }
+const RATING_META = [
+    { id: 'again', label: 'Quên rồi', cls: 'bg-rose-500 hover:bg-rose-400 border-rose-700' },
+    { id: 'hard', label: 'Khó', cls: 'bg-amber-500 hover:bg-amber-400 border-amber-700' },
+    { id: 'good', label: 'Tốt', cls: 'bg-emerald-500 hover:bg-emerald-400 border-emerald-700' },
+    { id: 'easy', label: 'Dễ', cls: 'bg-sky-500 hover:bg-sky-400 border-sky-700' }
 ];
 
 const EnglishGrammarSrsReview = ({
     userId,
     duePoints = [],
+    srsMap = {},
     onSrsMapUpdate,
     onExit,
     awardXP
 }) => {
+    const { isEnglishExplanation, isJapaneseExplanation } = useExplanationLanguage();
     const [queue, setQueue] = useState(() => [...duePoints]);
     const [index, setIndex] = useState(0);
     const [isFlipped, setIsFlipped] = useState(false);
@@ -44,13 +47,21 @@ const EnglishGrammarSrsReview = ({
                     onClick={onExit}
                     className="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 text-white font-black text-sm cursor-pointer"
                 >
-                    Quay lại 60 Chuyên đề Ngữ pháp
+                    Quay lại Lộ trình Ngữ pháp
                 </button>
             </div>
         );
     }
 
-    const sampleQuiz = current.quiz?.[0];
+    const currentSrs = srsMap?.[current.id];
+    const quizList = Array.isArray(current.quiz) ? current.quiz : [];
+    const sampleQuiz = quizList.length > 0 ? quizList[(currentSrs?.reps || 0) % quizList.length] : null;
+    const intervalLabels = getEnglishGrammarRatingLabels(currentSrs, current.id);
+    const resolvedSummary = isEnglishExplanation && current.summaryEn
+        ? current.summaryEn
+        : isJapaneseExplanation && current.summaryJa
+            ? current.summaryJa
+            : current.summary;
 
     const handleRate = async (ratingId) => {
         const { nextMap } = await rateEnglishGrammarSrs(userId, current.id, ratingId);
@@ -128,7 +139,7 @@ const EnglishGrammarSrsReview = ({
                     </button>
                 ) : (
                     <div className="space-y-4 pt-3 border-t-2 border-slate-100 dark:border-slate-800 animate-fade-in">
-                        <p className="text-sm text-slate-700 dark:text-slate-200 font-medium">{current.summary}</p>
+                        <p className="text-sm text-slate-700 dark:text-slate-200 font-medium">{resolvedSummary}</p>
 
                         {/* Formulas */}
                         <div className="space-y-2">
@@ -147,7 +158,9 @@ const EnglishGrammarSrsReview = ({
                                 <p className="font-black text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
                                     <CheckCircle2 className="w-3.5 h-3.5" /> Đáp án câu kiểm tra: {sampleQuiz.options?.[sampleQuiz.answer]}
                                 </p>
-                                <p className="text-slate-600 dark:text-slate-300">{sampleQuiz.explain}</p>
+                                <p className="text-slate-600 dark:text-slate-300">
+                                    {isEnglishExplanation && sampleQuiz.explainEn ? sampleQuiz.explainEn : sampleQuiz.explain}
+                                </p>
                             </div>
                         )}
 
@@ -178,9 +191,9 @@ const EnglishGrammarSrsReview = ({
                             </div>
                         )}
 
-                        {/* 4 Anki Rating Buttons */}
+                        {/* 4 Anki Rating Buttons with Live Computed Intervals */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
-                            {RATINGS.map(r => (
+                            {RATING_META.map(r => (
                                 <button
                                     key={r.id}
                                     type="button"
@@ -188,7 +201,7 @@ const EnglishGrammarSrsReview = ({
                                     className={`py-2.5 px-2 rounded-2xl border-b-4 active:translate-y-0.5 active:border-b-2 text-white font-black text-xs flex flex-col items-center cursor-pointer transition-all ${r.cls}`}
                                 >
                                     <span>{r.label}</span>
-                                    <span className="text-[10px] opacity-90 font-semibold">{r.sub}</span>
+                                    <span className="text-[10px] opacity-90 font-semibold">{intervalLabels[r.id]}</span>
                                 </button>
                             ))}
                         </div>

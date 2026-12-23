@@ -1,9 +1,9 @@
 /**
- * Lazy-loading cached loader for QuizKi's Open English Corpus
- * (NGSL 2,787 + TSL 1,187 + BSL 1,701 + NAWL 946 = 6,621 cards under public/data/english/)
+ * Lazy-loading cached loader for QuizKi's Clean Open English Corpus
+ * (5,403 unique CEFR A1-C2 words across NGSL, TSL, BSL, NAWL + 24 curated themed decks)
  */
 
-const DATA_CACHE_VERSION = 'v20261217_v3';
+const DATA_CACHE_VERSION = 'v20261223_v4';
 let manifestCache = null;
 let themedDecksCache = null;
 const packCache = new Map();
@@ -40,21 +40,23 @@ export const loadEnglishCorpusPack = async (packId) => {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
-    // Normalize compact keys (w, p, pos, m, en, ja, wf, ex, exm) into full QuizKi card objects
+    // Normalize compact keys (w, p, pUk, pos, cefr, m, en, ja, wf, syn, col, ex, exm) into full QuizKi SRS cards
     const normalizedWords = (data.words || []).map((item) => ({
         front: item.w,
         ipa: item.p || '',
+        ipaUk: item.pUk || '',
         pos: item.pos || '',
-        level: data.level || 'B2',
+        cefr: item.cefr || data.cefr || '',
+        level: item.cefr || data.level || 'B2',
         back: item.m || '',
         definitionEn: item.en || '',
         meaningJa: item.ja || '',
         wordFamily: item.wf || '',
-        synonym: '',
-        collocations: '',
+        synonym: item.syn || '',
+        collocations: item.col || '',
         example: item.ex || '',
         exampleMeaning: item.exm || '',
-        nuance: data.source ? `Nguồn: ${data.source}` : ''
+        nuance: ''
     }));
 
     const result = { ...data, words: normalizedWords };

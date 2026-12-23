@@ -1,16 +1,16 @@
 /**
  * English Grammar SRS & Lazy Data Loader Service
- * - Loads 60 structured English grammar points from `public/data/english/grammar_60.json`
+ * - Loads 120 structured CEFR A1-C2 English grammar points (`grammar_120.json` with fallback to `grammar_60.json`)
  * - Persists per-user Anki SRS review state (localStorage + Firestore sync)
  */
 
 import { doc, getDoc, setDoc, increment } from 'firebase/firestore';
 import { db, appId } from '../config/firebase';
-import { calculateAnkiSRS, isSrsCardDue, getLearnAheadLimitMs } from '../utils/srs';
+import { calculateAnkiSRS, isSrsCardDue, getLearnAheadLimitMs, getCardPreviewIntervals } from '../utils/srs';
 import { getSafeLocalDateString } from '../utils/streakHelper';
 
 const STORAGE_PREFIX = 'quizki_en_grammar_srs_v1_';
-const DATA_CACHE_VERSION = 'v20261217_v3';
+const DATA_CACHE_VERSION = 'v20261223_v4';
 let grammarDbCache = null;
 
 const getBaseDataUrl = () => {
@@ -20,7 +20,10 @@ const getBaseDataUrl = () => {
 
 export const loadEnglishGrammar60 = async () => {
     if (grammarDbCache && (grammarDbCache.totalPoints || 0) >= 60) return grammarDbCache;
-    const res = await fetch(`${getBaseDataUrl()}/grammar_60.json?v=${DATA_CACHE_VERSION}`, { cache: 'no-cache' });
+    let res = await fetch(`${getBaseDataUrl()}/grammar_120.json?v=${DATA_CACHE_VERSION}`, { cache: 'no-cache' });
+    if (!res.ok) {
+        res = await fetch(`${getBaseDataUrl()}/grammar_60.json?v=${DATA_CACHE_VERSION}`, { cache: 'no-cache' });
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if ((data?.totalPoints || 0) >= 60) {
@@ -28,6 +31,8 @@ export const loadEnglishGrammar60 = async () => {
     }
     return data;
 };
+
+export const loadEnglishGrammarDb = loadEnglishGrammar60;
 
 export const loadEnglishThemedDecks = async () => {
     const res = await fetch(`${getBaseDataUrl()}/themed_decks.json?v=${DATA_CACHE_VERSION}`, { cache: 'no-cache' });
@@ -150,7 +155,36 @@ export const rateEnglishGrammarSrs = async (userId, pointId, rating) => {
 
 export const getDueEnglishGrammarIds = (srsMap = {}) => {
     const threshold = Date.now() + getLearnAheadLimitMs();
-    return Object.entries(srsMap)
-        .filter(([, item]) => item && isSrsCardDue(item, threshold))
-        .map(([id]) => id);
+    const dueEntries = Object.entries(srsMap)
+        .filter(([, item]) => item && isSrsCardDue(item, threshold));
+
+    // Order reviewed cards (longer intervals first -> short intervals) before brand-new (reps === 0) cards
+    const reviewed = dueEntries.filter(([, it]) => (it.reps || 0) > 0 && it.state !== 'NEW');
+    const brandNew = dueEntries.filter(([, it]) => !((it.reps || 0) > 0 && it.state !== 'NEW'));
+
+    reviewed.sort(([, a], [, b]) => (b.interval || 0) - (a.interval || 0));
+    brandNew.sort(([, a], [, b]) => (a.addedAt || 0) - (b.addedAt || 0));
+
+    return [...reviewed, ...brandNew].map(([id]) => id);
+};
+
+const formatMinutesLabel = (mins) => {
+    const m = Math.max(1, Math.round(mins || 1));
+    if (m < 60) return `${m} phút`;
+    if (m < 1440) return `${Math.round(m / 60)} giờ`;
+    const days = Math.round(m / 1440);
+    if (days < 30) return `${days} ngày`;
+    if (days < 365) return `${(days / 30).toFixed(1).replace(/\.0$/, '')} tháng`;
+    return `${(days / 365).toFixed(1).replace(/\.0$/, '')} năm`;
+};
+
+export const getEnglishGrammarRatingLabels = (srsItem, pointId = null) => {
+    const base = srsItem || { id: pointId, interval: 0, ease: 2.5, reps: 0, state: 'NEW' };
+    const previews = getCardPreviewIntervals(base, pointId || base.id);
+    return {
+        again: formatMinutesLabel(previews.again),
+        hard: formatMinutesLabel(previews.hard),
+        good: formatMinutesLabel(previews.good),
+        easy: formatMinutesLabel(previews.easy)
+    };
 };

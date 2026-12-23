@@ -25,10 +25,14 @@ const EnglishVocabDetailView = ({
     onSaveSingleWord
 }) => {
     const importKey = isCorpusView ? `${activeSource.id}_u${unitPage}` : activeSource.id;
+    const packLabel = activeSource.cefr
+        ? `CEFR ${activeSource.cefr}`
+        : activeSource.id.toUpperCase();
     const folderName = isCorpusView
-        ? `${activeSource.id.toUpperCase()} Unit ${unitPage + 1} (${unitPage * unitSize + 1}–${unitPage * unitSize + unitWords.length})`
+        ? `${packLabel} • Unit ${unitPage + 1} (${unitPage * unitSize + 1}–${unitPage * unitSize + unitWords.length})`
         : `${activeSource.badge.split('•')[0].trim()} — ${activeSource.title}`;
     const newCountInView = unitWords.filter(w => !existingFrontSet.has(w.front.trim().toLowerCase())).length;
+    const savedCountInView = unitWords.length - newCountInView;
 
     return (
         <div className="space-y-4 animate-fade-in">
@@ -107,8 +111,8 @@ const EnglishVocabDetailView = ({
                                 Sau <ChevronRight className="w-3.5 h-3.5" />
                             </button>
                         </div>
-                        <span className="text-[11px] font-bold text-slate-400">
-                            Chia nhỏ 25 từ/Unit giúp học SRS không bị ngộp
+                        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                            Đã lưu SRS Unit này: <strong className="text-emerald-600 dark:text-emerald-400">{savedCountInView}/{unitWords.length}</strong> • 25 từ/Unit
                         </span>
                     </div>
                 )}

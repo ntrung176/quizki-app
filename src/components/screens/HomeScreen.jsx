@@ -672,7 +672,7 @@ const HomeScreen = ({
                             const vals = Object.values(enSrs || {});
                             const mastered = vals.filter(v => (v.reps || 0) >= 4 || (v.interval || 0) >= 1440 * 14).length;
                             return {
-                                total: vals.length || 60,
+                                total: vals.length || 120,
                                 mastered,
                                 dueCount: getDueEnglishGrammarIds(enSrs).length,
                                 isInitialLoading: false,

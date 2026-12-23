@@ -55,7 +55,7 @@ const loadEnglishSearchIndex = async () => {
             }
         }
 
-        // Priority 2: 6,532-word open corpus packs
+        // Priority 2: 5,400+ unique CEFR A1-C2 open corpus words
         for (const pack of [tsl, nawl, bsl, ngsl]) {
             if (!pack?.words) continue;
             for (const w of pack.words) {
@@ -64,14 +64,16 @@ const loadEnglishSearchIndex = async () => {
                 wordMap.set(key, {
                     front: w.front,
                     ipa: w.ipa || '',
+                    ipaUk: w.ipaUk || '',
                     pos: w.pos || '',
-                    level: w.level || pack.badge || 'Corpus',
+                    cefr: w.cefr || '',
+                    level: w.cefr || w.level || pack.badge || 'Corpus',
                     back: w.back || '',
                     definitionEn: w.definitionEn || '',
                     meaningJa: w.meaningJa || '',
                     wordFamily: w.wordFamily || '',
                     synonym: w.synonym || '',
-                    collocations: '',
+                    collocations: w.collocations || '',
                     example: w.example || '',
                     exampleMeaning: w.exampleMeaning || '',
                     nuance: '',
@@ -205,8 +207,10 @@ const HomeEnglishSearchBar = ({ allCards = [], onSaveCard, awardXP }) => {
                 definitionEn: w.definitionEn || '',
                 meaningJa: w.meaningJa || '',
                 ipa: w.ipa || '',
+                ipaUk: w.ipaUk || '',
                 pos: w.pos || '',
-                level: w.level || '',
+                cefr: w.cefr || '',
+                level: w.cefr || w.level || '',
                 wordFamily: w.wordFamily || '',
                 synonym: w.synonym || '',
                 example: w.example || '',
@@ -242,7 +246,7 @@ const HomeEnglishSearchBar = ({ allCards = [], onSaveCard, awardXP }) => {
                         setIsOpen(true);
                         ensureIndex();
                     }}
-                    placeholder="Tra nhanh 7.000+ từ TOEIC/IELTS, IPA & 60 ngữ pháp (vd: negotiate, inversion)..."
+                    placeholder="Tra nhanh 5.400+ từ CEFR A1–C2, IPA & 120 ngữ pháp (vd: negotiate, inversion)..."
                     className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 outline-none"
                 />
                 {isLoading && <Loader2 className="w-4 h-4 animate-spin text-emerald-500 shrink-0" />}
@@ -267,7 +271,7 @@ const HomeEnglishSearchBar = ({ allCards = [], onSaveCard, awardXP }) => {
                     ) : !hasResults ? (
                         <div className="py-6 text-center space-y-2">
                             <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                                Không tìm thấy &ldquo;{query}&rdquo; trong kho 7.000+ từ & 60 ngữ pháp.
+                                Không tìm thấy &ldquo;{query}&rdquo; trong kho 5.400+ từ & 120 ngữ pháp.
                             </p>
                             <button
                                 type="button"
@@ -314,6 +318,11 @@ const HomeEnglishSearchBar = ({ allCards = [], onSaveCard, awardXP }) => {
                                                         <span className="text-sm font-black text-slate-900 dark:text-white">
                                                             {w.front}
                                                         </span>
+                                                        {w.cefr && (
+                                                            <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                                                                {w.cefr}
+                                                            </span>
+                                                        )}
                                                         {w.ipa && (
                                                             <span className="text-[11px] font-mono text-sky-600 dark:text-sky-400">
                                                                 {w.ipa}

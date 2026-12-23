@@ -32,13 +32,29 @@ const EnglishVocabWordCard = ({
                         <Volume2 className="w-4 h-4" />
                     </button>
                     <div>
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                             <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                                 {word.front}
                             </span>
+                            {word.cefr && (
+                                <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded-md border ${
+                                    word.cefr === 'A1' || word.cefr === 'A2'
+                                        ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                        : word.cefr === 'B1' || word.cefr === 'B2'
+                                            ? 'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800'
+                                            : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                                }`}>
+                                    {word.cefr}
+                                </span>
+                            )}
                             {word.ipa && (
                                 <span className="text-xs font-mono text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50 px-2 py-0.5 rounded-lg">
-                                    {word.ipa}
+                                    {word.ipaUk ? `US ${word.ipa}` : word.ipa}
+                                </span>
+                            )}
+                            {word.ipaUk && (
+                                <span className="text-xs font-mono text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/50 px-2 py-0.5 rounded-lg">
+                                    UK {word.ipaUk}
                                 </span>
                             )}
                             {word.pos && (

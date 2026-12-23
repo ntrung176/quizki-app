@@ -68,16 +68,16 @@ const HomeStudyHub = ({ isJapaneseMode = true }) => {
     ] : [
         {
             id: 'english-vocab-hub',
-            title: 'Kho Từ TOEIC & IELTS',
-            subtitle: '24 chủ đề chuẩn + 6.5K từ mở Word Family',
+            title: 'Kho Từ CEFR • TOEIC • IELTS',
+            subtitle: 'Lộ trình A1→C2 (5.4K từ sạch) + 24 chủ đề SRS',
             icon: GraduationCap,
             iconClass: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
             route: ROUTES.ENGLISH_VOCAB,
         },
         {
             id: 'english-grammar',
-            title: '60 Chuyên Đề Ngữ Pháp',
-            subtitle: 'Lộ trình A1→C1 + 10 cặp bẫy & Ôn SRS',
+            title: '120 Chuyên Đề Ngữ Pháp',
+            subtitle: 'Lộ trình A1→C2 + 14 cặp bẫy & Ôn tập SRS',
             icon: Layers,
             iconClass: 'bg-teal-500/12 text-teal-600 dark:text-teal-400 border-teal-500/25',
             route: ROUTES.ENGLISH_GRAMMAR,

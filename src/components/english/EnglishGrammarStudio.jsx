@@ -100,8 +100,8 @@ const EnglishGrammarStudio = ({ userId: propUserId, awardXP }) => {
 
     const dueIds = useMemo(() => getDueEnglishGrammarIds(srsMap), [srsMap]);
     const duePoints = useMemo(() => {
-        const set = new Set(dueIds);
-        return allPoints.filter(p => set.has(p.id));
+        const byId = new Map(allPoints.map(p => [p.id, p]));
+        return dueIds.map(id => byId.get(id)).filter(Boolean);
     }, [allPoints, dueIds]);
 
     const savedCount = Object.keys(srsMap || {}).length;
@@ -180,6 +180,7 @@ const EnglishGrammarStudio = ({ userId: propUserId, awardXP }) => {
             <EnglishGrammarSrsReview
                 userId={userId}
                 duePoints={duePoints}
+                srsMap={srsMap}
                 onSrsMapUpdate={setSrsMap}
                 onExit={() => setIsSrsReviewOpen(false)}
                 awardXP={awardXP}
@@ -345,12 +346,12 @@ const EnglishGrammarStudio = ({ userId: propUserId, awardXP }) => {
         return (
             <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500">
                 <Loader2 className="w-8 h-8 animate-spin text-teal-500" />
-                <p className="text-sm font-bold">Đang nạp lộ trình 60 chuyên đề Ngữ pháp Tiếng Anh...</p>
+                <p className="text-sm font-bold">Đang nạp lộ trình Ngữ pháp Tiếng Anh A1 → C2...</p>
             </div>
         );
     }
 
-    // MAIN 60-POINT GRAMMAR CATALOG + SRS LAUNCHER
+    // MAIN 120-POINT CEFR A1-C2 GRAMMAR CATALOG + SRS LAUNCHER
     const currentModObj = modules.find(m => m.id === activeModuleId);
 
     return (
@@ -359,7 +360,7 @@ const EnglishGrammarStudio = ({ userId: propUserId, awardXP }) => {
             <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs">
                 <div>
                     <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                        <BookOpen className="w-5 h-5 text-teal-500" /> Lộ Trình {allPoints.length} Chuyên Đề Ngữ Pháp Tiếng Anh (A1 → IELTS C1)
+                        <BookOpen className="w-5 h-5 text-teal-500" /> Lộ Trình {allPoints.length} Chuyên Đề Ngữ Pháp Tiếng Anh (A1 → C2)
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         Đã hoàn thành bài tập: <strong>{completedTopics.size}/{allPoints.length}</strong> • Đã lưu SRS: <strong>{savedCount}</strong> • Cần ôn ngay: <strong className="text-rose-500">{duePoints.length}</strong>

@@ -238,18 +238,36 @@ const Flashcard = ({
         );
     };
 
+    const cefrBadgeText = isEnglishCard
+        ? (card?.cefr || (/^(A1|A2|B1|B2|C1|C2)$/i.test(String(card?.level || '').trim()) ? String(card.level).trim().toUpperCase() : ''))
+        : '';
+
     const renderTopCenterPosBadge = () => {
-        if (!shortPosText) return null;
+        if (!shortPosText && !cefrBadgeText) return null;
         return (
-            <span
-                title={fullPosText}
-                className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-black tracking-wide truncate max-w-[145px] sm:max-w-[220px] select-none ${isGradientVariant
-                    ? 'bg-white/20 text-white border border-white/25'
-                    : 'bg-slate-100/95 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-2xs'
-                    }`}
-            >
-                {shortPosText}
-            </span>
+            <div className="inline-flex items-center justify-center gap-1.5 max-w-[190px] sm:max-w-[260px]">
+                {cefrBadgeText && (
+                    <span
+                        className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-black tracking-wide select-none ${isGradientVariant
+                            ? 'bg-white/25 text-white border border-white/30'
+                            : 'bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 shadow-2xs'
+                            }`}
+                    >
+                        {cefrBadgeText}
+                    </span>
+                )}
+                {shortPosText && (
+                    <span
+                        title={fullPosText}
+                        className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-black tracking-wide truncate select-none ${isGradientVariant
+                            ? 'bg-white/20 text-white border border-white/25'
+                            : 'bg-slate-100/95 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 shadow-2xs'
+                            }`}
+                    >
+                        {shortPosText}
+                    </span>
+                )}
+            </div>
         );
     };
 
@@ -628,9 +646,16 @@ const Flashcard = ({
                             {/* Reading / IPA (POS badge moved cleanly to top-center of card!) */}
                             {isEnglishCard ? (
                                 formatIPA(card.ipa, card.front) && (cardSettings?.back?.ipa !== false) && (
-                                    <span className="text-sm sm:text-base font-mono font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-0.5 rounded-full border border-sky-200/60 dark:border-sky-800/60">
-                                        {formatIPA(card.ipa, card.front)}
-                                    </span>
+                                    <div className={`flex items-center ${flexJustifyClass} gap-1.5 flex-wrap`}>
+                                        <span className="text-sm sm:text-base font-mono font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-0.5 rounded-full border border-sky-200/60 dark:border-sky-800/60">
+                                            {card.ipaUk ? `US ${formatIPA(card.ipa, card.front)}` : formatIPA(card.ipa, card.front)}
+                                        </span>
+                                        {card.ipaUk && (
+                                            <span className="text-xs sm:text-sm font-mono font-bold text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-0.5 rounded-full border border-teal-200/60 dark:border-teal-800/60">
+                                                UK {card.ipaUk}
+                                            </span>
+                                        )}
+                                    </div>
                                 )
                             ) : (
                                 showReading && (

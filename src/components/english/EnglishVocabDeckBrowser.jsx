@@ -122,6 +122,16 @@ const EnglishVocabDeckBrowser = ({
         [themedDecks]
     );
 
+    const filteredCefrPacks = useMemo(() => {
+        const q = catalogSearch.trim().toLowerCase();
+        return (corpusManifest?.cefrPacks || []).filter(p => {
+            if (!q) return true;
+            return (p.title || '').toLowerCase().includes(q)
+                || (p.subtitle || '').toLowerCase().includes(q)
+                || (p.cefr || '').toLowerCase().includes(q);
+        });
+    }, [corpusManifest, catalogSearch]);
+
     const filteredCorpusPacks = useMemo(
         () => (corpusManifest?.packs || []).filter(p => trackFilter === 'all' || p.track === trackFilter),
         [corpusManifest, trackFilter]
@@ -209,8 +219,10 @@ const EnglishVocabDeckBrowser = ({
                     definitionEn: w.definitionEn || '',
                     meaningJa: w.meaningJa || '',
                     ipa: w.ipa,
+                    ipaUk: w.ipaUk || '',
                     pos: w.pos,
-                    level: w.level,
+                    cefr: w.cefr || '',
+                    level: w.cefr || w.level,
                     wordFamily: w.wordFamily || '',
                     synonym: w.synonym || '',
                     example: w.example || '',
@@ -255,8 +267,10 @@ const EnglishVocabDeckBrowser = ({
                 definitionEn: word.definitionEn || '',
                 meaningJa: word.meaningJa || '',
                 ipa: word.ipa,
+                ipaUk: word.ipaUk || '',
                 pos: word.pos,
-                level: word.level,
+                cefr: word.cefr || '',
+                level: word.cefr || word.level,
                 wordFamily: word.wordFamily || '',
                 synonym: word.synonym || '',
                 example: word.example || '',
@@ -360,9 +374,10 @@ const EnglishVocabDeckBrowser = ({
             {/* Compact Filter + Search + Accent Toolbar */}
             <div className="bg-white/95 dark:bg-slate-900/95 rounded-2xl border-2 border-slate-200 dark:border-slate-800 p-3 space-y-2.5 shadow-2xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 self-start">
+                    <div className="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 self-start">
                         {[
                             { id: 'all', label: 'Tất cả' },
+                            { id: 'cefr', label: 'CEFR A1–C2' },
                             { id: 'toeic', label: 'TOEIC' },
                             { id: 'ielts', label: 'IELTS' }
                         ].map(tab => (
@@ -396,10 +411,12 @@ const EnglishVocabDeckBrowser = ({
             </div>
 
             <EnglishVocabCatalogGrid
+                trackFilter={trackFilter}
                 themedDecks={themedDecks}
                 filteredCuratedDecks={filteredCuratedDecks}
                 totalThemedWords={totalThemedWords}
                 filteredCorpusPacks={filteredCorpusPacks}
+                cefrPacks={filteredCefrPacks}
                 corpusManifest={corpusManifest}
                 existingFrontSet={existingFrontSet}
                 importingKey={importingKey}

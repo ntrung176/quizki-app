@@ -1,7 +1,8 @@
 {
-  "version": 2,
-  "generatedAt": "2026-12-16T11:04:34.405Z",
+  "version": 3,
+  "generatedAt": "2026-12-23T03:19:19.086Z",
   "totalWords": 6532,
+  "uniqueWords": 5403,
   "packs": [
     {
       "id": "tsl",
@@ -14,7 +15,7 @@
       "accent": "emerald",
       "total": 1187,
       "unitSize": 25,
-      "source": "TSL 1.1 (CC BY-SA 4.0) + IPA US/UK"
+      "source": "TSL (CC BY-SA 4.0) + CEFR-J/Octanove + IPA US/UK + Wordset + Tatoeba"
     },
     {
       "id": "nawl",
@@ -27,7 +28,7 @@
       "accent": "teal",
       "total": 946,
       "unitSize": 25,
-      "source": "NAWL 1.0 (CC BY-SA 4.0) + IPA US/UK"
+      "source": "NAWL (CC BY-SA 4.0) + CEFR-J/Octanove + IPA US/UK + Wordset + Tatoeba"
     },
     {
       "id": "bsl",
@@ -40,7 +41,7 @@
       "accent": "sky",
       "total": 1700,
       "unitSize": 25,
-      "source": "BSL 1.01 (CC BY-SA 4.0) + IPA US/UK"
+      "source": "BSL (CC BY-SA 4.0) + CEFR-J/Octanove + IPA US/UK + Wordset + Tatoeba"
     },
     {
       "id": "ngsl",
@@ -53,7 +54,93 @@
       "accent": "amber",
       "total": 2699,
       "unitSize": 25,
-      "source": "NGSL 1.01 (CC BY-SA 4.0) + IPA US/UK"
+      "source": "NGSL (CC BY-SA 4.0) + CEFR-J/Octanove + IPA US/UK + Wordset + Tatoeba"
+    }
+  ],
+  "cefrPacks": [
+    {
+      "id": "cefr_a1",
+      "file": "cefr_a1.json",
+      "track": "cefr",
+      "cefr": "A1",
+      "badge": "CEFR A1 • Sơ cấp",
+      "level": "A1",
+      "title": "CEFR A1 — Nền tảng Sơ cấp",
+      "subtitle": "Từ vựng sinh tồn & giao tiếp hằng ngày thiết yếu nhất (IELTS 3.5–4.0 / TOEIC 300+)",
+      "accent": "emerald",
+      "total": 799,
+      "unitSize": 25,
+      "source": "CEFR-J 1.5 / Octanove C1-C2 + NGSL/TSL/BSL/NAWL (CC BY-SA 4.0) + IPA US/UK + Wordset + Tatoeba"
+    },
+    {
+      "id": "cefr_a2",
+      "file": "cefr_a2.json",
+      "track": "cefr",
+      "cefr": "A2",
+      "badge": "CEFR A2 • Căn bản",
+      "level": "A2",
+      "title": "CEFR A2 — Giao tiếp Căn bản",
+      "subtitle": "Mở rộng vốn từ đời sống, công việc cơ bản và du lịch (IELTS 4.5–5.0 / TOEIC 450+)",
+      "accent": "sky",
+      "total": 930,
+      "unitSize": 25,
+      "source": "CEFR-J 1.5 / Octanove C1-C2 + NGSL/TSL/BSL/NAWL (CC BY-SA 4.0) + IPA US/UK + Wordset + Tatoeba"
+    },
+    {
+      "id": "cefr_b1",
+      "file": "cefr_b1.json",
+      "track": "cefr",
+      "cefr": "B1",
+      "badge": "CEFR B1 • Trung cấp",
+      "level": "B1",
+      "title": "CEFR B1 — Trung cấp & TOEIC 600+",
+      "subtitle": "Từ vựng lõi giao tiếp độc lập, văn phòng và TOEIC 550–700 (IELTS 5.5)",
+      "accent": "teal",
+      "total": 1475,
+      "unitSize": 25,
+      "source": "CEFR-J 1.5 / Octanove C1-C2 + NGSL/TSL/BSL/NAWL (CC BY-SA 4.0) + IPA US/UK + Wordset + Tatoeba"
+    },
+    {
+      "id": "cefr_b2",
+      "file": "cefr_b2.json",
+      "track": "cefr",
+      "cefr": "B2",
+      "badge": "CEFR B2 • Trung cao",
+      "level": "B2",
+      "title": "CEFR B2 — Trung cao & TOEIC 800+",
+      "subtitle": "Từ vựng kinh doanh, báo chí, tranh luận & IELTS Band 6.5 (TOEIC 750–850)",
+      "accent": "amber",
+      "total": 1509,
+      "unitSize": 25,
+      "source": "CEFR-J 1.5 / Octanove C1-C2 + NGSL/TSL/BSL/NAWL (CC BY-SA 4.0) + IPA US/UK + Wordset + Tatoeba"
+    },
+    {
+      "id": "cefr_c1",
+      "file": "cefr_c1.json",
+      "track": "cefr",
+      "cefr": "C1",
+      "badge": "CEFR C1 • Học thuật",
+      "level": "C1",
+      "title": "CEFR C1 — Học thuật IELTS 7.5+",
+      "subtitle": "Từ vựng học thuật, phân tích chuyên sâu & IELTS Band 7.0–8.0 (TOEIC 900+)",
+      "accent": "emerald",
+      "total": 574,
+      "unitSize": 25,
+      "source": "CEFR-J 1.5 / Octanove C1-C2 + NGSL/TSL/BSL/NAWL (CC BY-SA 4.0) + IPA US/UK + Wordset + Tatoeba"
+    },
+    {
+      "id": "cefr_c2",
+      "file": "cefr_c2.json",
+      "track": "cefr",
+      "cefr": "C2",
+      "badge": "CEFR C2 • Tinh thông",
+      "level": "C2",
+      "title": "CEFR C2 — Tinh thông IELTS 8.5–9.0",
+      "subtitle": "Từ vựng học thuật tinh tế, sắc thái cao cấp cho IELTS Writing/Reading 8.5+",
+      "accent": "sky",
+      "total": 116,
+      "unitSize": 25,
+      "source": "CEFR-J 1.5 / Octanove C1-C2 + NGSL/TSL/BSL/NAWL (CC BY-SA 4.0) + IPA US/UK + Wordset + Tatoeba"
     }
   ]
 }
