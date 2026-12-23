@@ -28,6 +28,7 @@ import HomeQuickLaunchpad from '../home/HomeQuickLaunchpad';
 import HomeAddVocabModal from '../home/HomeAddVocabModal';
 import HomeTelemetryBar from '../home/HomeTelemetryBar';
 import EnglishQuickStartCard from '../home/EnglishQuickStartCard';
+import EnglishGuidedDailyCard from '../home/EnglishGuidedDailyCard';
 import HomeEnglishSearchBar from '../home/HomeEnglishSearchBar';
 import LandingScreen from '../landing/LandingScreen';
 
@@ -652,6 +653,15 @@ const HomeScreen = ({
                         />
                     )}
 
+                    {/* 1a. Today's Guided English Path (Vocab + Grammar + SRS in 1 click) */}
+                    {isEnglishMode && (
+                        <EnglishGuidedDailyCard
+                            userId={userId}
+                            vocabDueCount={stats?.dueCards ?? 0}
+                            onTriggerReview={handleTriggerReview}
+                        />
+                    )}
+
                     {/* 1b. One-Click English Quick-Start Onboarding (when English SRS deck is empty) */}
                     {isEnglishMode && !isVocabLoading && (stats?.totalCards ?? 0) === 0 && (
                         <EnglishQuickStartCard
@@ -672,7 +682,7 @@ const HomeScreen = ({
                             const vals = Object.values(enSrs || {});
                             const mastered = vals.filter(v => (v.reps || 0) >= 4 || (v.interval || 0) >= 1440 * 14).length;
                             return {
-                                total: vals.length || 120,
+                                total: vals.length || 365,
                                 mastered,
                                 dueCount: getDueEnglishGrammarIds(enSrs).length,
                                 isInitialLoading: false,

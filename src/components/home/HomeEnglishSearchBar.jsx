@@ -8,7 +8,7 @@ import {
     loadEnglishThemedDecks,
     loadEnglishCorpusPack
 } from '../../services/englishCorpusService';
-import { loadEnglishGrammar60 } from '../../services/englishGrammarSrsService';
+import { loadEnglishGrammar60, loadEnglishGrammarManifest } from '../../services/englishGrammarSrsService';
 import { speakEnglishWithAccent, getEnglishAccent } from '../../utils/audio';
 import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
 import { showToast } from '../../utils/toast';
@@ -21,9 +21,10 @@ const loadEnglishSearchIndex = async () => {
     if (loadingPromise) return loadingPromise;
 
     loadingPromise = (async () => {
-        const [themedData, grammarData, tsl, nawl, bsl, ngsl] = await Promise.all([
+        const [themedData, grammarData, grammarManifest, tsl, nawl, bsl, ngsl] = await Promise.all([
             loadEnglishThemedDecks().catch(() => null),
             loadEnglishGrammar60().catch(() => null),
+            loadEnglishGrammarManifest().catch(() => null),
             loadEnglishCorpusPack('tsl').catch(() => null),
             loadEnglishCorpusPack('nawl').catch(() => null),
             loadEnglishCorpusPack('bsl').catch(() => null),
@@ -83,6 +84,17 @@ const loadEnglishSearchIndex = async () => {
         }
 
         const grammarList = [];
+        for (const u of grammarManifest?.index || []) {
+            grammarList.push({
+                id: u.id,
+                title: `Unit ${u.unit}: ${u.title}`,
+                level: u.level || 'B1',
+                summary: u.titleVi || u.summary || '',
+                summaryEn: u.summary || '',
+                summaryJa: '',
+                moduleTitle: u.bookId === 'red' ? 'Bìa Đỏ' : u.bookId === 'blue' ? 'Bìa Xanh Dương' : 'Bìa Xanh Lá'
+            });
+        }
         for (const mod of grammarData?.modules || []) {
             for (const item of mod.items || []) {
                 grammarList.push({
@@ -246,7 +258,7 @@ const HomeEnglishSearchBar = ({ allCards = [], onSaveCard, awardXP }) => {
                         setIsOpen(true);
                         ensureIndex();
                     }}
-                    placeholder="Tra nhanh 5.400+ từ CEFR A1–C2, IPA & 120 ngữ pháp (vd: negotiate, inversion)..."
+                    placeholder="Tra nhanh 5.400+ từ CEFR A1–C2 & 365 Unit Ngữ pháp (vd: negotiate, inversion)..."
                     className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 outline-none"
                 />
                 {isLoading && <Loader2 className="w-4 h-4 animate-spin text-emerald-500 shrink-0" />}
@@ -271,7 +283,7 @@ const HomeEnglishSearchBar = ({ allCards = [], onSaveCard, awardXP }) => {
                     ) : !hasResults ? (
                         <div className="py-6 text-center space-y-2">
                             <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                                Không tìm thấy &ldquo;{query}&rdquo; trong kho 5.400+ từ & 120 ngữ pháp.
+                                Không tìm thấy &ldquo;{query}&rdquo; trong kho 5.400+ từ & 365 Unit Ngữ pháp.
                             </p>
                             <button
                                 type="button"

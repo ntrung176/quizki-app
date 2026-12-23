@@ -1,12 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import {
-    BookOpen, CheckCircle2, XCircle, Volume2, Plus, Highlighter,
+    CheckCircle2, XCircle, Highlighter,
     ChevronLeft, Sparkles, Clock, RotateCcw, FileText, ArrowRightLeft
 } from 'lucide-react';
 import { ENGLISH_READING_PASSAGES } from '../../data/english/englishReadingData';
+import { lookupEnglishWord } from '../../services/englishDictionaryLookup';
+import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
 import { speakEnglishWithAccent } from '../../utils/audio';
 import { playCorrectSound, playIncorrectSound } from '../../utils/soundEffects';
 import { showToast } from '../../utils/toast';
+import EnglishReadingLookupBar from './EnglishReadingLookupBar';
 
 const TYPE_FILTERS = [
     { id: 'all', label: 'Tất cả bài đọc' },
@@ -16,6 +19,7 @@ const TYPE_FILTERS = [
 ];
 
 const EnglishReadingStudio = ({ allCards = [], onSaveNewCard, awardXP }) => {
+    const { isEnglishExplanation, isJapaneseExplanation } = useExplanationLanguage();
     const [typeFilter, setTypeFilter] = useState('all');
     const [selectedId, setSelectedId] = useState(null);
     const [mobilePane, setMobilePane] = useState('passage'); // 'passage' | 'questions'
@@ -55,14 +59,23 @@ const EnglishReadingStudio = ({ allCards = [], onSaveNewCard, awardXP }) => {
         });
     };
 
-    const handleWordClick = (rawToken, paragraphText) => {
+    const handleWordClick = async (rawToken, paragraphText) => {
         const clean = rawToken.replace(/^[^a-zA-Z]+|[^a-zA-Z'-]+$/g, '');
         if (!clean || clean.length < 2) return;
         speakEnglishWithAccent(clean);
-        // Extract surrounding sentence as context example
         const sentences = paragraphText.split(/(?<=[.!?])\s+/);
         const matchedSentence = sentences.find(s => s.toLowerCase().includes(clean.toLowerCase())) || paragraphText.slice(0, 150);
-        setSelectedWordInfo({ word: clean, sentence: matchedSentence.trim() });
+        setSelectedWordInfo({ word: clean, sentence: matchedSentence.trim(), loading: true, entry: null });
+        try {
+            const res = await lookupEnglishWord(clean);
+            setSelectedWordInfo(prev => (
+                prev && prev.word === clean
+                    ? { ...prev, loading: false, entry: res?.entry || null }
+                    : prev
+            ));
+        } catch {
+            setSelectedWordInfo(prev => (prev && prev.word === clean ? { ...prev, loading: false } : prev));
+        }
     };
 
     const handleQuickSaveWord = async () => {
@@ -71,25 +84,37 @@ const EnglishReadingStudio = ({ allCards = [], onSaveNewCard, awardXP }) => {
             showToast('Vui lòng đăng nhập để lưu từ vào Sổ tay SRS!', 'warning');
             return;
         }
-        const lower = selectedWordInfo.word.toLowerCase();
-        if (existingFrontSet.has(lower)) {
-            showToast(`"${selectedWordInfo.word}" đã có sẵn trong Sổ tay SRS!`, 'info');
+        const entry = selectedWordInfo.entry;
+        const saveFront = entry?.front || selectedWordInfo.word;
+        if (existingFrontSet.has(saveFront.trim().toLowerCase())) {
+            showToast(`"${saveFront}" đã có sẵn trong Sổ tay SRS!`, 'info');
             return;
         }
         try {
+            const nuanceParts = [
+                entry?.collocations ? `Collocations: ${entry.collocations}` : '',
+                `Lưu từ bài đọc: ${activePassage?.title || 'Reading Studio'}`
+            ].filter(Boolean);
             await onSaveNewCard({
-                front: selectedWordInfo.word,
-                back: '(Bấm AI bổ sung nghĩa hoặc chỉnh sửa trong Sổ tay)',
-                ipa: '',
-                pos: '',
-                level: activePassage?.level || 'B2',
-                example: selectedWordInfo.sentence,
-                exampleMeaning: '',
-                nuance: `Lưu từ bài đọc: ${activePassage?.title || 'Reading Studio'}`,
+                front: saveFront,
+                back: entry?.back || '(Bấm AI bổ sung nghĩa hoặc chỉnh sửa trong Sổ tay)',
+                definitionEn: entry?.definitionEn || '',
+                meaningJa: entry?.meaningJa || '',
+                ipa: entry?.ipa || '',
+                ipaUk: entry?.ipaUk || '',
+                pos: entry?.pos || '',
+                cefr: entry?.cefr || '',
+                level: entry?.cefr || activePassage?.level || 'B2',
+                wordFamily: entry?.wordFamily || '',
+                synonym: entry?.synonym || '',
+                example: selectedWordInfo.sentence || entry?.example || '',
+                exampleMeaning: entry?.exampleMeaning || '',
+                nuance: nuanceParts.join('\n'),
                 targetLanguage: 'en',
                 action: 'continue'
             });
-            showToast(`Đã lưu "${selectedWordInfo.word}" kèm câu ngữ cảnh vào Sổ tay SRS!`, 'success');
+            showToast(`Đã lưu "${saveFront}" kèm đầy đủ nghĩa & câu ngữ cảnh vào SRS!`, 'success');
+            awardXP?.(3);
             setSelectedWordInfo(null);
         } catch (_) {
             showToast('Không thể lưu từ vựng.', 'error');
@@ -159,44 +184,15 @@ const EnglishReadingStudio = ({ allCards = [], onSaveNewCard, awardXP }) => {
                     </div>
                 </div>
 
-                {/* Clicked Word Floating Action Bar (Pronounce + Save to SRS) */}
-                {selectedWordInfo && (
-                    <div className="bg-sky-50 dark:bg-sky-950/50 border-2 border-sky-300 dark:border-sky-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5 animate-fade-in">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <button
-                                type="button"
-                                onClick={() => speakEnglishWithAccent(selectedWordInfo.word)}
-                                className="w-8 h-8 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0 cursor-pointer"
-                            >
-                                <Volume2 className="w-4 h-4" />
-                            </button>
-                            <div className="min-w-0">
-                                <p className="text-sm font-black text-sky-900 dark:text-sky-100">
-                                    {selectedWordInfo.word}
-                                </p>
-                                <p className="text-[11px] text-sky-700 dark:text-sky-300 truncate max-w-md">
-                                    Ngữ cảnh: &ldquo;{selectedWordInfo.sentence}&rdquo;
-                                </p>
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                                type="button"
-                                onClick={handleQuickSaveWord}
-                                className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 border-b-3 border-emerald-700 text-white text-xs font-black inline-flex items-center gap-1 cursor-pointer"
-                            >
-                                <Plus className="w-3.5 h-3.5" /> Lưu vào SRS
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setSelectedWordInfo(null)}
-                                className="px-2 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-slate-500 text-xs font-bold cursor-pointer"
-                            >
-                                Đóng
-                            </button>
-                        </div>
-                    </div>
-                )}
+                {/* Clicked Word Instant 0ms Dictionary Action Bar */}
+                <EnglishReadingLookupBar
+                    selectedWordInfo={selectedWordInfo}
+                    existingFrontSet={existingFrontSet}
+                    isEnglishExplanation={isEnglishExplanation}
+                    isJapaneseExplanation={isJapaneseExplanation}
+                    onQuickSaveWord={handleQuickSaveWord}
+                    onClose={() => setSelectedWordInfo(null)}
+                />
 
                 {/* Mobile Pane Switcher */}
                 <div className="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl lg:hidden">

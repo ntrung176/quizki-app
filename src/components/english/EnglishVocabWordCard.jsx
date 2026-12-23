@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
 import { Volume2, Plus, Check, Tag, Eye } from 'lucide-react';
 import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
+import EnglishLookupText from './EnglishLookupText';
 
 const EnglishVocabWordCard = ({
     word,
     idx,
     isSaved,
     speakingWord,
+    allCards = [],
     onSpeak,
-    onSave
+    onSave,
+    onSaveNewCard,
+    awardXP
 }) => {
     const { isEnglishExplanation, isJapaneseExplanation } = useExplanationLanguage();
     const [revealVi, setRevealVi] = useState(false);
@@ -136,8 +140,14 @@ const EnglishVocabWordCard = ({
                     >
                         <Volume2 className="w-3.5 h-3.5" />
                     </button>
-                    <div className="text-xs space-y-0.5">
-                        <p className="font-semibold text-slate-800 dark:text-slate-100">{word.example}</p>
+                    <div className="text-xs space-y-0.5 flex-1 min-w-0">
+                        <EnglishLookupText
+                            text={word.example}
+                            className="font-semibold text-slate-800 dark:text-slate-100"
+                            allCards={allCards}
+                            onSaveNewCard={onSaveNewCard}
+                            awardXP={awardXP}
+                        />
                         {showVi && word.exampleMeaning && (
                             <p className="text-slate-500 dark:text-slate-400">{word.exampleMeaning}</p>
                         )}

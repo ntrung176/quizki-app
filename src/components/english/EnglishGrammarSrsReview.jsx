@@ -55,7 +55,12 @@ const EnglishGrammarSrsReview = ({
 
     const currentSrs = srsMap?.[current.id];
     const quizList = Array.isArray(current.quiz) ? current.quiz : [];
-    const sampleQuiz = quizList.length > 0 ? quizList[(currentSrs?.reps || 0) % quizList.length] : null;
+    const fillList = Array.isArray(current.fill) ? current.fill : [];
+    const combinedChecks = [
+        ...quizList.map(q => ({ q: q.q, answerText: q.options?.[q.answer], explain: q.explain, explainEn: q.explainEn })),
+        ...fillList.map(f => ({ q: f.q, answerText: f.answer, explain: f.explain, explainEn: '' }))
+    ];
+    const sampleCheck = combinedChecks.length > 0 ? combinedChecks[(currentSrs?.reps || 0) % combinedChecks.length] : null;
     const intervalLabels = getEnglishGrammarRatingLabels(currentSrs, current.id);
     const resolvedSummary = isEnglishExplanation && current.summaryEn
         ? current.summaryEn
@@ -111,16 +116,21 @@ const EnglishGrammarSrsReview = ({
                 </div>
 
                 {/* Front Prompt */}
-                <div className="text-center space-y-3 py-3">
+                <div className="text-center space-y-2.5 py-3">
                     <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
-                        {current.title}
+                        {current.unit ? `Unit ${current.unit}: ${current.title}` : current.title}
                     </h2>
-                    {sampleQuiz && (
+                    {current.titleVi && (
+                        <p className="text-xs sm:text-sm font-bold text-teal-600 dark:text-teal-400">
+                            {current.titleVi}
+                        </p>
+                    )}
+                    {sampleCheck && (
                         <div className="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 text-sm font-bold text-slate-800 dark:text-slate-100">
                             <p className="text-[11px] font-black uppercase text-sky-600 dark:text-sky-400 mb-1">
                                 Câu kiểm tra nhanh:
                             </p>
-                            {sampleQuiz.q}
+                            {sampleCheck.q}
                         </div>
                     )}
                 </div>
@@ -153,13 +163,13 @@ const EnglishGrammarSrsReview = ({
                         </div>
 
                         {/* Sample Answer */}
-                        {sampleQuiz && (
+                        {sampleCheck && (
                             <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs space-y-1">
                                 <p className="font-black text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
-                                    <CheckCircle2 className="w-3.5 h-3.5" /> Đáp án câu kiểm tra: {sampleQuiz.options?.[sampleQuiz.answer]}
+                                    <CheckCircle2 className="w-3.5 h-3.5" /> Đáp án câu kiểm tra: {sampleCheck.answerText}
                                 </p>
                                 <p className="text-slate-600 dark:text-slate-300">
-                                    {isEnglishExplanation && sampleQuiz.explainEn ? sampleQuiz.explainEn : sampleQuiz.explain}
+                                    {isEnglishExplanation && sampleCheck.explainEn ? sampleCheck.explainEn : sampleCheck.explain}
                                 </p>
                             </div>
                         )}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Plus, Check, Loader2, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Check, Loader2, Search, Play, CheckCircle2 } from 'lucide-react';
 import EnglishVocabWordCard from './EnglishVocabWordCard';
 
 const EnglishVocabDetailView = ({
@@ -15,16 +15,22 @@ const EnglishVocabDetailView = ({
     existingFrontSet,
     importingKey,
     importedKeys,
+    completedUnitKeys = new Set(),
+    allCards = [],
     searchQuery,
     setSearchQuery,
     speakingWord,
     renderAccentBar,
     onBack,
     onImportWords,
+    onStartQuickStudy,
     onSpeak,
-    onSaveSingleWord
+    onSaveSingleWord,
+    onSaveNewCard,
+    awardXP
 }) => {
     const importKey = isCorpusView ? `${activeSource.id}_u${unitPage}` : activeSource.id;
+    const isUnitDone = completedUnitKeys.has(importKey);
     const packLabel = activeSource.cefr
         ? `CEFR ${activeSource.cefr}`
         : activeSource.id.toUpperCase();
@@ -46,26 +52,46 @@ const EnglishVocabDetailView = ({
                         <ChevronLeft className="w-4 h-4" /> Tất cả kho từ
                     </button>
 
-                    <button
-                        type="button"
-                        disabled={importingKey === importKey}
-                        onClick={() => onImportWords(unitWords, folderName, activeSource.subtitle, importKey)}
-                        className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl border-b-4 active:translate-y-0.5 active:border-b-2 text-xs sm:text-sm font-black transition-all cursor-pointer disabled:opacity-60 ${style.btn}`}
-                    >
-                        {importingKey === importKey ? (
-                            <><Loader2 className="w-4 h-4 animate-spin" /> Đang lưu vào Sổ tay...</>
-                        ) : (newCountInView === 0 || importedKeys.has(importKey)) ? (
-                            <><Check className="w-4 h-4" /> Đã lưu bài này vào Sổ tay SRS</>
-                        ) : (
-                            <><Plus className="w-4 h-4" /> Lưu {newCountInView} từ bài này vào SRS</>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {onStartQuickStudy && unitWords.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => onStartQuickStudy(unitWords, folderName, importKey)}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 active:border-b-2 text-white text-xs sm:text-sm font-black transition-all cursor-pointer"
+                            >
+                                <Play className="w-4 h-4 fill-current" /> Học ngay Unit này
+                            </button>
                         )}
-                    </button>
+                        <button
+                            type="button"
+                            disabled={importingKey === importKey}
+                            onClick={() => onImportWords(unitWords, folderName, activeSource.subtitle, importKey)}
+                            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl border-b-4 active:translate-y-0.5 active:border-b-2 text-xs sm:text-sm font-black transition-all cursor-pointer disabled:opacity-60 ${
+                                onStartQuickStudy ? 'bg-sky-500 hover:bg-sky-400 border-sky-700 text-white' : style.btn
+                            }`}
+                        >
+                            {importingKey === importKey ? (
+                                <><Loader2 className="w-4 h-4 animate-spin" /> Đang lưu vào Sổ tay...</>
+                            ) : (newCountInView === 0 || importedKeys.has(importKey)) ? (
+                                <><Check className="w-4 h-4" /> Đã lưu vào Sổ tay SRS</>
+                            ) : (
+                                <><Plus className="w-4 h-4" /> Lưu {newCountInView} từ vào SRS</>
+                            )}
+                        </button>
+                    </div>
                 </div>
 
                 <div>
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-black border ${style.badge}`}>
-                        {activeSource.badge}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-black border ${style.badge}`}>
+                            {activeSource.badge}
+                        </span>
+                        {isUnitDone && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 text-[11px] font-black">
+                                <CheckCircle2 className="w-3.5 h-3.5" /> Đã học Unit này
+                            </span>
+                        )}
+                    </div>
                     <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-1.5">
                         {activeSource.title}
                     </h2>
@@ -137,8 +163,11 @@ const EnglishVocabDetailView = ({
                         idx={idx}
                         isSaved={existingFrontSet.has(w.front.trim().toLowerCase())}
                         speakingWord={speakingWord}
+                        allCards={allCards}
                         onSpeak={onSpeak}
                         onSave={onSaveSingleWord}
+                        onSaveNewCard={onSaveNewCard}
+                        awardXP={awardXP}
                     />
                 ))}
             </div>

@@ -921,6 +921,7 @@ const AppRoutes = ({
                     path={ROUTES.ENGLISH_VOCAB}
                     element={
                         <EnglishVocabLibraryScreen
+                            userId={userId}
                             allCards={allCards}
                             onAddFolder={onAddFolder}
                             handleSaveNewCard={handleSaveNewCard}
@@ -932,7 +933,14 @@ const AppRoutes = ({
                 {/* Ngữ Pháp Tiếng Anh Độc Lập (60 bài + SRS) */}
                 <Route
                     path={ROUTES.ENGLISH_GRAMMAR}
-                    element={<EnglishGrammarScreen userId={userId} awardXP={awardXP} />}
+                    element={
+                        <EnglishGrammarScreen
+                            userId={userId}
+                            allCards={allCards}
+                            handleSaveNewCard={handleSaveNewCard}
+                            awardXP={awardXP}
+                        />
+                    }
                 />
 
                 {/* Phòng Luyện Nói Tiếng Anh (IELTS Speaking Mock + Chat AI 1-1) */}

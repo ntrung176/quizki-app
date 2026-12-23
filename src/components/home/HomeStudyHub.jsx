@@ -76,8 +76,8 @@ const HomeStudyHub = ({ isJapaneseMode = true }) => {
         },
         {
             id: 'english-grammar',
-            title: '120 Chuyên Đề Ngữ Pháp',
-            subtitle: 'Lộ trình A1→C2 + 14 cặp bẫy & Ôn tập SRS',
+            title: '365 Unit Ngữ Pháp (3 Tập)',
+            subtitle: 'Đỏ A1–B1 • Xanh B1–B2 • Lá C1–C2 + Mở rộng SRS',
             icon: Layers,
             iconClass: 'bg-teal-500/12 text-teal-600 dark:text-teal-400 border-teal-500/25',
             route: ROUTES.ENGLISH_GRAMMAR,

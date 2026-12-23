@@ -1155,8 +1155,8 @@ const StatsScreen = ({ totalCards = 0, profile: rawProfile, allCards = [], daily
                                 {isEnglishMode ? (
                                     <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
                                         <span className="text-slate-400 text-[10px] block font-sans">NGỮ PHÁP ANH</span>
-                                        <span className="font-bold text-slate-800 dark:text-slate-100">120 chuyên đề A1–C2</span>
-                                        <span className="text-[10px] text-emerald-600 block mt-0.5">+ Số điểm đã thuộc SRS</span>
+                                        <span className="font-bold text-slate-800 dark:text-slate-100">365 Unit (3 Tập A1–C2)</span>
+                                        <span className="text-[10px] text-emerald-600 block mt-0.5">+ Số bài đã thuộc SRS</span>
                                     </div>
                                 ) : (
                                     <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">

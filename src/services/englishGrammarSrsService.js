@@ -10,12 +10,41 @@ import { calculateAnkiSRS, isSrsCardDue, getLearnAheadLimitMs, getCardPreviewInt
 import { getSafeLocalDateString } from '../utils/streakHelper';
 
 const STORAGE_PREFIX = 'quizki_en_grammar_srs_v1_';
-const DATA_CACHE_VERSION = 'v20261223_v4';
+const DATA_CACHE_VERSION = 'v20261223_v5';
 let grammarDbCache = null;
+let grammarManifestCache = null;
+let grammarAppendixCache = null;
+const grammarBookCache = new Map();
 
 const getBaseDataUrl = () => {
     const base = (import.meta.env && import.meta.env.BASE_URL) ? import.meta.env.BASE_URL : '/';
     return `${base.replace(/\/$/, '')}/data/english`;
+};
+
+export const loadEnglishGrammarManifest = async () => {
+    if (grammarManifestCache) return grammarManifestCache;
+    const res = await fetch(`${getBaseDataUrl()}/grammar_manifest.json?v=${DATA_CACHE_VERSION}`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    grammarManifestCache = await res.json();
+    return grammarManifestCache;
+};
+
+export const loadEnglishGrammarBook = async (bookId) => {
+    if (!bookId) return null;
+    if (grammarBookCache.has(bookId)) return grammarBookCache.get(bookId);
+    const res = await fetch(`${getBaseDataUrl()}/grammar_${bookId}.json?v=${DATA_CACHE_VERSION}`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    grammarBookCache.set(bookId, data);
+    return data;
+};
+
+export const loadEnglishGrammarAppendix = async () => {
+    if (grammarAppendixCache) return grammarAppendixCache;
+    const res = await fetch(`${getBaseDataUrl()}/grammar_appendix.json?v=${DATA_CACHE_VERSION}`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    grammarAppendixCache = await res.json();
+    return grammarAppendixCache;
 };
 
 export const loadEnglishGrammar60 = async () => {
@@ -33,6 +62,54 @@ export const loadEnglishGrammar60 = async () => {
 };
 
 export const loadEnglishGrammarDb = loadEnglishGrammar60;
+
+/**
+ * Resolve any list of saved English grammar SRS IDs across all 3 Books (red/blue/green)
+ * AND legacy 120-point IDs (`en_g01`..`en_g120`) without eagerly fetching unneeded books.
+ */
+export const resolveEnglishGrammarPointsByIds = async (ids = []) => {
+    if (!Array.isArray(ids) || ids.length === 0) return [];
+    const needBooks = new Set();
+    let needLegacy = false;
+    for (const id of ids) {
+        const s = String(id || '');
+        if (s.startsWith('red_')) needBooks.add('red');
+        else if (s.startsWith('blue_')) needBooks.add('blue');
+        else if (s.startsWith('green_')) needBooks.add('green');
+        else needLegacy = true;
+    }
+
+    const byId = new Map();
+    const tasks = [];
+    for (const bId of needBooks) {
+        tasks.push(
+            loadEnglishGrammarBook(bId)
+                .then(book => {
+                    for (const sec of book?.sections || []) {
+                        for (const u of sec.units || []) {
+                            byId.set(u.id, { ...u, _sectionTitle: sec.title, _bookTitle: book.title });
+                        }
+                    }
+                })
+                .catch(() => {})
+        );
+    }
+    if (needLegacy) {
+        tasks.push(
+            loadEnglishGrammar60()
+                .then(dbData => {
+                    for (const mod of dbData?.modules || []) {
+                        for (const it of mod.items || []) {
+                            byId.set(it.id, { ...it, _sectionTitle: mod.title });
+                        }
+                    }
+                })
+                .catch(() => {})
+        );
+    }
+    await Promise.all(tasks);
+    return ids.map(id => byId.get(id)).filter(Boolean);
+};
 
 export const loadEnglishThemedDecks = async () => {
     const res = await fetch(`${getBaseDataUrl()}/themed_decks.json?v=${DATA_CACHE_VERSION}`, { cache: 'no-cache' });
@@ -106,6 +183,32 @@ export const saveGrammarPointToSrs = async (userId, pointId) => {
     writeLocalEnglishGrammarSrs(userId, next);
     persistCloudSrs(userId, next);
     return next;
+};
+
+export const saveManyGrammarPointsToSrs = async (userId, pointIds = []) => {
+    const current = readLocalEnglishGrammarSrs(userId);
+    const now = Date.now();
+    let added = 0;
+    const next = { ...current };
+    for (const pointId of pointIds) {
+        if (!pointId || next[pointId]) continue;
+        next[pointId] = {
+            id: pointId,
+            addedAt: now + added,
+            updatedAt: now,
+            nextReview: now,
+            interval: 0,
+            ease: 2.5,
+            reps: 0,
+            state: 'NEW'
+        };
+        added++;
+    }
+    if (added > 0) {
+        writeLocalEnglishGrammarSrs(userId, next);
+        persistCloudSrs(userId, next);
+    }
+    return { nextMap: next, added };
 };
 
 export const removeGrammarPointFromSrs = async (userId, pointId) => {

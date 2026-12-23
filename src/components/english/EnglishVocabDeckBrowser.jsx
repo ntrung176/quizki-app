@@ -1,4 +1,6 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { getAuth } from 'firebase/auth';
 import { Loader2, Search } from 'lucide-react';
 import { ENGLISH_VOCAB_DECKS } from '../../data/english/englishVocabDecks';
 import {
@@ -6,12 +8,18 @@ import {
     loadEnglishCorpusPack,
     loadEnglishThemedDecks
 } from '../../services/englishCorpusService';
-import { ENGLISH_ACCENTS, getEnglishAccent, setEnglishAccent, speakEnglishWithAccent } from '../../utils/audio';
+import {
+    readLocalEnglishProgress,
+    syncEnglishProgressFromCloud,
+    markEnglishVocabUnitDone
+} from '../../services/englishProgressService';
+import { getEnglishAccent, setEnglishAccent, speakEnglishWithAccent } from '../../utils/audio';
 import { useExplanationLanguage } from '../../hooks/useExplanationLanguage';
-import { getExplanationOptions } from '../../utils/explanationLanguage';
 import { showToast } from '../../utils/toast';
 import EnglishVocabDetailView from './EnglishVocabDetailView';
 import EnglishVocabCatalogGrid from './EnglishVocabCatalogGrid';
+import EnglishVocabQuickStudy from './EnglishVocabQuickStudy';
+import EnglishVocabAccentBar from './EnglishVocabAccentBar';
 
 const ACCENT_STYLES = {
     emerald: {
@@ -39,11 +47,14 @@ const ACCENT_STYLES = {
 const UNIT_SIZE = 25;
 
 const EnglishVocabDeckBrowser = ({
+    userId: propUserId,
     allCards = [],
     onAddFolder,
     onSaveNewCard,
     awardXP
 }) => {
+    const userId = propUserId || getAuth().currentUser?.uid || null;
+    const [searchParams, setSearchParams] = useSearchParams();
     const {
         explanationLanguage,
         isEnglishExplanation,
@@ -59,6 +70,10 @@ const EnglishVocabDeckBrowser = ({
     const [isLoadingPack, setIsLoadingPack] = useState(false);
     const [unitPage, setUnitPage] = useState(0);
     const [catalogSearch, setCatalogSearch] = useState('');
+    const [quickStudySession, setQuickStudySession] = useState(null); // { title, unitKey, words }
+    const [completedUnitKeys, setCompletedUnitKeys] = useState(
+        () => new Set(readLocalEnglishProgress(userId).vocabUnitDoneIds || [])
+    );
 
     const [searchQuery, setSearchQuery] = useState('');
     const [accent, setAccentState] = useState(() => getEnglishAccent());
@@ -81,22 +96,51 @@ const EnglishVocabDeckBrowser = ({
         return () => { active = false; };
     }, []);
 
-    const handleOpenCorpusPack = async (packId) => {
+    useEffect(() => {
+        if (!userId) return;
+        syncEnglishProgressFromCloud(userId)
+            .then(p => setCompletedUnitKeys(new Set(p.vocabUnitDoneIds || [])))
+            .catch(() => {});
+    }, [userId]);
+
+    const handleOpenCorpusPack = useCallback(async (packId, initialUnit = 0, autoStudy = false) => {
         setSelectedCorpusPackId(packId);
         setSelectedDeckId(null);
-        setUnitPage(0);
+        setUnitPage(Math.max(0, initialUnit));
         setSearchQuery('');
+        setQuickStudySession(null);
         setIsLoadingPack(true);
         try {
             const pack = await loadEnglishCorpusPack(packId);
             setLoadedPack(pack);
+            if (autoStudy && pack?.words?.length > 0) {
+                const units = Math.max(1, Math.ceil(pack.words.length / UNIT_SIZE));
+                const safePage = Math.min(Math.max(0, initialUnit), units - 1);
+                const slice = pack.words.slice(safePage * UNIT_SIZE, (safePage + 1) * UNIT_SIZE);
+                const packLabel = pack.cefr ? `CEFR ${pack.cefr}` : pack.id.toUpperCase();
+                setQuickStudySession({
+                    title: `${packLabel} • Unit ${safePage + 1} (${safePage * UNIT_SIZE + 1}–${safePage * UNIT_SIZE + slice.length})`,
+                    unitKey: `${pack.id}_u${safePage}`,
+                    words: slice
+                });
+            }
         } catch (err) {
             showToast('Không thể tải gói từ vựng mở: ' + err.message, 'error');
             setSelectedCorpusPackId(null);
         } finally {
             setIsLoadingPack(false);
         }
-    };
+    }, []);
+
+    // URL deep-link support: /english/vocab?pack=cefr_b1&unit=0&study=1
+    useEffect(() => {
+        const qPack = searchParams.get('pack');
+        if (!qPack) return;
+        const qUnit = Number(searchParams.get('unit') || 0) || 0;
+        const qStudy = searchParams.get('study') === '1';
+        setSearchParams({}, { replace: true });
+        handleOpenCorpusPack(qPack, qUnit, qStudy);
+    }, [searchParams, setSearchParams, handleOpenCorpusPack]);
 
     const existingFrontSet = useMemo(() => {
         return new Set(
@@ -197,7 +241,7 @@ const EnglishVocabDeckBrowser = ({
         if (newWords.length === 0) {
             showToast(`Toàn bộ ${wordsToImport.length} từ trong bài này đã có sẵn trong Sổ tay của bạn!`, 'info');
             setImportedKeys(prev => new Set(prev).add(key));
-            return;
+            return { savedCount: 0, skipped: wordsToImport.length };
         }
 
         setImportingKey(key);
@@ -243,9 +287,11 @@ const EnglishVocabDeckBrowser = ({
                 'success'
             );
             if (awardXP && savedCount > 0) awardXP(Math.min(20, savedCount * 2));
+            return { savedCount, skipped };
         } catch (err) {
             console.error('Import English vocab error:', err);
             showToast('Có lỗi khi lưu từ vựng. Vui lòng thử lại.', 'error');
+            return { savedCount: 0, skipped: 0 };
         } finally {
             setImportingKey(null);
         }
@@ -285,45 +331,13 @@ const EnglishVocabDeckBrowser = ({
         }
     };
 
-    // Compact Accent + Explanation Language Bar Helper (Fixes item.id bug)
     const renderAccentBar = () => (
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-800/70 rounded-2xl px-3 py-2 border border-slate-200/80 dark:border-slate-700/80">
-            <div className="flex flex-wrap items-center gap-1">
-                <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 mr-1">
-                    Giọng:
-                </span>
-                {[...ENGLISH_ACCENTS, { id: 'random', short: '4 giọng', flag: '🎲' }].map(item => (
-                    <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleChangeAccent(item.id)}
-                        className={`px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
-                            accent === item.id
-                                ? 'bg-sky-500 text-white border-b-2 border-sky-700 shadow-xs'
-                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-sky-300'
-                        }`}
-                    >
-                        {item.flag} {item.short}
-                    </button>
-                ))}
-            </div>
-            <div className="inline-flex items-center gap-0.5 rounded-lg bg-white dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-                {getExplanationOptions(true).map(opt => (
-                    <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setExplanationLanguage(opt.id)}
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-black transition-all cursor-pointer ${
-                            explanationLanguage === opt.id
-                                ? opt.badgeCls
-                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                        }`}
-                    >
-                        {opt.shortLabel}
-                    </button>
-                ))}
-            </div>
-        </div>
+        <EnglishVocabAccentBar
+            accent={accent}
+            onChangeAccent={handleChangeAccent}
+            explanationLanguage={explanationLanguage}
+            onChangeExplanationLanguage={setExplanationLanguage}
+        />
     );
 
     // DETAIL VIEW (Curated Deck OR Lazy-Loaded Open Corpus Pack)
@@ -334,6 +348,43 @@ const EnglishVocabDeckBrowser = ({
                     <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
                     <p className="text-sm font-bold">Đang nạp kho từ vựng chuẩn mở...</p>
                 </div>
+            );
+        }
+
+        if (quickStudySession) {
+            const nextPage = unitPage + 1;
+            const hasNextUnit = isCorpusView && nextPage < totalUnits;
+            return (
+                <EnglishVocabQuickStudy
+                    title={quickStudySession.title}
+                    unitKey={quickStudySession.unitKey}
+                    words={quickStudySession.words}
+                    allPoolWords={activeSource.words || []}
+                    accent={accent}
+                    hasNextUnit={hasNextUnit}
+                    awardXP={awardXP}
+                    onCompleteAndAutoSrs={async (studiedWords) => {
+                        markEnglishVocabUnitDone(userId, quickStudySession.unitKey);
+                        setCompletedUnitKeys(prev => new Set(prev).add(quickStudySession.unitKey));
+                        return handleImportWordsToSrs(
+                            studiedWords,
+                            quickStudySession.title,
+                            activeSource.subtitle,
+                            quickStudySession.unitKey
+                        );
+                    }}
+                    onNextUnit={hasNextUnit ? () => {
+                        setUnitPage(nextPage);
+                        const slice = (activeSource.words || []).slice(nextPage * UNIT_SIZE, (nextPage + 1) * UNIT_SIZE);
+                        const packLabel = activeSource.cefr ? `CEFR ${activeSource.cefr}` : activeSource.id.toUpperCase();
+                        setQuickStudySession({
+                            title: `${packLabel} • Unit ${nextPage + 1} (${nextPage * UNIT_SIZE + 1}–${nextPage * UNIT_SIZE + slice.length})`,
+                            unitKey: `${activeSource.id}_u${nextPage}`,
+                            words: slice
+                        });
+                    } : undefined}
+                    onExit={() => setQuickStudySession(null)}
+                />
             );
         }
 
@@ -351,6 +402,8 @@ const EnglishVocabDeckBrowser = ({
                 existingFrontSet={existingFrontSet}
                 importingKey={importingKey}
                 importedKeys={importedKeys}
+                completedUnitKeys={completedUnitKeys}
+                allCards={allCards}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 speakingWord={speakingWord}
@@ -360,10 +413,18 @@ const EnglishVocabDeckBrowser = ({
                     setSelectedCorpusPackId(null);
                     setLoadedPack(null);
                     setSearchQuery('');
+                    setQuickStudySession(null);
                 }}
                 onImportWords={handleImportWordsToSrs}
+                onStartQuickStudy={(wordsList, folderName, key) => setQuickStudySession({
+                    title: folderName,
+                    unitKey: key,
+                    words: wordsList
+                })}
                 onSpeak={handleSpeak}
                 onSaveSingleWord={handleSaveSingleWord}
+                onSaveNewCard={onSaveNewCard}
+                awardXP={awardXP}
             />
         );
     }

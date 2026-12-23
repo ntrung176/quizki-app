@@ -15,6 +15,8 @@ const MAX_HISTORY = 15;
 const DEFAULT_PROGRESS = () => ({
     dictationCompletedIds: [],
     grammarDoneIds: [],
+    vocabUnitDoneIds: [],
+    guidedGoal: '',
     part5AnsweredIds: [],
     part5CorrectIds: [],
     writingHistory: [],
@@ -104,6 +106,10 @@ export const syncEnglishProgressFromCloud = async (userId) => {
         const merged = {
             dictationCompletedIds: uniqueList([...local.dictationCompletedIds, ...cloud.dictationCompletedIds]),
             grammarDoneIds: uniqueList([...local.grammarDoneIds, ...cloud.grammarDoneIds]),
+            vocabUnitDoneIds: uniqueList([...(local.vocabUnitDoneIds || []), ...(cloud.vocabUnitDoneIds || [])]),
+            guidedGoal: (local.updatedAt || 0) >= (cloud.updatedAt || 0)
+                ? (local.guidedGoal || cloud.guidedGoal || '')
+                : (cloud.guidedGoal || local.guidedGoal || ''),
             part5AnsweredIds: uniqueList([...local.part5AnsweredIds, ...cloud.part5AnsweredIds]),
             part5CorrectIds: uniqueList([...local.part5CorrectIds, ...cloud.part5CorrectIds]),
             writingHistory: mergeHistoryById(local.writingHistory, cloud.writingHistory, MAX_HISTORY),
@@ -139,6 +145,18 @@ export const markEnglishGrammarDone = (userId, pointId) =>
     mutateProgress(userId, (cur) => ({
         ...cur,
         grammarDoneIds: uniqueList([...cur.grammarDoneIds, pointId])
+    }));
+
+export const markEnglishVocabUnitDone = (userId, unitKey) =>
+    mutateProgress(userId, (cur) => ({
+        ...cur,
+        vocabUnitDoneIds: uniqueList([...(cur.vocabUnitDoneIds || []), unitKey])
+    }));
+
+export const setEnglishGuidedGoal = (userId, goal) =>
+    mutateProgress(userId, (cur) => ({
+        ...cur,
+        guidedGoal: goal || ''
     }));
 
 export const recordPart5Answer = (userId, questionId, isCorrect) =>
