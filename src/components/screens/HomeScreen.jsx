@@ -16,7 +16,7 @@ import { subscribeGrammarSrs, computeGrammarSrsStats } from '../../utils/grammar
 import { readLocalEnglishGrammarSrs, getDueEnglishGrammarIds } from '../../services/englishGrammarSrsService';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTargetLanguage } from '../../context/TargetLanguageContext';
-import { isEnglishCard } from '../../utils/englishVocab';
+import { getActiveSrsVocabCards } from '../../utils/vocabFilter';
 import { getCachedUserStreak } from '../../utils/streakHelper';
 
 // Modular Home Screen Components
@@ -65,6 +65,7 @@ const HomeScreen = ({
     userId,
     aiCreditsRemaining = null,
     isLoading: isVocabLoading = false,
+    isFoldersLoading = false,
     isProfileLoading = false,
     vocabCollectionPath,
     dailyActivityLogs = [],
@@ -72,6 +73,7 @@ const HomeScreen = ({
     calculatedStreak = 0,
     awardXP,
     folders = [],
+    cardFolders = {},
     parentFolders = [],
     onSaveCard,
     onAddFolder,
@@ -102,15 +104,24 @@ const HomeScreen = ({
         return { total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true };
     });
 
-    // 2. Instant Summary Cache for Vocab Stats & Streak (0ms first paint)
+    // 2. Instant Summary Cache for Vocab Stats scoped strictly per userId + targetLanguage
+    const vocabCacheKey = userId ? `quizki_cached_home_vocab_stats_${userId}_${targetLanguage}` : null;
     const [cachedVocabStats, setCachedVocabStats] = useState(() => {
-        const cached = getCachedJson(userId ? `quizki_cached_home_vocab_stats_${userId}` : null)
-            || getCachedJson('quizki_cached_home_vocab_stats');
+        const cached = getCachedJson(vocabCacheKey);
         if (cached && typeof cached.totalCards === 'number') {
             return cached;
         }
         return null;
     });
+
+    useEffect(() => {
+        if (!vocabCacheKey) {
+            setCachedVocabStats(null);
+            return;
+        }
+        const cached = getCachedJson(vocabCacheKey);
+        setCachedVocabStats(cached && typeof cached.totalCards === 'number' ? cached : null);
+    }, [vocabCacheKey]);
 
     // 3. Instant Summary Cache for Grammar Stats (0ms first paint)
     const [grammarSrsStats, setGrammarSrsStats] = useState(() => {
@@ -146,18 +157,23 @@ const HomeScreen = ({
         }
     }, [userId, calculatedStreak, isVocabLoading]);
 
-    // Keep cached vocab stats permanently in sync whenever allCards updates
+    const isVocabSyncing = Boolean(userId) && (isVocabLoading || isFoldersLoading);
+
+    // Keep cached vocab stats permanently in sync once BOTH vocabulary & studySets finish loading
     useEffect(() => {
-        if (!allCards || allCards.length === 0 || !userId) return;
-        const langCards = allCards.filter(card => {
-            if (isEnglishMode) return isEnglishCard(card, true);
-            return !isEnglishCard(card, false);
+        if (!userId || isVocabSyncing || !vocabCacheKey) return;
+        const langCards = getActiveSrsVocabCards({
+            allCards,
+            folders,
+            cardFolders,
+            targetLanguage,
+            isFoldersLoaded: true
         });
         const threshold = Date.now() + getLearnAheadLimitMs();
         const dueCards = langCards.filter(card => isVocabCardDue(card, threshold)).length;
         const newCards = langCards.filter(card => !card.srsEnabled).length;
         const masteredCards = langCards.filter(card => isVocabCardMastered(card)).length;
-        const currentStreak = isVocabLoading ? (cachedStreak || 0) : Math.max(0, Math.floor(Number(calculatedStreak) || 0));
+        const currentStreak = Math.max(0, Math.floor(Number(calculatedStreak) || 0));
         const payload = {
             dueCards,
             newCards,
@@ -167,9 +183,9 @@ const HomeScreen = ({
         };
         setCachedVocabStats(payload);
         try {
-            localStorage.setItem(`quizki_cached_home_vocab_stats_${userId}`, JSON.stringify(payload));
+            localStorage.setItem(vocabCacheKey, JSON.stringify(payload));
         } catch (_) { }
-    }, [allCards, userId, isEnglishMode, calculatedStreak, cachedStreak, isVocabLoading]);
+    }, [allCards, folders, cardFolders, targetLanguage, userId, calculatedStreak, isVocabSyncing, vocabCacheKey]);
 
     const [homeTick, setHomeTick] = useState(Date.now());
     useEffect(() => {
@@ -279,7 +295,7 @@ const HomeScreen = ({
         };
     }, [userId, homeTick]);
 
-    // Calculate vocab stats with instant fallback cache
+    // Calculate vocab stats using the single-source-of-truth filter shared with SRSVocabScreen
     const stats = useMemo(() => {
         if (!userId) {
             return {
@@ -288,38 +304,31 @@ const HomeScreen = ({
                 masteredCards: 0,
                 streak: 0,
                 totalCards: 0,
-                isInitialLoading: false
+                isInitialLoading: false,
+                isSyncing: false
             };
         }
 
-        const hasLoadedCards = allCards && allCards.length > 0;
         const currentStreak = isVocabLoading ? (cachedStreak || 0) : Math.max(0, Math.floor(Number(calculatedStreak) || 0));
 
-        if (!hasLoadedCards && cachedVocabStats) {
+        if (isVocabSyncing) {
             return {
-                dueCards: cachedVocabStats.dueCards ?? 0,
-                newCards: cachedVocabStats.newCards ?? 0,
-                masteredCards: cachedVocabStats.masteredCards ?? 0,
+                dueCards: cachedVocabStats?.dueCards ?? null,
+                newCards: cachedVocabStats?.newCards ?? null,
+                masteredCards: cachedVocabStats?.masteredCards ?? null,
                 streak: currentStreak,
-                totalCards: cachedVocabStats.totalCards ?? 0,
-                isInitialLoading: false
+                totalCards: cachedVocabStats?.totalCards ?? null,
+                isInitialLoading: true,
+                isSyncing: true
             };
         }
 
-        if (!hasLoadedCards && !cachedVocabStats) {
-            return {
-                dueCards: isVocabLoading ? null : 0,
-                newCards: isVocabLoading ? null : 0,
-                masteredCards: isVocabLoading ? null : 0,
-                streak: currentStreak,
-                totalCards: isVocabLoading ? null : 0,
-                isInitialLoading: isVocabLoading
-            };
-        }
-
-        const langCards = allCards.filter(card => {
-            if (isEnglishMode) return isEnglishCard(card, true);
-            return !isEnglishCard(card, false);
+        const langCards = getActiveSrsVocabCards({
+            allCards,
+            folders,
+            cardFolders,
+            targetLanguage,
+            isFoldersLoaded: true
         });
         const threshold = Date.now() + getLearnAheadLimitMs();
         const dueCards = langCards.filter(card => isVocabCardDue(card, threshold)).length;
@@ -339,30 +348,17 @@ const HomeScreen = ({
             }
         });
 
-        const result = {
+        return {
             dueCards,
             newCards,
             masteredCards,
             nextDueTime,
             streak: currentStreak,
             totalCards: langCards.length,
-            isInitialLoading: false
+            isInitialLoading: false,
+            isSyncing: false
         };
-
-        try {
-            if (userId) {
-                localStorage.setItem(`quizki_cached_home_vocab_stats_${userId}`, JSON.stringify({
-                    dueCards,
-                    newCards,
-                    masteredCards,
-                    streak: currentStreak,
-                    totalCards: langCards.length
-                }));
-            }
-        } catch (_) { }
-
-        return result;
-    }, [userId, allCards, calculatedStreak, cachedStreak, isVocabLoading, isEnglishMode, cachedVocabStats, homeTick]);
+    }, [userId, allCards, folders, cardFolders, targetLanguage, calculatedStreak, cachedStreak, isVocabLoading, isVocabSyncing, cachedVocabStats, homeTick]);
 
     const handleTriggerReview = (type) => {
         if (type === 'vocab') {
@@ -590,7 +586,7 @@ const HomeScreen = ({
     }
 
     const totalMastered = (stats?.masteredCards ?? 0) + (isJapaneseMode ? (kanjiSrsStats?.mastered ?? 0) + (grammarSrsStats?.mastered ?? 0) : 0);
-    const isCloudSyncing = Boolean(userId) && (isProfileLoading || isVocabLoading || kanjiSrsStats?.isInitialLoading || grammarSrsStats?.isInitialLoading);
+    const isCloudSyncing = Boolean(userId) && (isProfileLoading || isVocabLoading || isFoldersLoading || kanjiSrsStats?.isInitialLoading || grammarSrsStats?.isInitialLoading);
 
     return (
         <div className="flex flex-col w-full min-w-0 max-w-7xl mx-auto gap-3.5 sm:gap-5 lg:gap-6 px-3 pt-2.5 pb-2 sm:px-5 sm:pt-5 sm:pb-2 md:px-8 md:pt-6 md:pb-2 animate-fade-in relative z-10 font-sans selection:bg-emerald-500/20 overflow-x-clip">
@@ -658,12 +654,13 @@ const HomeScreen = ({
                         <EnglishGuidedDailyCard
                             userId={userId}
                             vocabDueCount={stats?.dueCards ?? 0}
+                            isVocabSyncing={isVocabSyncing}
                             onTriggerReview={handleTriggerReview}
                         />
                     )}
 
                     {/* 1b. One-Click English Quick-Start Onboarding (when English SRS deck is empty) */}
-                    {isEnglishMode && !isVocabLoading && (stats?.totalCards ?? 0) === 0 && (
+                    {isEnglishMode && !isVocabSyncing && (stats?.totalCards ?? 0) === 0 && (
                         <EnglishQuickStartCard
                             userId={userId}
                             onSaveCard={onSaveCard}

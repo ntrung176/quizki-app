@@ -444,6 +444,7 @@ const AppRoutes = ({
     shuffleArray,
     folders,
     cardFolders,
+    isFoldersLoading = false,
     onAddFolder,
     onDeleteFolder,
     onRenameFolder,
@@ -707,6 +708,7 @@ const AppRoutes = ({
                                 userId={userId}
                                 aiCreditsRemaining={aiCreditsRemaining ?? 50}
                                 isLoading={isLoading}
+                                isFoldersLoading={isFoldersLoading}
                                 isProfileLoading={isProfileLoading}
                                 vocabCollectionPath={vocabCollectionPath}
                                 dailyActivityLogs={dailyActivityLogs}
@@ -714,6 +716,7 @@ const AppRoutes = ({
                                 isActivityLogsLoaded={isActivityLogsLoaded}
                                 awardXP={awardXP}
                                 folders={folders}
+                                cardFolders={cardFolders}
                                 parentFolders={parentFolders}
                                 onSaveCard={handleSaveNewCard}
                                 onAddFolder={onAddFolder}
@@ -740,6 +743,7 @@ const AppRoutes = ({
                             displayName={profile?.displayName}
                             userId={userId}
                             isLoading={isLoading}
+                            isFoldersLoading={isFoldersLoading}
                             isAdmin={isAdmin}
                             folders={folders}
                             cardFolders={cardFolders}

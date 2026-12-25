@@ -19,6 +19,7 @@ import TargetLanguageSelector from '../ui/TargetLanguageSelector';
 import IosLanguageWheelModal from '../ui/IosLanguageWheelModal';
 import FloatingFocusWidget from '../ui/FloatingFocusWidget';
 import { isVocabCardDue, isSrsCardDue, getLearnAheadLimitMs } from '../../utils/srs';
+import { getActiveSrsVocabCards } from '../../utils/vocabFilter';
 import { isEnglishCard } from '../../utils/englishVocab';
 import { readLocalEnglishGrammarSrs, getDueEnglishGrammarIds } from '../../services/englishGrammarSrsService';
 import { subscribeKanjiSrs, computeKanjiSrsStats } from '../../utils/kanjiService';
@@ -42,6 +43,9 @@ const Sidebar = ({
     isAdmin,
     userId,
     allCards = [],
+    folders = [],
+    cardFolders = {},
+    isFoldersLoading = false,
     isPremium: isPremiumProp = undefined,
     avatar,
     profile,
@@ -345,17 +349,19 @@ const Sidebar = ({
         return () => unsub();
     }, [userId]);
 
-    // Calculate due SRS vocab count filtered by active target language & ticker
+    // Calculate due SRS vocab count using unified filter shared with HomeScreen & SRSVocabScreen
     const dueVocabCount = useMemo(() => {
+        if (isFoldersLoading) return 0;
         const now = sidebarTick;
         const threshold = now + getLearnAheadLimitMs();
-        return (allCards || []).filter(card => {
-            if (card.srsEnabled === false) return false;
-            const lang = card.targetLanguage || (isEnglishCard(card, isEnglishMode) ? 'en' : 'ja');
-            if (lang !== targetLanguage) return false;
-            return isVocabCardDue(card, threshold);
-        }).length;
-    }, [allCards, targetLanguage, isEnglishMode, sidebarTick]);
+        return getActiveSrsVocabCards({
+            allCards,
+            folders,
+            cardFolders,
+            targetLanguage,
+            isFoldersLoaded: true
+        }).filter(card => isVocabCardDue(card, threshold)).length;
+    }, [allCards, folders, cardFolders, targetLanguage, isFoldersLoading, sidebarTick]);
     const enGrammarDueCount = useMemo(() => {
         if (!isEnglishMode || !userId) return 0;
         const srsMap = readLocalEnglishGrammarSrs(userId);

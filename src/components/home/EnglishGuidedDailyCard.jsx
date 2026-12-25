@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Compass, Layers, BookOpen, Repeat, Play, CheckCircle2 } from 'lucide-react';
+import { Compass, Layers, BookOpen, Repeat, Play, CheckCircle2, Loader2 } from 'lucide-react';
 import { ROUTES } from '../../router';
 import { loadEnglishCorpusManifest } from '../../services/englishCorpusService';
 import {
@@ -44,6 +44,7 @@ const UNIT_SIZE = 25;
 const EnglishGuidedDailyCard = ({
     userId,
     vocabDueCount = 0,
+    isVocabSyncing = false,
     onTriggerReview
 }) => {
     const navigate = useNavigate();
@@ -239,32 +240,52 @@ const EnglishGuidedDailyCard = ({
 
                 {/* 3. SRS Due Today */}
                 <div className={`rounded-2xl p-3.5 flex flex-col justify-between gap-3 border ${
-                    totalDue > 0
-                        ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200/90 dark:border-amber-800/70'
-                        : 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-200/80 dark:border-teal-800/70'
+                    isVocabSyncing
+                        ? 'bg-sky-50/70 dark:bg-sky-950/30 border-sky-200/90 dark:border-sky-800/70'
+                        : totalDue > 0
+                            ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200/90 dark:border-amber-800/70'
+                            : 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-200/80 dark:border-teal-800/70'
                 }`}>
                     <div className="space-y-1">
                         <div className={`flex items-center justify-between gap-1 text-[10.5px] font-black uppercase ${
-                            totalDue > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-teal-700 dark:text-teal-300'
+                            isVocabSyncing
+                                ? 'text-sky-700 dark:text-sky-300'
+                                : totalDue > 0
+                                    ? 'text-amber-800 dark:text-amber-300'
+                                    : 'text-teal-700 dark:text-teal-300'
                         }`}>
                             <span className="inline-flex items-center gap-1">
                                 <Repeat className="w-3.5 h-3.5" /> Ôn tập Anki SRS
                             </span>
-                            {totalDue > 0 && (
+                            {isVocabSyncing ? (
+                                <span className="px-1.5 py-0.5 rounded-md bg-sky-500 text-white text-[10px] inline-flex items-center gap-1">
+                                    <Loader2 className="w-2.5 h-2.5 animate-spin" /> Đang tải
+                                </span>
+                            ) : totalDue > 0 && (
                                 <span className="px-1.5 py-0.5 rounded-md bg-rose-500 text-white text-[10px]">
                                     {totalDue} đến hạn
                                 </span>
                             )}
                         </div>
                         <p className="text-sm font-black text-slate-900 dark:text-white leading-snug">
-                            {totalDue > 0 ? `${totalDue} thẻ cần ôn ngay` : 'Đã hoàn thành SRS!'}
+                            {isVocabSyncing
+                                ? 'Đang đồng bộ dữ liệu...'
+                                : totalDue > 0
+                                    ? `${totalDue} thẻ cần ôn ngay`
+                                    : 'Đã hoàn thành SRS!'}
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            Từ vựng: <strong>{vocabDueCount}</strong> • Ngữ pháp: <strong>{grammarDueCount}</strong>
+                            {isVocabSyncing
+                                ? 'Đang tải kho từ vựng & lịch ôn từ đám mây'
+                                : <>Từ vựng: <strong>{vocabDueCount}</strong> • Ngữ pháp: <strong>{grammarDueCount}</strong></>}
                         </p>
                     </div>
 
-                    {totalDue === 0 ? (
+                    {isVocabSyncing ? (
+                        <div className="w-full py-2 px-3 rounded-xl bg-sky-100/90 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 text-xs font-black inline-flex items-center justify-center gap-1.5">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang đồng bộ SRS...
+                        </div>
+                    ) : totalDue === 0 ? (
                         <div className="w-full py-2 px-3 rounded-xl bg-teal-100/90 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 text-xs font-black inline-flex items-center justify-center gap-1.5">
                             <CheckCircle2 className="w-4 h-4" /> Xong SRS hôm nay
                         </div>

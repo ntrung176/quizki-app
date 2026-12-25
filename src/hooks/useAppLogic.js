@@ -304,7 +304,7 @@ export const useAppLogic = () => {
     });
 
     const {
-        folders, setFolders, studySetsCollectionPath, activeFolders, parentFolders,
+        folders, setFolders, isFoldersLoading, studySetsCollectionPath, activeFolders, parentFolders,
         studySets, cardFolders, handleAddFolder, handleDeleteFolder, handleUpdateFolder,
         handleAddParentFolder, handleUpdateParentFolder, handleDeleteParentFolder,
         handleMoveStudySetToParentFolder
@@ -369,7 +369,7 @@ export const useAppLogic = () => {
         setIsProcessingBatch, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed,
         rawProfile, setProfile, profile, geminiApiKeys, isProfileLoading, dailyActivityLogs,
         isActivityLogsLoaded, kanjiSrsPublicCount, studySessionData, setStudySessionData, flashcardCards,
-        setFlashcardCards, folders, setFolders, studySetsCollectionPath, activePopup, handleDismissPopup, targetLanguage,
+        setFlashcardCards, folders, setFolders, isFoldersLoading, studySetsCollectionPath, activePopup, handleDismissPopup, targetLanguage,
         isEnglishMode, activeFolders, parentFolders, studySets, cardFolders, vocabCollectionPath,
         publicStatsCollectionPath, isAdmin, adminConfig, showXpTestModal, setShowXpTestModal, hasPremium,
         canUserUseAI, userHasAdminPrivileges, handleAdminDeleteUserData, prepareReviewCards, dueCounts,

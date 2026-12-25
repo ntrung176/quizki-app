@@ -5,6 +5,7 @@ import { showToast } from '../utils/toast';
 
 export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = [], setAllCards }) => {
     const [folders, setFolders] = useState([]);
+    const [isFoldersLoading, setIsFoldersLoading] = useState(true);
 
     const studySetsCollectionPath = useMemo(() => {
         if (!userId) return null;
@@ -17,10 +18,13 @@ export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = 
     }, [userId]);
 
     useEffect(() => {
-        if (!authReady || !studySetsCollectionPath) {
+        if (!authReady) return;
+        if (!studySetsCollectionPath) {
             setFolders([]);
+            setIsFoldersLoading(false);
             return;
         }
+        setIsFoldersLoading(true);
         const q = query(collection(db, studySetsCollectionPath));
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const fetchedFolders = [];
@@ -28,8 +32,10 @@ export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = 
                 fetchedFolders.push({ id: doc.id, ...doc.data() });
             });
             setFolders(fetchedFolders);
+            setIsFoldersLoading(false);
         }, (error) => {
             console.error("Lỗi tải sổ tay:", error);
+            setIsFoldersLoading(false);
         });
         return () => unsubscribe();
     }, [authReady, studySetsCollectionPath]);
@@ -92,15 +98,19 @@ export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = 
             // 1. Xóa tài liệu sổ tay
             await deleteDoc(doc(db, studySetsCollectionPath, folderId));
 
-            // 2. Tìm và xóa tất cả từ vựng thuộc sổ tay này trong Firestore
+            // 2. Tìm và xóa tất cả từ vựng thuộc sổ tay này trong Firestore (chia batch 450 để không vượt giới hạn 500 của Firestore)
             const q = query(collection(db, vocabCollectionPath), where("folderId", "==", folderId));
             const snap = await getDocs(q);
             if (!snap.empty) {
-                const batch = writeBatch(db);
-                snap.forEach((docSnapshot) => {
-                    batch.delete(docSnapshot.ref);
-                });
-                await batch.commit();
+                const BATCH_SIZE = 450;
+                const docs = snap.docs;
+                for (let i = 0; i < docs.length; i += BATCH_SIZE) {
+                    const batch = writeBatch(db);
+                    docs.slice(i, i + BATCH_SIZE).forEach((docSnapshot) => {
+                        batch.delete(docSnapshot.ref);
+                    });
+                    await batch.commit();
+                }
             }
 
             // 3. Dọn dẹp local storage mapping
@@ -198,6 +208,7 @@ export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = 
     return {
         folders,
         setFolders,
+        isFoldersLoading,
         studySetsCollectionPath,
         activeFolders,
         parentFolders,

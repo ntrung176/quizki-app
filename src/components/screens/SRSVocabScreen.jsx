@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import useMobileKeyboardViewport from '../../hooks/useMobileKeyboardViewport';
-import { Layers, ArrowRight, CheckCircle2, RotateCw, RotateCcw, BookOpen, Calendar, Play, Plus, Zap, Award, ChevronLeft, ChevronRight, Target, Volume2, Settings, Headphones, Edit2, Lightbulb, Clock, Cpu, Repeat2 } from 'lucide-react'
+import { Layers, ArrowRight, CheckCircle2, RotateCw, RotateCcw, BookOpen, Calendar, Play, Plus, Zap, Award, ChevronLeft, ChevronRight, Target, Volume2, Settings, Headphones, Edit2, Lightbulb, Clock, Cpu, Repeat2, Loader2 } from 'lucide-react'
 import { TopTabBar, SrsPrewarmLoader, PersonalMnemonicModal, SrsCountdownTimer } from '../ui';
 import SrsTypingInput from '../srs/SrsTypingInput';
 import SrsMultipleChoicePanel from '../srs/SrsMultipleChoicePanel';
@@ -16,6 +16,7 @@ import FuriganaText from '../ui/FuriganaText';
 import Flashcard from '../ui/Flashcard';
 import { preloadKuroshiro } from '../../utils/furiganaHelper';
 import { calculateAnkiSRS, parseNextReviewMs, isVocabCardDue, isLeechCard, getCardPreviewIntervals, getLearnAheadLimitMs, DEFAULT_LEARN_AHEAD_MINS, DEFAULT_EASE } from '../../utils/srs';
+import { getActiveSrsVocabCards } from '../../utils/vocabFilter';
 import { orderReviewQueueReviewedFirst } from '../../utils/srsReviewQueue';
 import SRSForecastChart from '../ui/SRSForecastChart';
 import LeechManagerModal from '../ui/LeechManagerModal';
@@ -124,7 +125,8 @@ const SRSVocabScreen = ({
     onUpdateCard,
     onSaveChanges,
     vocabCollectionPath,
-    isLoading = false
+    isLoading = false,
+    isFoldersLoading = false
 }) => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -165,23 +167,15 @@ const SRSVocabScreen = ({
         }
     };
 
-    const filteredCards = useMemo(() => {
-        const existingFolderIds = new Set((folders || []).map(f => f.id));
-        existingFolderIds.add('unfiled');
+    const isSyncing = Boolean(userId) && (isLoading || isFoldersLoading);
 
-        return (allCards || []).filter(c => {
-            if (c.srsEnabled === false) return false;
-            const lang = c.targetLanguage || 'ja';
-            if (lang !== targetLanguage) return false;
-
-            const fId = cardFolders[c.id] || c.folderId || 'unfiled';
-            // Không hiển thị từ vựng thuộc sổ tay đã bị xóa
-            if (fId !== 'unfiled' && !existingFolderIds.has(fId)) {
-                return false;
-            }
-            return true;
-        });
-    }, [allCards, targetLanguage, folders, cardFolders]);
+    const filteredCards = useMemo(() => getActiveSrsVocabCards({
+        allCards,
+        folders,
+        cardFolders,
+        targetLanguage,
+        isFoldersLoaded: !isFoldersLoading
+    }), [allCards, targetLanguage, folders, cardFolders, isFoldersLoading]);
 
     const [dashboardTick, setDashboardTick] = useState(Date.now());
     const reviewModeTickRef = useRef(false);
@@ -715,17 +709,18 @@ const SRSVocabScreen = ({
             applyReviewType(location.state.reviewType);
         }
 
+        // Chờ đồng bộ xong cả từ vựng lẫn sổ tay từ Firestore rồi mới kiểm tra autoStart
+        if (isSyncing) return;
+
         if (location.state?.autoStart && !hasAutoStartedRef.current && !reviewMode) {
             const dueCardsOnly = filteredCards.filter(c => isDue(c));
+            hasAutoStartedRef.current = true;
             if (dueCardsOnly.length > 0) {
-                hasAutoStartedRef.current = true;
                 const chosenType = location.state.reviewType || null;
                 startFolderReview(dueCardsOnly, 'global', chosenType);
-            } else {
-                hasAutoStartedRef.current = true; // No due cards, stay on overview tab
             }
         }
-    }, [location.state, filteredCards, reviewMode, applyReviewType]);
+    }, [location.state, filteredCards, reviewMode, applyReviewType, isSyncing]);
 
     const [lastTick, setLastTick] = useState(Date.now());
 
@@ -1807,6 +1802,31 @@ const SRSVocabScreen = ({
             <TopTabBar tabs={VOCAB_TABS} />
             <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 px-3 sm:px-4 md:px-8 mt-2.5 sm:mt-5 animate-fade-in">
 
+                {/* High-Visibility Cloud Sync Notice Banner whenever Vocab or StudySets are still loading */}
+                {isSyncing && (
+                    <div className="rounded-2xl bg-sky-50 dark:bg-sky-950/50 border-2 border-sky-300 dark:border-sky-800 px-4 py-3 flex items-center justify-between gap-3 shadow-xs animate-fade-in">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+                                <Loader2 className="w-5 h-5 animate-spin" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-black text-sky-900 dark:text-sky-100">
+                                    {t('vocab.syncingLibraryTitle', 'Đang đồng bộ kho từ vựng & lịch ôn SRS...')}
+                                </p>
+                                <p className="text-[11px] sm:text-xs font-medium text-sky-700 dark:text-sky-300">
+                                    {location.state?.autoStart
+                                        ? 'Phiên ôn tập sẽ tự động bắt đầu ngay khi dữ liệu tải xong. Vui lòng đợi trong giây lát...'
+                                        : 'Tài khoản có nhiều từ vựng có thể mất vài giây để tải từ đám mây. Vui lòng đợi trong giây lát...'}
+                                </p>
+                            </div>
+                        </div>
+                        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[10px] font-black uppercase tracking-wider shrink-0">
+                            <span className="w-2 h-2 rounded-full bg-sky-500 animate-ping" />
+                            ĐANG TẢI
+                        </span>
+                    </div>
+                )}
+
                 {/* Unified Hero Review Card (Single sleek native surface on mobile, classic 2-pane on desktop) */}
                 <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border sm:border-2 border-slate-200/90 dark:border-slate-800 p-4 sm:p-6 text-slate-800 dark:text-slate-100 shadow-xs group">
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-6">
@@ -1832,18 +1852,23 @@ const SRSVocabScreen = ({
 
                         <div className="flex flex-row md:flex-col items-center justify-between pt-3 md:pt-4 md:p-4 border-t border-slate-100 dark:border-slate-800/80 md:border md:border-slate-200 md:dark:border-slate-800 md:bg-slate-50 md:dark:bg-slate-950/80 md:rounded-2xl text-center w-full md:w-64 shrink-0 gap-3">
                             <div className="flex flex-col items-start md:items-center text-left md:text-center min-w-0">
-                                {isLoading && allCards.length === 0 ? (
-                                    <div className="h-8 w-16 bg-slate-200 dark:bg-slate-800 rounded-xl animate-pulse" />
+                                {isSyncing ? (
+                                    <div className="flex items-center gap-2 h-9">
+                                        <Loader2 className="w-6 h-6 text-sky-500 animate-spin" />
+                                        <div className="h-7 w-16 bg-slate-200 dark:bg-slate-800 rounded-xl animate-pulse" />
+                                    </div>
                                 ) : (
                                     <span className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight font-mono tabular-nums leading-none">
                                         {(savedSessionInfo ? savedSessionInfo.remaining : globalStats.due).toLocaleString()}
                                     </span>
                                 )}
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">{t('vocab.dueWordsLabel', 'Từ vựng đến hạn ôn')}</span>
+                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">
+                                    {isSyncing ? 'Đang tải dữ liệu đám mây' : t('vocab.dueWordsLabel', 'Từ vựng đến hạn ôn')}
+                                </span>
                             </div>
-                            {isLoading && allCards.length === 0 ? (
-                                <div className="md:mt-2 px-4 py-2.5 md:w-full rounded-xl sm:rounded-2xl text-xs font-black tracking-wider uppercase bg-sky-500/10 border-2 border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center gap-2 shrink-0 min-h-[44px] select-none">
-                                    <span className="w-2 h-2 rounded-full bg-sky-500 animate-ping shrink-0" />
+                            {isSyncing ? (
+                                <div className="md:mt-2 px-4 py-2.5 md:w-full rounded-xl sm:rounded-2xl text-xs font-black tracking-wider uppercase bg-sky-500/12 border-2 border-sky-500/25 text-sky-600 dark:text-sky-400 flex items-center justify-center gap-2 shrink-0 min-h-[44px] select-none">
+                                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                                     <span>{t('common.syncingShort', 'ĐANG ĐỒNG BỘ...')}</span>
                                 </div>
                             ) : savedSessionInfo ? (
@@ -1880,7 +1905,7 @@ const SRSVocabScreen = ({
                 </div>
 
                 {/* SRS Forecast Chart */}
-                {filteredCards.length > 0 && (
+                {!isSyncing && filteredCards.length > 0 && (
                     <SRSForecastChart
                         items={filteredCards}
                         daysCount={14}
@@ -1930,20 +1955,19 @@ const SRSVocabScreen = ({
                         </div>
                     </div>
 
-                    {folderStats.length === 0 ? (
-                        isLoading && allCards.length === 0 ? (
-                            <div className="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-sky-200 dark:border-sky-800/60 shadow-md">
-                                <div className="w-16 h-16 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <span className="w-4 h-4 rounded-full bg-sky-500 animate-ping" />
-                                </div>
-                                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-                                    {t('vocab.syncingLibraryTitle', 'Đang đồng bộ thư viện từ vựng...')}
-                                </h3>
-                                <p className="text-slate-500 dark:text-slate-400 text-sm">
-                                    {t('vocab.syncingLibraryDesc', 'Hệ thống đang tải các thẻ từ vựng và lịch ôn tập của bạn từ đám mây.')}
-                                </p>
+                    {isSyncing ? (
+                        <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 sm:p-10 text-center border-2 border-sky-200 dark:border-sky-800/70 shadow-sm space-y-3">
+                            <div className="w-16 h-16 bg-sky-50 dark:bg-sky-950/50 border-2 border-sky-200 dark:border-sky-800 rounded-2xl flex items-center justify-center mx-auto">
+                                <Loader2 className="w-8 h-8 text-sky-500 animate-spin" />
                             </div>
-                        ) : (
+                            <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                                {t('vocab.syncingLibraryTitle', 'Đang đồng bộ kho từ vựng & lịch ôn SRS...')}
+                            </h3>
+                            <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm max-w-md mx-auto leading-relaxed">
+                                {t('vocab.syncingLibraryDesc', 'Hệ thống đang tải các thẻ từ vựng và lịch ôn tập của bạn từ đám mây. Nếu bạn có nhiều thẻ (1.000+ từ), quá trình này có thể mất vài giây.')}
+                            </p>
+                        </div>
+                    ) : folderStats.length === 0 ? (
                         <div className="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200 dark:border-slate-800 shadow-md">
                             <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <CheckCircle2 className="w-8 h-8 text-emerald-500" />
@@ -1965,7 +1989,6 @@ const SRSVocabScreen = ({
                                 </button>
                             )}
                         </div>
-                        )
                     ) : (
                         <div className="relative px-0 sm:px-8">
                             <style>{`

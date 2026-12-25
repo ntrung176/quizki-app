@@ -61,7 +61,7 @@ const AppContent = () => {
 
     const {
         updateAvailable, refreshApp, dismissUpdate, setView, authReady, userId, reviewMode,
-        allCards, reviewCards, isLoading, isProfileLoading, notification, setNotification, levelUpInfo, setLevelUpInfo,
+        allCards, reviewCards, isLoading, isFoldersLoading, isProfileLoading, notification, setNotification, levelUpInfo, setLevelUpInfo,
         isReviewActive, setIsReviewActive, isRealExamActive, isReviewSessionPage, editingCard,
         setEditingCard, showBatchImportModal, setShowBatchImportModal, batchVocabList, currentBatchIndex,
         isDarkMode, setIsDarkMode, isSidebarCollapsed, profile, dailyActivityLogs, isActivityLogsLoaded,
@@ -196,6 +196,9 @@ const AppContent = () => {
                     isProfileLoading={isProfileLoading}
                     isPremium={hasPremium}
                     allCards={allCards}
+                    folders={studySets}
+                    cardFolders={cardFolders}
+                    isFoldersLoading={isFoldersLoading}
                     isDarkMode={isDarkMode}
                     setIsDarkMode={setIsDarkMode}
                     displayName={profile?.displayName}
@@ -274,6 +277,7 @@ const AppContent = () => {
                                 authReady={authReady}
                                 isAuthenticated={!!userId}
                                 isLoading={isLoading}
+                                isFoldersLoading={isFoldersLoading}
                                 isProfileLoading={isProfileLoading}
                                 userId={userId}
                                 profile={profile}
