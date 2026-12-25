@@ -1901,7 +1901,26 @@ export const subscribeGrammarSrs = (userId, callback) => {
     if (!grammarSrsUnsubscribe) {
         cachedUserIdForGrammarSrs = userId;
         const colRef = collection(db, `artifacts/${appId}/users/${userId}/grammarSRS`);
-        grammarSrsUnsubscribe = onSnapshot(colRef, (snapshot) => {
+        let settled = false;
+        const safetyTimer = setTimeout(() => {
+            if (!settled && cachedUserIdForGrammarSrs === userId) {
+                settled = true;
+                const fallbackSrs = mergeServerWithLocalGrammarSrs(userId, {});
+                cachedUserGrammarSrsData = fallbackSrs;
+                hasFetchedServerGrammarSrs = true;
+                resolveGrammarSrsWaiters(fallbackSrs);
+                grammarSrsListeners.forEach(cb => { try { cb(fallbackSrs); } catch (_) {} });
+            }
+        }, 12000);
+
+        const rawUnsub = onSnapshot(colRef, { includeMetadataChanges: true }, (snapshot) => {
+            // Ignore initial empty IndexedDB cache snapshot on fresh login until server confirms
+            const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+            if (snapshot.metadata?.fromCache && snapshot.empty && isOnline && !settled) {
+                return;
+            }
+            settled = true;
+            clearTimeout(safetyTimer);
             // Build fresh snapshot from server docs to eliminate ghost/phantom cards across devices
             const srs = {};
             snapshot.docs.forEach(d => { srs[d.id] = d.data(); });
@@ -1923,10 +1942,16 @@ export const subscribeGrammarSrs = (userId, callback) => {
                 window.dispatchEvent(new Event('srs-updated'));
             } catch (_) {}
         }, (error) => {
+            settled = true;
+            clearTimeout(safetyTimer);
             console.warn('Grammar SRS onSnapshot error (channel might be restricted):', error);
             // Automatic fallback: poll directly via getSharedGrammarSrs
             getSharedGrammarSrs(userId, true).catch(() => {});
         });
+        grammarSrsUnsubscribe = () => {
+            clearTimeout(safetyTimer);
+            rawUnsub();
+        };
     } else if (cachedUserGrammarSrsData) {
         // Immediately deliver cached data to the new subscriber
         callback(cachedUserGrammarSrsData);

@@ -6,6 +6,7 @@ import { showToast } from '../utils/toast';
 export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = [], setAllCards }) => {
     const [folders, setFolders] = useState([]);
     const [isFoldersLoading, setIsFoldersLoading] = useState(true);
+    const [loadedFoldersUserId, setLoadedFoldersUserId] = useState(null);
 
     const studySetsCollectionPath = useMemo(() => {
         if (!userId) return null;
@@ -21,24 +22,47 @@ export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = 
         if (!authReady) return;
         if (!studySetsCollectionPath) {
             setFolders([]);
+            setLoadedFoldersUserId(null);
             setIsFoldersLoading(false);
             return;
         }
         setIsFoldersLoading(true);
+        let settled = false;
+        const safetyTimer = setTimeout(() => {
+            if (!settled) {
+                settled = true;
+                setLoadedFoldersUserId(userId);
+                setIsFoldersLoading(false);
+            }
+        }, 12000);
+
         const q = query(collection(db, studySetsCollectionPath));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
+        const unsubscribe = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+            const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+            if (snapshot.metadata?.fromCache && snapshot.empty && isOnline && !settled) {
+                return;
+            }
             const fetchedFolders = [];
-            snapshot.forEach((doc) => {
-                fetchedFolders.push({ id: doc.id, ...doc.data() });
+            snapshot.forEach((docSnap) => {
+                fetchedFolders.push({ id: docSnap.id, ...docSnap.data() });
             });
             setFolders(fetchedFolders);
+            settled = true;
+            clearTimeout(safetyTimer);
+            setLoadedFoldersUserId(userId);
             setIsFoldersLoading(false);
         }, (error) => {
             console.error("Lỗi tải sổ tay:", error);
+            settled = true;
+            clearTimeout(safetyTimer);
+            setLoadedFoldersUserId(userId);
             setIsFoldersLoading(false);
         });
-        return () => unsubscribe();
-    }, [authReady, studySetsCollectionPath]);
+        return () => {
+            clearTimeout(safetyTimer);
+            unsubscribe();
+        };
+    }, [authReady, studySetsCollectionPath, userId]);
 
     const activeFolders = useMemo(() => {
         const currentTarget = targetLanguage || localStorage.getItem('quizki_target_language') || 'ja';
@@ -205,10 +229,12 @@ export const useAppStudySets = ({ authReady, userId, targetLanguage, allCards = 
         return handleUpdateFolder(setId, { parentId: (parentId === 'root' || !parentId) ? null : parentId });
     }, [handleUpdateFolder]);
 
+    const effectiveIsFoldersLoading = isFoldersLoading || (Boolean(userId) && loadedFoldersUserId !== userId);
+
     return {
         folders,
         setFolders,
-        isFoldersLoading,
+        isFoldersLoading: effectiveIsFoldersLoading,
         studySetsCollectionPath,
         activeFolders,
         parentFolders,

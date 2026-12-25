@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, Languages, Layers, ArrowRight, Check, Clock } from 'lucide-react';
+import { BookOpen, Languages, Layers, ArrowRight, Check, Clock, Loader2 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 const StatSkeleton = () => (
@@ -211,9 +211,9 @@ const HomeSrsBentoGrid = ({
 
                                 <div className="shrink-0">
                                     {p.isLoading ? (
-                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[10px] font-black uppercase bg-sky-500/10 text-sky-600 dark:text-sky-400">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-ping" />
-                                            Tải...
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[10px] font-black uppercase bg-sky-500/12 border border-sky-500/25 text-sky-600 dark:text-sky-400">
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                                            Đồng bộ...
                                         </span>
                                     ) : hasDue ? (
                                         <button
@@ -295,8 +295,8 @@ const HomeSrsBentoGrid = ({
 
                             <div className="pt-1">
                                 {p.isLoading ? (
-                                    <div className="w-full py-2.5 px-3 rounded-2xl font-black text-xs uppercase tracking-wider bg-sky-500/10 border-2 border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center gap-2 select-none">
-                                        <span className="w-2 h-2 rounded-full bg-sky-500 animate-ping shrink-0" />
+                                    <div className="w-full py-2.5 px-3 rounded-2xl font-black text-xs uppercase tracking-wider bg-sky-500/12 border-2 border-sky-500/25 text-sky-600 dark:text-sky-400 flex items-center justify-center gap-2 select-none">
+                                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                                         <span>{t('common.syncingCloudShort', 'ĐANG ĐỒNG BỘ...')}</span>
                                     </div>
                                 ) : hasDue ? (

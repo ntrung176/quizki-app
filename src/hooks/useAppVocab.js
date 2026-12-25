@@ -30,6 +30,7 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
         }
     });
     const [isLoading, setIsLoading] = useState(() => allCards.length === 0);
+    const [loadedUserId, setLoadedUserId] = useState(null);
 
     const allCardsRef = useRef(allCards);
     useEffect(() => {
@@ -50,6 +51,7 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
         if (!authReady) return;
         if (!vocabCollectionPath) {
             setAllCards([]);
+            setLoadedUserId(null);
             setIsLoading(false);
             return;
         }
@@ -58,17 +60,38 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
             setIsLoading(true);
         }
 
+        let settled = false;
+        const safetyTimer = setTimeout(() => {
+            if (!settled) {
+                settled = true;
+                setLoadedUserId(userId);
+                setIsLoading(false);
+            }
+        }, 12000);
+
         const q = query(collection(db, vocabCollectionPath));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
+        const unsubscribe = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+            // After clearing storage, IndexedDB cache emits an empty cached snapshot in ~10ms
+            // before server data arrives. Keep loading indicator active until server responds!
+            const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+            if (snapshot.metadata?.fromCache && snapshot.empty && isOnline && !settled) {
+                return;
+            }
             const fetchedCards = [];
             snapshot.forEach((docSnap) => {
                 fetchedCards.push({ ...docSnap.data(), id: docSnap.id });
             });
             const { mergedCards } = mergeCachedVocabSrs(userId, fetchedCards);
             setAllCards(mergedCards);
+            settled = true;
+            clearTimeout(safetyTimer);
+            setLoadedUserId(userId);
             setIsLoading(false);
         }, (error) => {
             console.error("Lỗi tải danh sách từ vựng:", error);
+            settled = true;
+            clearTimeout(safetyTimer);
+            setLoadedUserId(userId);
             setIsLoading(false);
         });
 
@@ -86,6 +109,7 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
         window.addEventListener('quizki-roadmap-vocab-added', handleRoadmapVocabAdded);
 
         return () => {
+            clearTimeout(safetyTimer);
             unsubscribe();
             window.removeEventListener('quizki-roadmap-vocab-added', handleRoadmapVocabAdded);
         };
@@ -649,10 +673,13 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
         }
     }, [userId, vocabCollectionPath, setAllCards]);
 
+    // Zero-frame-flash loading guard whenever userId switches from null -> logged-in uid
+    const effectiveIsLoading = isLoading || (Boolean(userId) && loadedUserId !== userId);
+
     return {
         allCards,
         setAllCards,
-        isLoading,
+        isLoading: effectiveIsLoading,
         setIsLoading,
         vocabCollectionPath,
         dueCounts,

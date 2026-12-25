@@ -982,7 +982,26 @@ export const subscribeKanjiSrs = (userId, callback) => {
     if (!kanjiSrsUnsubscribe) {
         cachedUserIdForSrs = userId;
         const colRef = collection(db, `artifacts/${appId}/users/${userId}/kanjiSRS`);
-        kanjiSrsUnsubscribe = onSnapshot(colRef, (snapshot) => {
+        let settled = false;
+        const safetyTimer = setTimeout(() => {
+            if (!settled && cachedUserIdForSrs === userId) {
+                settled = true;
+                const fallbackSrs = mergeServerWithLocalKanjiSrs(userId, {});
+                cachedUserSrsData = fallbackSrs;
+                hasFetchedServerKanjiSrs = true;
+                resolveKanjiSrsWaiters(fallbackSrs);
+                kanjiSrsListeners.forEach(cb => { try { cb(fallbackSrs); } catch (_) {} });
+            }
+        }, 12000);
+
+        const rawUnsub = onSnapshot(colRef, { includeMetadataChanges: true }, (snapshot) => {
+            // Ignore initial empty IndexedDB cache snapshot on fresh login until server confirms
+            const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+            if (snapshot.metadata?.fromCache && snapshot.empty && isOnline && !settled) {
+                return;
+            }
+            settled = true;
+            clearTimeout(safetyTimer);
             // Build fresh snapshot from server docs to eliminate ghost/phantom cards across devices
             const srs = {};
             snapshot.docs.forEach(d => { srs[d.id] = d.data(); });
@@ -1004,10 +1023,16 @@ export const subscribeKanjiSrs = (userId, callback) => {
                 window.dispatchEvent(new Event('srs-updated'));
             } catch (_) {}
         }, (error) => {
+            settled = true;
+            clearTimeout(safetyTimer);
             console.warn('Kanji SRS onSnapshot error (channel might be restricted):', error);
             // Automatic fallback: poll directly via getSharedKanjiSrs
             getSharedKanjiSrs(userId, true).catch(() => {});
         });
+        kanjiSrsUnsubscribe = () => {
+            clearTimeout(safetyTimer);
+            rawUnsub();
+        };
     } else if (cachedUserSrsData) {
         // Immediately deliver cached data to the new subscriber
         callback(cachedUserSrsData);
@@ -1065,9 +1090,10 @@ export const computeKanjiSrsStats = (srsMap, explicitKanjiList = null) => {
             const doc = kanjiMap.get(key) || (data.id ? kanjiMap.get(data.id) : null);
             const char = data.character 
                 || doc?.character 
-                || (key.length === 1 ? key : (key.startsWith('kanji_') ? key.replace('kanji_', '') : null));
+                || (key.length === 1 ? key : (key.startsWith('kanji_') ? key.replace('kanji_', '') : null))
+                || (kanjiList.length === 0 ? key : null);
             
-            // Only count valid kanji characters (matches KanjiReviewScreen)
+            // Only count valid kanji characters (matches KanjiReviewScreen once kanjiList is available)
             if (!char) return;
 
             const existing = canonicalItems.get(char);

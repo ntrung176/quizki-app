@@ -87,21 +87,19 @@ const HomeScreen = ({
     const { isJapaneseMode, isEnglishMode, targetLanguage } = useTargetLanguage();
     const navigate = useNavigate();
 
-    // 1. Instant Summary Cache for Kanji Stats (0ms first paint)
+    // 1. Instant Summary Cache for Kanji Stats (strictly scoped by userId, never leaks across fresh login)
     const [kanjiSrsStats, setKanjiSrsStats] = useState(() => {
-        const cached = getCachedJson(userId ? `quizki_cached_kanji_srs_stats_${userId}` : null)
-            || getCachedJson('quizki_cached_kanji_srs_stats');
+        if (!userId) return { total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true, loadedForUserId: null };
+        const cached = getCachedJson(`quizki_cached_kanji_srs_stats_${userId}`);
         if (cached && typeof cached.total === 'number') {
-            return { ...cached, isInitialLoading: false };
+            return { ...cached, isInitialLoading: false, loadedForUserId: userId };
         }
-        if (userId) {
-            const rawSrs = getCachedJson(`quizki_cached_kanji_srs_${userId}`);
-            if (rawSrs) {
-                const computed = computeKanjiSrsStats(rawSrs);
-                return { ...computed, isInitialLoading: false };
-            }
+        const rawSrs = getCachedJson(`quizki_cached_kanji_srs_${userId}`);
+        if (rawSrs) {
+            const computed = computeKanjiSrsStats(rawSrs);
+            return { ...computed, isInitialLoading: false, loadedForUserId: userId };
         }
-        return { total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true };
+        return { total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true, loadedForUserId: null };
     });
 
     // 2. Instant Summary Cache for Vocab Stats scoped strictly per userId + targetLanguage
@@ -123,21 +121,19 @@ const HomeScreen = ({
         setCachedVocabStats(cached && typeof cached.totalCards === 'number' ? cached : null);
     }, [vocabCacheKey]);
 
-    // 3. Instant Summary Cache for Grammar Stats (0ms first paint)
+    // 3. Instant Summary Cache for Grammar Stats (strictly scoped by userId, never leaks across fresh login)
     const [grammarSrsStats, setGrammarSrsStats] = useState(() => {
-        const cached = getCachedJson(userId ? `quizki_cached_grammar_srs_stats_${userId}` : null)
-            || getCachedJson('quizki_cached_grammar_srs_stats');
+        if (!userId) return { total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true, loadedForUserId: null };
+        const cached = getCachedJson(`quizki_cached_grammar_srs_stats_${userId}`);
         if (cached && typeof cached.total === 'number') {
-            return { ...cached, isInitialLoading: false };
+            return { ...cached, isInitialLoading: false, loadedForUserId: userId };
         }
-        if (userId) {
-            const rawSrs = getCachedJson(`quizki_cached_grammar_srs_${userId}`);
-            if (rawSrs) {
-                const computed = computeGrammarSrsStats(rawSrs);
-                return { ...computed, isInitialLoading: false };
-            }
+        const rawSrs = getCachedJson(`quizki_cached_grammar_srs_${userId}`);
+        if (rawSrs) {
+            const computed = computeGrammarSrsStats(rawSrs);
+            return { ...computed, isInitialLoading: false, loadedForUserId: userId };
         }
-        return { total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true };
+        return { total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true, loadedForUserId: null };
     });
 
     // Scoped per-user cached streak ONLY for 0ms first paint while loading; NEVER leaks across accounts or latches over calculatedStreak
@@ -196,23 +192,23 @@ const HomeScreen = ({
                     const rawKanji = localStorage.getItem(`quizki_cached_kanji_srs_${userId}`);
                     if (rawKanji) {
                         const computed = computeKanjiSrsStats(JSON.parse(rawKanji));
-                        setKanjiSrsStats({ ...computed, isInitialLoading: false });
+                        setKanjiSrsStats({ ...computed, isInitialLoading: false, loadedForUserId: userId });
                     }
                 } catch (_) { }
                 try {
                     const rawGrammar = localStorage.getItem(`quizki_cached_grammar_srs_${userId}`);
                     if (rawGrammar) {
                         const computed = computeGrammarSrsStats(JSON.parse(rawGrammar));
-                        setGrammarSrsStats({ ...computed, isInitialLoading: false });
+                        setGrammarSrsStats({ ...computed, isInitialLoading: false, loadedForUserId: userId });
                     }
                 } catch (_) { }
             }
         };
         const handleLogoutReset = () => {
             setCachedStreak(0);
-            setCachedVocabStats({ dueCards: 0, newCards: 0, masteredCards: 0, streak: 0, totalCards: 0 });
-            setKanjiSrsStats({ total: 0, dueCount: 0, mastered: 0, learning: 0, isInitialLoading: false });
-            setGrammarSrsStats({ total: 0, dueCount: 0, mastered: 0, learning: 0, isInitialLoading: false });
+            setCachedVocabStats(null);
+            setKanjiSrsStats({ total: null, dueCount: null, mastered: null, learning: null, isInitialLoading: true, loadedForUserId: null });
+            setGrammarSrsStats({ total: null, dueCount: null, mastered: null, learning: null, isInitialLoading: true, loadedForUserId: null });
             setHomeTick(Date.now());
         };
         const handleStreakSynced = (e) => {
@@ -250,17 +246,28 @@ const HomeScreen = ({
         hasDue: false,
     });
 
-    // Real-time subscriptions for Kanji & Grammar
+    // Real-time subscriptions for Kanji & Grammar (reset cleanly to loading on fresh login until server replies)
     useEffect(() => {
         if (!userId) {
-            setKanjiSrsStats({ total: 0, learning: 0, mastered: 0, dueCount: 0, isInitialLoading: false });
+            setKanjiSrsStats({ total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true, loadedForUserId: null });
             return;
+        }
+        const cached = getCachedJson(`quizki_cached_kanji_srs_stats_${userId}`);
+        if (cached && typeof cached.total === 'number') {
+            setKanjiSrsStats({ ...cached, isInitialLoading: false, loadedForUserId: userId });
+        } else {
+            const rawSrs = getCachedJson(`quizki_cached_kanji_srs_${userId}`);
+            if (rawSrs) {
+                setKanjiSrsStats({ ...computeKanjiSrsStats(rawSrs), isInitialLoading: false, loadedForUserId: userId });
+            } else {
+                setKanjiSrsStats({ total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true, loadedForUserId: null });
+            }
         }
         let isMounted = true;
         const unsub = subscribeKanjiSrs(userId, (freshSrs) => {
             if (!isMounted) return;
             const computed = computeKanjiSrsStats(freshSrs);
-            setKanjiSrsStats({ ...computed, isInitialLoading: false });
+            setKanjiSrsStats({ ...computed, isInitialLoading: false, loadedForUserId: userId });
             try {
                 const serialized = JSON.stringify(computed);
                 localStorage.setItem(`quizki_cached_kanji_srs_stats_${userId}`, serialized);
@@ -271,18 +278,29 @@ const HomeScreen = ({
             isMounted = false;
             unsub();
         };
-    }, [userId, homeTick]);
+    }, [userId]);
 
     useEffect(() => {
         if (!userId) {
-            setGrammarSrsStats({ total: 0, learning: 0, mastered: 0, dueCount: 0, isInitialLoading: false });
+            setGrammarSrsStats({ total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true, loadedForUserId: null });
             return;
+        }
+        const cached = getCachedJson(`quizki_cached_grammar_srs_stats_${userId}`);
+        if (cached && typeof cached.total === 'number') {
+            setGrammarSrsStats({ ...cached, isInitialLoading: false, loadedForUserId: userId });
+        } else {
+            const rawSrs = getCachedJson(`quizki_cached_grammar_srs_${userId}`);
+            if (rawSrs) {
+                setGrammarSrsStats({ ...computeGrammarSrsStats(rawSrs), isInitialLoading: false, loadedForUserId: userId });
+            } else {
+                setGrammarSrsStats({ total: null, learning: null, mastered: null, dueCount: null, isInitialLoading: true, loadedForUserId: null });
+            }
         }
         let isMounted = true;
         const unsub = subscribeGrammarSrs(userId, (freshSrs) => {
             if (!isMounted) return;
             const computed = computeGrammarSrsStats(freshSrs);
-            setGrammarSrsStats({ ...computed, isInitialLoading: false });
+            setGrammarSrsStats({ ...computed, isInitialLoading: false, loadedForUserId: userId });
             try {
                 const serialized = JSON.stringify(computed);
                 localStorage.setItem(`quizki_cached_grammar_srs_stats_${userId}`, serialized);
@@ -293,7 +311,7 @@ const HomeScreen = ({
             isMounted = false;
             unsub();
         };
-    }, [userId, homeTick]);
+    }, [userId]);
 
     // Calculate vocab stats using the single-source-of-truth filter shared with SRSVocabScreen
     const stats = useMemo(() => {
@@ -585,8 +603,23 @@ const HomeScreen = ({
         return <LandingScreen />;
     }
 
-    const totalMastered = (stats?.masteredCards ?? 0) + (isJapaneseMode ? (kanjiSrsStats?.mastered ?? 0) + (grammarSrsStats?.mastered ?? 0) : 0);
-    const isCloudSyncing = Boolean(userId) && (isProfileLoading || isVocabLoading || isFoldersLoading || kanjiSrsStats?.isInitialLoading || grammarSrsStats?.isInitialLoading);
+    const effectiveKanjiSrsStats = useMemo(() => ({
+        ...kanjiSrsStats,
+        isInitialLoading: Boolean(userId) && (kanjiSrsStats.isInitialLoading || kanjiSrsStats.loadedForUserId !== userId)
+    }), [kanjiSrsStats, userId]);
+
+    const effectiveGrammarSrsStats = useMemo(() => ({
+        ...grammarSrsStats,
+        isInitialLoading: Boolean(userId) && (grammarSrsStats.isInitialLoading || grammarSrsStats.loadedForUserId !== userId)
+    }), [grammarSrsStats, userId]);
+
+    const totalMastered = (stats?.masteredCards ?? 0) + (isJapaneseMode ? (effectiveKanjiSrsStats?.mastered ?? 0) + (effectiveGrammarSrsStats?.mastered ?? 0) : 0);
+    const isCloudSyncing = Boolean(userId) && (
+        isProfileLoading
+        || isVocabLoading
+        || isFoldersLoading
+        || (isJapaneseMode && (effectiveKanjiSrsStats.isInitialLoading || effectiveGrammarSrsStats.isInitialLoading))
+    );
 
     return (
         <div className="flex flex-col w-full min-w-0 max-w-7xl mx-auto gap-3.5 sm:gap-5 lg:gap-6 px-3 pt-2.5 pb-2 sm:px-5 sm:pt-5 sm:pb-2 md:px-8 md:pt-6 md:pb-2 animate-fade-in relative z-10 font-sans selection:bg-emerald-500/20 overflow-x-clip">
@@ -673,8 +706,8 @@ const HomeScreen = ({
                     {/* 2. Unified Study Pillars (Vocab, Kanji, Grammar) */}
                     <HomeSrsBentoGrid
                         stats={stats}
-                        kanjiSrsStats={kanjiSrsStats}
-                        grammarSrsStats={isJapaneseMode ? grammarSrsStats : (() => {
+                        kanjiSrsStats={effectiveKanjiSrsStats}
+                        grammarSrsStats={isJapaneseMode ? effectiveGrammarSrsStats : (() => {
                             const enSrs = readLocalEnglishGrammarSrs(userId);
                             const vals = Object.values(enSrs || {});
                             const mastered = vals.filter(v => (v.reps || 0) >= 4 || (v.interval || 0) >= 1440 * 14).length;
