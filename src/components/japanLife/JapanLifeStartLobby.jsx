@@ -1,7 +1,7 @@
 import React from 'react';
 import {
-    Play, UserCog, Repeat2, BookOpen, Coins, Star, Sparkles,
-    CheckCircle2, Maximize2, ArrowUpRight, Volume2, Gamepad2
+    Play, UserCog, Repeat2, BookOpen, BookMarked, Coins, Star, Sparkles,
+    CheckCircle2, Maximize2, ArrowUpRight, Volume2, Gamepad2, Sliders
 } from 'lucide-react';
 import JapanSceneArtwork from './JapanSceneArtwork';
 import { WORLD_ZONES, CHARACTER_ROLES, ALL_3D_VOCAB } from '../../data/japanLife3DData';
@@ -12,12 +12,16 @@ import { getFluencyRank } from '../../data/japanLifeWorld';
  */
 const JapanLifeStartLobby = ({
     gameState,
+    storyProgress,
+    graphicsPreset,
     srsDueCount = 0,
     srsTotalJaCount = 0,
     saved3DVocabCount = 0,
     onStartFullscreen,
     onOpenCharacterCreator,
+    onOpenGraphicsSettings,
     onStartZone,
+    onOpenStoryJournal,
     onOpenSrsPanel,
     onOpenVocabPanel,
     onOpenQuizKiSrs,
@@ -40,7 +44,7 @@ const JapanLifeStartLobby = ({
                             <Gamepad2 className="w-3.5 h-3.5" /> 3D LIFE-SIM • TIẾNG NHẬT
                         </span>
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/75 text-amber-300 text-[11px] font-black backdrop-blur-xs border border-white/15">
-                            <Volume2 className="w-3.5 h-3.5" /> Giọng AI Nhật + Âm môi trường Tokyo
+                            <Volume2 className="w-3.5 h-3.5" /> Giọng AI Nhật + Âm môi trường Kansai
                         </span>
                     </div>
 
@@ -48,14 +52,14 @@ const JapanLifeStartLobby = ({
                         <div className="text-white space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
                                 <h1 className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-sm">
-                                    Tadaima Tokyo 3D
+                                    Tadaima Kansai 3D (Osaka)
                                 </h1>
                                 <span className="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-japanese font-black">
-                                    ただいま東京
+                                    ただいま関西・大阪
                                 </span>
                             </div>
                             <p className="text-xs sm:text-sm text-slate-200 font-medium max-w-xl">
-                                Tự điều khiển nhân vật 3D sống tại Nhật từ lúc hạ cánh nhập cảnh Narita, ở phòng trọ, đi Konbini, tàu Yamanote đến phố đêm Shinjuku — kết nối trực tiếp thẻ & SRS QuizKi.
+                                Nhập vai <b>Du học sinh Báo ASAHI (新聞奨学生)</b> khoác đồng phục <b>Hikari Academy</b> qua <b>6 Chương & {WORLD_ZONES.length} khu 3D Kansai – Osaka</b>: Sân bay Kansai (KIX), Tiệm Báo ASAHI, lái Super Cub phát báo 8 hộ, <b>Starbucks Namba</b>, Ga JR Osaka, Dōtonbori tới Pháo Hoa Đền Osaka Tenmangu!
                             </p>
                         </div>
 
@@ -76,6 +80,17 @@ const JapanLifeStartLobby = ({
                                     className="px-4 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer backdrop-blur-xs transition-all"
                                 >
                                     <UserCog className="w-4 h-4" /> Nhân vật
+                                </button>
+                            )}
+                            {onOpenGraphicsSettings && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenGraphicsSettings}
+                                    className="px-3.5 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer backdrop-blur-xs transition-all"
+                                    title="Chỉnh cấu hình đồ hoạ 3D chống giật lag"
+                                >
+                                    <Sliders className="w-4 h-4 text-sky-300" />
+                                    <span>Đồ hoạ: {graphicsPreset?.shortLabel || 'Vừa'}</span>
                                 </button>
                             )}
                         </div>
@@ -134,6 +149,39 @@ const JapanLifeStartLobby = ({
                 </div>
             </div>
 
+            {/* 6-Chapter Storyline Progress Banner */}
+            {storyProgress && (
+                <button
+                    type="button"
+                    onClick={onOpenStoryJournal}
+                    className="w-full p-4 rounded-2xl bg-white dark:bg-slate-900 hover:bg-amber-50/60 dark:hover:bg-slate-800/90 border-2 border-b-4 border-amber-300 dark:border-amber-700/80 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer shadow-xs transition-all active:translate-y-0.5"
+                >
+                    <div className="flex items-start gap-3 min-w-0">
+                        <span className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-2xl flex items-center justify-center shrink-0">
+                            {storyProgress.currentChapter.badge}
+                        </span>
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase">
+                                    Cốt truyện • {storyProgress.overallPercent}%
+                                </span>
+                                <span className="text-xs font-black text-slate-900 dark:text-white">
+                                    {storyProgress.currentChapter.title}
+                                </span>
+                            </div>
+                            <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-1 mt-0.5">
+                                {storyProgress.nextObjective
+                                    ? `Mục tiêu tiếp theo: ${storyProgress.nextObjective.label}`
+                                    : '🎉 Bạn đã hoàn thành toàn bộ 6 Chương Tadaima Tokyo!'}
+                            </p>
+                        </div>
+                    </div>
+                    <span className="px-3.5 py-2 rounded-xl bg-emerald-500 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0">
+                        <BookMarked className="w-3.5 h-3.5" /> Mở Nhật Ký (6 Chương)
+                    </span>
+                </button>
+            )}
+
             {/* Quick SRS & Vocab Actions */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
@@ -187,12 +235,12 @@ const JapanLifeStartLobby = ({
             <div className="space-y-2.5">
                 <h2 className="text-sm font-black text-slate-800 dark:text-white flex items-center gap-2">
                     <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                    <span>Chọn nhanh khu vực 3D để vào chơi toàn màn hình</span>
+                    <span>Chọn nhanh {WORLD_ZONES.length} khu vực 3D để vào chơi toàn màn hình</span>
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     {WORLD_ZONES.map((z) => {
-                        const doneSpots = z.hotspots.filter((h) => h.type === 'dialogue' && gameState.completedHotspots?.[h.id]).length;
-                        const totalSpots = z.hotspots.filter((h) => h.type === 'dialogue').length;
+                        const doneSpots = z.hotspots.filter((h) => (h.type === 'dialogue' || h.type === 'asahi_prep') && gameState.completedHotspots?.[h.id]).length;
+                        const totalSpots = z.hotspots.filter((h) => h.type === 'dialogue' || h.type === 'asahi_prep').length;
                         return (
                             <button
                                 key={z.id}

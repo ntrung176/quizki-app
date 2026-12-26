@@ -8,47 +8,132 @@ import {
     playAcRemoteBeep,
     playSuicaBeep,
     playVendingDropSfx,
+    playMailboxDropSfx,
 } from '../../services/japanLifeAudioEngine';
 import { sfxComboHit, sfxFailThud, sfxGoldClink, sfxVictoryFanfare } from '../vocabGames/gameAudioEngine';
 
 /**
- * Collectible Japanese Document Modal (在留カード Residence Card & Suica IC Card)
+ * Collectible Japanese Document Modal (在留カード, Suica IC, Thẻ Arubaito, Bảo hiểm Y tế)
  */
-export const JapanDocumentModal = ({ itemType = 'zairyu_card', character, onClose }) => {
+export const JapanDocumentModal = ({ itemType = 'zairyu_card', character, documents = [], onClose }) => {
     if (!itemType) return null;
     const role = CHARACTER_ROLES.find((r) => r.id === character?.roleId) || CHARACTER_ROLES[0];
     const upperName = String(character?.name || 'QUIZKI LEARNER').toUpperCase();
     const isSuica = itemType === 'suica_card';
+    const isAsahiStaff = itemType === 'asahi_staff_card';
+    const isArubaito = itemType === 'arubaito_badge';
+    const isInsurance = itemType === 'health_insurance';
+    const isMeishi = itemType === 'meishi_card';
+    const isOmamori = itemType === 'matsuri_omamori';
+    const hasRegisteredAddress = documents.includes('health_insurance');
+
+    const titleEl = isSuica ? (
+        <><span className="font-japanese">ICOCA</span> • Thẻ tàu điện ICOCA Kansai</>
+    ) : isAsahiStaff ? (
+        <><span className="font-japanese">朝日新聞奨学生証</span> • Thẻ Nhân viên Báo ASAHI Osaka (ASA)</>
+    ) : isArubaito ? (
+        <><span className="font-japanese">スタバカード</span> • Thẻ Thành viên Starbucks Namba</>
+    ) : isInsurance ? (
+        <><span className="font-japanese">国民健康保険証</span> • Thẻ Bảo hiểm Y tế Osaka</>
+    ) : isMeishi ? (
+        <><span className="font-japanese">名刺</span> • Danh thiếp Công ty Kansai Shoji (Umeda)</>
+    ) : isOmamori ? (
+        <><span className="font-japanese">大阪天満宮 合格お守り</span> • Bùa Đỗ JLPT Đền Osaka Tenmangu</>
+    ) : (
+        <><span className="font-japanese">在留カード</span> • Thẻ cư trú Nhật Bản</>
+    );
 
     return (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 z-[110] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
             <div className="w-full max-w-md rounded-3xl bg-amber-50/95 dark:bg-slate-900 border-2 border-emerald-700 dark:border-emerald-600 p-5 sm:p-6 shadow-2xl space-y-4">
                 <div>
                     <span className="text-[11px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">
                         🎴 BẠN VỪA NHẬN ĐƯỢC
                     </span>
                     <h3 className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
-                        {isSuica ? (
-                            <><span className="font-japanese">スイカ</span> • Thẻ tàu điện Suica IC</>
-                        ) : (
-                            <><span className="font-japanese">在留カード</span> • Thẻ cư trú Nhật Bản</>
-                        )}
+                        {titleEl}
                     </h3>
                 </div>
 
                 {isSuica ? (
-                    <div className="rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-sky-500 p-4 text-white shadow-lg border-2 border-emerald-300 space-y-3">
+                    <div className="rounded-2xl bg-gradient-to-br from-sky-500 via-cyan-500 to-teal-500 p-4 text-white shadow-lg border-2 border-sky-300 space-y-3">
                         <div className="flex items-center justify-between">
-                            <span className="text-xl font-black tracking-tight">Suica</span>
-                            <span className="text-2xl">🐧</span>
+                            <span className="text-xl font-black tracking-tight">ICOCA</span>
+                            <span className="text-2xl">🦆</span>
                         </div>
                         <div className="text-xs font-mono opacity-90">
                             <p>OWNER: {upperName}</p>
-                            <p className="mt-0.5">BALANCE: ¥2,000 • JR EAST TOKYO</p>
+                            <p className="mt-0.5">BALANCE: ¥2,000 • JR WEST OSAKA / KANSAI</p>
                         </div>
                         <div className="text-[10px] font-bold bg-white/20 rounded-lg px-2.5 py-1 inline-block">
-                            Chạm thẻ tại cổng 改札 & quầy Konbini 24h!
+                            Chạm thẻ tại cổng 改札 Ga Osaka, tàu Kyoto/Kobe & Konbini 24h!
                         </div>
+                    </div>
+                ) : isAsahiStaff ? (
+                    <div className="rounded-2xl bg-gradient-to-br from-sky-700 via-sky-600 to-cyan-600 p-4 text-white shadow-lg border-2 border-sky-300 space-y-2.5">
+                        <div className="flex items-center justify-between border-b border-white/25 pb-2">
+                            <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded-md bg-white text-sky-800 text-xs font-black">ASA</span>
+                                <span className="font-japanese font-black text-base">朝日新聞販売所 大阪天王寺</span>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-black">奨学生</span>
+                        </div>
+                        <div className="text-xs font-bold space-y-0.5">
+                            <p>NAME: {upperName}</p>
+                            <p>AREA: 大阪市天王寺区 1丁目〜3丁目 (Ca sáng 02:15 – 05:00)</p>
+                            <p>VEHICLE: Honda Super Cub 50cc • Học bổng toàn phần</p>
+                        </div>
+                        <div className="text-[10px] font-bold bg-white/20 rounded-lg px-2.5 py-1 inline-block">
+                            Đã thành thạo 順路帳, 折り込みチラシ & bọc túi nilong chống mưa!
+                        </div>
+                    </div>
+                ) : isArubaito ? (
+                    <div className="rounded-2xl bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-700 p-4 text-white shadow-lg border-2 border-emerald-400 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                            <span className="text-lg font-black tracking-tight">STARBUCKS NAMBA ☕</span>
+                            <span className="px-2 py-0.5 rounded-md bg-white/25 text-[10px] font-black">OSAKA</span>
+                        </div>
+                        <div className="text-xs font-bold space-y-0.5">
+                            <p>NAME: {upperName}</p>
+                            <p>CUSTOM: 抹茶フラペチーノ • Tall • 豆乳変更 • 氷少なめ</p>
+                        </div>
+                        <div className="text-[10px] font-bold bg-white/20 rounded-lg px-2.5 py-1 inline-block">
+                            Đã thành thạo gọi size Starbucks Nhật & tiếng Kansai thân mật!
+                        </div>
+                    </div>
+                ) : isInsurance ? (
+                    <div className="rounded-2xl bg-gradient-to-br from-cyan-50 via-teal-50 to-emerald-50 dark:from-slate-800 dark:to-slate-900 border-2 border-teal-400 dark:border-teal-700 p-4 shadow-md text-slate-900 dark:text-slate-100 space-y-2">
+                        <div className="flex items-center justify-between border-b border-teal-200 dark:border-slate-700 pb-1.5">
+                            <span className="font-japanese font-black text-sm text-teal-800 dark:text-teal-300">国民健康保険被保険者証 (大阪市)</span>
+                            <span className="text-lg">🏥</span>
+                        </div>
+                        <div className="text-[11px] space-y-1">
+                            <p><span className="text-slate-400 mr-1.5">氏名</span><b>{upperName}</b></p>
+                            <p><span className="text-slate-400 mr-1.5">住所</span><b>大阪府大阪市天王寺区 1-2-3</b></p>
+                            <p><span className="text-slate-400 mr-1.5">負担割合</span><b className="text-emerald-600 dark:text-emerald-400">3割 (Nhà nước chi trả 70% viện phí!)</b></p>
+                        </div>
+                    </div>
+                ) : isMeishi ? (
+                    <div className="rounded-2xl bg-gradient-to-br from-slate-50 via-white to-sky-50 dark:from-slate-800 dark:to-slate-900 border-2 border-slate-300 dark:border-slate-700 p-5 shadow-md text-slate-900 dark:text-slate-100 space-y-2.5">
+                        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
+                            <div>
+                                <p className="font-japanese font-black text-xs text-sky-700 dark:text-sky-400">株式会社 関西商事 • UMEDA OSAKA</p>
+                                <p className="text-lg font-black tracking-wide mt-0.5">{upperName}</p>
+                            </div>
+                            <span className="text-2xl">💼</span>
+                        </div>
+                        <div className="text-[11px] space-y-0.5 text-slate-600 dark:text-slate-300">
+                            <p>部署: グローバル事業部 (Global Business Dept.)</p>
+                            <p>〒530-0001 大阪府大阪市北区梅田 1-1-1</p>
+                        </div>
+                    </div>
+                ) : isOmamori ? (
+                    <div className="rounded-2xl bg-gradient-to-br from-rose-600 via-red-600 to-amber-500 p-5 text-white shadow-lg border-2 border-amber-300 text-center space-y-2">
+                        <div className="text-4xl">🧧</div>
+                        <p className="font-japanese font-black text-xl tracking-widest text-amber-200">合格祈願 • 大吉</p>
+                        <p className="text-xs font-bold text-amber-50">
+                            大阪天満宮 (Osaka Tenmangu) — Dành riêng cho {upperName}
+                        </p>
                     </div>
                 ) : (
                     /* Authentic-style Japanese Zairyu Card */
@@ -65,7 +150,14 @@ export const JapanDocumentModal = ({ itemType = 'zairyu_card', character, onClos
                             <div className="space-y-1 text-[11px] flex-1 min-w-0">
                                 <p><span className="text-[9px] text-slate-400 mr-1.5">氏名</span><b className="text-sm tracking-wide">{upperName}</b></p>
                                 <p><span className="text-[9px] text-slate-400 mr-1.5">国籍</span><b>ベトナム (Việt Nam)</b> • {character?.gender === 'female' ? '女 F.' : '男 M.'}</p>
-                                <p><span className="text-[9px] text-slate-400 mr-1.5">住居地</span><span className="text-rose-600 dark:text-rose-400 font-semibold">(まだ空いています • chưa ghi địa chỉ)</span></p>
+                                <p>
+                                    <span className="text-[9px] text-slate-400 mr-1.5">住居地</span>
+                                    {hasRegisteredAddress ? (
+                                        <b className="text-emerald-600 dark:text-emerald-400">大阪府大阪市天王寺区 1-2-3 ✓</b>
+                                    ) : (
+                                        <span className="text-rose-600 dark:text-rose-400 font-semibold">(まだ空いています • chưa ghi địa chỉ)</span>
+                                    )}
+                                </p>
                                 <p><span className="text-[9px] text-slate-400 mr-1.5">在留資格</span><b>{role.visaLabel}</b></p>
                                 <p><span className="text-[9px] text-slate-400 mr-1.5">在留期間</span><b>1年 (2027年04月03日)</b></p>
                             </div>
@@ -75,7 +167,7 @@ export const JapanDocumentModal = ({ itemType = 'zairyu_card', character, onClos
                         </div>
 
                         <div className="flex items-center justify-between pt-1 border-t border-sky-200/70 dark:border-slate-700 text-[9px] text-slate-500 dark:text-slate-400">
-                            <span>上陸許可 (成田空港支局)</span>
+                            <span>上陸許可 (関西空港支局 KIX)</span>
                             <span className="px-1.5 py-0.5 border border-rose-500 text-rose-600 dark:text-rose-400 font-japanese font-black">法務大臣</span>
                         </div>
                     </div>
@@ -87,10 +179,35 @@ export const JapanDocumentModal = ({ itemType = 'zairyu_card', character, onClos
                             <li>• Dùng để đi tàu điện Yamanote, xe buýt và thanh toán ở Konbini chỉ với 1 chạm.</li>
                             <li>• Hết tiền chỉ cần ra máy <b className="font-japanese">券売機</b> bấm nút <b className="font-japanese">チャージ</b> để nạp thêm.</li>
                         </>
+                    ) : isAsahiStaff ? (
+                        <>
+                            <li>• Chế độ <b className="font-japanese">朝日新聞奨学生</b> (Học bổng Báo Asahi) hỗ trợ học phí, phòng ký túc xá và lương hàng tháng cho du học sinh tại Nhật!</li>
+                            <li>• Quy tắc vàng khi đi phát báo: xem kỹ <b className="font-japanese">順路帳</b>, không bỏ sót nhà <b className="font-japanese">止め</b> và ngày mưa luôn bọc kín <b className="font-japanese">ビニール袋</b>!</li>
+                        </>
+                    ) : isArubaito ? (
+                        <>
+                            <li>• Nhớ 4 cỡ Starbucks Nhật: <b>Short (S) → Tall (M) → Grande (L) → Venti (XL)</b>!</li>
+                            <li>• Tùy chỉnh miễn phí siêu ngon: <b className="font-japanese">氷少なめ</b> (ít đá), <b className="font-japanese">ホイップ増量</b> (thêm kem), <b className="font-japanese">マグカップで</b> (ly sứ uống tại quán)!</li>
+                        </>
+                    ) : isInsurance ? (
+                        <>
+                            <li>• Địa chỉ Tokyo của bạn đã được cập nhật lên mặt sau <b className="font-japanese">在留カード</b>!</li>
+                            <li>• Mang theo thẻ bảo hiểm này khi đi khám bệnh giúp bạn chỉ phải trả <b>30%</b> chi phí y tế & thuốc.</li>
+                        </>
+                    ) : isMeishi ? (
+                        <>
+                            <li>• Khi trao nhận <b className="font-japanese">名刺</b> luôn dùng <b>hai tay</b>, hướng chữ về phía đối tác và nói <b className="font-japanese">頂戴いたします</b>.</li>
+                            <li>• Trong buổi họp, hãy xếp danh thiếp đối tác ngay ngắn trên bàn theo vị trí ngồi chứ đừng cất vội vào túi!</li>
+                        </>
+                    ) : isOmamori ? (
+                        <>
+                            <li>• Bạn đã rút trúng quẻ <b className="font-japanese">大吉</b> (Đại Cát) tại Đền Asakusa!</li>
+                            <li>• Chúc bạn học chắc từ vựng SRS mỗi ngày và chinh phục kỳ thi JLPT rực rỡ!</li>
+                        </>
                     ) : (
                         <>
                             <li>• <b>Luôn mang theo người</b> — cảnh sát kiểm tra mà không có thẻ có thể bị phạt tới 20 man Yên.</li>
-                            <li>• Ô <b className="font-japanese">住居地</b> (địa chỉ) còn trống: trong vòng <b>14 ngày</b> phải ra <b className="font-japanese">市役所</b> (Ủy ban phường) nộp <b className="font-japanese">転入届</b> để ghi địa chỉ vào mặt sau.</li>
+                            <li>• Ô <b className="font-japanese">住居地</b>: hãy tới khu <b>🏥 Tòa thị chính & Phòng khám</b> nộp <b className="font-japanese">転入届</b> để in địa chỉ & nhận Bảo hiểm Y tế!</li>
                         </>
                     )}
                 </ul>
@@ -152,6 +269,7 @@ const Japan3DDialogueOverlay = ({
                 if (hotspot.id === 'apt_remote') playAcRemoteBeep();
                 else if (hotspot.id === 'st_ticket_machine' || hotspot.id === 'kb_register') playSuicaBeep();
                 else if (hotspot.id === 'str_vending') playVendingDropSfx();
+                else if (hotspot.id.startsWith('route_')) playMailboxDropSfx();
                 else sfxComboHit(stepIdx + 2);
             }
         } else if (ch.quality === 'ok') {

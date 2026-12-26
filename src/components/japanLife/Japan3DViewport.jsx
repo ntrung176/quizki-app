@@ -1,22 +1,50 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
     buildHumanoid3D,
     animateHumanoidWalk,
     buildHotspotBeacon3D,
+    resolveCollisionXZ,
     disposeThreeHierarchy,
 } from './three/threeHelpers';
 import { buildAirportScene, buildApartmentScene } from './three/sceneBuildersIndoor';
 import { buildKonbiniScene, buildStationScene, buildStreetScene } from './three/sceneBuildersCity';
-import { playFootstepSfx } from '../../services/japanLifeAudioEngine';
+import { buildCafeScene, buildClinicScene, buildOfficeScene } from './three/sceneBuildersLife';
+import { buildAsahiShopScene, buildAsahiRouteScene } from './three/sceneBuildersAsahi';
+import { buildMatsuriScene } from './three/sceneBuildersFinale';
+import { updateNpcHeadLook } from './three/atmosphereFX3D';
+import {
+    VEHICLE_RADIUS,
+    buildDrivableSuperCub3D,
+    poseRiderOnSuperCub,
+    resetRiderPosture,
+    stepSuperCubPhysics,
+    buildRouteCompassArrow3D,
+    createNewspaperThrowSystem,
+} from './three/asahiVehicle3D';
+import {
+    playFootstepSfx,
+    playScooterDrivePulse,
+    playScooterHornSfx,
+} from '../../services/japanLifeAudioEngine';
+import { getGraphicsPreset } from '../../services/japanLifeGraphicsConfig';
 
 const SCENE_BUILDERS = {
     airport: buildAirportScene,
     apartment: buildApartmentScene,
+    asahi_shop: buildAsahiShopScene,
+    asahi_route: buildAsahiRouteScene,
     konbini: buildKonbiniScene,
     station: buildStationScene,
     street: buildStreetScene,
+    cafe: buildCafeScene,
+    clinic: buildClinicScene,
+    office: buildOfficeScene,
+    matsuri: buildMatsuriScene,
 };
+
+const PLAYER_RADIUS = 0.36;
 
 /**
  * Interactive 60fps Three.js 3D Walkable World Viewport
@@ -28,42 +56,100 @@ const Japan3DViewport = ({
     zone,
     character,
     cameraMode = 'third', // 'third' | 'first'
+    timeOfDay = 'auto', // 'auto' | 'morning' | 'sunset' | 'night'
+    graphicsPresetId = 'medium', // 'low' | 'medium' | 'high'
+    showFps = false,
     soundEnabled = true,
     activeHotspot = null,
     completedHotspots = {},
-    autoWalkRequest = null, // { hotspotId, seq }
+    autoWalkRequest = null, // { hotspotId?, stopId?, seq }
     onReachHotspot,
+    // Optional Drivable Asahi Delivery Mode props (active in asahi_route)
+    deliveryStops = [],
+    deliveredMap = {},
+    isRiding = false,
+    onToggleRide,
+    onReachDeliveryStop,
+    onNearDeliveryStopChange,
+    onPlayerTelemetry,
+    newspaperThrowEvent = null,
 }) => {
     const mountRef = useRef(null);
     const keysRef = useRef({});
     const padVecRef = useRef({ x: 0, z: 0 });
     const cameraModeRef = useRef(cameraMode);
+    const showFpsRef = useRef(showFps);
     const soundEnabledRef = useRef(soundEnabled);
     const activeHotspotRef = useRef(activeHotspot);
     const onReachHotspotRef = useRef(onReachHotspot);
-    const walkTargetRef = useRef(null); // { x, z, pendingHotspot }
+    const deliveryStopsRef = useRef(deliveryStops);
+    const deliveredMapRef = useRef(deliveredMap);
+    const isRidingRef = useRef(isRiding);
+    const onToggleRideRef = useRef(onToggleRide);
+    const onReachDeliveryStopRef = useRef(onReachDeliveryStop);
+    const onNearDeliveryStopChangeRef = useRef(onNearDeliveryStopChange);
+    const onPlayerTelemetryRef = useRef(onPlayerTelemetry);
+    const throwSystemRef = useRef(null);
+    const activePosRef = useRef([0, 0, 0]);
+    const walkTargetRef = useRef(null); // { x, z, pendingHotspot, pendingStop }
 
     const [projectedHotspots, setProjectedHotspots] = useState([]);
+    const [projectedStops, setProjectedStops] = useState([]);
     const [nearbyHotspot, setNearbyHotspot] = useState(null);
+    const [liveFps, setLiveFps] = useState(60);
 
     useEffect(() => { cameraModeRef.current = cameraMode; }, [cameraMode]);
+    useEffect(() => { showFpsRef.current = showFps; }, [showFps]);
     useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
     useEffect(() => { activeHotspotRef.current = activeHotspot; }, [activeHotspot]);
     useEffect(() => { onReachHotspotRef.current = onReachHotspot; }, [onReachHotspot]);
+    useEffect(() => { deliveryStopsRef.current = deliveryStops; }, [deliveryStops]);
+    useEffect(() => { deliveredMapRef.current = deliveredMap; }, [deliveredMap]);
+    useEffect(() => { isRidingRef.current = isRiding; }, [isRiding]);
+    useEffect(() => { onToggleRideRef.current = onToggleRide; }, [onToggleRide]);
+    useEffect(() => { onReachDeliveryStopRef.current = onReachDeliveryStop; }, [onReachDeliveryStop]);
+    useEffect(() => { onNearDeliveryStopChangeRef.current = onNearDeliveryStopChange; }, [onNearDeliveryStopChange]);
+    useEffect(() => { onPlayerTelemetryRef.current = onPlayerTelemetry; }, [onPlayerTelemetry]);
 
-    // Handle external "🚶 Đi" auto-walk requests from Mission Banner
+    // Trigger 3D flying newspaper insertion VFX whenever a paper is delivered to a mailbox!
     useEffect(() => {
-        if (!autoWalkRequest?.hotspotId || !zone) return;
-        const targetHs = zone.hotspots.find((h) => h.id === autoWalkRequest.hotspotId);
-        if (!targetHs) return;
-        const [sx, , sz] = targetHs.standPos || targetHs.pos;
-        walkTargetRef.current = { x: sx, z: sz, pendingHotspot: targetHs };
+        if (!newspaperThrowEvent?.seq || !throwSystemRef.current) return;
+        const fromPos = newspaperThrowEvent.fromPos || activePosRef.current;
+        throwSystemRef.current.spawnInsert(fromPos, newspaperThrowEvent.toPos, {
+            wrappedRain: newspaperThrowEvent.wrappedRain,
+            withFlyers: newspaperThrowEvent.withFlyers,
+            count: newspaperThrowEvent.count || 1,
+        });
+    }, [newspaperThrowEvent]);
+
+    // Handle external "🚶 Đi" / "🧭 Hộ kế tiếp" auto-walk or auto-drive requests
+    useEffect(() => {
+        if (!autoWalkRequest || !zone) return;
+        if (autoWalkRequest.stopId) {
+            const targetStop = (deliveryStopsRef.current || []).find((s) => s.id === autoWalkRequest.stopId);
+            if (!targetStop) return;
+            const [sx, , sz] = targetStop.approachPos || targetStop.mailboxPos;
+            walkTargetRef.current = { x: sx, z: sz, pendingHotspot: null, pendingStop: targetStop, stuckTime: 0, steerSign: 1 };
+            return;
+        }
+        if (autoWalkRequest.hotspotId) {
+            const targetHs = zone.hotspots.find((h) => h.id === autoWalkRequest.hotspotId);
+            if (!targetHs) return;
+            const [sx, , sz] = targetHs.standPos || targetHs.pos;
+            walkTargetRef.current = { x: sx, z: sz, pendingHotspot: targetHs, pendingStop: null, stuckTime: 0, steerSign: 1 };
+        }
     }, [autoWalkRequest, zone]);
 
     const triggerHotspotWalk = useCallback((hs) => {
         if (!hs) return;
         const [sx, , sz] = hs.standPos || hs.pos;
-        walkTargetRef.current = { x: sx, z: sz, pendingHotspot: hs };
+        walkTargetRef.current = { x: sx, z: sz, pendingHotspot: hs, pendingStop: null, stuckTime: 0, steerSign: 1 };
+    }, []);
+
+    const triggerStopWalk = useCallback((st) => {
+        if (!st) return;
+        const [sx, , sz] = st.approachPos || st.mailboxPos;
+        walkTargetRef.current = { x: sx, z: sz, pendingHotspot: null, pendingStop: st, stuckTime: 0, steerSign: 1 };
     }, []);
 
     useEffect(() => {
@@ -72,36 +158,118 @@ const Japan3DViewport = ({
 
         const width = container.clientWidth || 800;
         const height = container.clientHeight || 520;
+        const gfx = getGraphicsPreset(graphicsPresetId);
 
         const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(52, width / height, 0.1, 100);
+        const camera = new THREE.PerspectiveCamera(52, width / height, 0.1, gfx.farClip || 80);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        const renderer = new THREE.WebGLRenderer({
+            antialias: gfx.antialias,
+            powerPreference: gfx.id === 'low' ? 'low-power' : 'high-performance',
+        });
         renderer.setSize(width, height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, gfx.pixelRatioMax));
+        renderer.shadowMap.enabled = gfx.shadows;
+        renderer.shadowMap.type = gfx.shadowType === 'pcfsoft' ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.06;
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
-        // Build current 3D Zone Environment
-        const builder = SCENE_BUILDERS[zone.id] || buildAirportScene;
-        const { animatables = [] } = builder(scene);
+        // Optional studio ambient PBR reflections (skipped on 'low' preset for massive GPU FPS boost!)
+        let pmrem = null;
+        let envTex = null;
+        if (gfx.envReflections) {
+            pmrem = new THREE.PMREMGenerator(renderer);
+            envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+            scene.environment = envTex;
+            scene.environmentIntensity = gfx.envIntensity;
+        }
 
-        // Build Controllable 3D Player Character
+        // Build current 3D Zone Environment with solid obstacle colliders, NPCs & interior camera bounds
+        const builder = SCENE_BUILDERS[zone.id] || buildAirportScene;
+        const {
+            animatables = [],
+            colliders = [],
+            npcs = [],
+            camBounds = null,
+            hasDrivableVehicle = false,
+            vehicleSpawn = null,
+        } = builder(scene, gfx);
+
+        // Optional Dynamic Time-of-Day Lighting Tint (Golden Ghibli Sunset / Cozy Night)
+        if (timeOfDay === 'sunset' && zone.id !== 'street' && zone.id !== 'matsuri' && zone.id !== 'asahi_route') {
+            const sunsetTint = new THREE.DirectionalLight('#fb923c', 0.85);
+            sunsetTint.position.set(-8, 6, 4);
+            scene.add(sunsetTint);
+            if (scene.fog) scene.fog.color.set('#fed7aa');
+            if (scene.background) scene.background.set('#fed7aa');
+            renderer.toneMappingExposure = 1.0;
+        } else if (timeOfDay === 'night' && zone.id !== 'street' && zone.id !== 'matsuri' && zone.id !== 'asahi_route') {
+            const nightLamp = new THREE.PointLight('#fde68a', 1.4, 22);
+            nightLamp.position.set(0, 3.6, 0);
+            scene.add(nightLamp);
+            if (scene.fog) scene.fog.color.set('#0f172a');
+            if (scene.background) scene.background.set('#0f172a');
+            renderer.toneMappingExposure = 0.78;
+        }
+
+        // Build Soft Seamless 3D Player Character with Hikari Academy Polo / Jacket uniform
         const playerRig = buildHumanoid3D({
             skinColor: character?.skinColor || '#f5cba7',
             hairColor: character?.hairColor || '#1e1b18',
-            topColor: character?.topColor || '#cbd5e1',
+            hairStyle: character?.hairStyle || (character?.gender === 'female' ? 'bob' : 'short'),
+            outfitStyle: character?.outfitStyle || 'hikari_polo',
+            topColor: character?.topColor || '#33b5f5',
             pantsColor: character?.pantsColor || '#1e293b',
             gender: character?.gender || 'male',
             glasses: Boolean(character?.glasses),
+            withBackpack: Boolean(character?.withBackpack),
         });
-        const [spawnX, spawnY, spawnZ] = zone.spawn || [0, 0, 4];
+        const [rawSpawnX, spawnY, rawSpawnZ] = zone.spawn || [0, 0, 4];
+        const safeSpawn = resolveCollisionXZ(rawSpawnX, rawSpawnZ, PLAYER_RADIUS, zone.bounds, colliders);
+        const spawnX = safeSpawn.x;
+        const spawnZ = safeSpawn.z;
         playerRig.group.position.set(spawnX, spawnY, spawnZ);
         playerRig.group.rotation.y = Math.PI; // face forward (-Z)
         scene.add(playerRig.group);
+
+        // Optional Drivable Honda Super Cub Scooter, Next-Mailbox Compass Arrow & 3D Throw FX
+        let vehicleRig = null;
+        let compassArrow = null;
+        let currentlyMounted = false;
+        let mountAnim = null; // { mode: 'mount' | 'dismount', elapsed, duration, startLocal: Vector3, startYaw }
+        const throwSystem = createNewspaperThrowSystem(scene);
+        throwSystemRef.current = throwSystem;
+
+        if (hasDrivableVehicle) {
+            vehicleRig = buildDrivableSuperCub3D();
+            if (gfx.id === 'low' && vehicleRig.headLight) {
+                vehicleRig.headLight.visible = false;
+            }
+            const [vx, vy, vz] = vehicleSpawn || [spawnX + 1.3, 0, spawnZ];
+            const safeV = resolveCollisionXZ(vx, vz, VEHICLE_RADIUS, zone.bounds, colliders);
+            vehicleRig.root.position.set(safeV.x, vy, safeV.z);
+            vehicleRig.root.rotation.y = Math.PI; // facing North up the central avenue
+            scene.add(vehicleRig.root);
+            if (playerRig.head) {
+                playerRig.head.add(vehicleRig.helmet);
+            }
+            compassArrow = buildRouteCompassArrow3D();
+            scene.add(compassArrow);
+
+            // If entering zone already in riding mode, immediately seat player cleanly on the Super Cub!
+            if (isRidingRef.current) {
+                currentlyMounted = true;
+                vehicleRig.riderMount.add(playerRig.group);
+                playerRig.group.position.set(0, 0, 0);
+                playerRig.group.rotation.set(0, 0, 0);
+                vehicleRig.helmet.visible = true;
+                vehicleRig.parkRing.visible = false;
+                poseRiderOnSuperCub(playerRig, 0, 0, 0, 1);
+            }
+        }
 
         // Floor click-to-walk indicator ring
         const walkRing = new THREE.Mesh(
@@ -169,9 +337,8 @@ const Japan3DViewport = ({
                 const hits = raycaster.intersectObject(floorObj, false);
                 if (hits.length > 0) {
                     const pt = hits[0].point;
-                    const clampedX = Math.max(zone.bounds.minX, Math.min(zone.bounds.maxX, pt.x));
-                    const clampedZ = Math.max(zone.bounds.minZ, Math.min(zone.bounds.maxZ, pt.z));
-                    walkTargetRef.current = { x: clampedX, z: clampedZ, pendingHotspot: null };
+                    const safePt = resolveCollisionXZ(pt.x, pt.z, PLAYER_RADIUS, zone.bounds, colliders);
+                    walkTargetRef.current = { x: safePt.x, z: safePt.z, pendingHotspot: null, stuckTime: 0, steerSign: 1 };
                 }
             }
         };
@@ -185,12 +352,30 @@ const Japan3DViewport = ({
             const tag = e.target?.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA') return;
             keysRef.current[e.code] = true;
+            if (e.code === 'KeyF' && hasDrivableVehicle && !activeHotspotRef.current) {
+                onToggleRideRef.current?.();
+                return;
+            }
+            if (e.code === 'KeyH' && hasDrivableVehicle && isRidingRef.current && soundEnabledRef.current) {
+                playScooterHornSfx();
+                return;
+            }
             if (e.code === 'KeyE' && !activeHotspotRef.current) {
-                const px = playerRig.group.position.x;
-                const pz = playerRig.group.position.z;
+                const [px, , pz] = activePosRef.current;
+                const dStops = deliveryStopsRef.current || [];
+                const dMap = deliveredMapRef.current || {};
+                const nearMailbox = dStops.find((s) => {
+                    if (dMap[s.id]) return false;
+                    const [mx, , mz] = s.approachPos || s.mailboxPos;
+                    return Math.hypot(px - mx, pz - mz) < 3.4;
+                });
+                if (nearMailbox && onReachDeliveryStopRef.current) {
+                    onReachDeliveryStopRef.current(nearMailbox);
+                    return;
+                }
                 const closest = zone.hotspots.find((h) => {
                     const [hx, , hz] = h.standPos || h.pos;
-                    return Math.hypot(px - hx, pz - hz) < 2.1;
+                    return Math.hypot(px - hx, pz - hz) < 2.5;
                 });
                 if (closest && onReachHotspotRef.current) {
                     onReachHotspotRef.current(closest);
@@ -213,23 +398,126 @@ const Japan3DViewport = ({
         };
         window.addEventListener('resize', onResize);
 
-        // Smooth camera vectors
-        const desiredCamPos = new THREE.Vector3(spawnX, 2.5, spawnZ + 4.2);
-        const currentLookAt = new THREE.Vector3(spawnX, 1.35, spawnZ - 1);
+        // Smooth camera vectors (clamped inside room bounds from very first frame)
+        const initCamX = camBounds ? Math.max(camBounds.minX, Math.min(camBounds.maxX, spawnX)) : spawnX;
+        const initCamZ = camBounds ? Math.max(camBounds.minZ, Math.min(camBounds.maxZ, spawnZ + 3.6)) : spawnZ + 3.6;
+        const initCamY = camBounds ? Math.min(camBounds.maxY || 4.5, 2.35) : 2.35;
+        const desiredCamPos = new THREE.Vector3(initCamX, initCamY, initCamZ);
+        const currentLookAt = new THREE.Vector3(spawnX, 1.3, spawnZ - 1);
         const desiredLookAt = new THREE.Vector3();
         camera.position.copy(desiredCamPos);
 
         const clock = new THREE.Clock();
         let rafId = 0;
         let lastUiSync = 0;
+        let fpsFrames = 0;
+        let fpsLastStamp = performance.now();
+        let lastReportedNearStopId = null;
 
         const animate = () => {
             rafId = requestAnimationFrame(animate);
             const dt = Math.min(0.05, clock.getDelta());
             const elapsed = clock.elapsedTime;
 
-            // Animate scene props (trains, lanterns...)
+            // Live FPS counter sampling ONLY when user enables FPS overlay (zero extra renders otherwise!)
+            if (showFpsRef.current) {
+                fpsFrames++;
+                const nowPerf = performance.now();
+                if (nowPerf - fpsLastStamp >= 550) {
+                    setLiveFps(Math.round((fpsFrames * 1000) / (nowPerf - fpsLastStamp)));
+                    fpsFrames = 0;
+                    fpsLastStamp = nowPerf;
+                }
+            }
+
+            // Animate scene props (trains, lanterns, rain, steam, fireworks, breathing NPCs...)
             animatables.forEach((fn) => fn(elapsed, dt));
+            throwSystem.update(dt);
+
+            // Sync Mounting / Dismounting Honda Super Cub with Visible Smooth Hop-On / Step-Off Animation!
+            if (vehicleRig) {
+                const wantRide = Boolean(isRidingRef.current);
+                if (wantRide && !currentlyMounted) {
+                    currentlyMounted = true;
+                    // Convert player's standing world pos into riderMount local coordinates for smooth hop arc!
+                    vehicleRig.root.updateMatrixWorld(true);
+                    const startWorld = playerRig.group.position.clone();
+                    const distToBike = Math.hypot(
+                        startWorld.x - vehicleRig.root.position.x,
+                        startWorld.z - vehicleRig.root.position.z
+                    );
+                    const startLocal = distToBike < 3.6
+                        ? vehicleRig.riderMount.worldToLocal(startWorld.clone())
+                        : new THREE.Vector3(-0.9, 0, 0);
+                    vehicleRig.riderMount.add(playerRig.group);
+                    playerRig.group.position.copy(startLocal);
+                    playerRig.group.rotation.set(0, 0, 0);
+                    vehicleRig.parkRing.visible = false;
+                    mountAnim = { mode: 'mount', elapsed: 0, duration: 0.34, startLocal };
+                } else if (!wantRide && currentlyMounted) {
+                    currentlyMounted = false;
+                    const vy = vehicleRig.root.rotation.y;
+                    const dismount = resolveCollisionXZ(
+                        vehicleRig.root.position.x - Math.cos(vy) * 0.92,
+                        vehicleRig.root.position.z + Math.sin(vy) * 0.92,
+                        PLAYER_RADIUS,
+                        zone.bounds,
+                        colliders
+                    );
+                    const seatWorld = new THREE.Vector3();
+                    vehicleRig.riderMount.getWorldPosition(seatWorld);
+                    scene.add(playerRig.group);
+                    playerRig.group.position.copy(seatWorld);
+                    playerRig.group.rotation.set(0, vy, 0);
+                    vehicleRig.helmet.visible = false;
+                    vehicleRig.parkRing.visible = true;
+                    vehicleRig.speed = 0;
+                    vehicleRig.tiltPivot.rotation.z = 0;
+                    mountAnim = {
+                        mode: 'dismount',
+                        elapsed: 0,
+                        duration: 0.28,
+                        fromWorld: seatWorld,
+                        toWorld: new THREE.Vector3(dismount.x, 0, dismount.z),
+                    };
+                }
+            }
+
+            // Advance active Hop-On / Step-Off Animation cleanly
+            let isAnimatingMount = false;
+            if (mountAnim && vehicleRig) {
+                isAnimatingMount = true;
+                mountAnim.elapsed += dt;
+                const rawT = Math.min(1, mountAnim.elapsed / mountAnim.duration);
+                const ease = 1 - Math.pow(1 - rawT, 3);
+                if (mountAnim.mode === 'mount') {
+                    playerRig.group.position.lerpVectors(mountAnim.startLocal, new THREE.Vector3(0, 0, 0), ease);
+                    playerRig.group.position.y += Math.sin(rawT * Math.PI) * 0.36;
+                    poseRiderOnSuperCub(playerRig, 0, 0, elapsed, ease);
+                    vehicleRig.helmet.visible = rawT >= 0.42;
+                } else {
+                    playerRig.group.position.lerpVectors(mountAnim.fromWorld, mountAnim.toWorld, ease);
+                    playerRig.group.position.y += Math.sin(rawT * Math.PI) * 0.28;
+                    poseRiderOnSuperCub(playerRig, 0, 0, elapsed, 1 - ease);
+                }
+                if (rawT >= 1) {
+                    if (mountAnim.mode === 'mount') {
+                        playerRig.group.position.set(0, 0, 0);
+                        vehicleRig.helmet.visible = true;
+                    } else {
+                        playerRig.group.position.copy(mountAnim.toWorld);
+                        resetRiderPosture(playerRig);
+                    }
+                    mountAnim = null;
+                    isAnimatingMount = false;
+                }
+            }
+
+            const activeEntity = currentlyMounted && vehicleRig ? vehicleRig.root : playerRig.group;
+            activePosRef.current = [activeEntity.position.x, activeEntity.position.y, activeEntity.position.z];
+
+            // Natural NPC head-tracking toward player/rider when approaching
+            npcs.forEach((npcRig) => updateNpcHeadLook(npcRig, activeEntity.position));
 
             // Animate hotspot beacons
             beaconEntries.forEach(({ hs, beacon }, i) => {
@@ -240,9 +528,9 @@ const Japan3DViewport = ({
                 beacon.ring.scale.set(s, s, 1);
             });
 
-            // Player movement (paused during dialogue overlay)
+            // Player OR Super Cub Movement (paused during dialogue/mailbox overlay or hop transition)
             let speed = 0;
-            if (!activeHotspotRef.current) {
+            if (!activeHotspotRef.current && !isAnimatingMount) {
                 const k = keysRef.current;
                 let inputX = padVecRef.current.x;
                 let inputZ = padVecRef.current.z;
@@ -251,60 +539,236 @@ const Japan3DViewport = ({
                 if (k.KeyA || k.ArrowLeft) inputX -= 1;
                 if (k.KeyD || k.ArrowRight) inputX += 1;
 
-                const moveSpeed = 3.8;
-                if (Math.hypot(inputX, inputZ) > 0.05) {
-                    walkTargetRef.current = null; // manual input overrides click-to-walk
-                    const len = Math.hypot(inputX, inputZ);
-                    const nx = inputX / len;
-                    const nz = inputZ / len;
-                    // Rotate movement vector by camYaw
-                    const cos = Math.cos(camYaw);
-                    const sin = Math.sin(camYaw);
-                    const worldDx = nx * cos + nz * sin;
-                    const worldDz = -nx * sin + nz * cos;
-
-                    playerRig.group.position.x = Math.max(
-                        zone.bounds.minX,
-                        Math.min(zone.bounds.maxX, playerRig.group.position.x + worldDx * moveSpeed * dt)
-                    );
-                    playerRig.group.position.z = Math.max(
-                        zone.bounds.minZ,
-                        Math.min(zone.bounds.maxZ, playerRig.group.position.z + worldDz * moveSpeed * dt)
-                    );
-
-                    const targetYaw = Math.atan2(worldDx, worldDz);
-                    let diff = targetYaw - playerRig.group.rotation.y;
-                    while (diff > Math.PI) diff -= Math.PI * 2;
-                    while (diff < -Math.PI) diff += Math.PI * 2;
-                    playerRig.group.rotation.y += diff * Math.min(1, dt * 12);
-                    speed = moveSpeed;
-                } else if (walkTargetRef.current) {
-                    const wt = walkTargetRef.current;
-                    const dx = wt.x - playerRig.group.position.x;
-                    const dz = wt.z - playerRig.group.position.z;
-                    const dist = Math.hypot(dx, dz);
-                    if (dist < 0.22) {
-                        playerRig.group.position.x = wt.x;
-                        playerRig.group.position.z = wt.z;
-                        const hs = wt.pendingHotspot;
+                if (currentlyMounted && vehicleRig) {
+                    // === DRIVING HONDA SUPER CUB MODE ===
+                    if (Math.hypot(inputX, inputZ) > 0.05) {
                         walkTargetRef.current = null;
-                        if (hs) {
-                            const lx = hs.lookAt[0] - playerRig.group.position.x;
-                            const lz = hs.lookAt[2] - playerRig.group.position.z;
-                            playerRig.group.rotation.y = Math.atan2(lx, lz);
-                            if (onReachHotspotRef.current) onReachHotspotRef.current(hs);
+                        const phys = stepSuperCubPhysics({
+                            vehicle: vehicleRig,
+                            throttle: -inputZ,
+                            steer: inputX,
+                            dt,
+                            bounds: zone.bounds,
+                            colliders,
+                        });
+                        speed = phys.speed;
+                    } else if (walkTargetRef.current) {
+                        // Smooth Auto-Drive along neighborhood roads to target mailbox/hotspot!
+                        const wt = walkTargetRef.current;
+                        const dx = wt.x - vehicleRig.root.position.x;
+                        const dz = wt.z - vehicleRig.root.position.z;
+                        const dist = Math.hypot(dx, dz);
+                        const arriveDist = (wt.pendingStop || wt.pendingHotspot) ? 1.35 : 0.6;
+                        if (dist < arriveDist) {
+                            vehicleRig.speed = 0;
+                            vehicleRig.tiltPivot.rotation.z *= 0.5;
+                            const hs = wt.pendingHotspot;
+                            const st = wt.pendingStop;
+                            walkTargetRef.current = null;
+                            if (st && onReachDeliveryStopRef.current) onReachDeliveryStopRef.current(st);
+                            else if (hs && onReachHotspotRef.current) onReachHotspotRef.current(hs);
+                        } else {
+                            const driveSpeed = Math.min(7.4, Math.max(3.6, dist * 1.4));
+                            const step = Math.min(dist, driveSpeed * dt);
+                            const dirX = dx / dist;
+                            const dirZ = dz / dist;
+                            const prevX = vehicleRig.root.position.x;
+                            const prevZ = vehicleRig.root.position.z;
+
+                            let resolved = resolveCollisionXZ(prevX + dirX * step, prevZ + dirZ * step, VEHICLE_RADIUS, zone.bounds, colliders);
+                            let moved = Math.hypot(resolved.x - prevX, resolved.z - prevZ);
+                            if (moved < step * 0.45) {
+                                const sign = wt.steerSign || (prevX >= 0 ? -1 : 1);
+                                const perpX = -dirZ * sign;
+                                const perpZ = dirX * sign;
+                                const detA = resolveCollisionXZ(prevX + (dirX * 0.25 + perpX * 0.96) * step, prevZ + (dirZ * 0.25 + perpZ * 0.96) * step, VEHICLE_RADIUS, zone.bounds, colliders);
+                                const mA = Math.hypot(detA.x - prevX, detA.z - prevZ);
+                                if (mA > moved + 0.005) {
+                                    resolved = detA;
+                                    moved = mA;
+                                    wt.steerSign = sign;
+                                } else {
+                                    const detB = resolveCollisionXZ(prevX + (dirX * 0.25 - perpX * 0.96) * step, prevZ + (dirZ * 0.25 - perpZ * 0.96) * step, VEHICLE_RADIUS, zone.bounds, colliders);
+                                    resolved = detB;
+                                    moved = Math.hypot(detB.x - prevX, detB.z - prevZ);
+                                    wt.steerSign = -sign;
+                                }
+                                wt.stuckTime = (wt.stuckTime || 0) + dt;
+                            } else {
+                                wt.stuckTime = Math.max(0, (wt.stuckTime || 0) - dt * 0.5);
+                            }
+
+                            vehicleRig.root.position.x = resolved.x;
+                            vehicleRig.root.position.z = resolved.z;
+                            const mDx = resolved.x - prevX;
+                            const mDz = resolved.z - prevZ;
+                            if (Math.hypot(mDx, mDz) > 0.002) {
+                                const targetYaw = Math.atan2(mDx, mDz);
+                                let diff = targetYaw - vehicleRig.root.rotation.y;
+                                while (diff > Math.PI) diff -= Math.PI * 2;
+                                while (diff < -Math.PI) diff += Math.PI * 2;
+                                vehicleRig.root.rotation.y += diff * Math.min(1, dt * 8);
+                                vehicleRig.tiltPivot.rotation.z += (-Math.max(-0.22, Math.min(0.22, diff * 0.5)) - vehicleRig.tiltPivot.rotation.z) * Math.min(1, dt * 7);
+                            }
+                            vehicleRig.speed = moved / Math.max(0.001, dt);
+                            speed = vehicleRig.speed;
+                            if ((wt.stuckTime || 0) > 2.6) {
+                                const st = wt.pendingStop;
+                                const hs = wt.pendingHotspot;
+                                walkTargetRef.current = null;
+                                if (st && dist < 3.6 && onReachDeliveryStopRef.current) onReachDeliveryStopRef.current(st);
+                                else if (hs && dist < 3.0 && onReachHotspotRef.current) onReachHotspotRef.current(hs);
+                            }
                         }
                     } else {
-                        const step = Math.min(dist, moveSpeed * dt);
-                        playerRig.group.position.x += (dx / dist) * step;
-                        playerRig.group.position.z += (dz / dist) * step;
-                        const targetYaw = Math.atan2(dx, dz);
+                        // Coast smoothly to halt
+                        const phys = stepSuperCubPhysics({ vehicle: vehicleRig, throttle: 0, steer: 0, dt, bounds: zone.bounds, colliders });
+                        speed = phys.speed;
+                    }
+
+                    poseRiderOnSuperCub(playerRig, speed, vehicleRig.steerAngle, elapsed);
+                    if (Math.abs(speed) > 0.45 && soundEnabledRef.current) {
+                        playScooterDrivePulse(speed);
+                    }
+                    // Smooth chase-camera sweep gently behind scooter while driving!
+                    if (!isDragging && Math.abs(speed) > 0.35) {
+                        const chaseYaw = vehicleRig.root.rotation.y + Math.PI;
+                        let cDiff = chaseYaw - camYaw;
+                        while (cDiff > Math.PI) cDiff -= Math.PI * 2;
+                        while (cDiff < -Math.PI) cDiff += Math.PI * 2;
+                        camYaw += cDiff * Math.min(1, dt * 3.8);
+                    }
+                } else {
+                    // === WALKING ON FOOT MODE ===
+                    const moveSpeed = 3.8;
+                    if (Math.hypot(inputX, inputZ) > 0.05) {
+                        walkTargetRef.current = null;
+                        const len = Math.hypot(inputX, inputZ);
+                        const nx = inputX / len;
+                        const nz = inputZ / len;
+                        const cos = Math.cos(camYaw);
+                        const sin = Math.sin(camYaw);
+                        const worldDx = nx * cos + nz * sin;
+                        const worldDz = -nx * sin + nz * cos;
+
+                        const nextPos = resolveCollisionXZ(
+                            playerRig.group.position.x + worldDx * moveSpeed * dt,
+                            playerRig.group.position.z + worldDz * moveSpeed * dt,
+                            PLAYER_RADIUS,
+                            zone.bounds,
+                            colliders
+                        );
+                        const actualMoved = Math.hypot(nextPos.x - playerRig.group.position.x, nextPos.z - playerRig.group.position.z);
+                        playerRig.group.position.x = nextPos.x;
+                        playerRig.group.position.z = nextPos.z;
+
+                        const targetYaw = Math.atan2(worldDx, worldDz);
                         let diff = targetYaw - playerRig.group.rotation.y;
                         while (diff > Math.PI) diff -= Math.PI * 2;
                         while (diff < -Math.PI) diff += Math.PI * 2;
                         playerRig.group.rotation.y += diff * Math.min(1, dt * 12);
-                        speed = moveSpeed;
+                        speed = actualMoved / Math.max(0.001, dt);
+                    } else if (walkTargetRef.current) {
+                        const wt = walkTargetRef.current;
+                        const dx = wt.x - playerRig.group.position.x;
+                        const dz = wt.z - playerRig.group.position.z;
+                        const dist = Math.hypot(dx, dz);
+                        if (dist < (wt.pendingStop ? 0.9 : 0.28)) {
+                            const finalPos = resolveCollisionXZ(wt.x, wt.z, PLAYER_RADIUS, zone.bounds, colliders);
+                            playerRig.group.position.x = finalPos.x;
+                            playerRig.group.position.z = finalPos.z;
+                            const hs = wt.pendingHotspot;
+                            const st = wt.pendingStop;
+                            walkTargetRef.current = null;
+                            if (st) {
+                                const lx = st.mailboxPos[0] - playerRig.group.position.x;
+                                const lz = st.mailboxPos[2] - playerRig.group.position.z;
+                                playerRig.group.rotation.y = Math.atan2(lx, lz);
+                                if (onReachDeliveryStopRef.current) onReachDeliveryStopRef.current(st);
+                            } else if (hs) {
+                                const lx = hs.lookAt[0] - playerRig.group.position.x;
+                                const lz = hs.lookAt[2] - playerRig.group.position.z;
+                                playerRig.group.rotation.y = Math.atan2(lx, lz);
+                                if (onReachHotspotRef.current) onReachHotspotRef.current(hs);
+                            }
+                        } else {
+                            const step = Math.min(dist, moveSpeed * dt);
+                            const dirX = dx / dist;
+                            const dirZ = dz / dist;
+                            const prevX = playerRig.group.position.x;
+                            const prevZ = playerRig.group.position.z;
+
+                            let resolved = resolveCollisionXZ(prevX + dirX * step, prevZ + dirZ * step, PLAYER_RADIUS, zone.bounds, colliders);
+                            let moved = Math.hypot(resolved.x - prevX, resolved.z - prevZ);
+
+                            if (moved < step * 0.45) {
+                                const sign = wt.steerSign || (prevX >= 0 ? -1 : 1);
+                                const perpX = -dirZ * sign;
+                                const perpZ = dirX * sign;
+                                const detourA = resolveCollisionXZ(prevX + (dirX * 0.3 + perpX * 0.95) * step, prevZ + (dirZ * 0.3 + perpZ * 0.95) * step, PLAYER_RADIUS, zone.bounds, colliders);
+                                const movedA = Math.hypot(detourA.x - prevX, detourA.z - prevZ);
+                                if (movedA > moved + 0.005) {
+                                    resolved = detourA;
+                                    moved = movedA;
+                                    wt.steerSign = sign;
+                                } else {
+                                    const detourB = resolveCollisionXZ(prevX + (dirX * 0.3 - perpX * 0.95) * step, prevZ + (dirZ * 0.3 - perpZ * 0.95) * step, PLAYER_RADIUS, zone.bounds, colliders);
+                                    resolved = detourB;
+                                    moved = Math.hypot(detourB.x - prevX, detourB.z - prevZ);
+                                    wt.steerSign = -sign;
+                                }
+                                wt.stuckTime = (wt.stuckTime || 0) + dt;
+                            } else {
+                                wt.stuckTime = Math.max(0, (wt.stuckTime || 0) - dt * 0.5);
+                            }
+
+                            playerRig.group.position.x = resolved.x;
+                            playerRig.group.position.z = resolved.z;
+
+                            if ((wt.stuckTime || 0) > 2.2) {
+                                const hs = wt.pendingHotspot;
+                                const st = wt.pendingStop;
+                                walkTargetRef.current = null;
+                                if (st && dist < 2.2 && onReachDeliveryStopRef.current) onReachDeliveryStopRef.current(st);
+                                else if (hs && dist < 1.8 && onReachHotspotRef.current) onReachHotspotRef.current(hs);
+                            }
+
+                            const moveDx = resolved.x - prevX;
+                            const moveDz = resolved.z - prevZ;
+                            if (Math.hypot(moveDx, moveDz) > 0.002) {
+                                const targetYaw = Math.atan2(moveDx, moveDz);
+                                let diff = targetYaw - playerRig.group.rotation.y;
+                                while (diff > Math.PI) diff -= Math.PI * 2;
+                                while (diff < -Math.PI) diff += Math.PI * 2;
+                                playerRig.group.rotation.y += diff * Math.min(1, dt * 12);
+                            }
+                            speed = moved / Math.max(0.001, dt);
+                        }
                     }
+
+                    animateHumanoidWalk(playerRig, elapsed, speed);
+                    if (speed > 0.2 && soundEnabledRef.current) {
+                        playFootstepSfx(zone.id);
+                    }
+                }
+            } else if (currentlyMounted && vehicleRig && !isAnimatingMount) {
+                vehicleRig.speed = 0;
+                poseRiderOnSuperCub(playerRig, 0, 0, elapsed, 1);
+            }
+
+            // Update hovering Golden Compass Arrow pointing straight at the next undelivered mailbox!
+            if (compassArrow) {
+                const dStops = deliveryStopsRef.current || [];
+                const dMap = deliveredMapRef.current || {};
+                const nextUndelivered = dStops.find((s) => !dMap[s.id]);
+                if (nextUndelivered && !activeHotspotRef.current) {
+                    compassArrow.visible = true;
+                    compassArrow.position.set(activeEntity.position.x, 0.1 + Math.sin(elapsed * 5) * 0.05, activeEntity.position.z);
+                    const adx = nextUndelivered.mailboxPos[0] - activeEntity.position.x;
+                    const adz = nextUndelivered.mailboxPos[2] - activeEntity.position.z;
+                    compassArrow.rotation.y = Math.atan2(adx, adz);
+                } else {
+                    compassArrow.visible = false;
                 }
             }
 
@@ -318,38 +782,37 @@ const Japan3DViewport = ({
                 walkRing.visible = false;
             }
 
-            animateHumanoidWalk(playerRig, elapsed, speed);
-            if (speed > 0.2 && soundEnabledRef.current) {
-                playFootstepSfx(zone.id);
-            }
-
-            // Camera Positioning: Cinematic Dialogue Cam vs Third-Person vs First-Person
+            // Camera Positioning: Cinematic Dialogue Cam vs Driving Chase Cam vs Third-Person vs First-Person
             const hsActive = activeHotspotRef.current;
+            const px = activeEntity.position.x;
+            const pz = activeEntity.position.z;
             if (hsActive && hsActive.camPos && hsActive.lookAt) {
                 playerRig.group.visible = true;
                 desiredCamPos.set(hsActive.camPos[0], hsActive.camPos[1], hsActive.camPos[2]);
                 desiredLookAt.set(hsActive.lookAt[0], hsActive.lookAt[1], hsActive.lookAt[2]);
             } else if (cameraModeRef.current === 'first') {
                 playerRig.group.visible = false;
-                const px = playerRig.group.position.x;
-                const pz = playerRig.group.position.z;
-                desiredCamPos.set(px, 1.58, pz);
+                desiredCamPos.set(px, currentlyMounted ? 1.72 : 1.58, pz);
                 desiredLookAt.set(
                     px - Math.sin(camYaw) * 4,
-                    1.58 - Math.sin(camPitch - 0.25) * 2.5,
+                    (currentlyMounted ? 1.72 : 1.58) - Math.sin(camPitch - 0.25) * 2.5,
                     pz - Math.cos(camYaw) * 4
                 );
             } else {
                 playerRig.group.visible = true;
-                const dist = 4.1;
-                const px = playerRig.group.position.x;
-                const pz = playerRig.group.position.z;
+                const dist = currentlyMounted ? 4.85 : 3.7;
+                const pitchUsed = currentlyMounted ? Math.max(0.28, camPitch) : camPitch;
                 desiredCamPos.set(
-                    px + Math.sin(camYaw) * Math.cos(camPitch) * dist,
-                    1.45 + Math.sin(camPitch) * dist,
-                    pz + Math.cos(camYaw) * Math.cos(camPitch) * dist
+                    px + Math.sin(camYaw) * Math.cos(pitchUsed) * dist,
+                    (currentlyMounted ? 1.75 : 1.45) + Math.sin(pitchUsed) * dist,
+                    pz + Math.cos(camYaw) * Math.cos(pitchUsed) * dist
                 );
-                desiredLookAt.set(px, 1.32, pz);
+                if (camBounds) {
+                    desiredCamPos.x = Math.max(camBounds.minX, Math.min(camBounds.maxX, desiredCamPos.x));
+                    desiredCamPos.z = Math.max(camBounds.minZ, Math.min(camBounds.maxZ, desiredCamPos.z));
+                    desiredCamPos.y = Math.max(0.85, Math.min(camBounds.maxY || 4.5, desiredCamPos.y));
+                }
+                desiredLookAt.set(px, currentlyMounted ? 1.38 : 1.32, pz);
             }
 
             const lerpAlpha = Math.min(1, dt * 6.5);
@@ -359,13 +822,11 @@ const Japan3DViewport = ({
 
             renderer.render(scene, camera);
 
-            // Project 3D Hotspot Positions to 2D Screen Coordinates (throttled ~18fps for ultra-light React UI)
-            if (elapsed - lastUiSync > 0.055) {
+            // Project 3D Hotspots & 8 Delivery Mailboxes to 2D Screen Coordinates (interval scaled by graphics preset)
+            if (elapsed - lastUiSync > (gfx.uiSyncInterval || 0.06)) {
                 lastUiSync = elapsed;
                 const w = container.clientWidth || 800;
                 const h = container.clientHeight || 520;
-                const px = playerRig.group.position.x;
-                const pz = playerRig.group.position.z;
                 let near = null;
 
                 const nextProjected = zone.hotspots.map((hs) => {
@@ -381,13 +842,52 @@ const Japan3DViewport = ({
 
                     const [tx, , tz] = hs.standPos || hs.pos;
                     const d = Math.hypot(px - tx, pz - tz);
-                    if (d < 2.1 && !near) near = hs;
+                    if (d < 2.25 && !near) near = hs;
 
                     return { id: hs.id, hs, x: sx, y: sy, visible };
                 });
 
                 setProjectedHotspots(nextProjected);
                 setNearbyHotspot(near);
+
+                // Project live Asahi Mailbox Stops & detect closest undelivered mailbox
+                const dStops = deliveryStopsRef.current || [];
+                if (dStops.length > 0) {
+                    const dMap = deliveredMapRef.current || {};
+                    let closestStop = null;
+                    let closestStopDist = currentlyMounted ? 3.55 : 2.75;
+
+                    const nextStops = dStops.map((st) => {
+                        const worldPt = new THREE.Vector3(st.mailboxPos[0], 1.75, st.mailboxPos[2]);
+                        worldPt.project(camera);
+                        const visible = worldPt.z < 1 && worldPt.x >= -0.95 && worldPt.x <= 0.95 && worldPt.y >= -0.92 && worldPt.y <= 0.92;
+                        const sx = (worldPt.x * 0.5 + 0.5) * w;
+                        const sy = (-worldPt.y * 0.5 + 0.5) * h;
+
+                        const [ax, , az] = st.approachPos || st.mailboxPos;
+                        const d = Math.hypot(px - ax, pz - az);
+                        if (!dMap[st.id] && d < closestStopDist) {
+                            closestStopDist = d;
+                            closestStop = st;
+                        }
+                        return { id: st.id, st, x: sx, y: sy, visible };
+                    });
+                    setProjectedStops(nextStops);
+
+                    const nextId = closestStop?.id || null;
+                    if (nextId !== lastReportedNearStopId) {
+                        lastReportedNearStopId = nextId;
+                        onNearDeliveryStopChangeRef.current?.(closestStop);
+                    }
+                    onPlayerTelemetryRef.current?.({
+                        x: px,
+                        z: pz,
+                        yaw: activeEntity.rotation.y,
+                        speed: currentlyMounted ? (vehicleRig?.speed || 0) : speed,
+                    });
+                } else {
+                    setProjectedStops([]);
+                }
             }
         };
 
@@ -401,10 +901,16 @@ const Japan3DViewport = ({
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
             window.removeEventListener('resize', onResize);
+            if (envTex) envTex.dispose();
+            if (pmrem) pmrem.dispose();
             disposeThreeHierarchy(scene);
             renderer.dispose();
+            if (renderer.domElement.parentNode === container) {
+                container.removeChild(renderer.domElement);
+            }
+            container.innerHTML = '';
         };
-    }, [zone, character]);
+    }, [zone, character, timeOfDay, graphicsPresetId]);
 
     // Mobile virtual D-pad helper
     const setPad = (x, z) => {
@@ -415,17 +921,32 @@ const Japan3DViewport = ({
         <div className="relative w-full h-full overflow-hidden select-none touch-none">
             <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
+            {/* Optional Live FPS Counter Badge */}
+            {showFps && (
+                <div className={`absolute bottom-14 left-3 z-20 px-2 py-0.5 rounded-lg bg-slate-950/80 border text-[10px] font-mono font-black pointer-events-none ${
+                    liveFps >= 48
+                        ? 'border-emerald-400/60 text-emerald-300'
+                        : liveFps >= 28
+                            ? 'border-amber-400/60 text-amber-300'
+                            : 'border-rose-400/60 text-rose-300'
+                }`}>
+                    {liveFps} FPS • {graphicsPresetId.toUpperCase()}
+                </div>
+            )}
+
             {/* Clean Circular Minimalist 3D Hotspot Markers (Zero Clutter / Zero Overlap!) */}
             {!activeHotspot && projectedHotspots.map(({ id, hs, x, y, visible }) => {
                 if (!visible) return null;
                 const isDone = Boolean(completedHotspots?.[id]);
                 const circleStyle = hs.type === 'srs'
                     ? 'bg-sky-500 hover:bg-sky-400 border-white text-white shadow-sky-500/40'
-                    : hs.type === 'travel'
-                        ? 'bg-orange-500 hover:bg-orange-400 border-white text-white shadow-orange-500/40'
-                        : isDone
-                            ? 'bg-emerald-600/90 hover:bg-emerald-500 border-white/90 text-white'
-                            : 'bg-emerald-500 hover:bg-emerald-400 border-white text-white shadow-emerald-500/40';
+                    : hs.type === 'asahi_prep'
+                        ? 'bg-amber-500 hover:bg-amber-400 border-white text-slate-950 shadow-amber-500/50'
+                        : hs.type === 'travel'
+                            ? 'bg-orange-500 hover:bg-orange-400 border-white text-white shadow-orange-500/40'
+                            : isDone
+                                ? 'bg-emerald-600/90 hover:bg-emerald-500 border-white/90 text-white'
+                                : 'bg-emerald-500 hover:bg-emerald-400 border-white text-white shadow-emerald-500/40';
 
                 return (
                     <button
@@ -437,7 +958,7 @@ const Japan3DViewport = ({
                         title={hs.title}
                     >
                         <span className={`w-9 h-9 rounded-full border-3 shadow-lg flex items-center justify-center text-sm font-black ${circleStyle}`}>
-                            {hs.type === 'srs' ? '⚡' : hs.type === 'travel' ? '→' : isDone ? '✓' : '!'}
+                            {hs.type === 'srs' ? '⚡' : hs.type === 'asahi_prep' ? '📰' : hs.type === 'travel' ? '→' : isDone ? '✓' : '!'}
                         </span>
                         <span className="mt-1 px-2 py-0.5 rounded-lg bg-slate-950/80 text-white text-[10px] font-black whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-md">
                             {hs.title}
@@ -446,9 +967,37 @@ const Japan3DViewport = ({
                 );
             })}
 
+            {/* Interactive 3D Asahi Mailbox Delivery Markers (📮 #1..#8) */}
+            {!activeHotspot && projectedStops.map(({ id, st, x, y, visible }) => {
+                if (!visible) return null;
+                const isDelivered = Boolean(deliveredMap?.[id]);
+                return (
+                    <button
+                        key={id}
+                        type="button"
+                        onClick={() => triggerStopWalk(st)}
+                        style={{ left: `${x}px`, top: `${y}px` }}
+                        className="group absolute -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center cursor-pointer transition-transform hover:scale-110 active:scale-95"
+                        title={`#${st.orderNum} ${st.houseName} (${st.plateJa})`}
+                    >
+                        <span className={`px-2 h-8 rounded-full border-2 shadow-lg flex items-center justify-center gap-1 text-xs font-black ${
+                            isDelivered
+                                ? 'bg-emerald-600/90 border-white/90 text-white'
+                                : 'bg-amber-400 hover:bg-amber-300 border-white text-slate-950 shadow-amber-500/50 animate-pulse'
+                        }`}>
+                            <span>{isDelivered ? '✓' : '📮'}</span>
+                            <span className="font-mono text-[10px]">#{st.orderNum}</span>
+                        </span>
+                        <span className="mt-0.5 px-2 py-0.5 rounded-lg bg-slate-950/85 text-white text-[10px] font-black whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-md">
+                            {st.houseName} ({st.plateJa})
+                        </span>
+                    </button>
+                );
+            })}
+
             {/* Nearby Quick Interact Prompt */}
             {!activeHotspot && nearbyHotspot && (
-                <div className="absolute bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 animate-fade-in">
+                <div className={`absolute ${deliveryStops.length > 0 ? 'bottom-28 sm:bottom-24' : 'bottom-20 sm:bottom-6'} left-1/2 -translate-x-1/2 z-20 animate-fade-in`}>
                     <button
                         type="button"
                         onClick={() => onReachHotspot && onReachHotspot(nearbyHotspot)}
@@ -511,7 +1060,11 @@ const Japan3DViewport = ({
             {/* Subtle Desktop Control Hint */}
             {!activeHotspot && (
                 <div className="hidden sm:flex absolute bottom-3 left-36 z-10 px-3 py-1.5 rounded-xl bg-slate-950/65 text-slate-200 text-[11px] font-bold backdrop-blur-xs border border-white/10 pointer-events-none">
-                    WASD / Chạm sàn để đi • Kéo xoay góc nhìn • Bấm nút xanh để tương tác
+                    {deliveryStops.length > 0
+                        ? (isRiding
+                            ? 'W/S: Ga-Phanh • A/D: Lái Super Cub • F: Xuống xe • E: Đút báo • H: Còi'
+                            : 'WASD / Chạm đường đi bộ • F: Lên xe Super Cub • Bấm 📮 để đút báo')
+                        : 'WASD / Chạm sàn để đi • Kéo xoay góc nhìn • Bấm nút xanh để tương tác'}
                 </div>
             )}
         </div>

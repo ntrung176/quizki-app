@@ -41,19 +41,21 @@ const JapanCharacterCreator3D = ({
         const scene = new THREE.Scene();
         scene.background = new THREE.Color('#64748b');
 
-        const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 40);
-        camera.position.set(0, 1.35, 3.6);
-        camera.lookAt(0, 1.0, 0);
+        const camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 40);
+        camera.position.set(0, 1.15, 2.95);
+        camera.lookAt(0, 0.96, 0);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(w, h);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.06;
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
-        scene.add(new THREE.HemisphereLight('#ffffff', '#334155', 1.3));
-        const keyLight = new THREE.DirectionalLight('#fffbeb', 1.2);
+        scene.add(new THREE.HemisphereLight('#ffffff', '#334155', 1.35));
+        const keyLight = new THREE.DirectionalLight('#fffbeb', 1.25);
         keyLight.position.set(3, 6, 4);
         scene.add(keyLight);
 
@@ -74,10 +76,13 @@ const JapanCharacterCreator3D = ({
         const rig = buildHumanoid3D({
             skinColor: charState.skinColor,
             hairColor: charState.hairColor,
+            hairStyle: charState.hairStyle || (charState.gender === 'female' ? 'bob' : 'short'),
+            outfitStyle: charState.outfitStyle || 'hikari_polo',
             topColor: charState.topColor,
             pantsColor: charState.pantsColor,
             gender: charState.gender,
             glasses: charState.glasses,
+            withBackpack: Boolean(charState.withBackpack),
         });
         scene.add(rig.group);
 
@@ -124,12 +129,16 @@ const JapanCharacterCreator3D = ({
             window.removeEventListener('resize', onResize);
             disposeThreeHierarchy(scene);
             renderer.dispose();
+            if (renderer.domElement.parentNode === container) {
+                container.removeChild(renderer.domElement);
+            }
+            container.innerHTML = '';
         };
-    }, [phase, charState.skinColor, charState.hairColor, charState.topColor, charState.pantsColor, charState.gender, charState.glasses]);
+    }, [phase, charState.skinColor, charState.hairColor, charState.hairStyle, charState.outfitStyle, charState.topColor, charState.pantsColor, charState.gender, charState.glasses, charState.withBackpack]);
 
     if (phase === 'experience') {
         return (
-            <div className="relative rounded-3xl overflow-hidden border-2 border-slate-200 dark:border-slate-800 min-h-[520px] flex items-center justify-center p-4 bg-gradient-to-br from-orange-200 via-amber-100 to-sky-200 dark:from-slate-950 dark:via-slate-900 dark:to-cyan-950">
+            <div key="phase-experience" className="relative rounded-3xl overflow-hidden border-2 border-slate-200 dark:border-slate-800 min-h-[520px] flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-orange-200 via-amber-100 to-sky-200 dark:from-slate-950 dark:via-slate-900 dark:to-cyan-950 shadow-2xl">
                 <div className="w-full max-w-md rounded-3xl bg-white/95 dark:bg-slate-900/95 border-2 border-emerald-700/80 dark:border-emerald-600 p-6 shadow-2xl space-y-4 animate-fade-in">
                     <div>
                         <span className="text-[11px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">
@@ -181,7 +190,7 @@ const JapanCharacterCreator3D = ({
 
     if (phase === 'arrival') {
         return (
-            <div className="relative rounded-3xl overflow-hidden border-2 border-slate-800 min-h-[520px] flex flex-col justify-between bg-gradient-to-b from-sky-300 via-amber-100 to-orange-200 dark:from-slate-900 dark:via-cyan-950 dark:to-amber-950/60 shadow-2xl animate-fade-in">
+            <div key="phase-arrival" className="relative rounded-3xl overflow-hidden border-2 border-slate-800 min-h-[520px] flex flex-col justify-between bg-gradient-to-b from-sky-300 via-amber-100 to-orange-200 dark:from-slate-900 dark:via-cyan-950 dark:to-amber-950/60 shadow-2xl animate-fade-in">
                 {/* Stylized Narita Terminal Window & Mt. Fuji Sunrise Artwork */}
                 <svg viewBox="0 0 900 420" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full">
                     <defs>
@@ -239,7 +248,7 @@ const JapanCharacterCreator3D = ({
     }
 
     return (
-        <div className="rounded-3xl overflow-hidden border-2 border-slate-200 dark:border-slate-800 bg-slate-900 shadow-xl grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
+        <div key="phase-creator" className="rounded-3xl overflow-hidden border-2 border-slate-200 dark:border-slate-800 bg-slate-900 shadow-xl grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
             {/* Left 3D Character Turntable Preview */}
             <div className="relative lg:col-span-7 min-h-[320px] lg:min-h-[540px] bg-slate-500">
                 <div ref={stageRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
@@ -335,7 +344,11 @@ const JapanCharacterCreator3D = ({
                                             <button
                                                 key={g.id}
                                                 type="button"
-                                                onClick={() => setCharState((s) => ({ ...s, gender: g.id }))}
+                                                onClick={() => setCharState((s) => ({
+                                                    ...s,
+                                                    gender: g.id,
+                                                    hairStyle: g.id === 'female' ? 'bob' : 'short',
+                                                }))}
                                                 className={`flex-1 py-1.5 rounded-lg text-xs font-black cursor-pointer transition-all ${
                                                     charState.gender === g.id
                                                         ? 'bg-amber-400 text-slate-950'
@@ -369,10 +382,31 @@ const JapanCharacterCreator3D = ({
                             </div>
                         </div>
                     ) : (
-                        <div className="space-y-3.5">
+                        <div className="space-y-3">
+                            {/* Official Hikari Academy Uniform Selector */}
+                            <div>
+                                <span className="text-[11px] font-bold text-slate-400 block mb-1.5">Đồng phục Hikari Academy / Kiểu áo</span>
+                                <div className="grid grid-cols-3 gap-1.5">
+                                    {APPEARANCE_PRESETS.outfitStyles.map((os) => (
+                                        <button
+                                            key={os.id}
+                                            type="button"
+                                            onClick={() => setCharState((s) => ({ ...s, outfitStyle: os.id }))}
+                                            className={`py-2 px-2 rounded-xl text-[11px] font-black cursor-pointer transition-all text-center ${
+                                                (charState.outfitStyle || 'hikari_polo') === os.id
+                                                    ? 'bg-sky-400 text-slate-950 shadow-sm'
+                                                    : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                                            }`}
+                                        >
+                                            {os.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
                             {[
-                                { label: 'Màu áo', key: 'topColor', list: APPEARANCE_PRESETS.topColors },
-                                { label: 'Màu quần', key: 'pantsColor', list: APPEARANCE_PRESETS.pantsColors },
+                                ...((charState.outfitStyle || 'hikari_polo') === 'casual' ? [{ label: 'Màu áo tự chọn', key: 'topColor', list: APPEARANCE_PRESETS.topColors }] : []),
+                                { label: 'Màu quần / váy', key: 'pantsColor', list: APPEARANCE_PRESETS.pantsColors },
                                 { label: 'Màu tóc', key: 'hairColor', list: APPEARANCE_PRESETS.hairColors },
                                 { label: 'Màu da', key: 'skinColor', list: APPEARANCE_PRESETS.skinColors },
                             ].map((row) => (
@@ -396,15 +430,47 @@ const JapanCharacterCreator3D = ({
                                 </div>
                             ))}
 
-                            <label className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer">
-                                <span className="text-xs font-bold text-slate-200">👓 Đeo kính cận</span>
-                                <input
-                                    type="checkbox"
-                                    checked={charState.glasses}
-                                    onChange={(e) => setCharState((s) => ({ ...s, glasses: e.target.checked }))}
-                                    className="w-4 h-4 accent-amber-400"
-                                />
-                            </label>
+                            {/* Sculpted Rounded Hairstyles */}
+                            <div>
+                                <span className="text-[11px] font-bold text-slate-400 block mb-1.5">Kiểu tóc 3D</span>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                    {APPEARANCE_PRESETS.hairStyles.map((hs) => (
+                                        <button
+                                            key={hs.id}
+                                            type="button"
+                                            onClick={() => setCharState((s) => ({ ...s, hairStyle: hs.id }))}
+                                            className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer transition-all ${
+                                                (charState.hairStyle || 'short') === hs.id
+                                                    ? 'bg-amber-400 text-slate-950'
+                                                    : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                                            }`}
+                                        >
+                                            {hs.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                                <label className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer">
+                                    <span className="text-xs font-bold text-slate-200">👓 Kính cận</span>
+                                    <input
+                                        type="checkbox"
+                                        checked={charState.glasses}
+                                        onChange={(e) => setCharState((s) => ({ ...s, glasses: e.target.checked }))}
+                                        className="w-4 h-4 accent-amber-400"
+                                    />
+                                </label>
+                                <label className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer">
+                                    <span className="text-xs font-bold text-slate-200">🎒 Ba lô</span>
+                                    <input
+                                        type="checkbox"
+                                        checked={Boolean(charState.withBackpack)}
+                                        onChange={(e) => setCharState((s) => ({ ...s, withBackpack: e.target.checked }))}
+                                        className="w-4 h-4 accent-amber-400"
+                                    />
+                                </label>
+                            </div>
                         </div>
                     )}
                 </div>

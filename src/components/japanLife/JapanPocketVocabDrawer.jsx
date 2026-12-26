@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { BookOpen, ShoppingBag, Volume2, Plus, Check, Sparkles } from 'lucide-react';
-import { JAPAN_LOCATIONS, KONBINI_SHOP_ITEMS } from '../../data/japanLifeWorld';
-import { JAPAN_LIFE_SCENARIOS } from '../../data/japanLifeScenarios';
+import { KONBINI_SHOP_ITEMS } from '../../data/japanLifeWorld';
+import { WORLD_ZONES } from '../../data/japanLife3DData';
+import { ASAHI_DELIVERY_STOPS } from '../../data/japanLifeAsahiShiftData';
 import { normalizeJaKey } from '../../services/japanLifeService';
 import { playGameAiVoice } from '../../services/japanLifeAudioEngine';
 
@@ -14,26 +15,42 @@ const JapanPocketVocabDrawer = ({
     onBuyShopItem,
 }) => {
     const [tab, setTab] = useState(activeSubTab);
-    const [selectedLocId, setSelectedLocId] = useState(JAPAN_LOCATIONS[0].id);
+    const [selectedZoneId, setSelectedZoneId] = useState(WORLD_ZONES[0].id);
     const [busyKey, setBusyKey] = useState(null);
 
-    const activeLoc = JAPAN_LOCATIONS.find((l) => l.id === selectedLocId) || JAPAN_LOCATIONS[0];
-    const locVocab = JAPAN_LIFE_SCENARIOS[activeLoc.id]?.vocab || [];
-    const savedInLoc = locVocab.filter((v) => existingFrontSet.has(normalizeJaKey(v.front))).length;
+    const activeZone = WORLD_ZONES.find((z) => z.id === selectedZoneId) || WORLD_ZONES[0];
+    const zoneVocab = useMemo(() => {
+        const seen = new Set();
+        const stopVocab = activeZone.id === 'asahi_route'
+            ? ASAHI_DELIVERY_STOPS.map((s) => s.vocab).filter(Boolean)
+            : [];
+        return [
+            ...activeZone.hotspots.flatMap((hs) => [
+                ...(hs.vocab || []),
+                ...(hs.steps || []).flatMap((st) => st.vocab || []),
+            ]),
+            ...stopVocab,
+        ].filter((v) => {
+                if (!v?.front || seen.has(v.front)) return false;
+                seen.add(v.front);
+                return true;
+            });
+    }, [activeZone]);
+    const savedInZone = zoneVocab.filter((v) => existingFrontSet.has(normalizeJaKey(v.front))).length;
 
     const handleSingle = async (v) => {
         setBusyKey(v.front);
         try {
-            await onSaveSingleVocab(v, activeLoc.title);
+            await onSaveSingleVocab(v, activeZone.name);
         } finally {
             setBusyKey(null);
         }
     };
 
     const handleChapter = async () => {
-        setBusyKey(`all_${activeLoc.id}`);
+        setBusyKey(`all_${activeZone.id}`);
         try {
-            await onSaveChapterToSrs(activeLoc, locVocab);
+            await onSaveChapterToSrs(activeZone, zoneVocab);
         } finally {
             setBusyKey(null);
         }
@@ -69,51 +86,51 @@ const JapanPocketVocabDrawer = ({
 
             {tab === 'vocab' ? (
                 <div className="space-y-3">
-                    {/* Location filter pills */}
+                    {/* 7 3D Zone filter pills */}
                     <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-1">
-                        {JAPAN_LOCATIONS.map((loc) => (
+                        {WORLD_ZONES.map((z) => (
                             <button
-                                key={loc.id}
+                                key={z.id}
                                 type="button"
-                                onClick={() => setSelectedLocId(loc.id)}
+                                onClick={() => setSelectedZoneId(z.id)}
                                 className={`px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap border cursor-pointer transition-all shrink-0 ${
-                                    selectedLocId === loc.id
+                                    selectedZoneId === z.id
                                         ? 'bg-sky-500 text-white border-sky-600 shadow-xs'
                                         : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                                 }`}
                             >
-                                {loc.title} ({loc.level})
+                                {z.badge} {z.name} ({z.level})
                             </button>
                         ))}
                     </div>
 
-                    {/* Chapter Header + Bulk Save */}
+                    {/* Zone Header + Bulk Save */}
                     <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h4 className="font-black text-sm sm:text-base text-slate-900 dark:text-white">
-                                {activeLoc.title} • {activeLoc.jaTitle}
+                                {activeZone.badge} {activeZone.name} • {activeZone.jaName}
                             </h4>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
-                                Đã đồng bộ vào SRS QuizKi: <b className="text-emerald-600 dark:text-emerald-400">{savedInLoc}/{locVocab.length} từ</b>
+                                Đã đồng bộ vào SRS QuizKi: <b className="text-emerald-600 dark:text-emerald-400">{savedInZone}/{zoneVocab.length} từ</b>
                             </p>
                         </div>
                         <button
                             type="button"
-                            disabled={busyKey === `all_${activeLoc.id}` || savedInLoc >= locVocab.length}
+                            disabled={busyKey === `all_${activeZone.id}` || savedInZone >= zoneVocab.length}
                             onClick={handleChapter}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 border-b-3 border-emerald-700 text-white text-xs font-black cursor-pointer active:translate-y-0.5"
                         >
-                            {savedInLoc >= locVocab.length ? (
+                            {savedInZone >= zoneVocab.length ? (
                                 <><Check className="w-3.5 h-3.5" /> Đã lưu đủ bộ</>
                             ) : (
-                                <><Plus className="w-3.5 h-3.5" /> {busyKey === `all_${activeLoc.id}` ? 'Đang lưu...' : 'Lưu cả bộ vào Sổ tay SRS'}</>
+                                <><Plus className="w-3.5 h-3.5" /> {busyKey === `all_${activeZone.id}` ? 'Đang lưu...' : 'Lưu cả bộ vào Sổ tay SRS'}</>
                             )}
                         </button>
                     </div>
 
                     {/* Word cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {locVocab.map((v) => {
+                        {zoneVocab.map((v) => {
                             const isSaved = existingFrontSet.has(normalizeJaKey(v.front));
                             return (
                                 <div

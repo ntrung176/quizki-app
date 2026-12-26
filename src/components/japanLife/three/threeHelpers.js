@@ -1,12 +1,129 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+export { buildHumanoid3D, animateHumanoidWalk } from './characterBuilder3D';
 
 /**
- * Reusable Three.js Primitives for Tadaima Tokyo 3D
- * - Crisp Japanese CanvasTexture signage & floor tiles
- * - Articulated stylized 3D humanoid builder + smooth 60fps walk animation
- * - Floating glowing green '!' 3D hotspot beacon
- * Strictly zero purple/violet/indigo hex colors.
+ * Reusable Three.js Primitives, Soft Rounded Geometry Builders & Sliding Collision Engine
+ * for Tadaima Tokyo 3D. Strictly zero purple/violet/indigo hex colors.
  */
+
+// =========================================================================
+// 1. ROUNDED GEOMETRY & SOLID COLLISION PHYSICS ENGINE
+// =========================================================================
+
+/** Creates a lightweight bevelled RoundedBoxGeometry with safe clamped corner radius */
+export const makeRoundedBox = (w, h, d, radius = 0.05, segments = 3) => {
+    const safeR = Math.min(radius, w * 0.44, h * 0.44, d * 0.44);
+    return new RoundedBoxGeometry(w, h, d, segments, Math.max(0.004, safeR));
+};
+
+/** Registers a solid AABB box obstacle centered at (cx, cz) with size (width, depth) */
+export const addBoxCollider = (colliders, cx, cz, width, depth, pad = 0.04) => {
+    if (!colliders) return;
+    colliders.push({
+        type: 'box',
+        minX: cx - width / 2 - pad,
+        maxX: cx + width / 2 + pad,
+        minZ: cz - depth / 2 - pad,
+        maxZ: cz + depth / 2 + pad,
+    });
+};
+
+/** Registers a solid circular obstacle (pillar, NPC, round table, potted plant) */
+export const addCircleCollider = (colliders, cx, cz, radius) => {
+    if (!colliders) return;
+    colliders.push({ type: 'circle', x: cx, z: cz, r: radius });
+};
+
+/**
+ * Smooth iterative Circle-vs-AABB & Circle-vs-Circle sliding collision resolver.
+ * Prevents the player from ever walking through desks, counters, walls, pillars, or NPCs
+ * while allowing smooth wall/furniture sliding with zero snagging.
+ */
+export const resolveCollisionXZ = (x, z, playerRadius, bounds, colliders = []) => {
+    let rx = x;
+    let rz = z;
+
+    for (let iter = 0; iter < 4; iter++) {
+        // Clamp to room walkable boundaries
+        if (bounds) {
+            rx = Math.max(bounds.minX, Math.min(bounds.maxX, rx));
+            rz = Math.max(bounds.minZ, Math.min(bounds.maxZ, rz));
+        }
+
+        for (let i = 0; i < colliders.length; i++) {
+            const c = colliders[i];
+            if (c.type === 'circle') {
+                const dx = rx - c.x;
+                const dz = rz - c.z;
+                const minDist = playerRadius + c.r;
+                const distSq = dx * dx + dz * dz;
+                if (distSq < minDist * minDist) {
+                    const dist = Math.sqrt(distSq);
+                    if (dist > 0.0001) {
+                        const push = minDist - dist;
+                        rx += (dx / dist) * push;
+                        rz += (dz / dist) * push;
+                    } else {
+                        rz += minDist;
+                    }
+                }
+            } else {
+                // Closest point on AABB to circle center
+                const closestX = Math.max(c.minX, Math.min(rx, c.maxX));
+                const closestZ = Math.max(c.minZ, Math.min(rz, c.maxZ));
+                const dx = rx - closestX;
+                const dz = rz - closestZ;
+                const distSq = dx * dx + dz * dz;
+
+                if (distSq < playerRadius * playerRadius) {
+                    if (distSq > 0.000001) {
+                        const dist = Math.sqrt(distSq);
+                        const push = playerRadius - dist;
+                        rx += (dx / dist) * push;
+                        rz += (dz / dist) * push;
+                    } else {
+                        // Circle center is inside the AABB — push out along shallowest edge
+                        const penLeft = Math.abs(rx - c.minX);
+                        const penRight = Math.abs(c.maxX - rx);
+                        const penTop = Math.abs(rz - c.minZ);
+                        const penBottom = Math.abs(c.maxZ - rz);
+                        const minPen = Math.min(penLeft, penRight, penTop, penBottom);
+                        if (minPen === penLeft) rx = c.minX - playerRadius;
+                        else if (minPen === penRight) rx = c.maxX + playerRadius;
+                        else if (minPen === penTop) rz = c.minZ - playerRadius;
+                        else rz = c.maxZ + playerRadius;
+                    }
+                }
+            }
+        }
+    }
+
+    if (bounds) {
+        rx = Math.max(bounds.minX, Math.min(bounds.maxX, rx));
+        rz = Math.max(bounds.minZ, Math.min(bounds.maxZ, rz));
+    }
+    return { x: rx, z: rz };
+};
+
+// =========================================================================
+// 2. CRISP PROCEDURAL TEXTURES (SIGNS, WOOD, TATAMI, FLOOR TILES)
+// =========================================================================
+
+const drawRoundRect = (ctx, x, y, w, h, r) => {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+};
 
 export const createSignTexture = ({
     text = '',
@@ -28,9 +145,10 @@ export const createSignTexture = ({
     ctx.fillRect(0, 0, width, height);
 
     if (border) {
+        drawRoundRect(ctx, 8, 8, width - 16, height - 16, 22);
         ctx.strokeStyle = border;
-        ctx.lineWidth = 10;
-        ctx.strokeRect(5, 5, width - 10, height - 10);
+        ctx.lineWidth = 9;
+        ctx.stroke();
     }
 
     ctx.textAlign = 'center';
@@ -63,6 +181,9 @@ export const createCheckerTexture = (colorA = '#cbd5e1', colorB = '#b8c4d4', til
         for (let x = 0; x < tiles; x++) {
             ctx.fillStyle = (x + y) % 2 === 0 ? colorA : colorB;
             ctx.fillRect(x * step, y * step, step, step);
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.05)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x * step + 1, y * step + 1, step - 2, step - 2);
         }
     }
 
@@ -74,20 +195,26 @@ export const createCheckerTexture = (colorA = '#cbd5e1', colorB = '#b8c4d4', til
     return tex;
 };
 
-export const createWoodFloorTexture = () => {
+export const createWoodFloorTexture = (baseA = '#a97748', baseB = '#996a3e', seam = '#744c28') => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 512;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#9a6b3e';
+    ctx.fillStyle = baseA;
     ctx.fillRect(0, 0, 512, 512);
 
     const planks = 8;
     const plankH = 512 / planks;
     for (let i = 0; i < planks; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#a37142' : '#8f6136';
+        ctx.fillStyle = i % 2 === 0 ? baseA : baseB;
         ctx.fillRect(0, i * plankH, 512, plankH - 2);
-        ctx.fillStyle = '#6b4523';
+        // Soft organic wood grain streaks
+        ctx.fillStyle = 'rgba(255, 245, 230, 0.07)';
+        ctx.fillRect(0, i * plankH + plankH * 0.28, 512, 5);
+        ctx.fillStyle = 'rgba(70, 40, 15, 0.06)';
+        ctx.fillRect(0, i * plankH + plankH * 0.65, 512, 4);
+
+        ctx.fillStyle = seam;
         ctx.fillRect(0, (i + 1) * plankH - 2, 512, 2);
         const seamX = ((i * 173) % 400) + 50;
         ctx.fillRect(seamX, i * plankH, 2, plankH);
@@ -101,232 +228,183 @@ export const createWoodFloorTexture = () => {
     return tex;
 };
 
-/**
- * Builds an articulated stylized 3D humanoid character (player or NPC).
- * Returns { group, leftArm, rightArm, leftLeg, rightLeg, head, torso }.
- */
-export const buildHumanoid3D = ({
-    skinColor = '#f5cba7',
-    hairColor = '#1e1b18',
-    topColor = '#cbd5e1',
-    pantsColor = '#1e293b',
-    shoeColor = '#0f172a',
-    gender = 'male',
-    glasses = false,
-    tieColor = null,
-    hatColor = null,
-    withSuitcase = false,
+export const createTatamiTexture = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#97ba83';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 4) {
+        ctx.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(20,83,45,0.06)';
+        ctx.fillRect(0, y, 256, 2);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 4);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+};
+
+// =========================================================================
+// 3. SOFT ORGANIC & ROUNDED REUSABLE 3D SCENERY PROPS
+// =========================================================================
+
+/** Cozy potted Japanese indoor plant or Sakura tree (rounded ceramic pot + soft foliage spheres) */
+export const buildPottedPlant3D = ({
+    scale = 1,
+    blossom = false,
+    potColor = '#d97706',
+    leafColor = '#16a34a',
 } = {}) => {
-    const group = new THREE.Group();
-
-    // Soft grounded shadow disc right under character feet
-    const contactShadow = new THREE.Mesh(
-        new THREE.CircleGeometry(0.32, 18),
-        new THREE.MeshBasicMaterial({ color: '#0f172a', transparent: true, opacity: 0.24 })
+    const g = new THREE.Group();
+    const potMat = new THREE.MeshStandardMaterial({ color: potColor, roughness: 0.65 });
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.17, 0.36, 16), potMat);
+    pot.position.y = 0.18;
+    pot.castShadow = true;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.028, 8, 18), potMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.36;
+    const soil = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.21, 0.21, 0.03, 14),
+        new THREE.MeshStandardMaterial({ color: '#451a03', roughness: 0.95 })
     );
-    contactShadow.rotation.x = -Math.PI / 2;
-    contactShadow.position.y = 0.012;
-    group.add(contactShadow);
-
-    const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.65 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.75 });
-    const topMat = new THREE.MeshStandardMaterial({ color: topColor, roughness: 0.8 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.85 });
-    const shoeMat = new THREE.MeshStandardMaterial({ color: shoeColor, roughness: 0.6 });
-    const eyeMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.3 });
-
-    // Legs (pivoted at hip y = 0.82)
-    const makeLeg = (xOffset) => {
-        const pivot = new THREE.Group();
-        pivot.position.set(xOffset, 0.82, 0);
-
-        const legMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.72, 12), pantsMat);
-        legMesh.position.y = -0.36;
-        legMesh.castShadow = true;
-        pivot.add(legMesh);
-
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.24), shoeMat);
-        shoe.position.set(0, -0.76, 0.04);
-        shoe.castShadow = true;
-        pivot.add(shoe);
-
-        return pivot;
-    };
-
-    const leftLeg = makeLeg(-0.12);
-    const rightLeg = makeLeg(0.12);
-    group.add(leftLeg, rightLeg);
-
-    // Torso
-    const torso = new THREE.Group();
-    torso.position.y = 0.82;
-    const chest = new THREE.Mesh(
-        new THREE.BoxGeometry(gender === 'female' ? 0.38 : 0.44, 0.56, 0.24),
-        topMat
+    soil.position.y = 0.35;
+    const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.048, 0.62, 10),
+        new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.85 })
     );
-    chest.position.y = 0.28;
-    chest.castShadow = true;
-    torso.add(chest);
+    stem.position.y = 0.64;
+    g.add(pot, rim, soil, stem);
 
-    if (tieColor) {
-        const tie = new THREE.Mesh(
-            new THREE.BoxGeometry(0.06, 0.32, 0.02),
-            new THREE.MeshStandardMaterial({ color: tieColor, roughness: 0.5 })
+    const fColors = blossom ? ['#fda4af', '#fb7185', '#fecdd3'] : [leafColor, '#22c55e', '#15803d'];
+    [
+        [0, 1.05, 0, 0.28],
+        [-0.17, 0.92, 0.1, 0.2],
+        [0.18, 0.95, -0.08, 0.21],
+        [0.05, 0.9, 0.17, 0.18],
+        [-0.08, 1.18, -0.06, 0.19],
+    ].forEach(([fx, fy, fz, r], i) => {
+        const puff = new THREE.Mesh(
+            new THREE.SphereGeometry(r, 14, 12),
+            new THREE.MeshStandardMaterial({ color: fColors[i % fColors.length], roughness: 0.78 })
         );
-        tie.position.set(0, 0.3, 0.13);
-        torso.add(tie);
-    }
+        puff.position.set(fx, fy, fz);
+        puff.castShadow = true;
+        g.add(puff);
+    });
 
-    // Neck
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.1, 10), skinMat);
-    neck.position.y = 0.6;
-    torso.add(neck);
-
-    // Head
-    const head = new THREE.Group();
-    head.position.y = 0.77;
-
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.175, 18, 16), skinMat);
-    headMesh.scale.set(0.95, 1.06, 0.96);
-    headMesh.castShadow = true;
-    head.add(headMesh);
-
-    // Hair cap + bangs
-    const hairCap = new THREE.Mesh(
-        new THREE.SphereGeometry(0.186, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.6),
-        hairMat
-    );
-    hairCap.position.y = 0.025;
-    hairCap.castShadow = true;
-    head.add(hairCap);
-
-    const hairBack = new THREE.Mesh(
-        new THREE.BoxGeometry(0.32, gender === 'female' ? 0.34 : 0.18, 0.16),
-        hairMat
-    );
-    hairBack.position.set(0, gender === 'female' ? -0.07 : 0.0, -0.09);
-    head.add(hairBack);
-
-    if (hatColor) {
-        const hatMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.6 });
-        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.19, 0.11, 16), hatMat);
-        crown.position.y = 0.16;
-        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.025, 0.14), hatMat);
-        brim.position.set(0, 0.11, 0.14);
-        head.add(crown, brim);
-    }
-
-    // Eyes
-    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), eyeMat);
-    leftEye.position.set(-0.058, 0.02, 0.158);
-    const rightEye = leftEye.clone();
-    rightEye.position.x = 0.058;
-    head.add(leftEye, rightEye);
-
-    if (glasses) {
-        const frameMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.4, roughness: 0.3 });
-        const lRing = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.006, 8, 16), frameMat);
-        lRing.position.set(-0.058, 0.02, 0.17);
-        const rRing = lRing.clone();
-        rRing.position.x = 0.058;
-        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.008, 0.008), frameMat);
-        bridge.position.set(0, 0.025, 0.17);
-        head.add(lRing, rRing, bridge);
-    }
-
-    torso.add(head);
-
-    // Arms (pivoted at shoulder)
-    const makeArm = (xOffset) => {
-        const pivot = new THREE.Group();
-        pivot.position.set(xOffset, 0.5, 0);
-
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.46, 10), topMat);
-        sleeve.position.y = -0.22;
-        sleeve.castShadow = true;
-        pivot.add(sleeve);
-
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), skinMat);
-        hand.position.y = -0.47;
-        pivot.add(hand);
-
-        return pivot;
-    };
-
-    const shoulderX = gender === 'female' ? 0.24 : 0.27;
-    const leftArm = makeArm(-shoulderX);
-    const rightArm = makeArm(shoulderX);
-    torso.add(leftArm, rightArm);
-
-    group.add(torso);
-
-    // Optional rolling luggage beside passenger NPC
-    if (withSuitcase) {
-        const bag = new THREE.Group();
-        const body = new THREE.Mesh(
-            new THREE.BoxGeometry(0.32, 0.5, 0.2),
-            new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.45 })
-        );
-        body.position.y = 0.28;
-        body.castShadow = true;
-        const handle = new THREE.Mesh(
-            new THREE.BoxGeometry(0.14, 0.26, 0.03),
-            new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.5 })
-        );
-        handle.position.y = 0.62;
-        bag.add(body, handle);
-        bag.position.set(0.45, 0, -0.05);
-        group.add(bag);
-    }
-
-    return { group, leftArm, rightArm, leftLeg, rightLeg, head, torso };
+    g.scale.setScalar(scale);
+    return g;
 };
 
-export const animateHumanoidWalk = (rig, timeSec, speed = 0) => {
-    if (!rig) return;
-    const isMoving = speed > 0.08;
-    if (isMoving) {
-        const phase = timeSec * 9.5;
-        const amp = Math.min(0.65, speed * 0.22);
-        rig.leftLeg.rotation.x = Math.sin(phase) * amp;
-        rig.rightLeg.rotation.x = -Math.sin(phase) * amp;
-        rig.leftArm.rotation.x = -Math.sin(phase) * amp * 0.85;
-        rig.rightArm.rotation.x = Math.sin(phase) * amp * 0.85;
-        rig.torso.position.y = 0.82 + Math.abs(Math.sin(phase)) * 0.035;
-    } else {
-        rig.leftLeg.rotation.x *= 0.82;
-        rig.rightLeg.rotation.x *= 0.82;
-        rig.leftArm.rotation.x *= 0.82;
-        rig.rightArm.rotation.x *= 0.82;
-        rig.torso.position.y = 0.82 + Math.sin(timeSec * 2.2) * 0.01;
-    }
+/** Soft rounded wooden chair with tapered cylindrical legs & plump seat cushion */
+export const buildRoundedChair3D = ({ woodColor = '#b47b47', cushionColor = '#0d9488' } = {}) => {
+    const g = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: woodColor, roughness: 0.6 });
+    const legMat = new THREE.MeshStandardMaterial({ color: '#784e2a', roughness: 0.68 });
+    const cushMat = new THREE.MeshStandardMaterial({ color: cushionColor, roughness: 0.85 });
+
+    const seat = new THREE.Mesh(makeRoundedBox(0.5, 0.065, 0.48, 0.028), woodMat);
+    seat.position.y = 0.44;
+    seat.castShadow = true;
+
+    const cushion = new THREE.Mesh(makeRoundedBox(0.42, 0.055, 0.4, 0.024), cushMat);
+    cushion.position.y = 0.49;
+
+    const back = new THREE.Mesh(makeRoundedBox(0.48, 0.36, 0.06, 0.025), woodMat);
+    back.position.set(0, 0.76, 0.21);
+    back.castShadow = true;
+
+    [[-0.19, 0.19], [0.19, 0.19], [-0.19, -0.19], [0.19, -0.19]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.019, 0.44, 10), legMat);
+        leg.position.set(lx, 0.22, lz);
+        g.add(leg);
+    });
+    [-0.18, 0.18].forEach((px) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.34, 8), legMat);
+        post.position.set(px, 0.61, 0.21);
+        g.add(post);
+    });
+
+    g.add(seat, cushion, back);
+    return g;
 };
 
-/**
- * Builds a sleek, unobtrusive glowing floor ring + tiny floating crystal beacon
- * (Replaces giant blocky 3D sprites so the scene stays super clean and readable).
- */
+/** Warm hanging Japanese/Café dome pendant lamp */
+export const buildPendantLamp3D = ({ shadeColor = '#fef3c7', glowColor = '#fde047', cordLen = 0.8 } = {}) => {
+    const g = new THREE.Group();
+    const cord = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.01, 0.01, cordLen, 6),
+        new THREE.MeshStandardMaterial({ color: '#334155' })
+    );
+    cord.position.y = cordLen / 2;
+    const shade = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.MeshStandardMaterial({ color: shadeColor, roughness: 0.45, side: THREE.DoubleSide })
+    );
+    const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.075, 12, 10),
+        new THREE.MeshBasicMaterial({ color: glowColor })
+    );
+    bulb.position.y = -0.02;
+    g.add(cord, shade, bulb);
+    return g;
+};
+
+/** Soft ceramic coffee mug or Japanese teacup */
+export const buildCup3D = ({ cupColor = '#ffffff', liquidColor = '#78350f' } = {}) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.042, 0.095, 14),
+        new THREE.MeshStandardMaterial({ color: cupColor, roughness: 0.35 })
+    );
+    body.position.y = 0.048;
+    const liq = new THREE.Mesh(
+        new THREE.CircleGeometry(0.045, 12),
+        new THREE.MeshBasicMaterial({ color: liquidColor })
+    );
+    liq.rotation.x = -Math.PI / 2;
+    liq.position.y = 0.092;
+    const handle = new THREE.Mesh(
+        new THREE.TorusGeometry(0.028, 0.008, 8, 12, Math.PI),
+        new THREE.MeshStandardMaterial({ color: cupColor, roughness: 0.35 })
+    );
+    handle.position.set(0.048, 0.05, 0);
+    handle.rotation.z = -Math.PI / 2;
+    g.add(body, liq, handle);
+    return g;
+};
+
+/** Sleek, soft glowing floor ring + gentle floating orb beacon (zero visual clutter) */
 export const buildHotspotBeacon3D = (type = 'dialogue') => {
     const group = new THREE.Group();
     const color = type === 'srs' ? '#0ea5e9' : type === 'travel' ? '#f97316' : '#10b981';
 
     const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.24, 0.34, 24),
-        new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+        new THREE.TorusGeometry(0.3, 0.028, 10, 28),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72 })
     );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.024;
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.03;
     group.add(ring);
 
-    // Subtle floating glowing crystal pip instead of a huge blocking billboard
-    const crystal = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.09, 0),
-        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.75, roughness: 0.2 })
+    const orbGroup = new THREE.Group();
+    orbGroup.position.y = 1.35;
+    const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 16, 14),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.8, roughness: 0.2 })
     );
-    crystal.position.y = 1.35;
-    group.add(crystal);
+    const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.135, 0.012, 8, 22),
+        new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.65 })
+    );
+    halo.rotation.x = Math.PI * 0.35;
+    orbGroup.add(orb, halo);
+    group.add(orbGroup);
 
-    return { group, ring, sprite: crystal };
+    return { group, ring, sprite: orbGroup };
 };
 
 export const disposeThreeHierarchy = (obj) => {

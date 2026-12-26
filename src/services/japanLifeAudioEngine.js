@@ -433,6 +433,72 @@ export const playVendingDropSfx = () => {
     playNote(220, 0.1, 'triangle', 0.09, 0.32, 95);
 };
 
+export const playCafeDoorBell = () => {
+    // Cozy Japanese kissaten wooden shop door bell chime
+    playNote(880, 0.25, 'sine', 0.08, 0);
+    playNote(1108.73, 0.35, 'sine', 0.07, 0.14);
+    playNote(1318.5, 0.5, 'triangle', 0.06, 0.28);
+};
+
+export const playClinicChime = () => {
+    // Calm Japanese ward-office / clinic ticket call chime
+    playNote(659.25, 0.32, 'sine', 0.07, 0);
+    playNote(523.25, 0.48, 'sine', 0.07, 0.28);
+};
+
+export const playMatsuriFestivalChime = () => {
+    // Festive Japanese shrine suzu bell + warm taiko drum thump
+    playNote(110, 0.28, 'sine', 0.16, 0, 58);
+    playNote(1318.5, 0.24, 'triangle', 0.08, 0.06);
+    playNote(1567.98, 0.3, 'triangle', 0.08, 0.2);
+    playNote(110, 0.24, 'sine', 0.14, 0.34, 62);
+    playNote(1760, 0.45, 'sine', 0.075, 0.38);
+};
+
+export const playNewspaperRustleSfx = () => {
+    // Crisp paper fold / Orikomi flyer insertion rustle
+    playNote(620, 0.06, 'triangle', 0.045, 0, 310);
+    playNote(840, 0.055, 'sine', 0.035, 0.045, 420);
+};
+
+export const playMailboxDropSfx = () => {
+    // Authentic metallic Japanese mailbox flap open + soft paper drop + gentle close
+    playNote(480, 0.08, 'triangle', 0.08, 0, 290);
+    playNote(220, 0.12, 'sine', 0.07, 0.09, 140);
+    playNote(660, 0.07, 'triangle', 0.06, 0.2, 420);
+};
+
+export const playScooterStartSfx = () => {
+    // Gentle early-morning Honda Super Cub putt-putt start
+    playNote(95, 0.12, 'sawtooth', 0.045, 0, 145);
+    playNote(140, 0.18, 'triangle', 0.06, 0.11, 210);
+    playNote(175, 0.25, 'triangle', 0.05, 0.26, 130);
+};
+
+let lastEnginePulseAt = 0;
+export const playScooterDrivePulse = (speed = 0) => {
+    const absS = Math.abs(speed);
+    if (absS < 0.4) return;
+    const now = performance.now();
+    const interval = Math.max(85, 220 - absS * 14);
+    if (now - lastEnginePulseAt < interval) return;
+    lastEnginePulseAt = now;
+    const pitch = 78 + absS * 11 + (Math.random() * 6 - 3);
+    playNote(pitch, 0.075, 'triangle', 0.028, 0, pitch * 0.88);
+};
+
+export const playScooterHornSfx = () => {
+    // Crisp Japanese Super Cub commuter beep-beep!
+    playNote(740, 0.09, 'square', 0.045, 0);
+    playNote(740, 0.11, 'square', 0.045, 0.13);
+};
+
+export const playDogBarkSfx = () => {
+    // Playful distant Shiba Inu "Wan-Wan!" near 猛犬注意 house
+    playNote(390, 0.08, 'sawtooth', 0.055, 0, 210);
+    playNote(430, 0.09, 'sawtooth', 0.055, 0.15, 230);
+};
+
 let lastStepAt = 0;
 export const playFootstepSfx = (zoneId = 'apartment') => {
     const now = performance.now();
@@ -500,9 +566,15 @@ class JapanAmbientController {
             const zoneFreq = {
                 airport: 420,
                 apartment: 260,
+                asahi_shop: 310,
+                asahi_route: 980,
                 konbini: 340,
                 station: 520,
                 street: 380,
+                cafe: 310,
+                clinic: 240,
+                office: 270,
+                matsuri: 420,
             }[zoneId] || 320;
             filter.frequency.setValueAtTime(zoneFreq, ctx.currentTime);
 
@@ -510,9 +582,15 @@ class JapanAmbientController {
             const zoneVol = {
                 airport: 0.045,
                 apartment: 0.022,
+                asahi_shop: 0.028,
+                asahi_route: 0.052,
                 konbini: 0.028,
                 station: 0.055,
                 street: 0.038,
+                cafe: 0.03,
+                clinic: 0.02,
+                office: 0.024,
+                matsuri: 0.04,
             }[zoneId] || 0.03;
             gain.gain.setValueAtTime(zoneVol, ctx.currentTime);
 
@@ -526,16 +604,27 @@ class JapanAmbientController {
 
         // 2. Signature entry sound when stepping into iconic Japanese spaces
         if (zoneId === 'konbini') setTimeout(() => this.enabled && playKonbiniDoorChime(), 160);
+        else if (zoneId === 'asahi_shop') setTimeout(() => this.enabled && playNewspaperRustleSfx(), 180);
+        else if (zoneId === 'asahi_route') setTimeout(() => this.enabled && playScooterStartSfx(), 180);
         else if (zoneId === 'station') setTimeout(() => this.enabled && playYamanoteMelody(), 220);
         else if (zoneId === 'airport') setTimeout(() => this.enabled && playAirportChime(), 350);
+        else if (zoneId === 'cafe') setTimeout(() => this.enabled && playCafeDoorBell(), 180);
+        else if (zoneId === 'clinic') setTimeout(() => this.enabled && playClinicChime(), 240);
+        else if (zoneId === 'matsuri') setTimeout(() => this.enabled && playMatsuriFestivalChime(), 220);
 
-        // 3. Soft Japanese Pentatonic Ambient BGM Loop (In-Sen / Hirajoshi inspired calm notes)
+        // 3. Soft Japanese Pentatonic Ambient BGM Loop (In-Sen / Hirajoshi / Matsuri Fue)
         const melodies = {
             apartment: [329.63, 392.0, 440.0, 523.25, 440.0, 392.0, 329.63, 293.66],
+            asahi_shop: [329.63, 392.0, 440.0, 493.88, 587.33, 493.88, 440.0, 392.0],
+            asahi_route: [293.66, 349.23, 440.0, 523.25, 440.0, 349.23, 329.63, 293.66],
             street: [293.66, 329.63, 440.0, 493.88, 587.33, 493.88, 440.0, 329.63],
             konbini: [392.0, 440.0, 523.25, 587.33, 523.25, 440.0, 392.0, 329.63],
             airport: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63],
             station: [329.63, 392.0, 493.88, 523.25, 493.88, 392.0],
+            cafe: [349.23, 440.0, 523.25, 659.25, 587.33, 523.25, 440.0, 392.0],
+            clinic: [261.63, 293.66, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66],
+            office: [329.63, 392.0, 493.88, 587.33, 493.88, 440.0, 392.0, 329.63],
+            matsuri: [587.33, 659.25, 783.99, 880.0, 783.99, 659.25, 587.33, 440.0],
         };
         const scale = melodies[zoneId] || melodies.apartment;
         this.stepIdx = 0;
