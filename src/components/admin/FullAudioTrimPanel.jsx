@@ -60,7 +60,7 @@ const FullAudioTrimPanel = ({
                         <button
                             type="button"
                             onClick={handleSyncFullFromMondais}
-                            className="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-[11px] font-black cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-[11px] font-black cursor-pointer"
                             title="Tự đặt Start = đầu M1 và End = cuối Mondai cuối cùng"
                         >
                             Lấy theo M1 → M{validRows[validRows.length - 1].mondai}
@@ -78,7 +78,7 @@ const FullAudioTrimPanel = ({
                                 return next;
                             });
                         }}
-                        className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40"
                         title="Đặt lại toàn bộ file gốc từ 00:00 đến hết"
                     >
                         <RotateCcw className="w-3 h-3" /> Reset
@@ -106,7 +106,7 @@ const FullAudioTrimPanel = ({
                             setTimeDrafts((p) => { const n = { ...p }; delete n.full_start; return n; });
                         }}
                         title="Lấy mốc đang phát làm điểm bắt đầu (bỏ phần intro phía trước)"
-                        className="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-[11px] font-black flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        className="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-[11px] font-black flex items-center gap-1 cursor-pointer disabled:opacity-40"
                     >
                         <MapPin className="w-3 h-3" /> Đặt Start (Bỏ Intro)
                     </button>
@@ -131,7 +131,7 @@ const FullAudioTrimPanel = ({
                             setTimeDrafts((p) => { const n = { ...p }; delete n.full_end; return n; });
                         }}
                         title="Lấy mốc đang phát làm điểm kết thúc (bỏ phần outro phía sau)"
-                        className="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-[11px] font-black flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        className="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-[11px] font-black flex items-center gap-1 cursor-pointer disabled:opacity-40"
                     >
                         <Flag className="w-3 h-3" /> Đặt End (Bỏ Outro)
                     </button>

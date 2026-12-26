@@ -627,7 +627,7 @@ const KanjiDetailView = ({
                                                         }}
                                                         className={`px-2.5 py-1 rounded-xl text-xs font-black inline-flex items-center gap-1.5 border-2 border-b-3 transition-all ${
                                                             comp.isKanji
-                                                                ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800 hover:bg-sky-100 active:translate-y-0.5 cursor-pointer shadow-2xs'
+                                                                ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-900/60 active:translate-y-0.5 cursor-pointer shadow-2xs'
                                                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 cursor-default'
                                                         }`}
                                                     >
@@ -1047,7 +1047,7 @@ const KanjiDetailView = ({
                             <button
                                 onClick={handleCloseSaveModal}
                                 disabled={saveModal.isSaving}
-                                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs transition-all cursor-pointer"
+                                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs transition-all cursor-pointer"
                             >
                                 Hủy
                             </button>

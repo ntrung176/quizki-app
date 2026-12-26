@@ -217,7 +217,7 @@ const QuestionEditModal = ({ isOpen, onClose, initialQuestion, onSave }) => {
                             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                                 showPreview 
                                     ? 'bg-emerald-600 text-white shadow-xs' 
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                             }`}
                             title="Bật/Tắt xem trước giao diện"
                         >
@@ -242,7 +242,7 @@ const QuestionEditModal = ({ isOpen, onClose, initialQuestion, onSave }) => {
                         className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 shrink-0 cursor-pointer ${
                             activeTab === 'passage'
                                 ? 'bg-emerald-600 text-white shadow-sm'
-                                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border border-slate-200 dark:border-slate-700'
+                                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                         }`}
                     >
                         <BookOpen className="w-4 h-4" />
@@ -257,7 +257,7 @@ const QuestionEditModal = ({ isOpen, onClose, initialQuestion, onSave }) => {
                             className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 shrink-0 cursor-pointer ${
                                 activeTab === 'q-main'
                                     ? 'bg-emerald-600 text-white shadow-sm'
-                                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border border-slate-200 dark:border-slate-700'
+                                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                             }`}
                         >
                             <HelpCircle className="w-4 h-4" />
@@ -272,7 +272,7 @@ const QuestionEditModal = ({ isOpen, onClose, initialQuestion, onSave }) => {
                                 className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 shrink-0 cursor-pointer ${
                                     activeTab === `sq-${sqi}`
                                         ? 'bg-emerald-600 text-white shadow-sm'
-                                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border border-slate-200 dark:border-slate-700'
+                                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                                 }`}
                             >
                                 <span className="w-4 h-4 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[10px] flex items-center justify-center">
@@ -287,7 +287,7 @@ const QuestionEditModal = ({ isOpen, onClose, initialQuestion, onSave }) => {
                     <button
                         type="button"
                         onClick={handleAddSubQuestion}
-                        className="px-3 py-2 rounded-xl text-xs font-black bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800 hover:bg-emerald-100 transition flex items-center gap-1.5 shrink-0 cursor-pointer ml-auto"
+                        className="px-3 py-2 rounded-xl text-xs font-black bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition flex items-center gap-1.5 shrink-0 cursor-pointer ml-auto"
                         title="Thêm câu hỏi mới vào chung bài đọc này"
                     >
                         <Plus className="w-3.5 h-3.5" />
@@ -338,7 +338,7 @@ const QuestionEditModal = ({ isOpen, onClose, initialQuestion, onSave }) => {
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab(hasSubQuestions ? 'sq-0' : 'q-main')}
-                                    className="px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2 hover:bg-emerald-100 cursor-pointer"
+                                    className="px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer"
                                 >
                                     <span>Chuyển sang soạn Câu hỏi</span>
                                     <ArrowRight className="w-3.5 h-3.5" />

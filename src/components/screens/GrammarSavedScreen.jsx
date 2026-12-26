@@ -424,7 +424,7 @@ const GrammarSavedScreen = () => {
                                             value={newFolderName}
                                             onChange={(e) => setNewFolderName(e.target.value)}
                                             placeholder="Tên thư mục mới..."
-                                            className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-750 rounded-xl outline-none"
+                                            className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-750 rounded-xl outline-none text-slate-800 dark:text-white"
                                         />
                                         <button onClick={createFolder} className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1">
                                             <Plus className="w-3.5 h-3.5" /> Tạo
@@ -554,7 +554,7 @@ const GrammarSavedScreen = () => {
                                                         <select
                                                             value={cardFolders[item.id] || 'unassigned'}
                                                             onChange={(e) => { e.stopPropagation(); moveCardToFolder(item.id, e.target.value); }}
-                                                            className="text-[10px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md py-0.5 px-1 font-bold text-slate-500 max-w-[100px] outline-none"
+                                                            className="text-[10px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md py-0.5 px-1 font-bold text-slate-500 max-w-[100px] outline-none dark:text-slate-100"
                                                         >
                                                             <option value="unassigned">Chưa nhóm</option>
                                                             {folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}

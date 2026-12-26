@@ -398,11 +398,11 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
                                     <>
                                         <div className="space-y-1">
                                             <label className="text-[10px] font-black uppercase text-slate-400">{t('forms.ipaLabel', 'Phiên âm (IPA)')}</label>
-                                            <input type="text" value={ipa} onChange={(e) => setIpa(e.target.value)} placeholder="/.../" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-mono font-bold" />
+                                            <input type="text" value={ipa} onChange={(e) => setIpa(e.target.value)} placeholder="/.../" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-mono font-bold text-slate-800 dark:text-white" />
                                         </div>
                                         <div className="space-y-1">
                                             <label className="text-[10px] font-black uppercase text-slate-400">{t('forms.synonyms', 'Đồng nghĩa')}</label>
-                                            <input type="text" value={synonym} onChange={(e) => setSynonym(e.target.value)} placeholder="Synonyms..." className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
+                                            <input type="text" value={synonym} onChange={(e) => setSynonym(e.target.value)} placeholder="Synonyms..." className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-800 dark:text-white" />
                                         </div>
                                     </>
                                 ) : (
@@ -417,16 +417,16 @@ const EditCardModal = ({ card, onSave, onClose, onGeminiAssist, allCards = [], c
                                                     setCustomHiragana(e.target.value);
                                                 }} 
                                                 placeholder="Hiragana..." 
-                                                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-japanese font-bold" 
+                                                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-japanese font-bold text-slate-800 dark:text-white" 
                                             />
                                         </div>
                                         <div className="space-y-1">
                                             <label className="text-[10px] font-black uppercase text-slate-400">{t('forms.sinoVietnameseLabel', 'Hán Việt')}</label>
-                                            <input type="text" value={sinoVietnamese} onChange={(e) => setSinoVietnamese(e.target.value)} placeholder="Hán Việt..." className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
+                                            <input type="text" value={sinoVietnamese} onChange={(e) => setSinoVietnamese(e.target.value)} placeholder="Hán Việt..." className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-800 dark:text-white" />
                                         </div>
                                         <div className="col-span-2 space-y-1">
                                             <label className="text-[10px] font-black uppercase text-slate-400">{t('forms.synonyms', 'Đồng nghĩa')}</label>
-                                            <input type="text" value={synonym} onChange={(e) => setSynonym(e.target.value)} placeholder="Từ đồng nghĩa..." className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
+                                            <input type="text" value={synonym} onChange={(e) => setSynonym(e.target.value)} placeholder="Từ đồng nghĩa..." className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950/60 border-2 border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-800 dark:text-white" />
                                         </div>
                                     </>
                                 )}

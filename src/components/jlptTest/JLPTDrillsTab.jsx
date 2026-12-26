@@ -266,7 +266,7 @@ const JLPTDrillsTab = ({
                                             {/* Question Card Box */}
                                             <div 
                                                 onClick={() => !showAnswer && setShowAnswer(true)}
-                                                className="p-5 sm:p-6 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border-2 border-dashed border-amber-300 dark:border-amber-700 min-h-[140px] flex flex-col justify-center text-center space-y-3 cursor-pointer select-none transition-all hover:bg-amber-50/30"
+                                                className="p-5 sm:p-6 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border-2 border-dashed border-amber-300 dark:border-amber-700 min-h-[140px] flex flex-col justify-center text-center space-y-3 cursor-pointer select-none transition-all hover:bg-amber-50/30 dark:hover:bg-amber-950/30"
                                             >
                                                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                                                     {showAnswer ? 'Câu hoàn chỉnh' : 'Điền vào chỗ trống (Bấm để lật)'}

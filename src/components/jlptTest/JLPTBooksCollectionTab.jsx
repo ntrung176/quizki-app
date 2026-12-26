@@ -368,7 +368,7 @@ const JLPTBooksCollectionTab = ({
                                             <button
                                                 type="button"
                                                 onClick={(e) => { e.stopPropagation(); onEditTest(test); }}
-                                                className="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-black flex items-center gap-1 transition cursor-pointer"
+                                                className="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 dark:hover:bg-sky-900/60 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-black flex items-center gap-1 transition cursor-pointer"
                                                 title="Sửa trực tiếp đề thi này"
                                             >
                                                 <Edit3 className="w-3.5 h-3.5" />

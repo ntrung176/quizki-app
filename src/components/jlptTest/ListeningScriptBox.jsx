@@ -41,7 +41,7 @@ const ListeningScriptBox = ({
                 <button
                     type="button"
                     onClick={() => setShowScriptVi((v) => !v)}
-                    className="px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-[11px] font-bold cursor-pointer transition"
+                    className="px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 dark:hover:bg-sky-900/60 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-[11px] font-bold cursor-pointer transition"
                 >
                     {showScriptVi ? 'Ẩn dịch Việt' : 'Hiện dịch Việt'}
                 </button>

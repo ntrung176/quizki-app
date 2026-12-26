@@ -24,7 +24,7 @@ const EnglishGrammarQuick120View = ({
                 <button
                     type="button"
                     onClick={onBack}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                     <ChevronLeft className="w-4 h-4" /> Tủ sách 3 Tập
                 </button>
@@ -63,7 +63,7 @@ const EnglishGrammarQuick120View = ({
                             value={quickSearch}
                             onChange={(e) => setQuickSearch(e.target.value)}
                             placeholder="Tìm nhanh trong 120 chuyên đề cô đọng..."
-                            className="w-full pl-10 pr-4 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm outline-none focus:border-teal-400"
+                            className="w-full pl-10 pr-4 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm outline-none focus:border-teal-400 text-slate-800 dark:text-white"
                         />
                     </div>
                     {currentMod && (

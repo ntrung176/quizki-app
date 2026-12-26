@@ -1053,7 +1053,7 @@ const StudySetDetail = ({
                                 <button
                                     onClick={handleAddKanjiToSrs}
                                     disabled={isAddingKanji}
-                                    className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 min-h-[38px] sm:min-h-0 py-1.5 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 border-sky-300 dark:border-sky-800 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none disabled:opacity-50 shrink-0 shadow-2xs"
+                                    className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 min-h-[38px] sm:min-h-0 py-1.5 bg-sky-50 hover:bg-sky-100 dark:hover:bg-sky-900/60 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 border-sky-300 dark:border-sky-800 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none disabled:opacity-50 shrink-0 shadow-2xs"
                                     title={t('studyModes.addKanjiTooltip')}
                                 >
                                     <BookOpen className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -1074,7 +1074,7 @@ const StudySetDetail = ({
                                 onDeleteCards && setCards.length > 0 && (
                                     <button
                                         onClick={() => setShowDeleteConfirm(true)}
-                                        className="flex items-center gap-1 px-2.5 min-h-[38px] sm:min-h-0 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 border-rose-200 dark:border-rose-900 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none shrink-0"
+                                        className="flex items-center gap-1 px-2.5 min-h-[38px] sm:min-h-0 py-1.5 bg-rose-50 hover:bg-rose-100 dark:hover:bg-rose-900/60 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 border-rose-200 dark:border-rose-900 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none shrink-0"
                                         title={t('vocab.deleteAllUnfiled')}
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -1085,7 +1085,7 @@ const StudySetDetail = ({
                                 onDeleteFolder && (
                                     <button
                                         onClick={() => setShowDeleteConfirm(true)}
-                                        className="flex items-center gap-1 px-2.5 min-h-[38px] sm:min-h-0 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 border-rose-200 dark:border-rose-900 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none shrink-0"
+                                        className="flex items-center gap-1 px-2.5 min-h-[38px] sm:min-h-0 py-1.5 bg-rose-50 hover:bg-rose-100 dark:hover:bg-rose-900/60 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl sm:rounded-2xl border sm:border-2 border-b-3 border-rose-200 dark:border-rose-900 font-black text-xs uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer select-none shrink-0"
                                         title={t('library.deleteSet')}
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -1534,7 +1534,7 @@ const StudySetDetail = ({
                                                                 )}
                                                                 <button
                                                                     onClick={(e) => { e.stopPropagation(); setEditingCard(card); }}
-                                                                    className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-b-3 border-slate-300 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer shrink-0"
+                                                                    className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 border-2 border-b-3 border-slate-300 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer shrink-0"
                                                                     title={t('vocab.editCard')}
                                                                 >
                                                                     <Edit className="w-4 h-4" />
@@ -1545,7 +1545,7 @@ const StudySetDetail = ({
                                                                             e.stopPropagation();
                                                                             setCardToDelete(card);
                                                                         }}
-                                                                        className="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-b-3 border-rose-200 text-rose-600 dark:bg-rose-950/40 dark:border-rose-900 dark:text-rose-400 flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer shrink-0"
+                                                                        className="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border-2 border-b-3 border-rose-200 text-rose-600 dark:bg-rose-950/40 dark:border-rose-900 dark:text-rose-400 flex items-center justify-center transition-all active:translate-y-0.5 active:border-b-1 cursor-pointer shrink-0"
                                                                         title={t('vocab.deleteCard')}
                                                                     >
                                                                         <Trash2 className="w-4 h-4" />

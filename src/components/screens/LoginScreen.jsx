@@ -426,7 +426,7 @@ const LoginScreen = () => {
                                 type="email"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="w-full py-2.5 px-3 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden transition-all font-medium"
+                                className="w-full py-2.5 px-3 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-hidden transition-all font-medium"
                                 placeholder={t('auth.emailLabel', 'Email (name@example.com)')}
                                 required
                             />
@@ -439,7 +439,7 @@ const LoginScreen = () => {
                                     type={showPassword ? 'text' : 'password'}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full py-2.5 pl-3 pr-10 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden transition-all font-medium"
+                                    className="w-full py-2.5 pl-3 pr-10 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-hidden transition-all font-medium"
                                     placeholder={mode === 'login' ? 'Mật khẩu' : 'Mật khẩu (tối thiểu 6 ký tự)'}
                                     required
                                 />
@@ -473,7 +473,7 @@ const LoginScreen = () => {
                                     type={showConfirmPassword ? 'text' : 'password'}
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
-                                    className="w-full py-2.5 pl-3 pr-10 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden transition-all font-medium"
+                                    className="w-full py-2.5 pl-3 pr-10 bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-hidden transition-all font-medium"
                                     placeholder={t('auth.confirmPasswordLabel', 'Nhập lại mật khẩu')}
                                     required
                                 />

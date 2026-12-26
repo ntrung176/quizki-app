@@ -837,7 +837,7 @@ const SettingsScreen = ({
                                             type={showOldPassword ? 'text' : 'password'}
                                             value={oldPassword}
                                             onChange={(e) => setOldPassword(e.target.value)}
-                                            className="w-full px-3.5 py-2 pr-10 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none focus:border-sky-500 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20"
+                                            className="w-full px-3.5 py-2 pr-10 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none focus:border-sky-500 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20"
                                             placeholder={t('settings.account.currentPasswordPlaceholder')}
                                         />
                                         <button
@@ -860,7 +860,7 @@ const SettingsScreen = ({
                                         type={showNewPassword ? 'text' : 'password'}
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
-                                        className="w-full px-3.5 py-2 pr-10 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none focus:border-sky-500 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20"
+                                        className="w-full px-3.5 py-2 pr-10 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none focus:border-sky-500 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20"
                                         placeholder={t('settings.account.passwordMinLength')}
                                     />
                                     <button
@@ -882,7 +882,7 @@ const SettingsScreen = ({
                                         type={showConfirmPassword ? 'text' : 'password'}
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
-                                        className="w-full px-3.5 py-2 pr-10 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none focus:border-sky-500 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20"
+                                        className="w-full px-3.5 py-2 pr-10 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none focus:border-sky-500 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20"
                                         placeholder={t('settings.account.confirmPasswordPlaceholder')}
                                     />
                                     <button
@@ -1418,7 +1418,7 @@ const SettingsScreen = ({
                                                 className={`p-3 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer select-none ${
                                                     isSelected
                                                         ? 'border-sky-500 border-b-4 border-b-sky-600 bg-sky-50/60 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 shadow-xs active:translate-y-0.5 active:border-b-2'
-                                                        : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
+                                                        : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
                                                 }`}
                                             >
                                                 <div className="flex items-center gap-2 min-w-0">
@@ -1443,7 +1443,7 @@ const SettingsScreen = ({
                                                 className={`p-3.5 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer select-none ${
                                                     isSelected
                                                         ? 'border-sky-500 border-b-4 border-b-sky-600 bg-sky-50/60 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 shadow-xs active:translate-y-0.5 active:border-b-2'
-                                                        : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
+                                                        : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
                                                 }`}
                                             >
                                                 <div className="flex items-center gap-2.5">
@@ -1509,7 +1509,7 @@ const SettingsScreen = ({
                                     className={`p-3.5 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer select-none ${
                                         !isDarkMode
                                             ? 'border-sky-500 border-b-4 border-b-sky-600 bg-sky-50/60 dark:bg-sky-950/30 text-sky-800 dark:text-sky-200 shadow-xs active:translate-y-0.5 active:border-b-2'
-                                            : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
+                                            : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
                                     }`}
                                 >
                                     <div className="flex items-center gap-2.5">
@@ -1524,7 +1524,7 @@ const SettingsScreen = ({
                                     className={`p-3.5 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer select-none ${
                                         isDarkMode
                                             ? 'border-sky-500 border-b-4 border-b-sky-600 bg-sky-50/60 dark:bg-sky-950/30 text-sky-800 dark:text-sky-200 shadow-xs active:translate-y-0.5 active:border-b-2'
-                                            : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
+                                            : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 active:translate-y-0.5 active:border-b-2'
                                     }`}
                                 >
                                     <div className="flex items-center gap-2.5">
@@ -1561,7 +1561,7 @@ const SettingsScreen = ({
                                             className={`p-3.5 rounded-xl border-2 transition-all flex items-center justify-between text-left cursor-pointer select-none ${
                                                 isSelected
                                                     ? 'border-red-500 border-b-4 border-b-red-600 bg-red-50/60 dark:bg-red-950/30 active:translate-y-0.5 active:border-b-2'
-                                                    : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 hover:bg-slate-50 bg-white/50 dark:bg-slate-800/40 active:translate-y-0.5 active:border-b-2'
+                                                    : 'border-slate-200 dark:border-slate-700 border-b-4 border-b-slate-300 dark:border-b-slate-900 hover:bg-slate-50 dark:hover:bg-slate-700/60 bg-white/50 dark:bg-slate-800/40 active:translate-y-0.5 active:border-b-2'
                                             }`}
                                         >
                                             <div className="flex items-center gap-2.5">

@@ -502,7 +502,7 @@ const TestScreen = ({ allCards, onBack }) => {
                                         onClick={() => setSelectedLevel(level)}
                                         className={`py-2 px-3 rounded-2xl font-black text-xs transition-all cursor-pointer select-none border-2 border-b-4 active:translate-y-0.5 active:border-b-2 ${selectedLevel === level
                                             ? 'bg-emerald-500 border-emerald-700 text-white'
-                                            : 'bg-white dark:bg-gray-700 border-slate-200 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50'
+                                            : 'bg-white dark:bg-gray-700 border-slate-200 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
                                             }`}
                                     >
                                         {level === 'all' ? t('test.allLevels', 'Tất cả') : level}

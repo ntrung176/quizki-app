@@ -92,7 +92,7 @@ export const QuickStudyFlashcardStep = ({
             <button
                 type="button"
                 onClick={() => { playFlipSound(); setFlipped(f => !f); }}
-                className="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs sm:text-sm font-black text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:bg-slate-800 text-xs sm:text-sm font-black text-slate-700 dark:text-slate-200 cursor-pointer"
             >
                 {flipped ? 'Ẩn nghĩa' : 'Xem nghĩa'}
             </button>
@@ -213,7 +213,7 @@ export const QuickStudyTypingStep = ({
                 placeholder="Gõ từ tiếng Anh tương ứng..."
                 className={`flex-1 px-4 py-3 rounded-2xl border-2 text-base font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none ${
                     status?.ok
-                        ? 'border-emerald-500 bg-emerald-50/40'
+                        ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/40'
                         : status && !status.ok
                             ? 'border-rose-400'
                             : 'border-slate-200 dark:border-slate-700 focus:border-emerald-400'
@@ -325,7 +325,7 @@ export const QuickStudyDoneStep = ({
             <button
                 type="button"
                 onClick={onExit}
-                className="px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-black cursor-pointer"
+                className="px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-black cursor-pointer"
             >
                 Quay lại danh sách
             </button>

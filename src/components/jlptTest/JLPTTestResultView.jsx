@@ -730,7 +730,7 @@ const JLPTTestResultView = ({
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={() => setShowMobileTOC(true)}
-                                            className="lg:hidden px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                                            className="lg:hidden px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
                                             title="Xem danh sách câu hỏi"
                                         >
                                             <List className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -903,7 +903,7 @@ const JLPTTestResultView = ({
                                                                     label: qMeta.isListening ? `M${qMeta.mondaiNum} · ${qMeta.banLabel}` : `Câu ${qIdx + 1}`,
                                                                     existingUrl: question.imageUrl || ''
                                                                 })}
-                                                                className="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-black flex items-center gap-1 cursor-pointer transition"
+                                                                className="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 dark:hover:bg-sky-900/60 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-black flex items-center gap-1 cursor-pointer transition"
                                                                 title="Dán ảnh chụp đề & vẽ lại bằng AI cho đẹp"
                                                             >
                                                                 <Wand2 className="w-3 h-3" />

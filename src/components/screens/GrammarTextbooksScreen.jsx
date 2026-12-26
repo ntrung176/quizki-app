@@ -352,7 +352,7 @@ const GrammarTextbooksScreen = ({ isAdmin = false, profile = null }) => {
                             <button onClick={handleSave} disabled={saving || !form.titleVi} className="px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700 disabled:opacity-50 flex items-center gap-1.5">
                                 <Save className="w-4 h-4" /> {saving ? 'Đang lưu...' : 'Lưu'}
                             </button>
-                            <button onClick={() => setShowAdd(false)} className="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg hover:bg-slate-200">
+                            <button onClick={() => setShowAdd(false)} className="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600">
                                 Huỷ
                             </button>
                         </div>
@@ -397,7 +397,7 @@ const GrammarTextbooksScreen = ({ isAdmin = false, profile = null }) => {
                             <button onClick={handleJsonImportSubmit} disabled={saving || !jsonText.trim()} className="px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700 disabled:opacity-50">
                                 {saving ? 'Đang nhập...' : 'Nhập dữ liệu'}
                             </button>
-                            <button onClick={() => setShowJsonImport(false)} className="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg hover:bg-slate-200">
+                            <button onClick={() => setShowJsonImport(false)} className="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600">
                                 Huỷ
                             </button>
                         </div>

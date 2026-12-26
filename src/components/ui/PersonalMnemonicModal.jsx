@@ -142,7 +142,7 @@ const PersonalMnemonicModal = ({
                             type="button"
                             onClick={handleGenerateAiMnemonic}
                             disabled={isGeneratingAi}
-                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition-colors disabled:opacity-50 cursor-pointer"
+                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors disabled:opacity-50 cursor-pointer"
                         >
                             {isGeneratingAi ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

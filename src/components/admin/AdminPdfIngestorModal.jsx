@@ -517,7 +517,7 @@ const AdminPdfIngestorModal = ({
                                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                                             previewTab === 'visual'
                                                 ? 'bg-emerald-600 text-white shadow-sm'
-                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                         }`}
                                     >
                                         <Eye className="w-3.5 h-3.5" /> Trực quan
@@ -527,7 +527,7 @@ const AdminPdfIngestorModal = ({
                                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                                             previewTab === 'json'
                                                 ? 'bg-emerald-600 text-white shadow-sm'
-                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                         }`}
                                     >
                                         <Code className="w-3.5 h-3.5" /> Mã JSON

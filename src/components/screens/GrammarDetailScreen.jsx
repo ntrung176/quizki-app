@@ -763,7 +763,7 @@ const GrammarDetailScreen = ({ isAdmin, profile = null }) => {
                                         newExs[idx].ja = e.target.value;
                                         setEditForm(f => ({ ...f, examples: newExs }));
                                     }} placeholder="Câu tiếng Nhật..."
-                                        className="w-full px-3 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-sm font-bold font-japanese" />
+                                        className="w-full px-3 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-sm font-bold font-japanese text-slate-800 dark:text-white" />
                                 </div>
                                 <div>
                                     <label className="text-[9px] font-bold text-slate-400 uppercase">Tiếng Việt</label>
@@ -772,7 +772,7 @@ const GrammarDetailScreen = ({ isAdmin, profile = null }) => {
                                         newExs[idx].vi = e.target.value;
                                         setEditForm(f => ({ ...f, examples: newExs }));
                                     }} placeholder="Bản dịch tiếng Việt..."
-                                        className="w-full px-3 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-xs" />
+                                        className="w-full px-3 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-white" />
                                 </div>
                             </div>
                         ))}

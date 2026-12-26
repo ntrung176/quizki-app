@@ -137,7 +137,7 @@ const AiImageRecreatorModal = ({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-500 cursor-pointer"
+                        className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>

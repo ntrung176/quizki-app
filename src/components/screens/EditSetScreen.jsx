@@ -696,7 +696,7 @@ const EditSetScreen = ({
                     <button
                         type="button"
                         onClick={handleAddCardRow}
-                        className="flex flex-col items-center justify-center gap-1.5 py-3.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-500 hover:border-sky-400 dark:hover:text-sky-400 dark:hover:border-sky-500 hover:bg-sky-50/20 font-bold text-xs sm:text-sm w-full transition-all cursor-pointer"
+                        className="flex flex-col items-center justify-center gap-1.5 py-3.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-500 hover:border-sky-400 dark:hover:text-sky-400 dark:hover:border-sky-500 hover:bg-sky-50/20 dark:hover:bg-sky-950/30 font-bold text-xs sm:text-sm w-full transition-all cursor-pointer"
                     >
                         <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
                         {t('editSet.addNewCard', 'ADD NEW CARD')}

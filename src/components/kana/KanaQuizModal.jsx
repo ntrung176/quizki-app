@@ -512,9 +512,9 @@ const KanaQuizModal = ({
                                     disabled={isAnswered}
                                     className={`w-full p-3 rounded-xl border-2 text-center text-lg font-mono font-bold outline-none transition-all ${
                                         typingFeedback === 'correct'
-                                            ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
+                                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
                                             : typingFeedback === 'wrong'
-                                                ? 'bg-rose-50 border-rose-500 text-rose-700'
+                                                ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-500 text-rose-700 dark:text-rose-300'
                                                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:border-emerald-500 text-slate-900 dark:text-white'
                                     }`}
                                 />

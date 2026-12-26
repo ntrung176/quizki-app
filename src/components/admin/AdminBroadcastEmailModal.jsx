@@ -371,7 +371,7 @@ export default function AdminBroadcastEmailModal({
                                 onClick={() => setActiveTab('edit')}
                                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${activeTab === 'edit'
                                         ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
-                                        : 'text-gray-500 hover:text-gray-900 dark:text-gray-400'
+                                        : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
                                     }`}
                             >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -381,7 +381,7 @@ export default function AdminBroadcastEmailModal({
                                 onClick={() => setActiveTab('preview')}
                                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${activeTab === 'preview'
                                         ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
-                                        : 'text-gray-500 hover:text-gray-900 dark:text-gray-400'
+                                        : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
                                     }`}
                             >
                                 <Eye className="w-3.5 h-3.5" />
@@ -543,7 +543,7 @@ export default function AdminBroadcastEmailModal({
                                                                 onClick={() => setSelectedBatchIndex(idx)}
                                                                 className={`w-full p-2 rounded-lg border text-xs font-semibold flex items-center justify-between transition-all ${selectedBatchIndex === idx
                                                                         ? 'border-amber-500 bg-amber-100/70 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 shadow-sm'
-                                                                        : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-amber-50/50'
+                                                                        : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-amber-50/50 dark:hover:bg-amber-950/30'
                                                                     }`}
                                                             >
                                                                 <span className="flex items-center gap-1.5">

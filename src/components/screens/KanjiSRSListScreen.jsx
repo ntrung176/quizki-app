@@ -1259,7 +1259,7 @@ const KanjiSRSListScreen = () => {
                         <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                             <button 
                                 onClick={goBackToFolders}
-                                className="p-2 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 transition-all font-bold"
+                                className="p-2 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-600 transition-all font-bold"
                             >
                                 <ChevronLeft className="w-4 h-4 mr-0.5" /> {t('kanji.folderBack', 'Thư mục')}
                             </button>
@@ -1308,7 +1308,7 @@ const KanjiSRSListScreen = () => {
                                 <h4 className="text-slate-500 font-semibold text-sm">{t('kanji.noKanjiFound', 'Không tìm thấy Kanji nào')}</h4>
                                 <button 
                                     onClick={goBackToFolders} 
-                                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
+                                    className="px-4 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl transition-all"
                                 >
                                     {t('kanji.backToLibraryBtn', 'Quay lại thư viện')}
                                 </button>
@@ -1395,14 +1395,14 @@ const KanjiSRSListScreen = () => {
                                             <div className="opacity-0 group-hover:opacity-100 absolute top-2.5 right-2.5 flex gap-1 transition-all bg-white/90 dark:bg-slate-800/90 rounded-lg p-0.5 shadow-sm border border-slate-100 dark:border-slate-700">
                                                 <button 
                                                     onClick={(e) => { e.stopPropagation(); setShowMoveModal(kanji.id); }}
-                                                    className="p-1 text-slate-400 hover:text-emerald-600 hover:bg-slate-50 rounded"
+                                                    className="p-1 text-slate-400 hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-700 rounded"
                                                     title={t('kanji.moveFolderTooltip', 'Chuyển thư mục')}
                                                 >
                                                     <Folder className="w-3.5 h-3.5" />
                                                 </button>
                                                 <button 
                                                     onClick={(e) => { e.stopPropagation(); openKanjiDetail(kanji.character); }}
-                                                    className="p-1 text-slate-400 hover:text-sky-600 hover:bg-slate-50 rounded"
+                                                    className="p-1 text-slate-400 hover:text-sky-600 hover:bg-slate-50 dark:hover:bg-slate-700 rounded"
                                                     title={t('kanji.detailsTooltip', 'Chi tiết')}
                                                 >
                                                     <Eye className="w-3.5 h-3.5" />
@@ -1450,7 +1450,7 @@ const KanjiSRSListScreen = () => {
                             <div className="flex gap-2.5 pt-2">
                                 <button
                                     onClick={() => setShowConfirmDelete(false)}
-                                    className="flex-1 py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-300 rounded-2xl font-bold text-sm transition-all"
+                                    className="flex-1 py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 rounded-2xl font-bold text-sm transition-all"
                                     disabled={deleting}
                                 >{t('common.cancel', 'Hủy bỏ')}</button>
                                 <button
@@ -1504,7 +1504,7 @@ const KanjiSRSListScreen = () => {
                                 </div>
                                 <button 
                                     onClick={() => setShowBatchMoveModal(false)} 
-                                    className="w-full py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-200"
+                                    className="w-full py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-600"
                                 >{t('common.cancel', 'Hủy bỏ')}</button>
                             </div>
                         </div>,
@@ -1548,7 +1548,7 @@ const KanjiSRSListScreen = () => {
                                 </div>
                                 <button 
                                     onClick={() => setShowMoveModal(null)} 
-                                    className="w-full py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-200"
+                                    className="w-full py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-600"
                                 >{t('common.cancel', 'Hủy bỏ')}</button>
                             </div>
                         </div>,
@@ -1578,7 +1578,7 @@ const KanjiSRSListScreen = () => {
                                         onChange={(e) => setNewFolderName(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === 'Enter' && newFolderName.trim()) { createFolder(newFolderName); setNewFolderName(''); } }}
                                         placeholder={t('kanji.newFolderNameInput', 'Tên thư mục mới...')}
-                                        className="flex-1 bg-slate-50 dark:bg-slate-700 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-sky-500"
+                                        className="flex-1 bg-slate-50 dark:bg-slate-700 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-sky-500"
                                     />
                                     <button 
                                         onClick={() => { if (newFolderName.trim()) { createFolder(newFolderName); setNewFolderName(''); } }}
@@ -1607,7 +1607,7 @@ const KanjiSRSListScreen = () => {
                                                         onChange={(e) => setEditingFolderName(e.target.value)}
                                                         onBlur={() => { renameFolder(f.id, editingFolderName); setEditingFolderId(null); }}
                                                         onKeyDown={(e) => { if (e.key === 'Enter') { renameFolder(f.id, editingFolderName); setEditingFolderId(null); } }}
-                                                        className="flex-1 bg-white border border-sky-400 rounded px-2 py-0.5 text-xs focus:outline-none"
+                                                        className="flex-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-white border border-sky-400 rounded px-2 py-0.5 text-xs focus:outline-none"
                                                         autoFocus 
                                                     />
                                                 ) : (
@@ -1643,7 +1643,7 @@ const KanjiSRSListScreen = () => {
                                 </div>
                                 <button 
                                     onClick={() => setShowFolderManager(false)} 
-                                    className="w-full py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-200"
+                                    className="w-full py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-600"
                                 >{t('common.close', 'Đóng')}</button>
                             </div>
                         </div>,

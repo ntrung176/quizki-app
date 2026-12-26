@@ -484,7 +484,7 @@ const BatchAiModal = ({
                                         <div
                                             onDragOver={handleDragOver}
                                             onDrop={handleDrop}
-                                            className="border-2 border-dashed border-emerald-300 dark:border-emerald-700 rounded-3xl p-8 text-center bg-emerald-50/40 dark:bg-emerald-950/20 hover:border-emerald-400 hover:bg-emerald-50/60 transition space-y-3"
+                                            className="border-2 border-dashed border-emerald-300 dark:border-emerald-700 rounded-3xl p-8 text-center bg-emerald-50/40 dark:bg-emerald-950/20 hover:border-emerald-400 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/50 transition space-y-3"
                                         >
                                             <input
                                                 ref={fileInputRef}

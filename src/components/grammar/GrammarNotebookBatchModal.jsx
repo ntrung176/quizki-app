@@ -153,7 +153,7 @@ export const GrammarNotebookBatchModal = ({ isOpen, onClose, onImportItems }) =>
                                         className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer ${
                                             aiCount === cnt
                                                 ? 'bg-sky-500 text-white shadow-xs'
-                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                                         }`}
                                     >
                                         {cnt} mẫu

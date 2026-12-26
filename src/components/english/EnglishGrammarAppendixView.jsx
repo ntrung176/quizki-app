@@ -98,7 +98,7 @@ const EnglishGrammarAppendixView = ({
                     <button
                         type="button"
                         onClick={onBack}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer"
                     >
                         <ChevronLeft className="w-4 h-4" /> Tủ sách Ngữ pháp
                     </button>
@@ -199,7 +199,7 @@ const EnglishGrammarAppendixView = ({
                                         value={searchQ}
                                         onChange={(e) => setSearchQ(e.target.value)}
                                         placeholder="Tìm động từ bất quy tắc (vd: write, went, biết...)"
-                                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm"
+                                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-white"
                                     />
                                 </div>
                                 <div className="inline-flex gap-1">
@@ -303,7 +303,7 @@ const EnglishGrammarAppendixView = ({
                                     value={searchQ}
                                     onChange={(e) => setSearchQ(e.target.value)}
                                     placeholder="Tìm cụm động từ (vd: carry out, put off, hủy bỏ...)"
-                                    className="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 text-xs sm:text-sm"
+                                    className="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-800 dark:text-white"
                                 />
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">

@@ -178,7 +178,7 @@ const KaiwaCoachSection = ({ onStartCoachChat }) => {
                                     className={`px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition cursor-pointer ${
                                         activeStepIndex === sIdx
                                             ? 'bg-emerald-500 text-white shadow-xs border-b-2 border-emerald-700'
-                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                                     }`}
                                 >
                                     Khung {sIdx + 1}
@@ -247,7 +247,7 @@ const KaiwaCoachSection = ({ onStartCoachChat }) => {
                         <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
                             <button
                                 onClick={() => setSelectedLesson(null)}
-                                className="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer hover:bg-slate-200"
+                                className="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700"
                             >
                                 Đóng
                             </button>

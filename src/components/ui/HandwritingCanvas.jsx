@@ -340,7 +340,7 @@ export default function HandwritingCanvas({ initialStrokes = [], onChange, darkM
                         className={`p-2 rounded-md transition-all flex items-center justify-center ${
                             !isEraser 
                                 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' 
-                                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
                         }`}
                         title="Bút viết"
                     >
@@ -352,7 +352,7 @@ export default function HandwritingCanvas({ initialStrokes = [], onChange, darkM
                         className={`p-2 rounded-md transition-all flex items-center justify-center ${
                             isEraser 
                                 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' 
-                                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
                         }`}
                         title="Cục tẩy"
                     >

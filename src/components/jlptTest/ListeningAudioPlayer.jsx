@@ -489,7 +489,7 @@ const ListeningAudioPlayerInner = ({
                         <button
                             type="button"
                             onClick={handleRestart}
-                            className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-amber-700 dark:text-amber-300 hover:bg-amber-100/70 transition cursor-pointer shrink-0"
+                            className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-amber-700 dark:text-amber-300 hover:bg-amber-100/70 dark:hover:bg-amber-950/50 transition cursor-pointer shrink-0"
                             title="Nghe lại từ đầu"
                         >
                             <RotateCcw className="w-3.5 h-3.5" />
@@ -546,7 +546,7 @@ const ListeningAudioPlayerInner = ({
                     <button
                         type="button"
                         onClick={cycleSpeed}
-                        className="px-2 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-black flex items-center gap-1 cursor-pointer shrink-0 hover:bg-amber-100/50"
+                        className="px-2 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-black flex items-center gap-1 cursor-pointer shrink-0 hover:bg-amber-100/50 dark:hover:bg-amber-950/50"
                         title="Đổi tốc độ đọc"
                     >
                         <Gauge className="w-3 h-3 text-amber-500" />

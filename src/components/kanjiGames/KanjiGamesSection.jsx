@@ -209,7 +209,7 @@ const KanjiGamesSection = ({
                                     <button
                                         type="button"
                                         onClick={handleCloseArcade}
-                                        className="h-9 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 flex items-center justify-center gap-1 font-black text-xs cursor-pointer"
+                                        className="h-9 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:hover:bg-rose-900/60 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 flex items-center justify-center gap-1 font-black text-xs cursor-pointer"
                                         aria-label="Thoát"
                                     >
                                         <X className="w-4 h-4 stroke-[2.75]" />

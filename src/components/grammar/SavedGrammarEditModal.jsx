@@ -205,7 +205,7 @@ const SavedGrammarEditModalInner = ({ item, onClose, onSave }) => {
                             <button
                                 type="button"
                                 onClick={handleAddExample}
-                                className="px-2.5 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-400 text-[11px] font-black flex items-center gap-1 cursor-pointer hover:bg-sky-100 transition"
+                                className="px-2.5 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-400 text-[11px] font-black flex items-center gap-1 cursor-pointer hover:bg-sky-100 dark:hover:bg-sky-900/60 transition"
                             >
                                 <Plus className="w-3.5 h-3.5" /> Thêm ví dụ
                             </button>

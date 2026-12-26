@@ -1052,17 +1052,17 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                                     <div>
                                                         <label className="text-[10px] font-bold text-slate-400 uppercase">Câu hỏi tiếng Việt</label>
                                                         <input value={editReviewForm.questionVi} onChange={e => setEditReviewForm(f => ({ ...f, questionVi: e.target.value }))}
-                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none" />
+                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700" />
                                                     </div>
                                                     <div>
                                                         <label className="text-[10px] font-bold text-slate-400 uppercase">Gợi ý (Hint)</label>
                                                         <input value={editReviewForm.hint} onChange={e => setEditReviewForm(f => ({ ...f, hint: e.target.value }))}
-                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none" />
+                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700" />
                                                     </div>
                                                     <div>
                                                         <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Đáp án tiếng Nhật (Mỗi dòng một đáp án)</label>
                                                         <textarea value={editReviewForm.answersRaw} onChange={e => setEditReviewForm(f => ({ ...f, answersRaw: e.target.value }))} rows={3}
-                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none font-mono" />
+                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none font-mono text-slate-800 dark:text-white dark:border-slate-700" />
                                                     </div>
                                                     <div className="flex gap-2">
                                                         <button onClick={() => saveReviewInlineEdit('translate', idx)} className="px-3.5 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg flex items-center gap-1"><Save className="w-3.5 h-3.5" /> Lưu</button>
@@ -1182,7 +1182,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                                     <div>
                                                         <label className="text-[10px] font-bold text-slate-400 uppercase">Câu hỏi (Dùng ______ để điền chỗ trống)</label>
                                                         <input value={editReviewForm.question} onChange={e => setEditReviewForm(f => ({ ...f, question: e.target.value }))}
-                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none" />
+                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700" />
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-2">
                                                         {editReviewForm.options.map((opt, oIdx) => (
@@ -1192,7 +1192,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                                                     const newOpts = [...editReviewForm.options];
                                                                     newOpts[oIdx] = e.target.value;
                                                                     setEditReviewForm(f => ({ ...f, options: newOpts }));
-                                                                }} className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none" />
+                                                                }} className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700" />
                                                             </div>
                                                         ))}
                                                     </div>
@@ -1200,7 +1200,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                                         <div>
                                                             <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Đáp án đúng</label>
                                                             <select value={editReviewForm.answer} onChange={e => setEditReviewForm(f => ({ ...f, answer: e.target.value }))}
-                                                                className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none">
+                                                                className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700">
                                                                 <option value="">-- Chọn đáp án đúng --</option>
                                                                 {editReviewForm.options.filter(Boolean).map((opt, oIdx) => (
                                                                     <option key={oIdx} value={opt}>{opt}</option>
@@ -1210,7 +1210,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                                         <div>
                                                             <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Giải thích (Explanation)</label>
                                                             <input value={editReviewForm.explanation} onChange={e => setEditReviewForm(f => ({ ...f, explanation: e.target.value }))}
-                                                                className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none" />
+                                                                className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700" />
                                                         </div>
                                                     </div>
                                                     <div className="flex gap-2">
@@ -1432,7 +1432,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                     value={form.visual.image}
                                     onChange={e => setForm(f => ({ ...f, visual: { ...f.visual, image: e.target.value } }))}
                                     placeholder="VD: /images/grammar/ageku_miss.png hoặc URL"
-                                    className="w-full px-3 py-2 bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none"
+                                    className="w-full px-3 py-2 bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none text-slate-800 dark:text-white"
                                 />
                             </div>
 
@@ -1462,7 +1462,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                     onChange={e => setForm(f => ({ ...f, visual: { ...f.visual, descriptionVi: e.target.value } }))}
                                     placeholder="VD: Sau một hồi chạy thục mạng, cuối cùng tôi lại bị lỡ chuyến xe buýt."
                                     rows={2}
-                                    className="w-full px-3 py-2 bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-xl text-xs outline-none resize-none"
+                                    className="w-full px-3 py-2 bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-xl text-xs outline-none resize-none text-slate-800 dark:text-white"
                                 />
                             </div>
 
@@ -1472,7 +1472,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                     value={form.visual.sentenceJa}
                                     onChange={e => setForm(f => ({ ...f, visual: { ...f.visual, sentenceJa: e.target.value } }))}
                                     placeholder="VD: 必死で走ったあげく、バスに乗り遅れてしまった。"
-                                    className="w-full px-3 py-2 bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-xl text-xs outline-none font-bold"
+                                    className="w-full px-3 py-2 bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-xl text-xs outline-none font-bold text-slate-800 dark:text-white"
                                 />
                             </div>
                         </div>
@@ -1480,7 +1480,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
 
                     <div className="flex gap-2 pt-2 shrink-0">
                         <button onClick={handleSave} disabled={saving || !form.pattern} className="px-5 py-2.5 bg-emerald-600 text-white text-sm font-bold rounded-xl disabled:opacity-50 flex items-center gap-1.5 shadow-sm transition-all hover:bg-emerald-700"><Save className="w-4 h-4" /> Lưu ngữ pháp</button>
-                        <button onClick={() => setShowAdd(false)} className="px-5 py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-bold rounded-xl transition-all hover:bg-slate-200">Huỷ</button>
+                        <button onClick={() => setShowAdd(false)} className="px-5 py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-bold rounded-xl transition-all hover:bg-slate-200 dark:hover:bg-slate-600">Huỷ</button>
                     </div>
                 </div>
             )}
@@ -1493,7 +1493,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                             <FileJson className="w-5 h-5 text-emerald-500" /> Nhập cấu trúc Ngữ pháp hàng loạt từ JSON
                         </h3>
                         <div className="flex flex-wrap items-center gap-2">
-                            <button onClick={handleCopyAiPrompt} className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-700 dark:text-amber-300 text-xs font-bold rounded-xl transition-all border border-amber-200 dark:border-amber-900/40 shadow-sm cursor-pointer">
+                            <button onClick={handleCopyAiPrompt} className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-xs font-bold rounded-xl transition-all border border-amber-200 dark:border-amber-900/40 shadow-sm cursor-pointer">
                                 {promptCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-amber-500" />}
                                 {promptCopied ? 'Đã copy Prompt!' : 'Copy Prompt AI'}
                             </button>
@@ -1561,7 +1561,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                             value={rawAiInput}
                             onChange={e => setRawAiInput(e.target.value)}
                             rows={3}
-                            className="w-full text-xs px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:border-emerald-500 font-sans"
+                            className="w-full text-xs px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:border-emerald-500 font-sans text-slate-800 dark:text-white"
                         />
                         <button
                             onClick={handleAiGenerateJson}
@@ -1598,7 +1598,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                         <button onClick={handleJsonImportSubmit} disabled={saving || !jsonText.trim()} className="px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700 disabled:opacity-50">
                             {saving ? 'Đang nhập...' : 'Nhập ngữ pháp'}
                         </button>
-                        <button onClick={() => setShowJsonImport(false)} className="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg hover:bg-slate-200">
+                        <button onClick={() => setShowJsonImport(false)} className="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600">
                             Huỷ
                         </button>
                     </div>
@@ -1706,7 +1706,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                     value={masterSearchQuery}
                                     onChange={(e) => setMasterSearchQuery(e.target.value)}
                                     placeholder={t('grammar.searchMasterPlaceholder', 'Tìm mẫu câu, dịch nghĩa...')}
-                                    className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none"
+                                    className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none text-slate-800 dark:text-white"
                                 />
                             </div>
                             <div className="flex gap-1">
@@ -1717,7 +1717,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                         className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
                                             masterLevelFilter === lvl
                                                 ? 'bg-emerald-600 text-white shadow-sm'
-                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-slate-200'
+                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700'
                                         }`}
                                     >
                                         {lvl}
@@ -1796,7 +1796,7 @@ const GrammarPointsScreen = ({ isAdmin, profile = null }) => {
                                 Đã chọn <strong className="text-emerald-600 font-mono text-sm">{selectedMasterIds.size}</strong> mục
                             </span>
                             <div className="flex gap-2">
-                                <button onClick={() => setShowMasterBankModal(false)} className="px-4 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-xl">
+                                <button onClick={() => setShowMasterBankModal(false)} className="px-4 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl">
                                     Hủy
                                 </button>
                                 <button

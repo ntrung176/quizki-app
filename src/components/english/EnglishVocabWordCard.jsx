@@ -29,7 +29,7 @@ const EnglishVocabWordCard = ({
                         className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                             speakingWord === `w_${word.front}_${idx}`
                                 ? 'bg-sky-500 text-white scale-105'
-                                : 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 hover:bg-sky-100'
+                                : 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 hover:bg-sky-100 dark:hover:bg-sky-900/60'
                         }`}
                         title="Nghe phát âm"
                     >
@@ -135,7 +135,7 @@ const EnglishVocabWordCard = ({
                     <button
                         type="button"
                         onClick={() => onSpeak(word.example, `ex_${word.front}_${idx}`)}
-                        className="p-1.5 rounded-lg bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 border border-slate-200 dark:border-slate-700 hover:bg-sky-50 shrink-0 mt-0.5 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 border border-slate-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-sky-900/60 shrink-0 mt-0.5 cursor-pointer"
                         title="Nghe câu ví dụ"
                     >
                         <Volume2 className="w-3.5 h-3.5" />

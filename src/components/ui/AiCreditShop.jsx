@@ -702,7 +702,7 @@ const UpgradeScreen = ({ creditsRemaining = 0, adminConfig, userId, userName, us
                                 <button
                                     type="button"
                                     onClick={addSpecializedPackage}
-                                    className="flex-1 flex items-center justify-center p-4 border-2 border-dashed border-gray-300 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-400 rounded-2xl bg-gray-50/20 dark:bg-slate-900/10 hover:bg-sky-50/10 transition-all group gap-2"
+                                    className="flex-1 flex items-center justify-center p-4 border-2 border-dashed border-gray-300 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-400 rounded-2xl bg-gray-50/20 dark:bg-slate-900/10 hover:bg-sky-50/10 dark:hover:bg-sky-950/30 transition-all group gap-2"
                                 >
                                     <Plus className="w-5 h-5 text-gray-400 group-hover:text-sky-500 transition-colors" />
                                     <span className="text-xs font-bold text-gray-500 group-hover:text-sky-600 dark:group-hover:text-sky-400">Thêm gói tính năng chuyên sâu mới</span>
@@ -718,7 +718,7 @@ const UpgradeScreen = ({ creditsRemaining = 0, adminConfig, userId, userName, us
                                             });
                                         }
                                     }}
-                                    className="flex-1 flex items-center justify-center p-4 border-2 border-dashed border-emerald-300 dark:border-emerald-700 hover:border-emerald-500 rounded-2xl bg-emerald-50/10 hover:bg-emerald-50/20 transition-all group gap-2"
+                                    className="flex-1 flex items-center justify-center p-4 border-2 border-dashed border-emerald-300 dark:border-emerald-700 hover:border-emerald-500 rounded-2xl bg-emerald-50/10 hover:bg-emerald-50/20 dark:hover:bg-emerald-950/30 transition-all group gap-2"
                                 >
                                     <Crown className="w-5 h-5 text-emerald-400 group-hover:text-emerald-500 transition-colors" />
                                     <span className="text-xs font-bold text-emerald-500 group-hover:text-emerald-600">Nhập 2 gói Premium mặc định</span>
@@ -885,7 +885,7 @@ const UpgradeScreen = ({ creditsRemaining = 0, adminConfig, userId, userName, us
                                             className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between ${
                                                 isUnlocked 
                                                     ? 'border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/10' 
-                                                    : 'border-gray-200 dark:border-slate-700 bg-slate-50/30'
+                                                    : 'border-gray-200 dark:border-slate-700 bg-slate-50/30 dark:bg-slate-800/40'
                                             }`}
                                         >
                                             <div className="flex items-center gap-2.5">
@@ -915,7 +915,7 @@ const UpgradeScreen = ({ creditsRemaining = 0, adminConfig, userId, userName, us
                 <div className="mt-6 flex justify-end gap-3 border-t border-gray-100 dark:border-slate-700 pt-4">
                     <button
                         onClick={() => setAdminEditMode(false)}
-                        className="px-5 py-2.5 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl"
+                        className="px-5 py-2.5 text-xs font-bold text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl"
                     >
                         Hủy
                     </button>
@@ -1329,7 +1329,7 @@ const UpgradeScreen = ({ creditsRemaining = 0, adminConfig, userId, userName, us
                                     {appliedVoucher ? (
                                         <button 
                                             onClick={handleRemoveVoucher} 
-                                            className="px-5 py-3 bg-red-50 text-red-500 rounded-xl text-xs font-black uppercase tracking-wider hover:bg-red-100 flex items-center gap-1 border-2 border-b-4 border-red-200 active:border-b-2 active:translate-y-0.5 transition-all"
+                                            className="px-5 py-3 bg-red-50 dark:bg-red-950/50 text-red-500 dark:text-red-300 rounded-xl text-xs font-black uppercase tracking-wider hover:bg-red-100 dark:hover:bg-red-900/60 flex items-center gap-1 border-2 border-b-4 border-red-200 dark:border-red-800 active:border-b-2 active:translate-y-0.5 transition-all"
                                         >
                                             <X className="w-4 h-4" /> {t('upgrade.cancel', 'Hủy')}
                                         </button>

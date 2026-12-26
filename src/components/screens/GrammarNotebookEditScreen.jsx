@@ -605,7 +605,7 @@ export const GrammarNotebookEditScreen = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => handleAddExample(item.id)}
-                                                className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 rounded-xl transition-all cursor-pointer border border-slate-200 dark:border-slate-700"
+                                                className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer border border-slate-200 dark:border-slate-700"
                                             >
                                                 <Plus className="w-3.5 h-3.5" />
                                                 <span>Thêm ví dụ</span>
@@ -675,7 +675,7 @@ export const GrammarNotebookEditScreen = () => {
                     <button
                         type="button"
                         onClick={handleAddItem}
-                        className="flex flex-col items-center justify-center gap-1.5 py-3.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-500 hover:border-sky-400 dark:hover:border-sky-500 hover:bg-sky-50/20 font-bold text-xs sm:text-sm w-full transition-all cursor-pointer"
+                        className="flex flex-col items-center justify-center gap-1.5 py-3.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-500 hover:border-sky-400 dark:hover:border-sky-500 hover:bg-sky-50/20 dark:hover:bg-sky-950/30 font-bold text-xs sm:text-sm w-full transition-all cursor-pointer"
                     >
                         <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
                         <span>THÊM MẪU NGỮ PHÁP MỚI</span>

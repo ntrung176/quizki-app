@@ -333,7 +333,7 @@ const AdminUserDetailPanel = ({
                                         setCreditDraft(String(Number(aiCredits) || 0));
                                         setEditingCredits(true);
                                     }}
-                                    className="p-1.5 rounded-lg bg-white/80 dark:bg-slate-800 hover:bg-white text-slate-500 hover:text-sky-600 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer shrink-0"
+                                    className="p-1.5 rounded-lg bg-white/80 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700 text-slate-500 hover:text-sky-600 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer shrink-0"
                                     title="Chỉnh sửa Credit AI của người dùng này"
                                 >
                                     <Edit2 className="w-3 h-3" />

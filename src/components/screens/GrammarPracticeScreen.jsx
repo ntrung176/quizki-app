@@ -761,17 +761,17 @@ const GrammarPracticeScreen = ({ isAdmin, profile = null }) => {
                                                 <div>
                                                     <label className="text-[10px] font-bold text-slate-400 uppercase">Câu hỏi tiếng Việt</label>
                                                     <input value={editForm.questionVi} onChange={e => setEditForm(f => ({ ...f, questionVi: e.target.value }))}
-                                                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none" />
+                                                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700" />
                                                 </div>
                                                 <div>
                                                     <label className="text-[10px] font-bold text-slate-400 uppercase">Gợi ý (Hint)</label>
                                                     <input value={editForm.hint} onChange={e => setEditForm(f => ({ ...f, hint: e.target.value }))}
-                                                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none" />
+                                                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700" />
                                                 </div>
                                                 <div>
                                                     <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Đáp án tiếng Nhật (Mỗi dòng một đáp án)</label>
                                                     <textarea value={editForm.answersRaw} onChange={e => setEditForm(f => ({ ...f, answersRaw: e.target.value }))} rows={3}
-                                                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none font-mono" />
+                                                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none font-mono text-slate-800 dark:text-white dark:border-slate-700" />
                                                 </div>
                                                 <div className="flex gap-2">
                                                     <button onClick={() => saveInlineEdit('translate', idx)} className="px-3.5 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg flex items-center gap-1"><Save className="w-3.5 h-3.5" /> Lưu</button>
@@ -904,7 +904,7 @@ const GrammarPracticeScreen = ({ isAdmin, profile = null }) => {
                                                 <div>
                                                     <label className="text-[10px] font-bold text-slate-400 uppercase">Câu hỏi (Dùng ______ để điền chỗ trống)</label>
                                                     <input value={editForm.question} onChange={e => setEditForm(f => ({ ...f, question: e.target.value }))}
-                                                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none" />
+                                                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700" />
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-2">
                                                     {editForm.options.map((opt, oIdx) => (
@@ -914,7 +914,7 @@ const GrammarPracticeScreen = ({ isAdmin, profile = null }) => {
                                                                 const newOpts = [...editForm.options];
                                                                 newOpts[oIdx] = e.target.value;
                                                                 setEditForm(f => ({ ...f, options: newOpts }));
-                                                            }} className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none" />
+                                                            }} className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700" />
                                                         </div>
                                                     ))}
                                                 </div>
@@ -922,7 +922,7 @@ const GrammarPracticeScreen = ({ isAdmin, profile = null }) => {
                                                     <div>
                                                         <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Đáp án đúng</label>
                                                         <select value={editForm.answer} onChange={e => setEditForm(f => ({ ...f, answer: e.target.value }))}
-                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none">
+                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700">
                                                             <option value="">-- Chọn đáp án đúng --</option>
                                                             {editForm.options.filter(Boolean).map((opt, oIdx) => (
                                                                 <option key={oIdx} value={opt}>{opt}</option>
@@ -932,7 +932,7 @@ const GrammarPracticeScreen = ({ isAdmin, profile = null }) => {
                                                     <div>
                                                         <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Giải thích (Explanation)</label>
                                                         <input value={editForm.explanation} onChange={e => setEditForm(f => ({ ...f, explanation: e.target.value }))}
-                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none" />
+                                                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-lg text-sm outline-none text-slate-800 dark:text-white dark:border-slate-700" />
                                                     </div>
                                                 </div>
                                                 <div className="flex gap-2">
@@ -976,7 +976,7 @@ const GrammarPracticeScreen = ({ isAdmin, profile = null }) => {
                                                     const isSelectedOpt = selected === opt;
                                                     const isCorrectOpt = quiz.answer === opt;
 
-                                                    let btnClass = "border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-500 hover:bg-emerald-50/40 text-slate-700 dark:text-slate-200 active:translate-y-0.5 active:border-b-2 cursor-pointer";
+                                                    let btnClass = "border-2 border-b-4 border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 text-slate-700 dark:text-slate-200 active:translate-y-0.5 active:border-b-2 cursor-pointer";
                                                     let iconBg = "bg-slate-100 dark:bg-slate-700 text-slate-500";
 
                                                     if (isAnswered) {

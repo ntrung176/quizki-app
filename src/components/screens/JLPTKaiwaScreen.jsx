@@ -1392,7 +1392,7 @@ The learner chose monolingual JAPANESE explanations (やさしい日本語).
                                                                         className={`relative snap-start shrink-0 w-[112px] sm:w-auto p-2.5 sm:p-3.5 rounded-2xl text-center sm:text-left border-2 border-b-4 transition-all duration-150 flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 cursor-pointer select-none active:translate-y-0.5 active:border-b-2 group ${isLastOdd ? 'sm:col-span-2' : ''
                                                                             } ${isSelected
                                                                                 ? (tc.activeClass || 'border-emerald-500 bg-emerald-50/80 dark:border-emerald-400 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 ring-2 ring-emerald-500/20')
-                                                                                : 'border-slate-200/90 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/50 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/80'
+                                                                                : 'border-slate-200/90 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/50 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-800'
                                                                             }`}
                                                                     >
                                                                         <span className={`w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center border-2 shrink-0 shadow-xs text-2xl sm:text-4xl transition-transform group-hover:scale-105 ${tc.avatarBg || 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}>
@@ -1876,7 +1876,7 @@ The learner chose monolingual JAPANESE explanations (やさしい日本語).
 
                                                                             <button
                                                                                 onClick={() => handleSkipCorrectionAndContinue()}
-                                                                                className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-300 dark:border-slate-700 hover:bg-slate-100 text-slate-700 dark:text-slate-200 text-xs font-black flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:translate-y-0.5 active:border-b-1 flex-1"
+                                                                                className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-b-3 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-black flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:translate-y-0.5 active:border-b-1 flex-1"
                                                                             >
                                                                                 <ArrowRight className="w-4 h-4 text-emerald-500" />
                                                                                 <span>➡️ Bỏ qua & Tiếp tục</span>

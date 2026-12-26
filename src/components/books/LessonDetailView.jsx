@@ -562,7 +562,7 @@ const LessonDetailView = ({
                                         onClick={async () => {
                                             if (await showConfirm('Xóa toàn bộ tiến độ bài này?', { type: 'danger', confirmText: 'Xóa' })) handleResetProgress();
                                         }}
-                                        className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-2 border sm:border-2 border-b-3 sm:border-b-4 border-rose-300 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 cursor-pointer select-none shadow-xs"
+                                        className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-2 border sm:border-2 border-b-3 sm:border-b-4 border-rose-300 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 cursor-pointer select-none shadow-xs"
                                         title="Xóa tiến độ và bắt đầu lại"
                                     >
                                         <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" /> Reset
@@ -574,7 +574,7 @@ const LessonDetailView = ({
                                         className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-2 border-2 border-b-4 cursor-pointer select-none shadow-xs ${
                                             filterMissingInfo
                                                 ? 'bg-amber-500 text-white border-amber-700'
-                                                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100'
+                                                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/60'
                                         }`}
                                         title="Lọc danh sách từ vựng còn thiếu câu ví dụ hoặc âm Hán Việt (Chỉ Admin nhìn thấy)"
                                     >
@@ -603,7 +603,7 @@ const LessonDetailView = ({
                                         className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all active:translate-y-0.5 active:border-b-2 border-2 border-b-4 cursor-pointer select-none shadow-xs ${
                                             filterBlankExamples
                                                 ? 'bg-emerald-600 text-white border-emerald-800'
-                                                : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100'
+                                                : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
                                         }`}
                                         title="Lọc danh sách từ vựng có câu ví dụ chứa chỗ trống (______)"
                                     >
@@ -988,7 +988,7 @@ const LessonDetailView = ({
                                                                             className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer font-black border-2 active:translate-y-0.5 active:border-b-2 shrink-0 shadow-xs ${
                                                                                 v.audioBase64
                                                                                     ? 'bg-sky-100 hover:bg-sky-200 border-sky-300 border-b-3 text-sky-600 dark:bg-sky-950/60 dark:border-sky-800 dark:text-sky-400'
-                                                                                    : 'bg-slate-100 hover:bg-slate-200 border-slate-300 border-b-3 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
+                                                                                    : 'bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-300 border-b-3 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
                                                                             }`}
                                                                             title={v.audioBase64 ? 'Phát audio bản xứ' : 'Phát TTS'}
                                                                         >
@@ -1169,8 +1169,8 @@ const LessonDetailView = ({
                                                         onClick={(e) => { e.stopPropagation(); setShowNuanceIndex(showNuanceIndex === i ? null : i); }}
                                                         className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
                                                             showNuanceIndex === i
-                                                                ? 'bg-amber-100 text-amber-600 border border-amber-300 shadow-2xs'
-                                                                : 'text-slate-400 hover:text-amber-500 hover:bg-amber-50'
+                                                                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-2xs'
+                                                                : 'text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40'
                                                         }`}
                                                         title="Xem sắc thái"
                                                     >

@@ -288,7 +288,7 @@ const JlptStudioEditorPanel = ({
                             onClick={() => handleCopyGeminiPrompt(btn.part)}
                             className={`px-3 py-1.5 rounded-xl border text-[11px] font-black flex items-center gap-1.5 cursor-pointer transition ${
                                 btn.part === 'listening' || btn.part === 'listening_script_explain' || btn.part === 'full_exam'
-                                    ? 'bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200'
+                                    ? 'bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200'
                                     : 'bg-white dark:bg-slate-900 hover:bg-sky-100/70 dark:hover:bg-slate-800 border-sky-300 dark:border-sky-800 text-sky-800 dark:text-sky-300'
                             }`}
                         >

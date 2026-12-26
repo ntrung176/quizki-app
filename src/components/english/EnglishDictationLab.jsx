@@ -334,14 +334,14 @@ const EnglishDictationLab = ({ userId, awardXP }) => {
                             <button
                                 type="button"
                                 onClick={handleRevealNextWord}
-                                className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                                className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-black flex items-center gap-1.5 cursor-pointer"
                             >
                                 <Lightbulb className="w-3.5 h-3.5" /> Gợi ý 1 từ
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setShowTranslation(v => !v)}
-                                className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                                className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                             >
                                 {showTranslation ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                                 {showTranslation ? 'Ẩn nghĩa' : 'Xem nghĩa gợi ý'}

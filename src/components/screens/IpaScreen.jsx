@@ -233,7 +233,7 @@ const IpaScreen = ({ awardXP }) => {
                             <button
                                 type="button"
                                 onClick={(e) => handlePlayAudio(item.keyWord, e)}
-                                className="absolute top-2.5 right-2.5 w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-700/80 text-slate-500 hover:text-sky-600 hover:bg-sky-50 flex items-center justify-center transition cursor-pointer z-10"
+                                className="absolute top-2.5 right-2.5 w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-700/80 text-slate-500 hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-900/60 flex items-center justify-center transition cursor-pointer z-10"
                                 title="Nghe âm mẫu"
                             >
                                 <Volume2 className="w-3.5 h-3.5" />

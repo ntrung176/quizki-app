@@ -1075,7 +1075,7 @@ const ListView = React.memo(({ allCards, onDeleteCard, onPlayAudio, onSaveCardAu
                                                 <div className="flex items-center gap-2 flex-1 min-w-0">
                                                     <button
                                                         onClick={(e) => { e.stopPropagation(); onPlayAudio(card.audioBase64 || null, card.front, onSaveCardAudio ? (b64, vid) => onSaveCardAudio(card.id, b64, vid) : null); }}
-                                                        className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-colors bg-emerald-50 dark:bg-emerald-900/30 text-emerald-500 hover:bg-emerald-100"
+                                                        className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-colors bg-emerald-50 dark:bg-emerald-900/30 text-emerald-500 hover:bg-emerald-100 dark:hover:bg-emerald-900/60"
                                                         title={t('common.pronounce', 'Phát âm thanh')}
                                                     >
                                                         <Volume2 className="w-3.5 h-3.5" />

@@ -125,7 +125,7 @@ const AdminAiSection = ({
                                             <button
                                                 type="button"
                                                 onClick={() => handleStepCost(feature.id, -1)}
-                                                className="w-5 h-5 rounded-md bg-white/80 dark:bg-slate-900 text-amber-700 dark:text-amber-300 font-black text-xs hover:bg-white cursor-pointer"
+                                                className="w-5 h-5 rounded-md bg-white/80 dark:bg-slate-900 text-amber-700 dark:text-amber-300 font-black text-xs hover:bg-white dark:hover:bg-slate-800 cursor-pointer"
                                                 title="Giảm 1 Credit"
                                             >
                                                 -
@@ -142,7 +142,7 @@ const AdminAiSection = ({
                                             <button
                                                 type="button"
                                                 onClick={() => handleStepCost(feature.id, 1)}
-                                                className="w-5 h-5 rounded-md bg-white/80 dark:bg-slate-900 text-amber-700 dark:text-amber-300 font-black text-xs hover:bg-white cursor-pointer"
+                                                className="w-5 h-5 rounded-md bg-white/80 dark:bg-slate-900 text-amber-700 dark:text-amber-300 font-black text-xs hover:bg-white dark:hover:bg-slate-800 cursor-pointer"
                                                 title="Tăng 1 Credit"
                                             >
                                                 +
@@ -243,7 +243,7 @@ const AdminAiSection = ({
                                     <button
                                         type="button"
                                         onClick={() => handleStepCost(item.id, -1)}
-                                        className="w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-black text-xs cursor-pointer"
+                                        className="w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-black text-xs cursor-pointer"
                                     >
                                         -
                                     </button>
@@ -259,7 +259,7 @@ const AdminAiSection = ({
                                     <button
                                         type="button"
                                         onClick={() => handleStepCost(item.id, 1)}
-                                        className="w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-black text-xs cursor-pointer"
+                                        className="w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-black text-xs cursor-pointer"
                                     >
                                         +
                                     </button>

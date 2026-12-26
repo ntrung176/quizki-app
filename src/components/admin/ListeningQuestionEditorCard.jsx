@@ -184,7 +184,7 @@ const ListeningQuestionEditorCard = ({
                                         step="0.5"
                                         value={question.audioStartSec ?? ''}
                                         onChange={(e) => updateField('audioStartSec', e.target.value === '' ? undefined : Number(e.target.value))}
-                                        className="w-16 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-center"
+                                        className="w-16 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-center text-slate-800 dark:text-white"
                                     />
                                     <button type="button" onClick={() => shiftTime('audioStartSec', 0.5)} className="px-1.5 font-black hover:text-emerald-600 cursor-pointer">+0.5</button>
                                     <button
@@ -204,7 +204,7 @@ const ListeningQuestionEditorCard = ({
                                         step="0.5"
                                         value={question.audioEndSec ?? ''}
                                         onChange={(e) => updateField('audioEndSec', e.target.value === '' ? undefined : Number(e.target.value))}
-                                        className="w-16 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-center"
+                                        className="w-16 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-center text-slate-800 dark:text-white"
                                     />
                                     <button type="button" onClick={() => shiftTime('audioEndSec', 0.5)} className="px-1.5 font-black hover:text-emerald-600 cursor-pointer">+0.5</button>
                                     <button
@@ -247,7 +247,7 @@ const ListeningQuestionEditorCard = ({
                                     <Wand2 className="w-3.5 h-3.5" />
                                     <span>Dán &amp; Vẽ lại AI</span>
                                 </button>
-                                <label className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer hover:bg-slate-100">
+                                <label className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700">
                                     <span>Chọn ảnh máy</span>
                                     <input
                                         type="file"
@@ -397,7 +397,7 @@ const ListeningQuestionEditorCard = ({
                                     <select
                                         value={line.speaker || 'M'}
                                         onChange={(e) => updateScriptLine(lIdx, 'speaker', e.target.value)}
-                                        className="col-span-2 px-1.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-black"
+                                        className="col-span-2 px-1.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-black text-slate-800 dark:text-white"
                                     >
                                         <option value="Narrator">Dẫn</option>
                                         <option value="M">Nam</option>
@@ -408,14 +408,14 @@ const ListeningQuestionEditorCard = ({
                                         value={line.ja || ''}
                                         onChange={(e) => updateScriptLine(lIdx, 'ja', e.target.value)}
                                         placeholder="Lời thoại tiếng Nhật"
-                                        className="col-span-5 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-japanese"
+                                        className="col-span-5 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-japanese text-slate-800 dark:text-white"
                                     />
                                     <input
                                         type="text"
                                         value={line.vi || ''}
                                         onChange={(e) => updateScriptLine(lIdx, 'vi', e.target.value)}
                                         placeholder="Dịch tiếng Việt"
-                                        className="col-span-4 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                                        className="col-span-4 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-white"
                                     />
                                     <button
                                         type="button"

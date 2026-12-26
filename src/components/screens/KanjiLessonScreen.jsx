@@ -2309,7 +2309,7 @@ const TestModeView = ({ testMode, todayKanji, todayVocab, vocabList, onBack, lev
                             {currentQ.type === 'mc' && (
                                 <div className="w-full grid grid-cols-2 gap-2.5 sm:gap-3.5">
                                     {currentQ.options.map((opt, i) => {
-                                        let cls = 'bg-white dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-emerald-400 hover:bg-emerald-50/20 active:translate-y-0.5 active:border-b-2 shadow-2xs';
+                                        let cls = 'bg-white dark:bg-slate-800 border-2 border-b-4 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-emerald-400 hover:bg-emerald-50/20 dark:hover:bg-emerald-950/30 active:translate-y-0.5 active:border-b-2 shadow-2xs';
                                         if (answered) {
                                             if (opt === currentQ.correct) cls = 'bg-emerald-500 text-white border-b-4 border-emerald-700 shadow-md scale-[1.01]';
                                             else if (opt === selectedAnswer) cls = 'bg-rose-500 text-white border-b-4 border-rose-700 shadow-md';

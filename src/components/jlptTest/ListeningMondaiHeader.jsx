@@ -4,7 +4,7 @@ import ListeningAudioPlayer from './ListeningAudioPlayer';
 const MONDAI_TONES = {
     listening: {
         allActive: 'bg-amber-500 text-white shadow-xs',
-        allIdle: 'bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-100/80',
+        allIdle: 'bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-100/80 dark:hover:bg-amber-900/50',
         tabActive: 'bg-amber-500 text-white font-black shadow-xs',
         tabIdle: 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-300',
         bannerBox: 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/70',
@@ -14,7 +14,7 @@ const MONDAI_TONES = {
     },
     reading: {
         allActive: 'bg-sky-500 text-white shadow-xs',
-        allIdle: 'bg-sky-50/70 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 hover:bg-sky-100/80',
+        allIdle: 'bg-sky-50/70 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 hover:bg-sky-100/80 dark:hover:bg-sky-900/50',
         tabActive: 'bg-sky-500 text-white font-black shadow-xs',
         tabIdle: 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-sky-300',
         bannerBox: 'bg-sky-50/90 dark:bg-sky-950/30 border-sky-200 dark:border-sky-800/70',

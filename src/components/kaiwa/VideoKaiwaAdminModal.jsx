@@ -1053,7 +1053,7 @@ const VideoKaiwaAdminModal = ({
                                         placeholder="https://example.com/video.mp4"
                                         value={directVideoUrl}
                                         onChange={(e) => setDirectVideoUrl(e.target.value)}
-                                        className="w-full p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                        className="w-full p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-800 dark:text-white"
                                     />
                                 </div>
                             )}
@@ -1136,7 +1136,7 @@ const VideoKaiwaAdminModal = ({
                                                                 step="0.1"
                                                                 value={sub.start}
                                                                 onChange={(e) => handleSubChange(idx, 'start', parseFloat(e.target.value) || 0)}
-                                                                className="w-14 p-1 bg-slate-50 dark:bg-slate-800 border rounded text-center font-bold"
+                                                                className="w-14 p-1 bg-slate-50 dark:bg-slate-800 border rounded text-center font-bold text-slate-800 dark:text-white dark:border-slate-700"
                                                             />
                                                             <span>→</span>
                                                             <input
@@ -1144,7 +1144,7 @@ const VideoKaiwaAdminModal = ({
                                                                 step="0.1"
                                                                 value={sub.end}
                                                                 onChange={(e) => handleSubChange(idx, 'end', parseFloat(e.target.value) || 0)}
-                                                                className="w-14 p-1 bg-slate-50 dark:bg-slate-800 border rounded text-center font-bold"
+                                                                className="w-14 p-1 bg-slate-50 dark:bg-slate-800 border rounded text-center font-bold text-slate-800 dark:text-white dark:border-slate-700"
                                                             />
                                                         </div>
                                                         <button

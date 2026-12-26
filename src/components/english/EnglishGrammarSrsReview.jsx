@@ -95,7 +95,7 @@ const EnglishGrammarSrsReview = ({
                 <button
                     type="button"
                     onClick={onExit}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                 >
                     <ChevronLeft className="w-4 h-4" /> Thoát ôn tập
                 </button>

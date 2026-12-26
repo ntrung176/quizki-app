@@ -83,7 +83,7 @@ const EnglishMiniTestResult = ({
                         <button
                             type="button"
                             onClick={onRetake}
-                            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:bg-slate-800 text-xs font-black text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                         >
                             <RotateCcw className="w-3.5 h-3.5" /> Thi lại
                         </button>

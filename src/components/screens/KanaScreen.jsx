@@ -294,7 +294,7 @@ const KanaScreen = ({ awardXP }) => {
                                             <button
                                                 type="button"
                                                 onClick={(e) => handlePlayAudio(char, e)}
-                                                className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-slate-100 dark:bg-slate-700/80 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition cursor-pointer z-10"
+                                                className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-slate-100 dark:bg-slate-700/80 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/60 flex items-center justify-center transition cursor-pointer z-10"
                                                 title="Nghe âm"
                                             >
                                                 <Volume2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
@@ -355,7 +355,7 @@ const KanaScreen = ({ awardXP }) => {
                                 <button
                                     type="button"
                                     onClick={(e) => handlePlayAudio(char, e)}
-                                    className="absolute top-1 right-1 w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-700/80 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition cursor-pointer z-10"
+                                    className="absolute top-1 right-1 w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-700/80 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/60 flex items-center justify-center transition cursor-pointer z-10"
                                     title="Nghe âm"
                                 >
                                     <Volume2 className="w-3 h-3" />

@@ -232,7 +232,7 @@ export const GrammarNotebookStudyScreen = () => {
                             <button
                                 type="button"
                                 onClick={() => navigate('/grammar/notebook')}
-                                className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 font-bold text-sm transition-all cursor-pointer"
+                                className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm transition-all cursor-pointer"
                             >
                                 <span>Về danh sách sổ tay</span>
                             </button>
