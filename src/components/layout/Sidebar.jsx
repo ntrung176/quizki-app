@@ -254,6 +254,9 @@ const Sidebar = ({
             if (profileRef.current && !profileRef.current.contains(e.target)) {
                 setIsProfileMenuOpen(false);
             }
+            if (e.target?.closest?.('[data-language-dropdown="true"]')) {
+                return;
+            }
             if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
                 setIsMoreMenuOpen(false);
             }
@@ -1326,16 +1329,16 @@ const Sidebar = ({
                                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                         🎯 {t('nav.targetLangLabel', 'NGÔN NGỮ HỌC')}
                                     </span>
-                                    <div className="w-full flex justify-start">
-                                        <TargetLanguageSelector isAdmin={isAdmin} />
+                                    <div className="w-full">
+                                        <TargetLanguageSelector isAdmin={isAdmin} align="left" fullWidth={true} />
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-1.5 bg-white dark:bg-slate-900 p-2.5 rounded-2xl border-2 border-b-4 border-slate-200 border-b-slate-300 dark:border-slate-700 dark:border-b-slate-800">
                                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                         🌐 {t('nav.uiLangLabel', 'GIAO DIỆN')}
                                     </span>
-                                    <div className="w-full flex justify-start">
-                                        <LanguageSelector compact={true} />
+                                    <div className="w-full">
+                                        <LanguageSelector compact={true} align="right" fullWidth={true} />
                                     </div>
                                 </div>
                             </div>

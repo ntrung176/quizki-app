@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTargetLanguage, SUPPORTED_TARGET_LANGUAGES } from '../../context/TargetLanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -6,23 +7,72 @@ import { ChevronDown, Check, Globe } from 'lucide-react';
 import { showToast } from '../../utils/toast';
 import FlagIcon from './FlagIcon';
 
-const TargetLanguageSelector = ({ minimal = false, isAdmin = false }) => {
+const TargetLanguageSelector = ({ minimal = false, isAdmin = false, align = 'left', fullWidth = false }) => {
     const { t } = useLanguage();
     const { targetLanguage, setTargetLanguage, activeTargetConfig } = useTargetLanguage();
     const [isOpen, setIsOpen] = useState(false);
+    const [menuStyle, setMenuStyle] = useState(null);
     const dropdownRef = useRef(null);
+    const menuRef = useRef(null);
     const navigate = useNavigate();
     const location = useLocation();
 
+    const updatePosition = useCallback(() => {
+        if (!dropdownRef.current) return;
+        const rect = dropdownRef.current.getBoundingClientRect();
+        const margin = 12;
+        const desiredWidth = minimal ? 208 : 232;
+        const menuWidth = Math.min(desiredWidth, window.innerWidth - margin * 2);
+        const preferredLeft = align === 'right' ? rect.right - menuWidth : rect.left;
+        const left = Math.max(margin, Math.min(preferredLeft, window.innerWidth - menuWidth - margin));
+
+        const spaceAbove = rect.top;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const openDown = spaceAbove < 190 && spaceBelow > spaceAbove;
+
+        if (openDown) {
+            setMenuStyle({
+                position: 'fixed',
+                top: `${Math.min(rect.bottom + 8, window.innerHeight - margin)}px`,
+                left: `${left}px`,
+                width: `${menuWidth}px`,
+                zIndex: 9999,
+            });
+        } else {
+            setMenuStyle({
+                position: 'fixed',
+                bottom: `${Math.max(margin, window.innerHeight - rect.top + 8)}px`,
+                left: `${left}px`,
+                width: `${menuWidth}px`,
+                zIndex: 9999,
+            });
+        }
+    }, [align, minimal]);
+
+    useLayoutEffect(() => {
+        if (!isOpen) return;
+        updatePosition();
+    }, [isOpen, updatePosition]);
+
     useEffect(() => {
+        if (!isOpen) return;
         const handleClickOutside = (event) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+            const inTrigger = dropdownRef.current && dropdownRef.current.contains(event.target);
+            const inMenu = menuRef.current && menuRef.current.contains(event.target);
+            if (!inTrigger && !inMenu) {
                 setIsOpen(false);
             }
         };
+        const handleReposition = () => updatePosition();
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+        window.addEventListener('resize', handleReposition);
+        window.addEventListener('scroll', handleReposition, true);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            window.removeEventListener('resize', handleReposition);
+            window.removeEventListener('scroll', handleReposition, true);
+        };
+    }, [isOpen, updatePosition]);
 
     const handleSelectLanguage = (langCode) => {
         if (targetLanguage === langCode) {
@@ -67,8 +117,13 @@ const TargetLanguageSelector = ({ minimal = false, isAdmin = false }) => {
                     <FlagIcon countryCode={activeTargetConfig?.countryCode} fallbackFlag={activeTargetConfig?.flag} className="w-5 h-3.5 object-cover rounded-xs shadow-xs" />
                 </button>
 
-                {isOpen && (
-                    <div className="absolute right-0 bottom-full mb-2 w-48 rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700 p-1.5 z-[9999] animate-in fade-in zoom-in-95 duration-150">
+                {isOpen && menuStyle && createPortal(
+                    <div
+                        ref={menuRef}
+                        data-language-dropdown="true"
+                        style={menuStyle}
+                        className="rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700 p-1.5 animate-in fade-in zoom-in-95 duration-150"
+                    >
                         <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase px-2 py-1 tracking-wider">
                             {t('common.studyTarget', 'NGÔN NGỮ MUỐN HỌC')}
                         </div>
@@ -78,6 +133,7 @@ const TargetLanguageSelector = ({ minimal = false, isAdmin = false }) => {
                             return (
                                 <button
                                     key={lang.code}
+                                    type="button"
                                     onClick={() => handleSelectLanguage(lang.code)}
                                     className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                                         isRestricted
@@ -105,26 +161,35 @@ const TargetLanguageSelector = ({ minimal = false, isAdmin = false }) => {
                                 </button>
                             );
                         })}
-                    </div>
+                    </div>,
+                    document.body
                 )}
             </div>
         );
     }
 
     return (
-        <div className="relative inline-block text-left" ref={dropdownRef}>
+        <div className={`relative ${fullWidth ? 'block w-full' : 'inline-block'} text-left`} ref={dropdownRef}>
             <button
+                type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-slate-100 to-slate-50 dark:from-slate-800 dark:to-slate-850 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-500 text-slate-800 dark:text-slate-100 text-xs font-bold transition-all shadow-sm hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                className={`${fullWidth ? 'w-full justify-between' : ''} flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-slate-100 to-slate-50 dark:from-slate-800 dark:to-slate-850 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-500 text-slate-800 dark:text-slate-100 text-xs font-bold transition-all shadow-sm hover:scale-[1.02] active:scale-[0.98] cursor-pointer`}
             >
-                <FlagIcon countryCode={activeTargetConfig?.countryCode} fallbackFlag={activeTargetConfig?.flag} className="w-5 h-3.5 object-cover rounded-xs shadow-xs" />
-                <span className="hidden sm:inline font-bold text-emerald-600 dark:text-emerald-400">{t(`languages.${activeTargetConfig.code}`, activeTargetConfig.name)}</span>
-                <span className="sm:hidden font-mono">{activeTargetConfig.code.toUpperCase()}</span>
-                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                <span className="flex items-center gap-2 min-w-0">
+                    <FlagIcon countryCode={activeTargetConfig?.countryCode} fallbackFlag={activeTargetConfig?.flag} className="w-5 h-3.5 object-cover rounded-xs shadow-xs shrink-0" />
+                    <span className="hidden sm:inline font-bold text-emerald-600 dark:text-emerald-400 truncate">{t(`languages.${activeTargetConfig.code}`, activeTargetConfig.name)}</span>
+                    <span className="sm:hidden font-mono">{activeTargetConfig.code.toUpperCase()}</span>
+                </span>
+                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            {isOpen && (
-                <div className="absolute right-0 bottom-full mb-2 w-56 rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700 p-2 z-[9999] animate-in fade-in zoom-in-95 duration-150">
+            {isOpen && menuStyle && createPortal(
+                <div
+                    ref={menuRef}
+                    data-language-dropdown="true"
+                    style={menuStyle}
+                    className="rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700 p-2 animate-in fade-in zoom-in-95 duration-150"
+                >
                     <div className="px-2 py-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 mb-1 flex items-center gap-1.5">
                         <Globe className="w-3 h-3 text-emerald-500" />
                         <span>{t('common.studyTarget', 'NGÔN NGỮ MUỐN HỌC')}</span>
@@ -137,6 +202,7 @@ const TargetLanguageSelector = ({ minimal = false, isAdmin = false }) => {
                             return (
                                 <button
                                     key={lang.code}
+                                    type="button"
                                     onClick={() => handleSelectLanguage(lang.code)}
                                     className={`w-full flex items-center justify-between p-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                                         isRestricted
@@ -169,7 +235,8 @@ const TargetLanguageSelector = ({ minimal = false, isAdmin = false }) => {
                             );
                         })}
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );
