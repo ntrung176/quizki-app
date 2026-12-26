@@ -1199,6 +1199,7 @@ const KanjiFlashcard = ({
     day
 }) => {
     const { t } = useLanguage();
+    const { resolveKanjiMeaning, isEnglishExplanation } = useKanjiMeaningResolver();
     const getReadingType = (v, kanjiObj) => {
         if (!kanjiObj || !v.reading) return null;
         

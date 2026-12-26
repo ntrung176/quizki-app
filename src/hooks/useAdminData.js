@@ -407,8 +407,6 @@ export const useAdminData = ({ publicStatsPath, currentUserId, adminConfig, onAd
 
     const formatVND = (n) => new Intl.NumberFormat('vi-VN').format(n) + 'đ';
 
-    const [isSyncingAllUsers, setIsSyncingAllUsers] = useState(false);
-
     const handleSyncUserByUidOrEmail = async (rawInputOrPayload) => {
         if (!db || !publicStatsPath) return null;
         const payload = (typeof rawInputOrPayload === 'object' && rawInputOrPayload !== null)
@@ -560,73 +558,6 @@ export const useAdminData = ({ publicStatsPath, currentUserId, adminConfig, onAd
         return null;
     };
 
-    const handleSyncAllUsersFromFirestore = async () => {
-        if (!db || !publicStatsPath) return;
-        setIsSyncingAllUsers(true);
-        setNotification({ type: 'info', message: '🔄 Đang quét và đồng bộ toàn bộ tài khoản người dùng từ Firestore...' });
-
-        try {
-            const cgSnap = await getDocs(collectionGroup(db, 'settings'));
-            let syncedCount = 0;
-            const batchSize = 400;
-            let currentBatch = writeBatch(db);
-            let opCount = 0;
-            const updatedUsersMap = new Map();
-
-            for (const docSnap of cgSnap.docs) {
-                if (docSnap.id === 'profile') {
-                    const data = docSnap.data() || {};
-                    const userUid = docSnap.ref.parent?.parent?.id;
-                    if (userUid) {
-                        const userEmail = (data.email || '').trim();
-                        const displayName = data.displayName || (userEmail ? userEmail.split('@')[0] : 'Người học');
-                        const userObj = {
-                            userId: userUid,
-                            email: userEmail,
-                            displayName: displayName,
-                            photoURL: data.photoURL || '',
-                            updatedAt: Date.now(),
-                            ...data
-                        };
-
-                        const statsRef = doc(db, publicStatsPath, userUid);
-                        currentBatch.set(statsRef, userObj, { merge: true });
-                        updatedUsersMap.set(userUid, userObj);
-                        syncedCount++;
-                        opCount++;
-
-                        if (opCount >= batchSize) {
-                            await currentBatch.commit();
-                            currentBatch = writeBatch(db);
-                            opCount = 0;
-                        }
-                    }
-                }
-            }
-
-            if (opCount > 0) {
-                await currentBatch.commit();
-            }
-
-            setNotification({
-                type: 'success',
-                message: `🎉 Quét hoàn tất! Đã đồng bộ đầy đủ ${syncedCount} tài khoản người dùng vào danh sách Admin.`
-            });
-        } catch (err) {
-            console.error('Error syncing all users from Firestore:', err);
-            if (err.message && (err.message.includes('permission') || err.message.includes('Missing or insufficient permissions'))) {
-                setNotification({
-                    type: 'error',
-                    message: '⚠️ Firebase Console chưa bật luật collectionGroup. Bạn hãy vào Firebase Console > Rules để publish firestore.rules, hoặc bấm "Tìm & Đồng bộ Email / UID" và dán UID để đồng bộ ngay!'
-                });
-            } else {
-                setNotification({ type: 'error', message: 'Lỗi quét đồng bộ: ' + err.message });
-            }
-        } finally {
-            setIsSyncingAllUsers(false);
-        }
-    };
-
     return {
         users,
         setUsers,
@@ -672,8 +603,6 @@ export const useAdminData = ({ publicStatsPath, currentUserId, adminConfig, onAd
         getUserPlans,
         kanjiStats,
         formatVND,
-        handleSyncUserByUidOrEmail,
-        handleSyncAllUsersFromFirestore,
-        isSyncingAllUsers
+        handleSyncUserByUidOrEmail
     };
 };

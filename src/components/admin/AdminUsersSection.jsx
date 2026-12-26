@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Search, BarChart3, Clock, Zap, Crown, Loader2, RefreshCw, ChevronDown } from 'lucide-react';
+import { Users, Search, BarChart3, Clock, Crown, ChevronDown } from 'lucide-react';
 import AdminSyncUserModal from './AdminSyncUserModal';
 import AdminUserDetailPanel from './AdminUserDetailPanel';
-import AdminCreditResetModal from './AdminCreditResetModal';
 import { extractUserLastActive, isUserOnline, formatLastActive } from '../../utils/userActivityHelper';
 import { isSuspiciousXpAccount } from '../../utils/xpService';
 
@@ -41,13 +40,10 @@ const AdminUsersSection = ({
     setDeleteType,
     setConfirmDelete,
     handleSyncUserByUidOrEmail,
-    handleSyncAllUsersFromFirestore,
-    isSyncingAllUsers,
     onSingleUserCreditsUpdated,
     onSingleUserXpUpdated
 }) => {
     const [showSyncModal, setShowSyncModal] = useState(false);
-    const [showResetCreditsModal, setShowResetCreditsModal] = useState(false);
     const [visibleLimit, setVisibleLimit] = useState(PAGE_STEP);
 
     // Reset visible page count when search or filters change
@@ -167,51 +163,12 @@ const AdminUsersSection = ({
                         <div className="flex items-center gap-2 flex-wrap">
                             <button
                                 type="button"
-                                disabled={isSyncingAllUsers}
-                                onClick={() => handleSyncAllUsersFromFirestore && handleSyncAllUsersFromFirestore()}
-                                className="px-3 py-1.5 bg-sky-500 hover:bg-sky-600 border-b-4 border-sky-700 active:translate-y-0.5 active:border-b-2 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
-                                title="Quét toàn bộ tài khoản người dùng trên Firestore"
-                            >
-                                {isSyncingAllUsers ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-                                <span>{isSyncingAllUsers ? 'Đang quét...' : 'Đồng bộ tất cả'}</span>
-                            </button>
-
-                            <button
-                                type="button"
                                 onClick={() => setShowSyncModal(true)}
                                 className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-2 border-b-4 border-slate-300 dark:border-slate-600 active:translate-y-0.5 active:border-b-2 text-slate-700 dark:text-slate-200 font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
                                 title="Tìm và đồng bộ người dùng theo Email hoặc User UID"
                             >
                                 <Search className="w-3.5 h-3.5 text-emerald-500" />
                                 <span>Tìm Email / UID</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={async () => {
-                                    try {
-                                        const { normalizeAllUserScores } = await import('../../utils/normalizeUserScore');
-                                        const result = await normalizeAllUserScores();
-                                        setNotification({ type: 'success', message: `⚡ Đã chuẩn hóa ${result.total} người dùng: Gán Score = XP cho ${result.updatedCount} user!` });
-                                    } catch (e) {
-                                        setNotification({ type: 'error', message: 'Lỗi chuẩn hóa điểm: ' + e.message });
-                                    }
-                                }}
-                                className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 border-b-4 border-amber-700 active:translate-y-0.5 active:border-b-2 text-white font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
-                                title="Gán trực tiếp Score = XP trên Bảng xếp hạng"
-                            >
-                                <Zap className="w-3.5 h-3.5" />
-                                <span>Score = XP</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setShowResetCreditsModal(true)}
-                                className="px-3 py-1.5 bg-rose-500 hover:bg-rose-600 border-b-4 border-rose-700 active:translate-y-0.5 active:border-b-2 text-white font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
-                                title="Reset lượt AI gói 1 Năm / 3 Năm về đúng chuẩn & xử lý tài khoản cheat Credit"
-                            >
-                                <RefreshCw className="w-3.5 h-3.5" />
-                                <span>Reset Credit AI</span>
                             </button>
                         </div>
                     </div>
@@ -404,24 +361,6 @@ const AdminUsersSection = ({
                 initialQuery={searchQuery}
                 onClose={() => setShowSyncModal(false)}
                 onSync={handleSyncUserByUidOrEmail}
-            />
-
-            <AdminCreditResetModal
-                isOpen={showResetCreditsModal}
-                onClose={() => setShowResetCreditsModal(false)}
-                adminModerators={adminConfig?.moderators || []}
-                onCompleted={(res) => {
-                    if (selectedUser && res?.updatedUsers) {
-                        const hit = res.updatedUsers.find(u => u.uid === selectedUser.userId);
-                        if (hit && onSingleUserCreditsUpdated) {
-                            onSingleUserCreditsUpdated(selectedUser.userId, hit.after);
-                        }
-                    }
-                    setNotification({
-                        type: 'success',
-                        message: `Đã reset Credit AI: ${res.reset1yCount} gói 1 Năm, ${res.reset3yCount} gói 3 Năm, ${res.anomalyClearedCount} tài khoản bất thường!`
-                    });
-                }}
             />
         </div>
     );

@@ -78,7 +78,7 @@ export const DEFAULT_SPECIALIZED_PACKAGES = [
             '📖 Sổ tay ngữ pháp & Mindmap AI: So sánh mẫu câu dễ nhầm lẫn (Nuances) và phân tích cấu trúc trực quan',
             '📝 Luyện thi thử JLPT thực chiến: Đề thi chuẩn format kỳ thi thật, bấm giờ, chấm điểm & giải thích chi tiết',
             '🤖 Tặng sẵn 800 Credit AI: Trải nghiệm trợ lý Kaiwa AI 1-1, Dịch AI, OCR quét ảnh (hết có thể nạp thêm Credit)',
-            '🔊 Hệ thống phát âm Nhật/Anh/Hàn đầy đủ & Video Shadowing tương tác',
+            '🔊 Hệ thống phát âm Nhật/Anh đầy đủ & Video Shadowing tương tác',
             '☁️ Đồng bộ đám mây Cloud thời gian thực: Học mượt mà trên Điện thoại, Máy tính bảng và Laptop'
         ]
     },
