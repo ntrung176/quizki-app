@@ -10,7 +10,7 @@ import {
     List, Repeat2, FileCheck, Languages, Shield, Crown, Bell,
     MessageSquare, HelpCircle, Trophy, Cpu, Zap, Activity, Bot, Timer, Globe, Film,
     FileText, GitBranch, MoreHorizontal, Layers, Settings, Library, LayoutGrid, TrendingUp, Bookmark, Search,
-    Palette, Headphones, Calendar, Sparkles, GraduationCap, PenTool
+    Palette, Headphones, Calendar, Sparkles, GraduationCap, PenTool, Gamepad2
 } from 'lucide-react';
 import { SafeAvatarImage } from '../ui';
 import QuizKiLogo from '../ui/QuizKiLogo';
@@ -452,6 +452,7 @@ const Sidebar = ({
 
         items.push(
             { id: 'GRAMMAR', icon: Repeat2, label: t('nav.grammar', 'Ngữ pháp'), route: ROUTES.GRAMMAR_REVIEW, group: groupStudy },
+            ...(isJapaneseMode ? [{ id: 'JAPAN_LIFE', icon: Gamepad2, label: t('nav.japanLife', 'Sống ở Nhật'), route: ROUTES.JAPAN_LIFE, group: groupPracticeAi }] : []),
             { id: 'VIDEO_KAIWA', icon: Film, label: t('nav.videoKaiwaShort', 'Video'), route: ROUTES.VIDEO_KAIWA, group: groupPracticeAi },
             { id: 'JLPT_KAIWA', icon: MessageSquare, label: t('nav.kaiwaShort', 'Kaiwa'), route: ROUTES.JLPT_KAIWA, group: groupPracticeAi },
             { id: 'JLPT_TEST', icon: FileCheck, label: t('nav.jlptTestShort', 'Luyện đề'), route: ROUTES.JLPT_TEST, group: groupPracticeAi },
@@ -474,6 +475,7 @@ const Sidebar = ({
         if (item.id === 'KANJI_STUDY') return path.includes('/kanji');
         if (item.id === 'GRAMMAR') return path.includes('/grammar') || path === ROUTES.ENGLISH_GRAMMAR;
         if (item.id === 'VIDEO_KAIWA') return path.includes('/kaiwa/video') || path === ROUTES.VIDEO_KAIWA;
+        if (item.id === 'JAPAN_LIFE') return path.includes('/japan-life') || path === ROUTES.JAPAN_LIFE;
         if (item.id === 'JLPT_TEST') return path.includes('/jlpt/test') || path.includes('/jlpt/admin');
         if (item.id === 'JLPT_KAIWA') return path === ROUTES.ENGLISH_SPEAKING || ((path.includes('/jlpt/kaiwa') || path === '/kaiwa') && !path.includes('/kaiwa/video'));
         if (item.id === 'HUB') return path.includes('/hub') || path.includes('/stats');
@@ -490,6 +492,7 @@ const Sidebar = ({
         if (path.includes('/kanji/study') || path.includes('/kanji/lesson')) return t('nav.learnKanji', 'Học Kanji');
         if (path.includes('/kanji')) return t('nav.kanjiShort', 'Kanji');
         if (path.includes('/kaiwa/video')) return t('nav.videoKaiwa', 'Video Shadowing');
+        if (path.includes('/japan-life')) return 'Tadaima • Sống ở Nhật';
         if (path.includes('/jlpt/kaiwa') || path.includes('/kaiwa')) return isEnglishMode ? t('nav.speakingAi', 'Speaking AI') : t('nav.kaiwa', 'Kitsu trợ lý');
         if (path === ROUTES.ENGLISH_VOCAB) return 'Kho từ TOEIC / IELTS';
         if (path === ROUTES.ENGLISH_GRAMMAR) return 'Ngữ pháp Tiếng Anh';
@@ -673,6 +676,14 @@ const Sidebar = ({
         const items = [];
 
         if (isJapaneseMode) {
+            items.push({
+                id: 'japan_life',
+                label: 'Tadaima • Sống ở Nhật',
+                icon: Gamepad2,
+                iconClass: 'bg-orange-500 border-b-3 border-orange-700 text-white',
+                route: ROUTES.JAPAN_LIFE,
+                badge: 'GAME',
+            });
             items.push({
                 id: 'kana',
                 label: t('nav.kana', 'Bảng chữ Kana'),

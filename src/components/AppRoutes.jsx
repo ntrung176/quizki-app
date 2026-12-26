@@ -105,6 +105,7 @@ const JLPTAdminScreen = lazyWithRetry(() => import('./screens/JLPTAdminScreen'))
 const JLPTTestScreen = lazyWithRetry(() => import('./screens/JLPTTestScreen'));
 const JLPTKaiwaScreen = lazyWithRetry(() => import('./screens/JLPTKaiwaScreen'));
 const VideoKaiwaScreen = lazyWithRetry(() => import('./screens/VideoKaiwaScreen'));
+const JapanLifeScreen = lazyWithRetry(() => import('./screens/JapanLifeScreen'));
 const BookScreen = lazyWithRetry(() => import('./screens/BookScreen'));
 
 // Import card components
@@ -534,6 +535,8 @@ const AppRoutes = ({
             title = isEn ? `English Grammar | ${brand}` : 'Ngữ Pháp Tiếng Anh (60 Bài) | QUIZKI';
         } else if (path === '/english/speaking') {
             title = isEn ? `English Speaking | ${brand}` : 'Luyện Nói Tiếng Anh AI | QUIZKI';
+        } else if (path.startsWith('/japan-life')) {
+            title = isEn ? `Tadaima Tokyo • Japan Life Game | ${brand}` : 'Tadaima Tokyo • Sống Tại Nhật | QUIZKI';
         } else if (path.startsWith('/english')) {
             title = isEn ? `TOEIC & IELTS Exam Prep | ${brand}` : 'Luyện Thi TOEIC & IELTS | QUIZKI';
         } else if (path === '/grammar') {
@@ -912,6 +915,24 @@ const AppRoutes = ({
                 <Route
                     path={ROUTES.KANA}
                     element={<KanaScreen awardXP={awardXP} />}
+                />
+
+                {/* Tadaima Tokyo — Game Sống Tại Nhật (Giao tiếp & Liên kết SRS QuizKi) */}
+                <Route
+                    path={ROUTES.JAPAN_LIFE}
+                    element={
+                        <JapanLifeScreen
+                            userId={userId}
+                            profile={profile}
+                            allCards={allCards}
+                            folders={folders}
+                            cardFolders={cardFolders}
+                            onAddFolder={onAddFolder}
+                            handleSaveNewCard={handleSaveNewCard}
+                            onUpdateVocabSrsRating={onUpdateVocabSrsRating}
+                            awardXP={awardXP}
+                        />
+                    }
                 />
 
                 {/* Bảng phiên âm tiếng Anh (IPA) */}

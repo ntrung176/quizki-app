@@ -47,6 +47,7 @@ export const ROUTES = {
     JLPT_TEST: '/jlpt/test',
     JLPT_KAIWA: '/jlpt/kaiwa',
     VIDEO_KAIWA: '/kaiwa/video',
+    JAPAN_LIFE: '/japan-life',
     JLPT_ADMIN: '/jlpt/admin',
 
     // Grammar: /grammar/*

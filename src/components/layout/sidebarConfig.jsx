@@ -83,6 +83,10 @@ export const MENU_ICON_THEMES = {
         color: 'text-orange-500 dark:text-orange-400',
         bg: 'bg-orange-50 dark:bg-orange-950/70 border-orange-200/80 dark:border-orange-800/60'
     },
+    JAPAN_LIFE: {
+        color: 'text-rose-500 dark:text-rose-400',
+        bg: 'bg-amber-50 dark:bg-amber-950/70 border-amber-200/80 dark:border-amber-800/60'
+    },
     HUB: {
         color: 'text-amber-500 dark:text-amber-400',
         bg: 'bg-amber-50 dark:bg-amber-950/70 border-amber-200/80 dark:border-amber-800/60'
