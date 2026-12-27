@@ -9,20 +9,23 @@ import { isVocabCardDue, getLearnAheadLimitMs } from '../utils/srs';
 import { orderReviewQueueReviewedFirst } from '../utils/srsReviewQueue';
 import { isEnglishCard } from '../utils/englishVocab';
 import { getSafeLocalDateString } from '../utils/streakHelper';
-import { ALL_JAPAN_LIFE_VOCAB } from '../data/japanLifeScenarios';
-import { INITIAL_JAPAN_YEN } from '../data/japanLifeEconomyData';
+import { ALL_3D_VOCAB } from '../data/japanLife3DData';
+import { INITIAL_JAPAN_YEN, rollRandomRainyDay } from '../data/japanLifeEconomyData';
 
 export const MAX_ENERGY = 10;
 const ENERGY_REGEN_MS = 8 * 60 * 1000; // +1 energy every 8 minutes
 
 export const createFreshDailyShift = (day = 1) => ({
     day,
-    clockedInAt: null,       // '02:15' once punched in for Morning Shift (朝刊)
-    preppedPapers: false,    // true once Stage 1-3 at Folding Machine finishes today
-    deliveredAll: false,     // true once 12/12 stops in asahi_route finish today
-    postShiftChoice: null,   // selected post-delivery choice ('return_immediately' | 'milk_hours_phone' | ...)
+    isRainy: rollRandomRainyDay(), // Random Osaka weather per day: ONLY rainy days require plastic rain-wrap (ビニール袋)!
+    clockedInAt: null,       // Step 1: '02:15' once punched in for Morning Shift (朝刊)
+    busuPrepared: false,     // Step 2: true once 7-brand Order Sheet (部数表) is prepared at the workbench
+    preppedPapers: false,    // Step 3: true once Folding Machine (丁合機) + conditional rain-wrap finishes
+    loadedOntoCub: false,    // Step 4: true once player carries stack & loads it onto Honda Super Cub
+    deliveredAll: false,     // Step 5: true once 12/12 stops in asahi_route finish today
+    postShiftChoice: null,
     wasCaughtMilking: false,
-    clockedOutAt: null,      // '04:40' / '04:55' / '05:05' once punched out
+    clockedOutAt: null,
     lastPayroll: null,
     // Afternoon Newspaper Shift (夕刊 14:30 - 16:30) & Daily Student Life
     yukanClockedInAt: null,
@@ -31,6 +34,7 @@ export const createFreshDailyShift = (day = 1) => ({
     attendedSchool: false,
     schoolLessonsToday: 0,
     cookedToday: false,
+    trashDoneToday: false,
 });
 
 export const getDefaultJapanLifeState = () => ({
@@ -49,6 +53,10 @@ export const getDefaultJapanLifeState = () => ({
     documents: [],
     dailyShift: createFreshDailyShift(1),
     payrollHistory: [],
+    utilityBillsPaid: {}, // { electricity: cycleNum, water: cycleNum, gas: cycleNum, mobile: cycleNum, rent: cycleNum }
+    lineFriends: [],      // [{ uid, name, day, addedAt }]
+    ownedDecor: [],       // ['smart_tv', 'sakura_tree', 'study_pc', 'guitar', 'tea_set']
+    claimedDailyPlanDays: {}, // { [day]: true }
     npcBonds: {
         tanaka: 10,
         sato: 0,
@@ -125,6 +133,10 @@ export const loadLocalJapanLifeState = (userId) => {
             yen: migratedYen,
             dailyShift: { ...createFreshDailyShift(parsed.day || 1), ...(parsed.dailyShift || {}) },
             payrollHistory: Array.isArray(parsed.payrollHistory) ? parsed.payrollHistory : [],
+            utilityBillsPaid: { ...(parsed.utilityBillsPaid || {}) },
+            lineFriends: Array.isArray(parsed.lineFriends) ? parsed.lineFriends : [],
+            ownedDecor: Array.isArray(parsed.ownedDecor) ? parsed.ownedDecor : [],
+            claimedDailyPlanDays: { ...(parsed.claimedDailyPlanDays || {}) },
             npcBonds: { ...getDefaultJapanLifeState().npcBonds, ...(parsed.npcBonds || {}) },
             completedLocations: { ...(parsed.completedLocations || {}) },
             completedHotspots: { ...(parsed.completedHotspots || {}) },
@@ -169,6 +181,10 @@ export const fetchCloudJapanLifeState = async (userId) => {
             yen: migratedYen,
             dailyShift: { ...createFreshDailyShift(data.day || 1), ...(data.dailyShift || {}) },
             payrollHistory: Array.isArray(data.payrollHistory) ? data.payrollHistory : [],
+            utilityBillsPaid: { ...(data.utilityBillsPaid || {}) },
+            lineFriends: Array.isArray(data.lineFriends) ? data.lineFriends : [],
+            ownedDecor: Array.isArray(data.ownedDecor) ? data.ownedDecor : [],
+            claimedDailyPlanDays: { ...(data.claimedDailyPlanDays || {}) },
             npcBonds: { ...getDefaultJapanLifeState().npcBonds, ...(data.npcBonds || {}) },
             completedLocations: { ...(data.completedLocations || {}) },
             completedHotspots: { ...(data.completedHotspots || {}) },
@@ -275,7 +291,7 @@ export const buildSrsQuestOptions = (card, allJaCards = [], mode = 'jp_to_vi') =
         if (pool.length >= 12) break;
         pushCandidate(c);
     }
-    const shuffledBuiltIn = [...ALL_JAPAN_LIFE_VOCAB].sort(() => Math.random() - 0.5);
+    const shuffledBuiltIn = [...ALL_3D_VOCAB].sort(() => Math.random() - 0.5);
     for (const v of shuffledBuiltIn) {
         if (pool.length >= 15) break;
         pushCandidate(v);

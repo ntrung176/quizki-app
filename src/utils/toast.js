@@ -11,6 +11,8 @@
  */
 
 let toastContainer = null;
+const recentToastTimestamps = new Map();
+const MAX_VISIBLE_TOASTS = 3;
 
 const ICONS = {
     success: '✅',
@@ -26,43 +28,94 @@ const COLORS = {
     info: { bg: '#eff6ff', border: '#93c5fd', text: '#1e40af', dark_bg: '#172554', dark_border: '#60a5fa', dark_text: '#bfdbfe' }
 };
 
+const updateContainerLayout = (el) => {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+    if (isMobile) {
+        el.style.top = '58px';
+        el.style.right = '10px';
+        el.style.left = '10px';
+        el.style.maxWidth = 'calc(100vw - 20px)';
+        el.style.alignItems = 'center';
+    } else {
+        el.style.top = '16px';
+        el.style.right = '16px';
+        el.style.left = 'auto';
+        el.style.maxWidth = '380px';
+        el.style.alignItems = 'flex-end';
+    }
+};
+
 const getContainer = () => {
-    if (toastContainer && document.body.contains(toastContainer)) return toastContainer;
+    if (toastContainer && document.body.contains(toastContainer)) {
+        updateContainerLayout(toastContainer);
+        return toastContainer;
+    }
 
     toastContainer = document.createElement('div');
     toastContainer.id = 'toast-container';
     toastContainer.style.cssText = `
-        position: fixed; top: 16px; right: 16px; z-index: 99999;
-        display: flex; flex-direction: column; gap: 8px;
-        pointer-events: none; max-width: 400px;
+        position: fixed; z-index: 99999;
+        display: flex; flex-direction: column; gap: 6px;
+        pointer-events: none;
     `;
+    updateContainerLayout(toastContainer);
     document.body.appendChild(toastContainer);
     return toastContainer;
 };
 
-export const showToast = (message, type = 'info', duration = 3500) => {
+export const showToast = (message, type = 'info', duration = 3400) => {
+    const cleanMsg = String(message || '').trim();
+    if (!cleanMsg) return;
+
+    const dedupeKey = `${type}::${cleanMsg}`;
+    const now = Date.now();
+    const prevAt = recentToastTimestamps.get(dedupeKey) || 0;
     const container = getContainer();
+
+    // Prevent identical duplicate toasts (e.g. React StrictMode double calls or rapid taps)
+    const existing = Array.from(container.children).find(
+        (el) => el.dataset?.toastKey === dedupeKey && !el._removed
+    );
+    if (existing || now - prevAt < 950) {
+        recentToastTimestamps.set(dedupeKey, now);
+        if (existing) {
+            clearTimeout(existing._timer);
+            existing._timer = setTimeout(() => removeToast(existing), duration);
+        }
+        return;
+    }
+    recentToastTimestamps.set(dedupeKey, now);
+
+    // Cap maximum visible toasts so mobile screens never get flooded
+    const activeNodes = Array.from(container.children).filter((el) => !el._removed);
+    while (activeNodes.length >= MAX_VISIBLE_TOASTS) {
+        const oldest = activeNodes.shift();
+        if (oldest) removeToast(oldest);
+    }
+
     const isDark = document.documentElement.classList.contains('dark');
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
     const color = COLORS[type] || COLORS.info;
     const icon = ICONS[type] || ICONS.info;
 
     const toast = document.createElement('div');
+    toast.dataset.toastKey = dedupeKey;
     toast.style.cssText = `
-        display: flex; align-items: center; gap: 10px;
-        padding: 12px 16px; border-radius: 12px;
+        display: flex; align-items: center; gap: 8px;
+        padding: ${isMobile ? '9px 12px' : '11px 15px'}; border-radius: 12px;
         background: ${isDark ? color.dark_bg : color.bg};
         border: 1px solid ${isDark ? color.dark_border : color.border};
         color: ${isDark ? color.dark_text : color.text};
-        font-size: 13px; font-weight: 500; line-height: 1.4;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.15), 0 4px 10px rgba(0,0,0,0.1);
+        font-size: ${isMobile ? '12px' : '13px'}; font-weight: 600; line-height: 1.35;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.18), 0 4px 10px rgba(0,0,0,0.12);
         pointer-events: auto; cursor: pointer;
-        transform: translateX(120%); transition: all 0.35s cubic-bezier(0.21, 1.02, 0.73, 1);
-        backdrop-filter: blur(8px); max-width: 100%;
+        transform: translateY(-10px); opacity: 0; transition: all 0.28s cubic-bezier(0.21, 1.02, 0.73, 1);
+        backdrop-filter: blur(8px); width: ${isMobile ? '100%' : 'auto'}; max-width: 100%;
     `;
 
     toast.innerHTML = `
-        <span style="font-size:18px;flex-shrink:0">${icon}</span>
-        <span style="flex:1;word-break:break-word">${message}</span>
+        <span style="font-size:${isMobile ? '15px' : '17px'};flex-shrink:0">${icon}</span>
+        <span style="flex:1;word-break:break-word">${cleanMsg}</span>
     `;
 
     toast.onclick = () => removeToast(toast);
@@ -70,7 +123,8 @@ export const showToast = (message, type = 'info', duration = 3500) => {
 
     // Animate in
     requestAnimationFrame(() => {
-        toast.style.transform = 'translateX(0)';
+        toast.style.transform = 'translateY(0)';
+        toast.style.opacity = '1';
     });
 
     // Auto remove
@@ -82,11 +136,11 @@ const removeToast = (toast) => {
     if (toast._removed) return;
     toast._removed = true;
     clearTimeout(toast._timer);
-    toast.style.transform = 'translateX(120%)';
+    toast.style.transform = 'translateY(-10px)';
     toast.style.opacity = '0';
     setTimeout(() => {
         if (toast.parentNode) toast.parentNode.removeChild(toast);
-    }, 350);
+    }, 280);
 };
 
 /**

@@ -28,14 +28,17 @@ const PREP_VOCAB = [
  */
 const AsahiPrepMiniGameModal = ({
     hotspot,
+    mode = 'orikomi', // 'busu' (Step 2: Order Sheet 7 brands) | 'orikomi' (Step 3: Folding Machine + conditional Rain-Wrap if isRainyDay!)
+    isRainyDay = false,
     soundEnabled = true,
     existingFrontSet,
     onSaveSingleVocab,
     onClose,
     onComplete,
 }) => {
-    // stage: 1 = Order Sheet Input, 2 = Orikomi Machine (Flyers), 3 = Rain Wrap Machine, 4 = Ready Summary
-    const [stage, setStage] = useState(1);
+    const isBusuMode = mode === 'busu';
+    // stage: 1 = Order Sheet Input (busu mode), 2 = Orikomi Machine (Flyers), 3 = Rain Wrap Machine (ONLY if isRainyDay), 4 = Ready Summary
+    const [stage, setStage] = useState(isBusuMode ? 1 : 2);
 
     // Stage 1: User-inputted newspaper counts per Japanese title
     const [counts, setCounts] = useState({
@@ -61,13 +64,15 @@ const AsahiPrepMiniGameModal = ({
         if (!soundEnabled) return;
         const lines = {
             1: 'まず部数表を見て、朝日・毎日・産経・日経・スポーツ紙の部数を正確に入力してね！',
-            2: '次は丁合機でチラシを折り込むよ！ビニール袋に入れる前に必ず折り込みを終わらせてね！',
-            3: '折り込み完了！今夜は大阪も大雨だから、雨袋マシーンでビニール包装しよう！',
-            4: '完璧な準備だ！スーパーカブに積んで順路帳を見ながら配達へ出発しよう！',
+            2: isRainyDay
+                ? '丁合機でチラシを折り込むよ！今日は雨だから、折り込みが終わったらビニール包装もするよ！'
+                : '丁合機でチラシを折り込むよ！今日は晴れだからビニール包装はいらないよ！',
+            3: '折り込み完了！今夜は大阪も雨だから、雨袋マシーンでビニール包装しよう！',
+            4: '完璧な準備だ！新聞を抱えてスーパーカブへ積もう！',
         };
         if (lines[stage]) playGameAiVoice(lines[stage], 'male');
         return () => { stopGameAiVoice(); };
-    }, [stage, soundEnabled]);
+    }, [stage, isRainyDay, soundEnabled]);
 
     const updateCount = (id, rawVal) => {
         const num = Math.max(0, Math.min(20, parseInt(rawVal, 10) || 0));
@@ -87,6 +92,18 @@ const AsahiPrepMiniGameModal = ({
         }
         if (soundEnabled) sfxComboHit(3);
         setSheetError('');
+        if (isBusuMode) {
+            stopGameAiVoice();
+            onComplete({
+                hotspot,
+                stageCompleted: 'busu',
+                earnedYen: 0,
+                earnedXp: 16,
+                stars: 2,
+                preparedStock: { ...SHIFT_BUSU_SHEET },
+            });
+            return;
+        }
         setStage(2);
     };
 
@@ -122,6 +139,12 @@ const AsahiPrepMiniGameModal = ({
             return;
         }
         setLockedWarn(false);
+        if (!isRainyDay) {
+            // Clear dry morning -> SKIP rain plastic wrap completely!
+            if (soundEnabled) sfxVictoryFanfare();
+            setStage(4);
+            return;
+        }
         setStage(3);
     };
 
@@ -151,6 +174,7 @@ const AsahiPrepMiniGameModal = ({
         if (soundEnabled) sfxGoldClink();
         onComplete({
             hotspot,
+            stageCompleted: 'orikomi',
             earnedYen: 0, // Salary is paid cleanly upon punching out at the Timecard Machine!
             earnedXp: 32,
             stars: 3,
@@ -169,10 +193,16 @@ const AsahiPrepMiniGameModal = ({
                         </span>
                         <div className="min-w-0">
                             <h3 className="text-sm sm:text-base font-black leading-tight truncate">
-                                Máy Lồng Báo & Bọc Nilong 02:15 (丁合機・雨袋)
+                                {isBusuMode
+                                    ? 'Bước 2: Bàn Chia Báo & Tờ Bộ Số (部数表)'
+                                    : (isRainyDay ? 'Bước 3: Máy Lồng Báo & Bọc Nilong Mưa (丁合機)' : 'Bước 3: Máy Lồng Báo 丁合機 (☀️ Trời tạnh)')}
                             </h3>
-                            <p className="text-[11px] text-sky-100 font-bold">
-                                Quy trình bắt buộc: ① Nhập Bộ số → ② Máy lồng tờ rơi → ③ Máy bọc nilong
+                            <p className="text-[11px] text-sky-100 font-bold truncate">
+                                {isBusuMode
+                                    ? 'Chuẩn bị đủ 7 đầu báo rồi bê sang Máy Lồng Báo'
+                                    : (isRainyDay
+                                        ? '🌧️ Hôm nay trời MƯA: Lồng tờ rơi xong → Mở khóa bọc nilong!'
+                                        : '☀️ Hôm nay trời TẠNH RÁO: Chỉ cần lồng tờ rơi, không cần bọc nilong!')}
                             </p>
                         </div>
                     </div>
@@ -185,12 +215,12 @@ const AsahiPrepMiniGameModal = ({
                     </button>
                 </div>
 
-                {/* 3-Step Sequential Progress Bar (Stage 3 strictly locked until Stage 2 finishes!) */}
-                <div className="px-4 pt-3 pb-2 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2">
+                {/* Sequential Progress Bar (Rain Wrap ONLY shown/required on Rainy Days!) */}
+                <div className={`px-4 pt-3 pb-2 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 grid ${isRainyDay ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
                     {[
-                        { num: 1, label: '1. Phiếu 部数表', sub: `${currentInputTotal}/${totalTarget} tờ` },
+                        { num: 1, label: '1. Phiếu 部数表', sub: isBusuMode ? `${currentInputTotal}/${totalTarget} tờ` : `${totalTarget}/${totalTarget} tờ ✓` },
                         { num: 2, label: '2. Máy lồng 折り込み', sub: `${orikomiDoneCount}/${JAPAN_NEWSPAPER_TYPES.length} đầu báo` },
-                        { num: 3, label: isOrikomiComplete ? '3. Bọc nilong mưa' : '3. 🔒 Bọc nilong', sub: isOrikomiComplete ? `${rainWrapProgress}%` : 'Lồng tờ rơi trước!' },
+                        ...(isRainyDay ? [{ num: 3, label: isOrikomiComplete ? '3. 🌧️ Bọc nilong mưa' : '3. 🔒 Bọc nilong', sub: isOrikomiComplete ? `${rainWrapProgress}%` : 'Lồng tờ rơi trước!' }] : []),
                     ].map((st) => {
                         const active = stage === st.num;
                         const done = stage > st.num;
@@ -306,7 +336,7 @@ const AsahiPrepMiniGameModal = ({
                                 onClick={handleVerifySheet}
                                 className="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 border-b-4 border-sky-800 active:translate-y-0.5 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
                             >
-                                <span>Xác nhận đủ {currentInputTotal}/{totalTarget} tờ → Đưa sang Máy Lồng Báo</span>
+                                <span>{isBusuMode ? `Xác nhận đủ ${currentInputTotal}/${totalTarget} tờ → Bê báo sang Máy Lồng Báo` : `Xác nhận đủ ${currentInputTotal}/${totalTarget} tờ → Sang Máy Lồng Báo`}</span>
                                 <ChevronRight className="w-4 h-4" />
                             </button>
                         </div>
@@ -385,7 +415,7 @@ const AsahiPrepMiniGameModal = ({
                                 </p>
                             )}
 
-                            {/* Strict Sequential Gate Button to Rain-Wrap Machine */}
+                            {/* Sequential Gate Button: Rain-Wrap ONLY on Rainy Days; Direct Finish on Clear Days! */}
                             <button
                                 type="button"
                                 onClick={handleTryJumpToRainStage}
@@ -396,15 +426,23 @@ const AsahiPrepMiniGameModal = ({
                                 }`}
                             >
                                 {isOrikomiComplete ? (
-                                    <>
-                                        <CloudRain className="w-4 h-4" />
-                                        <span>Mở khóa Máy Bọc Nilong Chống Mưa (ビニール包装機)</span>
-                                        <ChevronRight className="w-4 h-4" />
-                                    </>
+                                    isRainyDay ? (
+                                        <>
+                                            <CloudRain className="w-4 h-4" />
+                                            <span>🌧️ Trời mưa! Mở khóa Máy Bọc Nilong (ビニール包装機)</span>
+                                            <ChevronRight className="w-4 h-4" />
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Sparkles className="w-4 h-4" />
+                                            <span>☀️ Trời tạnh (Không cần bọc nilong) → Hoàn tất chuẩn bị báo!</span>
+                                            <ChevronRight className="w-4 h-4" />
+                                        </>
+                                    )
                                 ) : (
                                     <>
                                         <Lock className="w-4 h-4" />
-                                        <span>Khóa Bọc Nilong — Lồng xong {orikomiDoneCount}/{JAPAN_NEWSPAPER_TYPES.length} đầu báo trước!</span>
+                                        <span>Hoàn tất lồng tờ rơi {orikomiDoneCount}/{JAPAN_NEWSPAPER_TYPES.length} đầu báo trước!</span>
                                     </>
                                 )}
                             </button>
@@ -459,13 +497,15 @@ const AsahiPrepMiniGameModal = ({
                             </div>
                             <div>
                                 <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-black">
-                                    02:55 AM • ĐỦ {totalTarget} TỜ / 7 ĐẦU BÁO • ĐÃ LỒNG TỜ RƠI & BỌC MƯA!
+                                    {isRainyDay
+                                        ? `02:55 AM • ĐỦ ${totalTarget} TỜ • ĐÃ LỒNG TỜ RƠI & 🌧️ BỌC NILONG MƯA!`
+                                        : `02:50 AM • ĐỦ ${totalTarget} TỜ • ĐÃ LỒNG TỜ RƠI (☀️ TRỜI TẠNH KHÔNG CẦN NILONG)`}
                                 </span>
                                 <h4 className="text-lg font-black text-slate-900 dark:text-white mt-2">
                                     Hoàn tất Chuẩn bị Báo Tại Máy Lồng Báo ASA!
                                 </h4>
                                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-                                    Toàn bộ <b>Asahi, Mainichi, Sankei, Nikkei, Sponichi, Nikkan Sports & Báo Thiếu nhi</b> đã xếp sẵn lên giỏ Honda Super Cub. Ra Khu phố Osaka mở <b>📖 Sổ Thuận Lộ (順路帳)</b> đi giao từng nhà & 2 tòa Mansion nhé!
+                                    Nhân vật sẽ tự bê chồng báo đi ra chiếc <b>Honda Super Cub</b>, chất lên giỏ xe rồi xuất phát ra Khu phố Osaka!
                                 </p>
                             </div>
                             <button
@@ -473,7 +513,7 @@ const AsahiPrepMiniGameModal = ({
                                 onClick={handleClaimDone}
                                 className="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
                             >
-                                <Bike className="w-4 h-4" /> Chất báo lên xe Super Cub • Mở khóa ra khu phát (+32 XP)
+                                <Bike className="w-4 h-4" /> Bê báo ra chất lên xe Super Cub (+32 XP)
                             </button>
                         </div>
                     )}

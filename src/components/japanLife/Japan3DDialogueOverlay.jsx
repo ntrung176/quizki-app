@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Volume2, Eye, EyeOff, Check, Plus, ChevronRight, X, Lightbulb, Briefcase } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Volume2, Eye, EyeOff, Check, Plus, ChevronRight, X, Lightbulb, Briefcase, Headphones, Mic, MicOff } from 'lucide-react';
 import { CHARACTER_ROLES } from '../../data/japanLife3DData';
 import { normalizeJaKey } from '../../services/japanLifeService';
+import FuriganaText from '../ui/FuriganaText';
 import {
     playGameAiVoice,
+    playGameAiVoiceSequence,
     stopGameAiVoice,
     playAcRemoteBeep,
     playSuicaBeep,
@@ -11,6 +13,85 @@ import {
     playMailboxDropSfx,
 } from '../../services/japanLifeAudioEngine';
 import { sfxComboHit, sfxFailThud, sfxGoldClink, sfxVictoryFanfare } from '../vocabGames/gameAudioEngine';
+
+const KANJI_SEQ_RE = /([\u4E00-\u9FAF\u3400-\u4DBF\u3005]+)/g;
+const toHira = (s = '') => String(s).replace(/[\u30A1-\u30F6]/g, (m) => String.fromCharCode(m.charCodeAt(0) - 0x60));
+
+/**
+ * 0ms Synchronous Sentence Furigana Aligner:
+ * Combines `ja` + pre-authored `reading` into `漢字(かんじ)` ruby markup instantly
+ * (never waits on CDN Kuroshiro timeout and handles Osaka/Asahi proper nouns 100% accurately!).
+ */
+const buildSentenceFurigana = (ja = '', reading = '') => {
+    const rawJa = String(ja || '').trim();
+    if (!rawJa) return '';
+    // If already has genuine inline kanji(kana) annotations, preserve them directly!
+    if (/[\u4E00-\u9FAF\u3400-\u4DBF\u3005]+[（(][\u3040-\u309F\u30A0-\u30FFー]+[）)]/.test(rawJa)) {
+        return rawJa;
+    }
+    const cleanReading = String(reading || '').replace(/[\s　]+/g, '');
+    if (!cleanReading || !/[\u4E00-\u9FAF\u3400-\u4DBF\u3005]/.test(rawJa)) {
+        return rawJa;
+    }
+
+    // Split ja into alternating plain (non-kanji) and kanji tokens
+    const tokens = [];
+    let last = 0;
+    let m;
+    KANJI_SEQ_RE.lastIndex = 0;
+    while ((m = KANJI_SEQ_RE.exec(rawJa)) !== null) {
+        if (m.index > last) tokens.push({ isKanji: false, text: rawJa.slice(last, m.index) });
+        tokens.push({ isKanji: true, text: m[1] });
+        last = m.index + m[1].length;
+    }
+    if (last < rawJa.length) tokens.push({ isKanji: false, text: rawJa.slice(last) });
+
+    const rHira = toHira(cleanReading);
+    let rPos = 0;
+    let out = '';
+
+    for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        if (!tok.isKanji) {
+            out += tok.text;
+            const anchor = toHira(tok.text.replace(/[\s　]+/g, ''));
+            if (anchor) {
+                const found = rHira.indexOf(anchor, rPos);
+                if (found !== -1) rPos = found + anchor.length;
+            }
+        } else {
+            // Find the next non-kanji anchor (if any) in rHira after rPos
+            const nextTok = tokens[i + 1];
+            let endPos = cleanReading.length;
+            if (nextTok && !nextTok.isKanji) {
+                const nextAnchor = toHira(nextTok.text.replace(/[\s　]+/g, ''));
+                // Try matching full anchor first, then shorter prefix (min 1 char) if reading slightly omitted punctuation/ASCII
+                let found = -1;
+                for (let len = Math.min(nextAnchor.length, 6); len >= 1; len--) {
+                    const sub = nextAnchor.slice(0, len);
+                    const idx = rHira.indexOf(sub, rPos + 1);
+                    if (idx !== -1 && idx - rPos <= Math.max(12, tok.text.length * 5)) {
+                        found = idx;
+                        break;
+                    }
+                }
+                if (found !== -1) endPos = found;
+                else {
+                    out += tok.text;
+                    continue;
+                }
+            }
+            const kanjiReading = cleanReading.slice(rPos, endPos);
+            if (kanjiReading && /^[\u3040-\u309F\u30A0-\u30FFー]+$/.test(kanjiReading)) {
+                out += `${tok.text}(${kanjiReading})`;
+                rPos = endPos;
+            } else {
+                out += tok.text;
+            }
+        }
+    }
+    return out;
+};
 
 /**
  * Collectible Japanese Document Modal (在留カード, Suica IC, Thẻ Arubaito, Bảo hiểm Y tế)
@@ -176,7 +257,7 @@ export const JapanDocumentModal = ({ itemType = 'zairyu_card', character, docume
                 <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
                     {isSuica ? (
                         <>
-                            <li>• Dùng để đi tàu điện Yamanote, xe buýt và thanh toán ở Konbini chỉ với 1 chạm.</li>
+                            <li>• Dùng để đi tàu điện Osaka Loop Line / JR West, xe buýt và thanh toán ở Konbini chỉ với 1 chạm.</li>
                             <li>• Hết tiền chỉ cần ra máy <b className="font-japanese">券売機</b> bấm nút <b className="font-japanese">チャージ</b> để nạp thêm.</li>
                         </>
                     ) : isAsahiStaff ? (
@@ -191,7 +272,7 @@ export const JapanDocumentModal = ({ itemType = 'zairyu_card', character, docume
                         </>
                     ) : isInsurance ? (
                         <>
-                            <li>• Địa chỉ Tokyo của bạn đã được cập nhật lên mặt sau <b className="font-japanese">在留カード</b>!</li>
+                            <li>• Địa chỉ Osaka của bạn đã được cập nhật lên mặt sau <b className="font-japanese">在留カード</b>!</li>
                             <li>• Mang theo thẻ bảo hiểm này khi đi khám bệnh giúp bạn chỉ phải trả <b>30%</b> chi phí y tế & thuốc.</li>
                         </>
                     ) : isMeishi ? (
@@ -201,7 +282,7 @@ export const JapanDocumentModal = ({ itemType = 'zairyu_card', character, docume
                         </>
                     ) : isOmamori ? (
                         <>
-                            <li>• Bạn đã rút trúng quẻ <b className="font-japanese">大吉</b> (Đại Cát) tại Đền Asakusa!</li>
+                            <li>• Bạn đã rút trúng quẻ <b className="font-japanese">大吉</b> (Đại Cát) tại Đền Osaka Tenmangu!</li>
                             <li>• Chúc bạn học chắc từ vựng SRS mỗi ngày và chinh phục kỳ thi JLPT rực rỡ!</li>
                         </>
                     ) : (
@@ -230,6 +311,7 @@ export const JapanDocumentModal = ({ itemType = 'zairyu_card', character, docume
 const Japan3DDialogueOverlay = ({
     hotspot,
     zoneName = '',
+    playerGender = 'male',
     soundEnabled = true,
     existingFrontSet,
     onSaveSingleVocab,
@@ -239,7 +321,12 @@ const Japan3DDialogueOverlay = ({
     const steps = hotspot?.steps || [];
     const [stepIdx, setStepIdx] = useState(0);
     const [picked, setPicked] = useState(null);
-    const [showVi, setShowVi] = useState(true);
+    const [showVi, setShowVi] = useState(false); // Default OFF Vietnamese translation for authentic immersion!
+    const [listeningMode, setListeningMode] = useState(false); // 🎧 Listening Challenge: blur prompt text until peeked!
+    const [revealedPrompt, setRevealedPrompt] = useState(false);
+    const [isSpeakingChoice, setIsSpeakingChoice] = useState(false);
+    const [spokenTranscript, setSpokenTranscript] = useState('');
+    const recognitionRef = useRef(null);
     const [savingFront, setSavingFront] = useState(null);
     const [bestHits, setBestHits] = useState(0);
 
@@ -252,11 +339,88 @@ const Japan3DDialogueOverlay = ({
     }, [hotspot?.id, stepIdx]);
 
     useEffect(() => {
+        setRevealedPrompt(false);
+        setSpokenTranscript('');
+        if (recognitionRef.current) {
+            try { recognitionRef.current.stop(); } catch { /* ignore */ }
+            recognitionRef.current = null;
+            setIsSpeakingChoice(false);
+        }
         if (step?.ja && soundEnabled) {
             playGameAiVoice(step.ja, hotspot?.npcVoice || 'female');
         }
-        return () => { stopGameAiVoice(); };
+        return () => {
+            stopGameAiVoice();
+            if (recognitionRef.current) {
+                try { recognitionRef.current.stop(); } catch { /* ignore */ }
+                recognitionRef.current = null;
+            }
+        };
     }, [stepIdx, step?.ja, hotspot?.npcVoice, soundEnabled]);
+
+    const handleVoiceSpeakAnswer = () => {
+        if (picked) return;
+        const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+        if (!SR) {
+            setSpokenTranscript('Trình duyệt chưa hỗ trợ nhận diện giọng nói tiếng Nhật (hãy dùng Chrome/Edge).');
+            return;
+        }
+        if (isSpeakingChoice && recognitionRef.current) {
+            try { recognitionRef.current.stop(); } catch { /* ignore */ }
+            setIsSpeakingChoice(false);
+            return;
+        }
+        stopGameAiVoice();
+        const rec = new SR();
+        rec.lang = 'ja-JP';
+        rec.interimResults = false;
+        rec.maxAlternatives = 3;
+        recognitionRef.current = rec;
+        setIsSpeakingChoice(true);
+        setSpokenTranscript('🎙️ Đang nghe bạn nói tiếng Nhật...');
+
+        const cleanJp = (s = '') => toHira(String(s).replace(/[\s　。、！？!?（）()「」・〜ー\-,.]/g, '')).toLowerCase();
+        const scoreOverlap = (spoken, target) => {
+            if (!spoken || !target) return 0;
+            let hits = 0;
+            for (const ch of spoken) {
+                if (target.includes(ch)) hits++;
+            }
+            return hits / Math.max(spoken.length, Math.min(target.length, spoken.length + 4));
+        };
+
+        rec.onresult = (ev) => {
+            const spokenRaw = ev.results?.[0]?.[0]?.transcript || '';
+            setIsSpeakingChoice(false);
+            const normSpoken = cleanJp(spokenRaw);
+            if (!normSpoken) return;
+
+            let bestChoice = null;
+            let bestScore = 0;
+            shuffledChoices.forEach((ch) => {
+                const sJa = scoreOverlap(normSpoken, cleanJp(ch.ja));
+                const sRead = scoreOverlap(normSpoken, cleanJp(ch.reading || ''));
+                const sc = Math.max(sJa, sRead);
+                if (sc > bestScore) {
+                    bestScore = sc;
+                    bestChoice = ch;
+                }
+            });
+
+            if (bestChoice && bestScore >= 0.34) {
+                setSpokenTranscript(`✨ Khớp ${Math.min(100, Math.round(bestScore * 100))}% — "${spokenRaw}"`);
+                handlePick(bestChoice);
+            } else {
+                setSpokenTranscript(`🎙️ Nghe được: "${spokenRaw}" — thử đọc chậm rõ 1 trong 3 câu bên dưới nhé!`);
+            }
+        };
+        rec.onerror = () => {
+            setIsSpeakingChoice(false);
+            setSpokenTranscript('⚠️ Không nghe rõ giọng nói. Kiểm tra quyền Micro và thử lại nhé!');
+        };
+        rec.onend = () => { setIsSpeakingChoice(false); };
+        try { rec.start(); } catch { setIsSpeakingChoice(false); }
+    };
 
     if (!hotspot || !step) return null;
 
@@ -277,8 +441,14 @@ const Japan3DDialogueOverlay = ({
         } else {
             if (soundEnabled) sfxFailThud();
         }
-        if (ch.replyJa && soundEnabled) {
-            setTimeout(() => playGameAiVoice(ch.replyJa, hotspot.npcVoice || 'female'), 260);
+        if (soundEnabled) {
+            // Read the player's chosen Japanese line FIRST, then play the NPC's reply seamlessly!
+            const seq = [];
+            if (ch.ja) seq.push({ text: ch.ja, gender: playerGender === 'female' ? 'female' : 'male' });
+            if (ch.replyJa) seq.push({ text: ch.replyJa, gender: hotspot.npcVoice || 'female' });
+            if (seq.length > 0) {
+                setTimeout(() => playGameAiVoiceSequence(seq), 160);
+            }
         }
     };
 
@@ -323,17 +493,45 @@ const Japan3DDialogueOverlay = ({
                         <button
                             type="button"
                             onClick={() => playGameAiVoice(step.ja, hotspot.npcVoice || 'female')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-black cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-black cursor-pointer"
                         >
                             <Volume2 className="w-3.5 h-3.5 text-sky-500" /> Nghe
                         </button>
                         <button
                             type="button"
+                            onClick={() => { setListeningMode((m) => !m); setRevealedPrompt(false); }}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-black cursor-pointer ${
+                                listeningMode
+                                    ? 'bg-amber-500 border-amber-600 text-white'
+                                    : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                            }`}
+                            title="Chế độ Luyện Nghe: Ẩn chữ Nhật để tập nghe phản xạ trước"
+                        >
+                            <Headphones className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">{listeningMode ? 'Đang ẩn chữ' : 'Luyện nghe'}</span>
+                        </button>
+                        {!picked && (
+                            <button
+                                type="button"
+                                onClick={handleVoiceSpeakAnswer}
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-black cursor-pointer ${
+                                    isSpeakingChoice
+                                        ? 'bg-rose-500 border-rose-600 text-white animate-pulse'
+                                        : 'bg-emerald-500 hover:bg-emerald-400 border-emerald-700 text-white'
+                                }`}
+                                title="Bật Micro đọc to câu trả lời tiếng Nhật!"
+                            >
+                                {isSpeakingChoice ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                                <span className="hidden sm:inline">{isSpeakingChoice ? 'Đang nghe...' : 'Nói'}</span>
+                            </button>
+                        )}
+                        <button
+                            type="button"
                             onClick={() => setShowVi((v) => !v)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-black cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-black cursor-pointer"
                         >
                             {showVi ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                            {showVi ? 'Ẩn dịch' : 'Hiện dịch'}
+                            <span className="hidden sm:inline">{showVi ? 'Ẩn dịch' : 'Dịch'}</span>
                         </button>
                         <button
                             type="button"
@@ -346,17 +544,30 @@ const Japan3DDialogueOverlay = ({
                     </div>
                 </div>
 
-                {/* Japanese Prompt */}
-                <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-slate-800/80 border border-amber-200/80 dark:border-slate-700 space-y-0.5">
-                    <p className="text-sm sm:text-base font-japanese font-black text-slate-900 dark:text-white leading-snug">
-                        {step.ja}
-                    </p>
-                    <p className="text-[11px] font-japanese font-bold text-sky-700 dark:text-sky-400">
-                        {step.reading}
-                    </p>
+                {/* Japanese Prompt with Clean Top Furigana Ruby + Optional Listening Blur Challenge */}
+                <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-slate-800/80 border border-amber-200/80 dark:border-slate-700 space-y-1">
+                    {listeningMode && !revealedPrompt && !picked ? (
+                        <button
+                            type="button"
+                            onClick={() => setRevealedPrompt(true)}
+                            className="w-full py-2 px-3 rounded-lg bg-slate-900/10 dark:bg-slate-950/60 text-xs font-black text-amber-800 dark:text-amber-300 flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                            <Headphones className="w-4 h-4" />
+                            <span>Chế độ Luyện Nghe đang bật • Nghe NPC nói hoặc chạm vào đây để hiện chữ</span>
+                        </button>
+                    ) : (
+                        <p className="text-sm sm:text-base font-japanese font-black text-slate-900 dark:text-white leading-loose">
+                            <FuriganaText text={buildSentenceFurigana(step.ja, step.reading)} />
+                        </p>
+                    )}
                     {showVi && (
-                        <p className="text-xs text-slate-600 dark:text-slate-300 font-semibold pt-0.5">
+                        <p className="text-xs text-slate-600 dark:text-slate-300 font-semibold pt-0.5 border-t border-amber-200/60 dark:border-slate-700/70">
                             {step.vi}
+                        </p>
+                    )}
+                    {spokenTranscript && (
+                        <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 pt-0.5 border-t border-amber-200/60 dark:border-slate-700/70">
+                            {spokenTranscript}
                         </p>
                     )}
                 </div>
@@ -396,28 +607,51 @@ const Japan3DDialogueOverlay = ({
                 {!picked ? (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {shuffledChoices.map((ch, idx) => (
-                            <button
+                            <div
                                 key={idx}
-                                type="button"
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => handlePick(ch)}
-                                className="p-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border-2 border-b-3 border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-500 text-left cursor-pointer active:translate-y-0.5 transition-all"
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handlePick(ch); } }}
+                                className="relative p-2.5 pr-8 rounded-xl bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border-2 border-b-3 border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-500 text-left cursor-pointer active:translate-y-0.5 transition-all"
                             >
-                                <span className="text-xs sm:text-sm font-japanese font-black text-slate-900 dark:text-white block leading-snug">
-                                    {ch.ja}
-                                </span>
-                                <span className="text-[10px] font-japanese text-slate-500 dark:text-slate-400 block mt-0.5">
-                                    {ch.reading}
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        playGameAiVoice(ch.ja, playerGender === 'female' ? 'female' : 'male');
+                                    }}
+                                    className="absolute top-2 right-2 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-sky-100 dark:hover:bg-sky-900 text-sky-600 dark:text-sky-300 cursor-pointer"
+                                    title="Nghe thử câu thoại này"
+                                >
+                                    <Volume2 className="w-3.5 h-3.5" />
+                                </button>
+                                <span className="text-xs sm:text-sm font-japanese font-black text-slate-900 dark:text-white block leading-loose">
+                                    <FuriganaText text={buildSentenceFurigana(ch.ja, ch.reading)} compact />
                                 </span>
                                 {showVi && (
-                                    <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium block mt-0.5">
+                                    <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium block mt-1">
                                         {ch.vi}
                                     </span>
                                 )}
-                            </button>
+                            </div>
                         ))}
                     </div>
                 ) : (
                     <div className="space-y-2 animate-fade-in">
+                        <div className="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 flex items-center justify-between gap-2">
+                            <p className="text-xs font-japanese font-bold text-sky-900 dark:text-sky-200 leading-loose">
+                                🗣️ Bạn: <FuriganaText text={buildSentenceFurigana(picked.ja, picked.reading)} compact />
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => playGameAiVoice(picked.ja, playerGender === 'female' ? 'female' : 'male')}
+                                className="p-1 rounded-lg bg-white/80 dark:bg-slate-800 text-sky-600 dark:text-sky-300 cursor-pointer shrink-0"
+                                title="Nghe lại câu bạn vừa nói"
+                            >
+                                <Volume2 className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
                         <div className={`p-2.5 rounded-xl border ${
                             picked.quality === 'best'
                                 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700'
@@ -425,11 +659,13 @@ const Japan3DDialogueOverlay = ({
                                     ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700'
                                     : 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-700'
                         }`}>
-                            <p className="text-xs sm:text-sm font-japanese font-black text-slate-900 dark:text-white">
+                            <p className="text-xs sm:text-sm font-japanese font-black text-slate-900 dark:text-white leading-loose">
                                 {picked.quality === 'best' ? '✨ ' : picked.quality === 'ok' ? '👍 ' : '😅 '}
-                                {picked.replyJa}
+                                <FuriganaText text={picked.replyJa} compact />
                             </p>
-                            <p className="text-xs text-slate-600 dark:text-slate-300 font-semibold">{picked.replyVi}</p>
+                            {showVi && (
+                                <p className="text-xs text-slate-600 dark:text-slate-300 font-semibold mt-0.5">{picked.replyVi}</p>
+                            )}
                         </div>
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <p className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold flex items-start gap-1.5">

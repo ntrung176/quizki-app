@@ -4,6 +4,7 @@ import {
     Navigation, Trophy, X, ChevronRight, Coins, Star
 } from 'lucide-react';
 import { WORLD_ZONES } from '../../data/japanLife3DData';
+import { computeKansaiAchievements } from '../../data/japanLifeAchievements';
 import { playGameAiVoice } from '../../services/japanLifeAudioEngine';
 import { sfxVictoryFanfare } from '../vocabGames/gameAudioEngine';
 
@@ -108,7 +109,7 @@ export const JapanStoryCutsceneModal = ({
                             onClick={() => (isComplete ? onClaimAndContinue?.(chapter) : onClose?.())}
                             className="flex-1 py-3 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
                         >
-                            <span>{isComplete ? (chapter.number < 6 ? `Nhận thưởng & Mở Chương ${chapter.number + 1}` : 'Nhận thưởng Huyền Thoại Tokyo!') : 'Bắt đầu Chương này'}</span>
+                            <span>{isComplete ? (chapter.number < 6 ? `Nhận thưởng & Mở Chương ${chapter.number + 1}` : 'Nhận thưởng Huyền Thoại Kansai!') : 'Bắt đầu Chương này'}</span>
                             <ChevronRight className="w-4 h-4" />
                         </button>
                     </div>
@@ -119,18 +120,20 @@ export const JapanStoryCutsceneModal = ({
 };
 
 /**
- * Full Story Journal Modal (6-Chapter Tokyo Journey + 8 NPC Relationship Bonds)
+ * Full Story Journal Modal (6-Chapter Kansai Journey + 8 NPC Bonds + Kansai Student Achievements!)
  */
 const JapanStoryJournalModal = ({
     storyProgress,
+    gameState,
     onJumpToObjective,
     onClaimChapter,
     onClose,
 }) => {
-    const [tab, setTab] = useState('chapters'); // 'chapters' | 'bonds'
+    const [tab, setTab] = useState('chapters'); // 'chapters' | 'bonds' | 'achievements'
     if (!storyProgress) return null;
 
     const { chaptersWithState, overallPercent, doneObjs, totalObjs, characterBonds } = storyProgress;
+    const achievements = computeKansaiAchievements(gameState);
 
     return (
         <div className="fixed inset-0 z-[105] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
@@ -139,10 +142,10 @@ const JapanStoryJournalModal = ({
                 <div className="flex items-start justify-between gap-3">
                     <div>
                         <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-                            <BookMarked className="w-5 h-5 text-emerald-500" /> Nhật Ký Hành Trình Tokyo (6 Chương)
+                            <BookMarked className="w-5 h-5 text-emerald-500" /> Nhật Ký Du Học Sinh Kansai – Osaka
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            Tiến độ cốt truyện: <b className="text-emerald-600 dark:text-emerald-400">{doneObjs}/{totalObjs} cột mốc ({overallPercent}%)</b>
+                            Cốt truyện: <b className="text-emerald-600 dark:text-emerald-400">{doneObjs}/{totalObjs} cột mốc ({overallPercent}%)</b> • Thành tựu: <b className="text-amber-600 dark:text-amber-400">{achievements.unlockedCount}/{achievements.totalCount}</b>
                         </p>
                     </div>
                     <button
@@ -163,28 +166,39 @@ const JapanStoryJournalModal = ({
                 </div>
 
                 {/* Tabs */}
-                <div className="inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 gap-1">
+                <div className="inline-flex flex-wrap p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 gap-1">
                     <button
                         type="button"
                         onClick={() => setTab('chapters')}
-                        className={`px-4 py-2 rounded-xl text-xs font-black cursor-pointer inline-flex items-center gap-1.5 transition-all ${
+                        className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer inline-flex items-center gap-1.5 transition-all ${
                             tab === 'chapters'
                                 ? 'bg-emerald-500 text-white shadow-xs'
                                 : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
                         }`}
                     >
-                        <BookMarked className="w-3.5 h-3.5" /> 6 Chương Cốt Truyện
+                        <BookMarked className="w-3.5 h-3.5" /> 6 Chương
                     </button>
                     <button
                         type="button"
                         onClick={() => setTab('bonds')}
-                        className={`px-4 py-2 rounded-xl text-xs font-black cursor-pointer inline-flex items-center gap-1.5 transition-all ${
+                        className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer inline-flex items-center gap-1.5 transition-all ${
                             tab === 'bonds'
                                 ? 'bg-rose-500 text-white shadow-xs'
                                 : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
                         }`}
                     >
-                        <Heart className="w-3.5 h-3.5" /> Nhân vật & Thân thiết (8)
+                        <Heart className="w-3.5 h-3.5" /> Nhân vật (8)
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setTab('achievements')}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer inline-flex items-center gap-1.5 transition-all ${
+                            tab === 'achievements'
+                                ? 'bg-amber-500 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
+                        }`}
+                    >
+                        <Trophy className="w-3.5 h-3.5" /> Thành tựu ({achievements.unlockedCount}/{achievements.totalCount})
                     </button>
                 </div>
 
@@ -223,7 +237,7 @@ const JapanStoryJournalModal = ({
                                             onClick={() => onClaimChapter?.(ch)}
                                             className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border-b-3 border-amber-600 text-slate-950 text-xs font-black cursor-pointer shrink-0 shadow-sm"
                                         >
-                                            🎁 Nhận +¥{ch.rewardYen.toLocaleString()}
+                                            🎁 Nhận +★{ch.rewardStars} & +{ch.rewardXp} XP
                                         </button>
                                     )}
                                 </div>
@@ -263,7 +277,7 @@ const JapanStoryJournalModal = ({
                             </div>
                         ))}
                     </div>
-                ) : (
+                ) : tab === 'bonds' ? (
                     /* NPC Relationship Bond Cards */
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {characterBonds.map((npc) => (
@@ -290,13 +304,82 @@ const JapanStoryJournalModal = ({
                                                 />
                                             ))}
                                             <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 ml-1">
-                                                {npc.level === 3 ? 'Bạn thân Tokyo!' : npc.level > 0 ? 'Đã quen biết' : 'Chưa gặp mặt'}
+                                                {npc.level === 3 ? 'Bạn thân Osaka!' : npc.level > 0 ? 'Đã quen biết' : 'Chưa gặp mặt'}
                                             </span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         ))}
+                    </div>
+                ) : (
+                    /* Kansai Student Achievements & Badges Grid */
+                    <div className="space-y-3">
+                        <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-emerald-500/15 to-sky-500/15 border border-amber-300 dark:border-amber-700/60 flex items-center justify-between gap-3">
+                            <div>
+                                <p className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                                    <Trophy className="w-4 h-4 text-amber-500" /> Hồ sơ Thành tựu Du học sinh Kansai
+                                </p>
+                                <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5">
+                                    Mở khóa huy hiệu bằng cách sống, học tập, phát báo & thách đấu SRS 1v1 mỗi ngày!
+                                </p>
+                            </div>
+                            <span className="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-black shrink-0 shadow-xs">
+                                {achievements.unlockedCount}/{achievements.totalCount}
+                            </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {achievements.list.map((ach) => (
+                                <div
+                                    key={ach.id}
+                                    className={`p-3.5 rounded-2xl border-2 space-y-2 transition-all ${
+                                        ach.done
+                                            ? 'bg-emerald-50/80 dark:bg-emerald-950/35 border-emerald-400 dark:border-emerald-600 shadow-xs'
+                                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+                                    }`}
+                                >
+                                    <div className="flex items-start gap-2.5">
+                                        <span className={`w-11 h-11 rounded-2xl flex items-center justify-center text-2xl shrink-0 border ${
+                                            ach.done
+                                                ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-400'
+                                                : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 grayscale opacity-75'
+                                        }`}>
+                                            {ach.icon}
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center justify-between gap-1.5">
+                                                <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
+                                                    {ach.title}
+                                                </h4>
+                                                {ach.done && (
+                                                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                                                )}
+                                            </div>
+                                            <p className="text-[10px] font-japanese font-bold text-slate-400">{ach.jaTitle}</p>
+                                            <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-snug">
+                                                {ach.desc}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <div className="flex items-center justify-between text-[10px] font-black">
+                                            <span className={ach.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}>
+                                                {ach.done ? '✓ Đã đạt huy hiệu' : 'Tiến độ'}
+                                            </span>
+                                            <span className="font-mono text-slate-500 dark:text-slate-400">
+                                                {ach.current}/{ach.target}
+                                            </span>
+                                        </div>
+                                        <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                            <div
+                                                className={`h-full rounded-full transition-all ${ach.done ? 'bg-emerald-500' : 'bg-sky-500'}`}
+                                                style={{ width: `${ach.pct}%` }}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 )}
             </div>

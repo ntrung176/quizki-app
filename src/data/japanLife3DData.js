@@ -4,6 +4,7 @@
  */
 import { EXTRA_WORLD_ZONES } from './japanLife3DExtraZones.js';
 import { ASAHI_SHOP_ZONE, ASAHI_ROUTE_ZONE } from './japanLife3DAsahiZones.js';
+import { TRASH_YARD_ZONE } from './japanLife3DTrashZone.js';
 import { SCHOOL_WORLD_ZONE } from './japanLife3DSchoolZone.js';
 import { ASAHI_DELIVERY_STOPS } from './japanLifeAsahiShiftData.js';
 import { OFFICE_WORLD_ZONE } from './japanLife3DOfficeZone.js';
@@ -371,7 +372,7 @@ const CORE_WORLD_ZONES = [
                         reading: 'あら、あたらしく となりに ひっこしてきた かたですか？こんにちは！',
                         vi: 'Ô, bạn là người mới chuyển tới phòng bên cạnh phải không? Xin chào!',
                         vocab: [
-                            { front: '引っ越し', hiragana: 'ひっこし', sinoVietnamese: 'DẪN VIỆT', back: 'Chuyển nhà', pos: 'N/Vs', level: 'N4', example: '先週、東京へ引っ越ししました。', exampleMeaning: 'Tuần trước tôi đã chuyển nhà lên Tokyo.' },
+                            { front: '引っ越し', hiragana: 'ひっこし', sinoVietnamese: 'DẪN VIỆT', back: 'Chuyển nhà', pos: 'N/Vs', level: 'N4', example: '先週、大阪へ引っ越ししました。', exampleMeaning: 'Tuần trước tôi đã chuyển nhà tới Osaka.' },
                             { front: 'お世話になります', hiragana: 'おせわになります', back: 'Rất mong nhận được sự giúp đỡ (câu chào chuẩn Nhật)', pos: 'Khác', level: 'N4', example: 'これからどうぞお世話になります。', exampleMeaning: 'Từ giờ trở đi rất mong được cô chú giúp đỡ.' },
                         ],
                         choices: [
@@ -436,6 +437,29 @@ const CORE_WORLD_ZONES = [
                 standPos: [-1.8, 0, 0.3],
                 lookAt: [-3.2, 0.55, 0.3],
                 camPos: [-0.6, 1.9, 1.5],
+            },
+            {
+                id: 'apt_seat_table',
+                type: 'seat',
+                title: 'Ngồi Bàn Trà Phòng Trọ (座布団で一休み)',
+                jaTitle: 'テーブルで一休み',
+                missionHint: 'Ngồi xuống bàn trà thấp trong phòng trọ nghỉ ngơi & kiểm tra LINE!',
+                pos: [-0.95, 0.45, 0.45],
+                standPos: [-1.45, 0, 1.25],
+                lookAt: [0.0, 0.55, 0.45],
+                camPos: [-1.8, 1.65, 2.1],
+                seat: { x: -0.95, y: -0.18, z: 0.45, yaw: Math.PI / 2, label: 'Bàn trà phòng trọ Osaka', standPos: [-1.45, 0, 1.25] },
+            },
+            {
+                id: 'apt_room_shop',
+                type: 'room_shop',
+                title: 'Cửa hàng Nội thất & Trang trí Phòng trọ (家具ショップ)',
+                jaTitle: 'インテリア・家具ショップ',
+                missionHint: 'Dùng tiền Yên đi làm mua Smart TV, Cây Anh Đào, Góc PC học JLPT, Guitar... hiển thị thật trong phòng 3D!',
+                pos: [-3.2, 0.9, 2.2],
+                standPos: [-2.0, 0, 1.9],
+                lookAt: [-3.9, 1.1, 2.2],
+                camPos: [-0.8, 1.9, 2.8],
             },
             {
                 id: 'apt_srs_desk',
@@ -558,9 +582,9 @@ const CORE_WORLD_ZONES = [
                             { front: '会計', hiragana: 'かいけい', sinoVietnamese: 'HỘI KẾ', back: 'Tính tiền / Thanh toán', pos: 'N/Vs', level: 'N4', example: 'お会計お願いします。', exampleMeaning: 'Cho tôi tính tiền ạ.' },
                         ],
                         choices: [
-                            { ja: '袋は大丈夫です。スイカでお願いします！', reading: 'ふくろは だいじょうぶです。スイカで おねがいします！', vi: 'Túi thì không cần ạ. Mình trả bằng Suica nhé!', quality: 'best', replyJa: 'ピッ！ありがとうございました！またお越しくださいませ！', replyVi: 'Tít! Xin cảm ơn quý khách! Hẹn gặp lại lần sau ạ!', tip: 'Trả tiền nhanh ở Nhật: 「スイカで / カードで / 現金で お願いします」.' },
+                            { ja: '袋は大丈夫です。イコカでお願いします！', reading: 'ふくろは だいじょうぶです。イコカで おねがいします！', vi: 'Túi thì không cần ạ. Mình trả bằng ICOCA nhé!', quality: 'best', replyJa: 'ピッ！ありがとうございました！またお越しくださいませ！', replyVi: 'Tít! Xin cảm ơn quý khách! Hẹn gặp lại lần sau ạ!', tip: 'Trả tiền nhanh ở Kansai: 「イコカで / カードで / 現金で お願いします」.' },
                             { ja: '小さい袋を一枚お願いします。現金で払います。', reading: 'ちいさい ふくろを いちまい おねがいします。げんきんで はらいます。', vi: 'Cho mình 1 túi nhỏ ạ. Mình trả tiền mặt.', quality: 'best', replyJa: 'はい、543円お預かりします！ありがとうございました！', replyVi: 'Vâng, xin nhận 543 Yên ạ! Cảm ơn quý khách!', tip: 'Túi nhỏ ở Konbini có giá 3 Yên.' },
-                            { ja: 'お金を忘れました！', reading: 'おかねを わすれました！', vi: 'Tôi quên mang tiền rồi!', quality: 'miss', replyJa: 'あちゃー！スマホの電子マネーなら払えますよ！', replyVi: 'Ối trời! Nếu có ví điện tử trên điện thoại vẫn thanh toán được nhé!', tip: 'Luôn mang 現金 (tiền mặt) hoặc nạp sẵn Suica nhé!' },
+                            { ja: 'お金を忘れました！', reading: 'おかねを わすれました！', vi: 'Tôi quên mang tiền rồi!', quality: 'miss', replyJa: 'あちゃー！スマホの電子マネーなら払えますよ！', replyVi: 'Ối trời! Nếu có ví điện tử trên điện thoại vẫn thanh toán được nhé!', tip: 'Luôn mang 現金 (tiền mặt) hoặc nạp sẵn ICOCA nhé!' },
                         ],
                     },
                 ],
@@ -645,6 +669,17 @@ const CORE_WORLD_ZONES = [
                 ],
             },
             {
+                id: 'kb_utility_bills',
+                type: 'bills',
+                title: 'Đóng Hóa Đơn Điện • Nước • Gas • SIM 5G (公共料金)',
+                jaTitle: '電気・水道・ガス・携帯 支払い',
+                missionHint: 'Đem phiếu mã vạch ra quầy Konbini 24h quét & thanh toán tiền điện, nước, gas, mạng bằng tiền Yên thật!',
+                pos: [3.2, 1.1, -2.8],
+                standPos: [3.2, 0, -1.55],
+                lookAt: [3.2, 1.25, -3.2],
+                camPos: [2.1, 1.85, -0.15],
+            },
+            {
                 id: 'kb_srs_kiosk',
                 type: 'srs',
                 title: 'Kệ SRS • Ca làm thêm Konbini',
@@ -673,6 +708,7 @@ const CORE_WORLD_ZONES = [
 
 export const WORLD_ZONES = [
     ...CORE_WORLD_ZONES,
+    TRASH_YARD_ZONE,
     ASAHI_SHOP_ZONE,
     ASAHI_ROUTE_ZONE,
     SCHOOL_WORLD_ZONE,

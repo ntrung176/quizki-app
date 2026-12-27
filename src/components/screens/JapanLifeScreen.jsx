@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
-    Compass, BookMarked, Repeat2, Briefcase, Star, Footprints, X, Sparkles,
-    CheckCircle2, LogOut, Settings, Wifi, Calendar
+    Compass, BookMarked, Repeat2, Briefcase, Star,
+    LogOut, Settings, Wifi, Calendar, Mic, MicOff, MessageSquare, Swords, X
 } from 'lucide-react';
 import { ROUTES } from '../../router';
+import { preloadKuroshiro } from '../../utils/furiganaHelper';
 import { WORLD_ZONES, ALL_3D_VOCAB } from '../../data/japanLife3DData';
 import { ASAHI_DELIVERY_STOPS, SHIFT_BUSU_SHEET, getTotalBusuCount } from '../../data/japanLifeAsahiShiftData';
 import { computeStoryProgress } from '../../data/japanLifeStoryData';
@@ -13,8 +14,11 @@ import {
     getDayStory,
     HOTSPOT_EXPERIENCE_COSTS,
     checkHotspotPrerequisite,
+    SEQUENCED_NEXT_HOTSPOT,
+    getBillingCycle,
     INITIAL_JAPAN_YEN,
 } from '../../data/japanLifeEconomyData';
+import { buildDailyPacedPlan } from '../../data/japanLifeDailyPlan';
 import {
     MAX_ENERGY,
     createFreshDailyShift,
@@ -26,12 +30,22 @@ import {
     buildJapaneseSrsQueues,
     normalizeJaKey,
 } from '../../services/japanLifeService';
-import { createJapanLifeOnlineRoom } from '../../services/japanLifeMultiplayerService';
+import { getLocalMultiplayerId } from '../../services/japanLifeMultiplayerService';
+import {
+    buildSrsDuelQuestions,
+    sendPlayerGiftEvent,
+    createSrsDuelChallenge,
+    fetchSrsDuelById,
+} from '../../services/japanLifeDuelService';
+import { useJapanLifeOnline } from '../../hooks/useJapanLifeOnline';
+import { getLinePendingBadgeCount } from '../../services/japanLifeLineService';
 import {
     japanAmbient,
     stopGameAiVoice,
     playSuicaBeep,
     playScooterStartSfx,
+    playChairSitSfx,
+    playNewspaperRustleSfx,
 } from '../../services/japanLifeAudioEngine';
 import {
     loadGraphicsSettings,
@@ -39,25 +53,39 @@ import {
     getGraphicsPreset,
 } from '../../services/japanLifeGraphicsConfig';
 import JapanLifeStartLobby from '../japanLife/JapanLifeStartLobby';
-import Japan3DViewport from '../japanLife/Japan3DViewport';
-import JapanCharacterCreator3D from '../japanLife/JapanCharacterCreator3D';
-import Japan3DDialogueOverlay, { JapanDocumentModal } from '../japanLife/Japan3DDialogueOverlay';
-import AsahiPrepMiniGameModal from '../japanLife/AsahiPrepMiniGameModal';
-import AsahiDeliveryHud from '../japanLife/AsahiDeliveryHud';
-import AsahiMansionModal from '../japanLife/AsahiMansionModal';
-import AsahiTimecardModal from '../japanLife/AsahiTimecardModal';
-import JapanVendingMachineModal from '../japanLife/JapanVendingMachineModal';
-import JapanSleepModal from '../japanLife/JapanSleepModal';
-import JapanCookingModal from '../japanLife/JapanCookingModal';
-import JapanLanguageSchoolModal from '../japanLife/JapanLanguageSchoolModal';
-import JapanOnlineSocialModal from '../japanLife/JapanOnlineSocialModal';
+import Japan3DDialogueOverlay from '../japanLife/Japan3DDialogueOverlay';
+import JapanDailyPlanCard from '../japanLife/JapanDailyPlanCard';
+import JapanRemotePlayerMenu from '../japanLife/JapanRemotePlayerMenu';
 import JapanWorldSettingsMenu from '../japanLife/JapanWorldSettingsMenu';
-import JapanGraphicsSettingsModal from '../japanLife/JapanGraphicsSettingsModal';
-import JapanSrsEncounterModal from '../japanLife/JapanSrsEncounterModal';
-import JapanPocketVocabDrawer from '../japanLife/JapanPocketVocabDrawer';
-import JapanStoryJournalModal, { JapanStoryCutsceneModal } from '../japanLife/JapanStoryJournalModal';
+import JapanLifeSharedModals from '../japanLife/JapanLifeSharedModals';
 import { showToast } from '../../utils/toast';
 import { sfxGoldClink, sfxBellDing, sfxFailThud } from '../vocabGames/gameAudioEngine';
+
+// Lazy-load 3D WebGL Viewport, Character Creator & heavy interactive modals for instant 4G mobile startup!
+const Japan3DViewport = lazy(() => import('../japanLife/Japan3DViewport'));
+const JapanCharacterCreator3D = lazy(() => import('../japanLife/JapanCharacterCreator3D'));
+const AsahiPrepMiniGameModal = lazy(() => import('../japanLife/AsahiPrepMiniGameModal'));
+const AsahiShukinModal = lazy(() => import('../japanLife/AsahiShukinModal'));
+const AsahiDeliveryHud = lazy(() => import('../japanLife/AsahiDeliveryHud'));
+const AsahiMansionModal = lazy(() => import('../japanLife/AsahiMansionModal'));
+const AsahiTimecardModal = lazy(() => import('../japanLife/AsahiTimecardModal'));
+const JapanVendingMachineModal = lazy(() => import('../japanLife/JapanVendingMachineModal'));
+const JapanSleepModal = lazy(() => import('../japanLife/JapanSleepModal'));
+const JapanCookingModal = lazy(() => import('../japanLife/JapanCookingModal'));
+const JapanLanguageSchoolModal = lazy(() => import('../japanLife/JapanLanguageSchoolModal'));
+const JapanUtilityBillsModal = lazy(() => import('../japanLife/JapanUtilityBillsModal'));
+const JapanTrashDropModal = lazy(() => import('../japanLife/JapanTrashDropModal'));
+const JapanRoomShopModal = lazy(() => import('../japanLife/JapanRoomShopModal'));
+const JapanSrsDuelModal = lazy(() => import('../japanLife/JapanSrsDuelModal'));
+
+const Fullscreen3DFallback = ({ label = 'Đang khởi động thế giới 3D Osaka...' }) => (
+    <div className="w-full h-full flex items-center justify-center bg-slate-950 text-white">
+        <div className="px-5 py-3 rounded-2xl bg-slate-900 border border-emerald-400/60 text-xs sm:text-sm font-black shadow-2xl flex items-center gap-2.5">
+            <span className="w-4 h-4 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
+            <span>{label}</span>
+        </div>
+    </div>
+);
 
 const JapanLifeScreen = ({
     userId,
@@ -67,7 +95,11 @@ const JapanLifeScreen = ({
     cardFolders = {},
     onAddFolder,
     handleSaveNewCard,
+    handleUpdateCard,
+    handleSaveCardAudio,
     onUpdateVocabSrsRating,
+    onRevertVocabSrsRating,
+    onRefreshCards,
     awardXP,
 }) => {
     const navigate = useNavigate();
@@ -89,6 +121,15 @@ const JapanLifeScreen = ({
     const [activeSleepModal, setActiveSleepModal] = useState(false);
     const [activeCookModal, setActiveCookModal] = useState(false);
     const [activeSchoolClass, setActiveSchoolClass] = useState(null); // { subject, hotspotId }
+    const [activeBillsModal, setActiveBillsModal] = useState(false);
+    const [activeTrashModal, setActiveTrashModal] = useState(false);
+    const [activeRoomShop, setActiveRoomShop] = useState(false);
+    const [activeShukin, setActiveShukin] = useState(false);
+    const [activeDuel, setActiveDuel] = useState(null);
+    const [incomingDuelInvite, setIncomingDuelInvite] = useState(null);
+    const [selectedRemotePlayer, setSelectedRemotePlayer] = useState(null);
+    const [seatedSpot, setSeatedSpot] = useState(null);
+    const [lineInitialThread, setLineInitialThread] = useState(null);
     const [showSettingsMenu, setShowSettingsMenu] = useState(false);
     const [autoWalkRequest, setAutoWalkRequest] = useState(null);
     // Live Drivable Honda Super Cub & 12-Stop 3-District Neighborhood + Mansion Delivery State (asahi_route)
@@ -99,16 +140,12 @@ const JapanLifeScreen = ({
     const [showJunroBook, setShowJunroBook] = useState(false);
     const [nearDeliveryStop, setNearDeliveryStop] = useState(null);
     const [deliveredStopsMap, setDeliveredStopsMap] = useState({});
+    const deliveredStopsRef = useRef({});
+    const pendingAutoWalkRef = useRef(null);
     const [paperStock, setPaperStock] = useState(() => ({ ...SHIFT_BUSU_SHEET }));
     const [newspaperThrowEvent, setNewspaperThrowEvent] = useState(null);
-    // Live Online Multiplayer Room State (all 11 Osaka zones!)
-    const onlineRoomRef = useRef(null);
-    const [onlineStatus, setOnlineStatus] = useState('live');
-    const [remotePlayers, setRemotePlayers] = useState([]);
-    const [onlineMessages, setOnlineMessages] = useState([]);
-    const [localEmote, setLocalEmote] = useState(null);
 
-    const [openPanel, setOpenPanel] = useState(null); // null | 'travel' | 'srs' | 'vocab' | 'bag' | 'story' | 'graphics' | 'online'
+    const [openPanel, setOpenPanel] = useState(null); // null | 'travel' | 'srs' | 'vocab' | 'bag' | 'story' | 'graphics' | 'online' | 'line'
     const [documentModal, setDocumentModal] = useState(null);
     const [storyCutscene, setStoryCutscene] = useState(null); // { chapter, mode: 'intro' | 'complete' }
 
@@ -134,14 +171,14 @@ const JapanLifeScreen = ({
         [gameState.activeZoneId]
     );
 
-    // Manage Japanese Ambient Soundscape & Gentle BGM per 3D Zone
+    // Manage Japanese Ambient Soundscape & Gentle BGM per 3D Zone (rain hiss ONLY on rainy days!)
     useEffect(() => {
         if (screenMode === 'world' && bgmEnabled) {
-            japanAmbient.startZone(activeZone.id, true);
+            japanAmbient.startZone(activeZone.id, true, Boolean(gameState.dailyShift?.isRainy));
         } else {
             japanAmbient.stop();
         }
-    }, [screenMode, activeZone.id, bgmEnabled]);
+    }, [screenMode, activeZone.id, bgmEnabled, gameState.dailyShift?.isRainy]);
 
     // Stop all game audio cleanly on unmount & lock body scroll in fullscreen game mode
     useEffect(() => {
@@ -154,6 +191,11 @@ const JapanLifeScreen = ({
             document.body.style.overflow = '';
         };
     }, [screenMode]);
+
+    // Preload Kuroshiro once on mount so Furigana renders instantly on NPC replies & LINE chats
+    useEffect(() => {
+        preloadKuroshiro();
+    }, []);
 
     useEffect(() => {
         const onFsChange = () => setIsNativeFullscreen(Boolean(document.fullscreenElement));
@@ -176,9 +218,79 @@ const JapanLifeScreen = ({
         } catch { /* ignore */ }
     };
 
+    const commitGameState = useCallback((updater) => {
+        setGameState((prev) => {
+            const next = typeof updater === 'function' ? updater(prev) : updater;
+            return saveJapanLifeState(userId, next);
+        });
+    }, [userId]);
+
+    const handleIncomingCoffeeGift = useCallback((ev) => {
+        const gain = ev?.energyGain || 3;
+        commitGameState((prev) => ({
+            ...prev,
+            energy: Math.min(MAX_ENERGY, (prev.energy ?? MAX_ENERGY) + gain),
+        }));
+        if (soundEnabled) sfxBellDing();
+        showToast(`☕ ${ev?.fromName || 'Bạn chơi'} vừa tặng bạn ${ev?.itemName || 'lon cà phê nóng Boss'} (+${gain} Thể lực)!`, 'success');
+    }, [commitGameState, soundEnabled]);
+
+    const handleIncomingDuelInvite = useCallback((ev) => {
+        if (!ev?.duelId) return;
+        setIncomingDuelInvite(ev);
+        if (soundEnabled) sfxBellDing();
+        showToast(`⚔️ ${ev.fromName || 'Học viên'} gửi lời thách đấu SRS 5 câu (1v1)!`, 'info');
+    }, [soundEnabled]);
+
+    // Real QuizKi Japanese Vocab & SRS bridge
+    const existingFrontSet = useMemo(() => getExistingJaFrontSet(allCards), [allCards]);
+    const srsQueues = useMemo(
+        () => buildJapaneseSrsQueues({ allCards, folders, cardFolders }),
+        [allCards, folders, cardFolders]
+    );
+
+    const storyProgress = useMemo(() => computeStoryProgress(gameState), [gameState]);
+    const dailyPlan = useMemo(() => buildDailyPacedPlan(gameState), [gameState]);
+    const isRainyDay = Boolean(gameState.dailyShift?.isRainy);
+    const dayStory = useMemo(() => getDayStory(gameState.day || 1, isRainyDay), [gameState.day, isRainyDay]);
+    const lineUnreadCount = useMemo(() => getLinePendingBadgeCount(gameState), [gameState]);
+    const localMpUid = useMemo(() => getLocalMultiplayerId(userId), [userId]);
+    const isCarryingPapersInShop = activeZone.id === 'asahi_shop' && Boolean(
+        (gameState.dailyShift?.busuPrepared && !gameState.dailyShift?.preppedPapers)
+        || (gameState.dailyShift?.preppedPapers && !gameState.dailyShift?.loadedOntoCub)
+    );
+
+    const {
+        onlineStatus,
+        allOnlinePlayers,
+        sameZonePlayers,
+        onlineMessages,
+        localEmote,
+        micEnabled,
+        isMicSpeaking,
+        voicePeersCount,
+        teardownVoice,
+        updateOnlineTransform,
+        handleToggleMic,
+        handleSendOnlineEmote,
+        handleSendOnlineChat,
+        handleGreetRemotePlayer,
+    } = useJapanLifeOnline({
+        screenMode,
+        activeZone,
+        userId,
+        localMpUid,
+        character: gameState.character,
+        day: gameState.day || 1,
+        onGiftReceived: handleIncomingCoffeeGift,
+        onDuelInvite: handleIncomingDuelInvite,
+    });
+
     const exitToLobby = () => {
         stopGameAiVoice();
         japanAmbient.stop();
+        teardownVoice();
+        setSeatedSpot(null);
         setActiveHotspot(null);
         setActiveAsahiPrep(null);
         setActiveVending(null);
@@ -186,6 +298,14 @@ const JapanLifeScreen = ({
         setActiveSleepModal(false);
         setActiveCookModal(false);
         setActiveSchoolClass(null);
+        setActiveBillsModal(false);
+        setActiveTrashModal(false);
+        setActiveRoomShop(false);
+        setActiveShukin(false);
+        setActiveDuel(null);
+        setIncomingDuelInvite(null);
+        setSelectedRemotePlayer(null);
+        setLineInitialThread(null);
         setShowSettingsMenu(false);
         setActiveDeliveryStop(null);
         setActiveMansionStop(null);
@@ -199,78 +319,203 @@ const JapanLifeScreen = ({
         }
     };
 
-    const commitGameState = useCallback((updater) => {
-        setGameState((prev) => {
-            const next = typeof updater === 'function' ? updater(prev) : updater;
-            return saveJapanLifeState(userId, next);
-        });
-    }, [userId]);
-
-    // Real QuizKi Japanese Vocab & SRS bridge
-    const existingFrontSet = useMemo(() => getExistingJaFrontSet(allCards), [allCards]);
-    const srsQueues = useMemo(
-        () => buildJapaneseSrsQueues({ allCards, folders, cardFolders }),
-        [allCards, folders, cardFolders]
-    );
-
-    const nextZoneMission = useMemo(() => {
-        const incomplete = activeZone.hotspots.find(
-            (h) => h.type !== 'srs' && !gameState.completedHotspots?.[h.id]
-        );
-        return incomplete || activeZone.hotspots[0];
-    }, [activeZone, gameState.completedHotspots]);
-
-    const storyProgress = useMemo(() => computeStoryProgress(gameState), [gameState]);
-    const dayStory = useMemo(() => getDayStory(gameState.day || 1), [gameState.day]);
-
-    // Real-Time Online Multiplayer Room Subscription for Active 3D Zone
     useEffect(() => {
-        if (screenMode !== 'world') {
-            onlineRoomRef.current?.destroy();
-            onlineRoomRef.current = null;
-            setRemotePlayers([]);
-            setOnlineMessages([]);
-            return;
+        deliveredStopsRef.current = deliveredStopsMap;
+    }, [deliveredStopsMap]);
+
+    // Auto-walk character to Step 1 (Timecard) when entering Tiệm Báo ASAHI for a fresh shift!
+    useEffect(() => {
+        if (screenMode !== 'world') return;
+        if (activeZone.id === 'asahi_shop' && !gameState.dailyShift?.clockedInAt && !activeTimecard && !activeAsahiPrep && !activeHotspot) {
+            const t = setTimeout(() => {
+                setAutoWalkRequest({ hotspotId: 'asahi_timecard', seq: Date.now() });
+            }, 460);
+            return () => clearTimeout(t);
         }
-        const room = createJapanLifeOnlineRoom({
-            zoneId: activeZone.id,
-            userId,
-            character: gameState.character,
-            day: gameState.day || 1,
-            onPlayersChange: setRemotePlayers,
-            onMessagesChange: setOnlineMessages,
-            onStatusChange: setOnlineStatus,
+        return undefined;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [screenMode, activeZone.id]);
+
+    const handleAddLineFriend = useCallback((player) => {
+        if (!player?.uid) return;
+        commitGameState((prev) => {
+            const cur = prev.lineFriends || [];
+            if (cur.some((f) => f.uid === player.uid)) return prev;
+            return {
+                ...prev,
+                lineFriends: [...cur, { uid: player.uid, name: player.name || 'Học viên', day: player.day || 1, addedAt: Date.now() }],
+            };
         });
-        onlineRoomRef.current = room;
-        return () => {
-            room.destroy();
-            if (onlineRoomRef.current === room) onlineRoomRef.current = null;
-        };
-    }, [screenMode, activeZone.id, userId, gameState.character, gameState.day]);
+        if (soundEnabled) sfxBellDing();
+        showToast(`💚 Đã thêm ${player.name} vào danh bạ LINE!`, 'success');
+    }, [commitGameState, soundEnabled]);
+
+    const handleOpenLineWithThread = useCallback((threadId = null) => {
+        setLineInitialThread(threadId);
+        setShowSettingsMenu(false);
+        setOpenPanel('line');
+    }, []);
+
+    const handlePayUtilityBill = useCallback((bill) => {
+        if (!bill) return;
+        commitGameState((prev) => ({
+            ...prev,
+            yen: Math.max(0, (prev.yen || 0) - bill.amountYen),
+            stars: (prev.stars || 0) + 2,
+            fluency: (prev.fluency || 0) + 12,
+            utilityBillsPaid: { ...(prev.utilityBillsPaid || {}), [bill.id]: getBillingCycle(prev.day || 1) },
+            completedHotspots: { ...(prev.completedHotspots || {}), kb_utility_bills: true },
+        }));
+        if (awardXP) awardXP(15, 'kaiwa');
+        showToast(`💳 Đã thanh toán ${bill.label} (-¥${bill.amountYen.toLocaleString()}) • +★2 & +15 XP!`, 'success');
+    }, [commitGameState, awardXP]);
+
+    const handleBuyDecor = useCallback((item) => {
+        if (!item) return;
+        commitGameState((prev) => {
+            const cur = prev.ownedDecor || [];
+            if (cur.includes(item.id)) return prev;
+            return {
+                ...prev,
+                yen: Math.max(0, (prev.yen || 0) - item.price),
+                stars: (prev.stars || 0) + 2,
+                fluency: (prev.fluency || 0) + (item.fluencyBonus || 12),
+                ownedDecor: [...cur, item.id],
+                completedHotspots: { ...(prev.completedHotspots || {}), apt_room_shop: true },
+            };
+        });
+        if (awardXP) awardXP(15, 'kaiwa');
+        showToast(`🛋️ Đã mua ${item.icon} ${item.name} (-¥${item.price.toLocaleString()}) — đã xuất hiện trong Phòng trọ 3D!`, 'success');
+    }, [commitGameState, awardXP]);
+
+    const handleClaimDailyPlanReward = useCallback((plan) => {
+        if (!plan || plan.claimed || !plan.allDone) return;
+        commitGameState((prev) => ({
+            ...prev,
+            stars: (prev.stars || 0) + (plan.rewardStars || 3),
+            fluency: (prev.fluency || 0) + 15,
+            claimedDailyPlanDays: { ...(prev.claimedDailyPlanDays || {}), [plan.day]: true },
+        }));
+        if (awardXP) awardXP(plan.rewardXp || 30, 'kaiwa');
+        if (soundEnabled) sfxBellDing();
+        showToast(`🎁 Tuyệt vời! Hoàn thành 3/3 việc nhẹ nhàng Ngày ${plan.day} (+★${plan.rewardStars} & +${plan.rewardXp} XP)!`, 'success');
+    }, [commitGameState, awardXP, soundEnabled]);
+
+    const handleCompleteTrashDrop = useCallback((bag) => {
+        commitGameState((prev) => ({
+            ...prev,
+            stars: (prev.stars || 0) + 2,
+            fluency: (prev.fluency || 0) + 14,
+            completedHotspots: {
+                ...(prev.completedHotspots || {}),
+                route_trash_station: true,
+                yard_trash_station: true,
+            },
+            dailyShift: {
+                ...(prev.dailyShift || createFreshDailyShift(prev.day || 1)),
+                trashDoneToday: true,
+            },
+        }));
+        if (awardXP) awardXP(18, 'kaiwa');
+        showToast(`♻️ Đã đổ đúng ${bag?.label || 'rác hôm nay'} dưới lưới xanh chống quạ! +★2 & +18 XP!`, 'success');
+    }, [commitGameState, awardXP]);
 
     const handlePlayerTelemetry = useCallback((tele) => {
         setRiderTelemetry(tele);
-        onlineRoomRef.current?.updateTransform(tele);
-    }, []);
+        updateOnlineTransform(tele);
+    }, [updateOnlineTransform]);
 
-    const handleSendOnlineEmote = useCallback((emoteObj) => {
-        if (!emoteObj) return;
-        setLocalEmote({ text: `${emoteObj.emoji} ${emoteObj.text}`, at: Date.now() });
-        onlineRoomRef.current?.sendEmote(emoteObj);
-    }, []);
-
-    const handleSendOnlineChat = useCallback((text, targetName = null) => {
-        const clean = String(text || '').trim();
-        if (!clean) return;
-        setLocalEmote({ text: (targetName ? `@${targetName} ` : '') + clean.slice(0, 32), at: Date.now() });
-        onlineRoomRef.current?.sendChat(clean, targetName);
-    }, []);
-
-    const handleGreetRemotePlayer = useCallback((rp) => {
+    const handleGiftCoffeeToPlayer = useCallback((rp) => {
         if (!rp?.name) return;
-        handleSendOnlineChat('おはよう！一緒に頑張ろうね！👋', rp.name);
-        showToast(`👋 Đã gửi lời chào tới ${rp.name} (Ngày ${rp.day || 1})!`, 'success');
-    }, [handleSendOnlineChat]);
+        if ((gameState.yen || 0) < 130) {
+            showToast('Chưa đủ ¥130 để tặng lon cà phê nóng!', 'warning');
+            return;
+        }
+        commitGameState((prev) => ({
+            ...prev,
+            yen: Math.max(0, (prev.yen || 0) - 130),
+            stars: (prev.stars || 0) + 1,
+            fluency: (prev.fluency || 0) + 10,
+        }));
+        sendPlayerGiftEvent({
+            fromUid: localMpUid,
+            fromName: gameState.character?.name || profile?.displayName || 'Bạn',
+            toUid: rp.uid,
+            itemName: 'Lon cà phê nóng Boss',
+            energyGain: 3,
+        });
+        handleSendOnlineChat('☕ Tặng bạn lon cà phê nóng Boss (+3 Thể lực)! お疲れ様！', rp.name);
+        if (soundEnabled) sfxGoldClink();
+        showToast(`☕ Đã gửi tặng lon cà phê nóng (+3 Thể lực) tới ${rp.name} (-¥130 • +★1)!`, 'success');
+    }, [gameState.yen, gameState.character?.name, profile?.displayName, localMpUid, commitGameState, handleSendOnlineChat, soundEnabled]);
+
+    const handleChallengeDuel = useCallback(async (rp) => {
+        if (!rp?.uid) return;
+        const qs = buildSrsDuelQuestions(srsQueues.allJaCards);
+        const duel = await createSrsDuelChallenge({
+            challengerUid: localMpUid,
+            challengerName: gameState.character?.name || profile?.displayName || 'Bạn',
+            opponentUid: rp.uid,
+            opponentName: rp.name || 'Đối thủ',
+            questions: qs,
+        });
+        setActiveDuel(duel);
+        handleSendOnlineChat('⚔️ Thách đấu SRS 5 câu (1v1)! Ai nhanh hơn nào!', rp.name);
+    }, [srsQueues.allJaCards, localMpUid, gameState.character?.name, profile?.displayName, handleSendOnlineChat]);
+
+    const handleAcceptIncomingDuel = useCallback(async () => {
+        if (!incomingDuelInvite) return;
+        const inv = incomingDuelInvite;
+        setIncomingDuelInvite(null);
+        let duelData = inv.duel || null;
+        if (!duelData && inv.duelId) {
+            duelData = await fetchSrsDuelById(inv.duelId);
+        }
+        if (!duelData) {
+            duelData = {
+                id: inv.duelId || `duel_${Date.now()}`,
+                status: 'active',
+                questions: buildSrsDuelQuestions(srsQueues.allJaCards),
+                players: {
+                    [localMpUid]: { uid: localMpUid, name: gameState.character?.name || profile?.displayName || 'Bạn', score: 0, answered: 0 },
+                    [inv.fromUid]: { uid: inv.fromUid, name: inv.fromName || 'Đối thủ', score: 0, answered: 0 },
+                },
+            };
+        }
+        setActiveDuel(duelData);
+    }, [incomingDuelInvite, srsQueues.allJaCards, localMpUid, gameState.character?.name, profile?.displayName]);
+
+    const handleFinishDuel = useCallback(({ won, myScore, oppScore, total, opponentName }) => {
+        const starsGain = won ? 4 : 2;
+        const xpGain = won ? 35 : 15;
+        commitGameState((prev) => ({
+            ...prev,
+            stars: (prev.stars || 0) + starsGain,
+            fluency: (prev.fluency || 0) + 15,
+            duelWins: (prev.duelWins || 0) + (won ? 1 : 0),
+        }));
+        if (awardXP) awardXP(xpGain, 'kaiwa');
+        showToast(
+            won
+                ? `🏆 Chiến thắng 1v1 SRS (${myScore}/${total} vs ${opponentName} ${oppScore}/${total}) • +★${starsGain} & +${xpGain} XP!`
+                : `⚔️ Xong trận SRS (${myScore}/${total} vs ${opponentName} ${oppScore}/${total}) • +★${starsGain} & +${xpGain} XP!`,
+            won ? 'success' : 'info'
+        );
+    }, [commitGameState, awardXP]);
+
+    const handleCompleteShukin = useCallback(({ commissionYen = 1600, households = 4 } = {}) => {
+        setActiveShukin(false);
+        commitGameState((prev) => ({
+            ...prev,
+            yen: (prev.yen || 0) + commissionYen,
+            stars: (prev.stars || 0) + 3,
+            fluency: (prev.fluency || 0) + 22,
+            saitoTrust: Math.min(100, (prev.saitoTrust ?? 50) + 10),
+            completedHotspots: { ...(prev.completedHotspots || {}), asahi_shukin_brief: true },
+        }));
+        if (awardXP) awardXP(30, 'kaiwa');
+        showToast(`🧾 Thu tiền báo xong ${households}/${households} hộ! Hoa hồng +¥${commissionYen.toLocaleString()}, +★3 & +10 Tín nhiệm Saito!`, 'success');
+    }, [commitGameState, awardXP]);
 
     const handleAdvanceNextDay = useCallback(() => {
         const nextDay = (gameState.day || 1) + 1;
@@ -301,7 +546,11 @@ const JapanLifeScreen = ({
                 clockedInAt: '02:15',
             },
         }));
-        showToast('🕒 Đã chấm công vào ca 02:15 (出勤)! Giờ hãy sang Máy Lồng Báo chuẩn bị 7 đầu báo!', 'success');
+        showToast('🕒 Đã chấm công 02:15 (出勤)! Nhân vật đang tự đi tới Bàn Bộ Số chuẩn bị 7 đầu báo...', 'success');
+        setTimeout(() => {
+            setActiveTimecard(false);
+            setAutoWalkRequest({ hotspotId: 'asahi_busu_table', seq: Date.now() });
+        }, 620);
     }, [commitGameState]);
 
     const handlePunchOutWithPayroll = useCallback((payroll, choice, wasCaught) => {
@@ -398,11 +647,13 @@ const JapanLifeScreen = ({
     }, [commitGameState, awardXP]);
 
     const handleCompleteSchoolClass = useCallback(({ subject, level, studyDay, score, total }) => {
-        const hsId = subject === 'kanji'
-            ? 'school_kanji_board'
-            : subject === 'vocab'
-                ? 'school_books_desk'
-                : 'school_grammar_shelf';
+        const hsId = subject === 'srs'
+            ? 'school_srs_corner'
+            : subject === 'kanji'
+                ? 'school_kanji_board'
+                : subject === 'vocab'
+                    ? 'school_books_desk'
+                    : 'school_grammar_shelf';
         commitGameState((prev) => {
             const curShift = prev.dailyShift || createFreshDailyShift(prev.day || 1);
             return {
@@ -418,7 +669,16 @@ const JapanLifeScreen = ({
             };
         });
         if (awardXP) awardXP(28, 'kaiwa');
-        showToast(`🏫 Hoàn thành tiết ${subject.toUpperCase()} (${level} • Ngày ${studyDay}: ${score}/${total}) • +★3 & +28 XP!`, 'success');
+        showToast(
+            subject === 'srs'
+                ? `🏫 Hoàn thành Tiết Ôn Tập SRS tại lớp (${score} thẻ Kanji/Từ/Ngữ pháp) • +★3 & +28 XP!`
+                : `🏫 Hoàn thành tiết ${subject.toUpperCase()} (${level} • Ngày ${studyDay}: ${score}/${total}) • +★3 & +28 XP!`,
+            'success'
+        );
+        const nextSchoolHs = SEQUENCED_NEXT_HOTSPOT[hsId];
+        if (nextSchoolHs) {
+            pendingAutoWalkRef.current = nextSchoolHs;
+        }
     }, [commitGameState, awardXP]);
 
     const handleBuyVendingDrink = useCallback((drink, payMethod) => {
@@ -455,10 +715,10 @@ const JapanLifeScreen = ({
 
     // Auto-show dramatic Chapter Completion Cutscene when player finishes all objectives of a chapter!
     useEffect(() => {
-        if (screenMode === 'world' && !activeHotspot && !activeAsahiPrep && !activeDeliveryStop && !activeMansionStop && !activeVending && !activeTimecard && !documentModal && storyProgress.claimableChapter && !storyCutscene) {
+        if (screenMode === 'world' && !activeHotspot && !activeAsahiPrep && !activeShukin && !activeDuel && !activeDeliveryStop && !activeMansionStop && !activeVending && !activeTimecard && !documentModal && storyProgress.claimableChapter && !storyCutscene) {
             setStoryCutscene({ chapter: storyProgress.claimableChapter, mode: 'complete' });
         }
-    }, [screenMode, activeHotspot, activeAsahiPrep, activeDeliveryStop, activeMansionStop, activeVending, activeTimecard, documentModal, storyProgress.claimableChapter, storyCutscene]);
+    }, [screenMode, activeHotspot, activeAsahiPrep, activeShukin, activeDuel, activeDeliveryStop, activeMansionStop, activeVending, activeTimecard, documentModal, storyProgress.claimableChapter, storyCutscene]);
 
     const handleClaimStoryChapter = (chapter) => {
         if (!chapter) return;
@@ -494,8 +754,14 @@ const JapanLifeScreen = ({
                 setTimeout(() => setAutoWalkRequest({ hotspotId: 'asahi_timecard', seq: Date.now() }), 320);
                 return;
             }
+            if (!shift.busuPrepared) {
+                showToast('🔒 Thứ tự ca sáng: Kiểm Tờ Bộ Số 7 đầu báo ở Bàn Chuẩn Bị trước nhé!', 'info');
+                if (activeZone.id !== 'asahi_shop') handleSwitchZone('asahi_shop');
+                setTimeout(() => setAutoWalkRequest({ hotspotId: 'asahi_busu_table', seq: Date.now() }), 320);
+                return;
+            }
             if (!shift.preppedPapers) {
-                showToast('🔒 Thứ tự ca sáng: Chuẩn bị đủ 7 đầu báo tại Máy Lồng Báo trước khi ra khu phát nhé!', 'info');
+                showToast('🔒 Thứ tự ca sáng: Chạy Máy Lồng Báo trước khi ra khu phát nhé!', 'info');
                 if (activeZone.id !== 'asahi_shop') handleSwitchZone('asahi_shop');
                 setTimeout(() => setAutoWalkRequest({ hotspotId: 'asahi_orikomi_table', seq: Date.now() }), 320);
                 return;
@@ -562,28 +828,29 @@ const JapanLifeScreen = ({
                 }));
             }
         }
-        setDeliveredStopsMap((prev) => {
-            const nextMap = { ...prev, [stop.id]: { perfect } };
-            const doneCount = ASAHI_DELIVERY_STOPS.filter((s) => Boolean(nextMap[s.id])).length;
-            const justCompletedAll = doneCount >= ASAHI_DELIVERY_STOPS.length && !prev[stop.id];
+        const prevMap = deliveredStopsRef.current || {};
+        const nextMap = { ...prevMap, [stop.id]: { perfect } };
+        deliveredStopsRef.current = nextMap;
+        setDeliveredStopsMap(nextMap);
 
-            commitGameState((gs) => ({
-                ...gs,
-                stars: (gs.stars || 0) + (justCompletedAll ? 6 : 1),
-                fluency: (gs.fluency || 0) + (justCompletedAll ? 30 : 8),
-                asahiShiftCompleted: gs.asahiShiftCompleted || justCompletedAll,
-                dailyShift: {
-                    ...(gs.dailyShift || createFreshDailyShift(gs.day || 1)),
-                    deliveredAll: (gs.dailyShift?.deliveredAll || false) || justCompletedAll,
-                },
-            }));
-            if (awardXP) awardXP(justCompletedAll ? 30 : 8, 'kaiwa');
-            if (justCompletedAll) {
-                showToast('🎉 完配 12/12! Hãy chọn về tiệm chấm công tan ca ngay hoặc cắn giờ để tính lương ngày!', 'success');
-                setTimeout(() => setActiveTimecard(true), 700);
-            }
-            return nextMap;
-        });
+        const doneCount = ASAHI_DELIVERY_STOPS.filter((s) => Boolean(nextMap[s.id])).length;
+        const justCompletedAll = doneCount >= ASAHI_DELIVERY_STOPS.length && !prevMap[stop.id];
+
+        commitGameState((gs) => ({
+            ...gs,
+            stars: (gs.stars || 0) + (justCompletedAll ? 6 : 1),
+            fluency: (gs.fluency || 0) + (justCompletedAll ? 30 : 8),
+            asahiShiftCompleted: gs.asahiShiftCompleted || justCompletedAll,
+            dailyShift: {
+                ...(gs.dailyShift || createFreshDailyShift(gs.day || 1)),
+                deliveredAll: (gs.dailyShift?.deliveredAll || false) || justCompletedAll,
+            },
+        }));
+        if (awardXP) awardXP(justCompletedAll ? 30 : 8, 'kaiwa');
+        if (justCompletedAll) {
+            showToast('🎉 完配 12/12! Hãy chọn về tiệm chấm công tan ca ngay hoặc cắn giờ để tính lương ngày!', 'success');
+            setTimeout(() => setActiveTimecard(true), 700);
+        }
     }, [commitGameState, awardXP]);
 
     const handleCompleteMansion = useCallback(({ stop, usedByBrand = {} }) => {
@@ -592,7 +859,7 @@ const JapanLifeScreen = ({
         setNewspaperThrowEvent({
             seq: Date.now(),
             toPos: stop.mailboxPos,
-            wrappedRain: stop.stopKind === 'mansion_stairs',
+            wrappedRain: Boolean(isRainyDay && stop.stopKind === 'mansion_stairs'),
             withFlyers: true,
             count: 2,
         });
@@ -603,31 +870,32 @@ const JapanLifeScreen = ({
             });
             return next;
         });
-        setDeliveredStopsMap((prev) => {
-            const nextMap = { ...prev, [stop.id]: { perfect: true } };
-            const doneCount = ASAHI_DELIVERY_STOPS.filter((s) => Boolean(nextMap[s.id])).length;
-            const justCompletedAll = doneCount >= ASAHI_DELIVERY_STOPS.length && !prev[stop.id];
+        const prevMap = deliveredStopsRef.current || {};
+        const nextMap = { ...prevMap, [stop.id]: { perfect: true } };
+        deliveredStopsRef.current = nextMap;
+        setDeliveredStopsMap(nextMap);
 
-            commitGameState((gs) => ({
-                ...gs,
-                stars: (gs.stars || 0) + (justCompletedAll ? 6 : 2),
-                fluency: (gs.fluency || 0) + (justCompletedAll ? 30 : 16),
-                asahiShiftCompleted: gs.asahiShiftCompleted || justCompletedAll,
-                dailyShift: {
-                    ...(gs.dailyShift || createFreshDailyShift(gs.day || 1)),
-                    deliveredAll: (gs.dailyShift?.deliveredAll || false) || justCompletedAll,
-                },
-            }));
-            if (awardXP) awardXP(justCompletedAll ? 30 : 16, 'kaiwa');
-            if (justCompletedAll) {
-                showToast('🎉 完配 12/12! Bấm chọn kết thúc ca để chấm công tan ca & nhận lương ngày!', 'success');
-                setTimeout(() => setActiveTimecard(true), 700);
-            } else {
-                showToast(`🏢 Đã giao xong toàn bộ tòa ${stop.houseName}! (+★2)`, 'success');
-            }
-            return nextMap;
-        });
-    }, [commitGameState, awardXP]);
+        const doneCount = ASAHI_DELIVERY_STOPS.filter((s) => Boolean(nextMap[s.id])).length;
+        const justCompletedAll = doneCount >= ASAHI_DELIVERY_STOPS.length && !prevMap[stop.id];
+
+        commitGameState((gs) => ({
+            ...gs,
+            stars: (gs.stars || 0) + (justCompletedAll ? 6 : 2),
+            fluency: (gs.fluency || 0) + (justCompletedAll ? 30 : 16),
+            asahiShiftCompleted: gs.asahiShiftCompleted || justCompletedAll,
+            dailyShift: {
+                ...(gs.dailyShift || createFreshDailyShift(gs.day || 1)),
+                deliveredAll: (gs.dailyShift?.deliveredAll || false) || justCompletedAll,
+            },
+        }));
+        if (awardXP) awardXP(justCompletedAll ? 30 : 16, 'kaiwa');
+        if (justCompletedAll) {
+            showToast('🎉 完配 12/12! Bấm chọn kết thúc ca để chấm công tan ca & nhận lương ngày!', 'success');
+            setTimeout(() => setActiveTimecard(true), 700);
+        } else {
+            showToast(`🏢 Đã giao xong toàn bộ tòa ${stop.houseName}! (+★2)`, 'success');
+        }
+    }, [commitGameState, awardXP, isRainyDay]);
 
     const cycleTimeOfDay = () => {
         const order = ['auto', 'sunset', 'night', 'morning'];
@@ -659,11 +927,11 @@ const JapanLifeScreen = ({
             showToast(`"${vocabItem.front}" đã có sẵn trong Sổ tay SRS!`, 'info');
             return false;
         }
-        const folderName = locationTitle ? `Tadaima Tokyo — ${locationTitle}` : 'Tadaima Tokyo • Sống tại Nhật';
+        const folderName = locationTitle ? `Tadaima Kansai — ${locationTitle}` : 'Tadaima Kansai • Sống tại Nhật';
         let folderId = folders.find((f) => f?.name === folderName)?.id || null;
         if (!folderId && onAddFolder) {
             try {
-                folderId = await onAddFolder(folderName, 'Từ vựng sống tại Nhật từ thế giới 3D Tadaima Tokyo');
+                folderId = await onAddFolder(folderName, 'Từ vựng sống tại Nhật từ thế giới 3D Tadaima Kansai');
             } catch { /* fallback unfiled */ }
         }
         const ok = await handleSaveNewCard(buildGameCardPayload(vocabItem, folderId));
@@ -688,7 +956,7 @@ const JapanLifeScreen = ({
             showToast('Toàn bộ từ vựng này đã có sẵn trong Sổ tay SRS!', 'info');
             return;
         }
-        const folderName = `Tadaima Tokyo — ${location.title || location.name}`;
+        const folderName = `Tadaima Kansai — ${location.title || location.name}`;
         let folderId = folders.find((f) => f?.name === folderName)?.id || null;
         if (!folderId && onAddFolder) {
             try {
@@ -708,13 +976,26 @@ const JapanLifeScreen = ({
         }
     }, [handleSaveNewCard, existingFrontSet, folders, onAddFolder, soundEnabled]);
 
-    // Real QuizKi SRS Card Rating
-    const handleRateCardSrs = useCallback(async (cardId, rating) => {
+    // Real QuizKi SRS Card Rating (forwards full Anki payload identical to external SRSVocabScreen!)
+    const handleRateCardSrs = useCallback(async (cardId, ratingOrData) => {
         if (!onUpdateVocabSrsRating || !cardId) return;
-        const xpReward = await onUpdateVocabSrsRating(cardId, rating);
+        const xpReward = await onUpdateVocabSrsRating(cardId, ratingOrData);
         if (awardXP && xpReward > 0) awardXP(xpReward, 'srs_vocab');
         window.dispatchEvent(new Event('srs-updated'));
     }, [onUpdateVocabSrsRating, awardXP]);
+
+    // Real QuizKi SRS Undo (reverts exact card fields & dailyActivity identical to external SRSVocabScreen!)
+    const handleRevertCardSrs = useCallback(async (cardId, prevSrsFields) => {
+        if (!onRevertVocabSrsRating || !cardId || !prevSrsFields) return;
+        await onRevertVocabSrsRating(cardId, prevSrsFields);
+        window.dispatchEvent(new Event('srs-updated'));
+    }, [onRevertVocabSrsRating]);
+
+    const handleSaveCardMnemonic = useCallback(async (card, newText) => {
+        const cardId = typeof card === 'object' ? (card?.id || card?.cardId) : card;
+        if (!cardId || !handleUpdateCard) return;
+        await handleUpdateCard(cardId, { userMnemonic: newText, mnemonic: newText, customMnemonic: newText });
+    }, [handleUpdateCard]);
 
     // Finish 3D Character Creator & enter Fullscreen World
     const handleFinishSetup = ({ character, mode }) => {
@@ -748,9 +1029,19 @@ const JapanLifeScreen = ({
                 setTimeout(() => setAutoWalkRequest({ hotspotId: 'asahi_timecard', seq: Date.now() }), 280);
                 return;
             }
+            if (!shift.busuPrepared) {
+                if (soundEnabled) sfxFailThud();
+                showToast('🔒 Hãy tới Bàn Bộ Số (部数表) đếm đủ 7 đầu báo trước khi ra khu phát!', 'warning');
+                if (activeZone.id !== 'asahi_shop') {
+                    commitGameState((prev) => ({ ...prev, activeZoneId: 'asahi_shop' }));
+                }
+                setOpenPanel(null);
+                setTimeout(() => setAutoWalkRequest({ hotspotId: 'asahi_busu_table', seq: Date.now() }), 280);
+                return;
+            }
             if (!shift.preppedPapers) {
                 if (soundEnabled) sfxFailThud();
-                showToast(`🔒 Giỏ xe chưa có báo! Hãy chuẩn bị 7 đầu báo tại Máy Lồng Báo (丁合機) trước khi ra khu phát!`, 'warning');
+                showToast('🔒 Giỏ xe chưa có báo! Hãy bê báo sang Máy Lồng Báo (丁合機) trước khi ra khu phát!', 'warning');
                 if (activeZone.id !== 'asahi_shop') {
                     commitGameState((prev) => ({ ...prev, activeZoneId: 'asahi_shop' }));
                 }
@@ -760,6 +1051,7 @@ const JapanLifeScreen = ({
             }
         }
         stopGameAiVoice();
+        setSeatedSpot(null);
         setActiveHotspot(null);
         setActiveAsahiPrep(null);
         setActiveVending(null);
@@ -767,6 +1059,11 @@ const JapanLifeScreen = ({
         setActiveSleepModal(false);
         setActiveCookModal(false);
         setActiveSchoolClass(null);
+        setActiveBillsModal(false);
+        setActiveTrashModal(false);
+        setActiveRoomShop(false);
+        setActiveShukin(false);
+        setSelectedRemotePlayer(null);
         setShowSettingsMenu(false);
         setActiveDeliveryStop(null);
         setActiveMansionStop(null);
@@ -791,6 +1088,29 @@ const JapanLifeScreen = ({
             }
             return;
         }
+        if (hs.type === 'seat' && hs.seat) {
+            setSeatedSpot(hs.seat);
+            if (soundEnabled) playChairSitSfx();
+            showToast(`🪑 Đã ngồi vào ${hs.seat.label}! Bấm WASD hoặc nút Đứng dậy để rời ghế.`, 'info');
+            return;
+        }
+        setSeatedSpot(null);
+        if (hs.type === 'bills') {
+            setActiveBillsModal(true);
+            return;
+        }
+        if (hs.type === 'trash_drop') {
+            setActiveTrashModal(true);
+            return;
+        }
+        if (hs.type === 'room_shop') {
+            setActiveRoomShop(true);
+            return;
+        }
+        if (hs.type === 'shukin') {
+            setActiveShukin(true);
+            return;
+        }
         if (hs.type === 'vending') {
             setActiveVending(hs);
             return;
@@ -813,6 +1133,31 @@ const JapanLifeScreen = ({
         }
         if (hs.type === 'travel' && hs.targetZone) {
             if (soundEnabled && hs.id === 'st_gate') playSuicaBeep();
+            // Authentic Asahi loading interaction: visibly load carried newspaper stack onto the Honda Super Cub before riding out!
+            if (hs.id === 'asahi_cub_bike' && !gameState.dailyShift?.loadedOntoCub) {
+                if (soundEnabled) {
+                    playNewspaperRustleSfx();
+                    setTimeout(() => playScooterStartSfx(), 260);
+                }
+                setNewspaperThrowEvent({
+                    seq: Date.now(),
+                    toPos: [4.6, 0.25, -1.2],
+                    wrappedRain: isRainyDay,
+                    withFlyers: true,
+                    count: 2,
+                });
+                commitGameState((prev) => ({
+                    ...prev,
+                    completedHotspots: { ...prev.completedHotspots, [hs.id]: true },
+                    dailyShift: {
+                        ...(prev.dailyShift || createFreshDailyShift(prev.day || 1)),
+                        loadedOntoCub: true,
+                    },
+                }));
+                showToast('🛵 Đã chất đủ báo lên giỏ Honda Super Cub! Khởi hành ra Khu Phố Phát Báo Osaka...', 'success');
+                setTimeout(() => handleSwitchZone(hs.targetZone), 780);
+                return;
+            }
             if (soundEnabled && hs.id === 'asahi_cub_bike') playScooterStartSfx();
             commitGameState((prev) => ({
                 ...prev,
@@ -825,42 +1170,77 @@ const JapanLifeScreen = ({
             setOpenPanel('srs');
             return;
         }
-        if (hs.type === 'asahi_prep') {
+        if (hs.type === 'asahi_busu' || hs.type === 'asahi_prep') {
             setActiveAsahiPrep(hs);
             return;
         }
         setActiveHotspot(hs);
-    }, [gameState, commitGameState, soundEnabled, handleAdvanceNextDay]);
+    }, [gameState, commitGameState, soundEnabled, handleAdvanceNextDay, isRainyDay]);
 
-    const handleCompleteHotspot = ({ hotspot, earnedXp, stars, preparedStock }) => {
+    const handleCompleteHotspot = ({ hotspot, stageCompleted, earnedXp, stars, preparedStock }) => {
         const granted = hotspot.grantsItem || null;
         const spendInfo = HOTSPOT_EXPERIENCE_COSTS[hotspot.id] || null;
         const canSpend = spendInfo && (gameState.yen || 0) >= spendInfo.costYen;
         if (preparedStock) {
             setPaperStock({ ...preparedStock });
         }
-        commitGameState((prev) => ({
-            ...prev,
-            yen: canSpend ? Math.max(0, (prev.yen || 0) - spendInfo.costYen) : (prev.yen || 0),
-            stars: (prev.stars || 0) + stars,
-            fluency: (prev.fluency || 0) + 18,
-            completedHotspots: { ...prev.completedHotspots, [hotspot.id]: true },
-            documents: granted ? Array.from(new Set([...(prev.documents || []), granted])) : (prev.documents || []),
-            dailyShift: preparedStock
-                ? { ...(prev.dailyShift || createFreshDailyShift(prev.day || 1)), preppedPapers: true }
-                : prev.dailyShift,
-        }));
+        commitGameState((prev) => {
+            const curShift = prev.dailyShift || createFreshDailyShift(prev.day || 1);
+            const nextShift = stageCompleted === 'busu'
+                ? { ...curShift, busuPrepared: true }
+                : (stageCompleted === 'orikomi' || preparedStock)
+                    ? { ...curShift, busuPrepared: true, preppedPapers: true }
+                    : curShift;
+            return {
+                ...prev,
+                yen: canSpend ? Math.max(0, (prev.yen || 0) - spendInfo.costYen) : (prev.yen || 0),
+                stars: (prev.stars || 0) + stars,
+                fluency: (prev.fluency || 0) + 18,
+                completedHotspots: { ...prev.completedHotspots, [hotspot.id]: true },
+                documents: granted ? Array.from(new Set([...(prev.documents || []), granted])) : (prev.documents || []),
+                dailyShift: nextShift,
+            };
+        });
         if (awardXP) awardXP(earnedXp, 'kaiwa');
         setActiveHotspot(null);
         setActiveAsahiPrep(null);
+
+        // Determine if this hotspot is part of a sequenced chain (e.g. Airport Arrival or Asahi Prep -> Folding -> Super Cub!)
+        const nextSeqId = SEQUENCED_NEXT_HOTSPOT[hotspot.id] || null;
+        const nextSeqHs = nextSeqId ? activeZone.hotspots.find((h) => h.id === nextSeqId) : null;
+        const shouldAutoWalkNext = Boolean(
+            nextSeqHs && (
+                nextSeqHs.type === 'travel'
+                || nextSeqHs.type === 'asahi_prep'
+                || nextSeqHs.type === 'asahi_busu'
+                || !gameState.completedHotspots?.[nextSeqId]
+            )
+        );
+
         if (granted) {
+            if (shouldAutoWalkNext) pendingAutoWalkRef.current = nextSeqId;
             setDocumentModal(granted);
-        } else if (preparedStock) {
-            showToast(`📰 Đã chuẩn bị đủ ${getTotalBusuCount(preparedStock)} tờ (7 đầu báo)! Giờ bạn có thể lên xe Honda Super Cub xuất phát!`, 'success');
+        } else if (stageCompleted === 'busu') {
+            showToast(`📋 Đã chia đủ ${getTotalBusuCount(preparedStock || SHIFT_BUSU_SHEET)} tờ (7 đầu báo)! Nhân vật đang bê báo sang Máy Lồng Báo (丁合機)...`, 'success');
+            setTimeout(() => setAutoWalkRequest({ hotspotId: 'asahi_orikomi_table', seq: Date.now() }), 340);
+        } else if (stageCompleted === 'orikomi' || preparedStock) {
+            showToast(
+                isRainyDay
+                    ? '🌧️ Đã lồng tờ rơi & bọc nilong mưa xong! Nhân vật đang bê báo ra chất lên xe Super Cub...'
+                    : '☀️ Trời tạnh ráo — đã lồng tờ rơi xong! Nhân vật đang bê báo ra chất lên xe Super Cub...',
+                'success'
+            );
+            setTimeout(() => setAutoWalkRequest({ hotspotId: 'asahi_cub_bike', seq: Date.now() }), 360);
         } else if (canSpend) {
             showToast(`Hoàn thành "${hotspot.title}" (-¥${spendInfo.costYen.toLocaleString()} ${spendInfo.label}) • +★${stars}`, 'success');
+            if (shouldAutoWalkNext) {
+                setTimeout(() => setAutoWalkRequest({ hotspotId: nextSeqId, seq: Date.now() }), 460);
+            }
         } else {
             showToast(`Hoàn thành "${hotspot.title}"! +★${stars} & +${earnedXp} XP`, 'success');
+            if (shouldAutoWalkNext) {
+                setTimeout(() => setAutoWalkRequest({ hotspotId: nextSeqId, seq: Date.now() }), 460);
+            }
         }
     };
 
@@ -895,230 +1275,74 @@ const JapanLifeScreen = ({
         showToast(`Đã mua ${item.icon} ${item.name}!`, 'success');
     };
 
-    const srsShiftCards = srsQueues.dueCards.length > 0
-        ? srsQueues.dueCards
-        : [...srsQueues.allJaCards].sort(() => Math.random() - 0.5);
+    const srsShiftCards = useMemo(() => (
+        srsQueues.dueCards.length > 0
+            ? srsQueues.dueCards
+            : [...srsQueues.allJaCards].sort(() => Math.random() - 0.5)
+    ), [srsQueues.dueCards, srsQueues.allJaCards]);
 
-    // Shared Modals (Travel, SRS, Vocab/Bag, Zairyu Document) rendered above both Lobby & Fullscreen World
+    // Shared Modals extracted cleanly into JapanLifeSharedModals
     const renderSharedModals = () => (
-        <>
-            {openPanel === 'travel' && (
-                <div className="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-                    <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 p-5 shadow-2xl space-y-4 max-h-[85dvh] overflow-y-auto">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                                    <Compass className="w-5 h-5 text-orange-500" /> Đi đâu ở Kansai – Osaka? ({WORLD_ZONES.length} khu 3D)
-                                </h3>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">Chọn khu vực để dịch chuyển nhân vật 3D tới ngay</p>
-                            </div>
-                            <button type="button" onClick={() => setOpenPanel(null)} className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer">
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-                        <div className="space-y-2.5">
-                            {WORLD_ZONES.map((z) => {
-                                const isHere = z.id === activeZone.id;
-                                const doneSpots = z.hotspots.filter((h) => (h.type === 'dialogue' || h.type === 'asahi_prep') && gameState.completedHotspots?.[h.id]).length;
-                                const totalSpots = z.hotspots.filter((h) => h.type === 'dialogue' || h.type === 'asahi_prep').length;
-                                return (
-                                    <button
-                                        key={z.id}
-                                        type="button"
-                                        onClick={() => handleSwitchZone(z.id)}
-                                        className={`w-full text-left p-3.5 rounded-2xl border-2 border-b-4 transition-all cursor-pointer flex items-center justify-between gap-3 active:translate-y-0.5 ${
-                                            isHere
-                                                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-900 dark:text-emerald-100'
-                                                : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-sky-50 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white'
-                                        }`}
-                                    >
-                                        <div className="flex items-center gap-3 min-w-0">
-                                            <span className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-2xl shrink-0">{z.badge}</span>
-                                            <div className="min-w-0">
-                                                <div className="flex items-center gap-1.5 flex-wrap">
-                                                    <span className="font-black text-sm">{z.name}</span>
-                                                    <span className="text-[10px] font-japanese font-bold text-slate-500 dark:text-slate-400">{z.jaName}</span>
-                                                    <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-black">{z.level}</span>
-                                                </div>
-                                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">{z.subtitle}</p>
-                                            </div>
-                                        </div>
-                                        <div className="text-right shrink-0">
-                                            {isHere ? (
-                                                <span className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-[10px] font-black">Đang ở đây</span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-600 dark:text-emerald-400">
-                                                    {doneSpots}/{totalSpots} <CheckCircle2 className="w-3.5 h-3.5" />
-                                                </span>
-                                            )}
-                                        </div>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {openPanel === 'srs' && (
-                <div className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-                    <div className="w-full max-w-3xl my-auto">
-                        <JapanSrsEncounterModal
-                            queueCards={srsShiftCards}
-                            allJaCards={srsQueues.allJaCards}
-                            isDueQueue={srsQueues.dueCards.length > 0}
-                            soundEnabled={soundEnabled}
-                            onRateCardSrs={handleRateCardSrs}
-                            onBack={() => setOpenPanel(null)}
-                            onCompleteShift={handleCompleteSrsShift}
-                        />
-                    </div>
-                </div>
-            )}
-
-            {(openPanel === 'vocab' || openPanel === 'bag') && (
-                <div className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-                    <div className="w-full max-w-4xl max-h-[88dvh] overflow-y-auto rounded-3xl bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xl space-y-4">
-                        <div className="flex items-center justify-between gap-2">
-                            <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                                <Sparkles className="w-5 h-5 text-emerald-500" />
-                                {openPanel === 'bag' ? 'Túi giấy tờ & Tiệm Konbini' : 'Sổ tay Từ vựng Tokyo & Đồng bộ SRS'}
-                            </h3>
-                            <button type="button" onClick={() => setOpenPanel(null)} className="p-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer">
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-                        {openPanel === 'bag' && (
-                            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 space-y-2.5">
-                                <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">🎴 Giấy tờ sống tại Nhật đã nhận</h4>
-                                <div className="flex flex-wrap gap-2">
-                                    {gameState.documents?.includes('zairyu_card') ? (
-                                        <button type="button" onClick={() => setDocumentModal('zairyu_card')} className="px-3.5 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-300 dark:border-sky-800 text-sky-800 dark:text-sky-200 text-xs font-black cursor-pointer">
-                                            🪪 Xem Thẻ cư trú (在留カード)
-                                        </button>
-                                    ) : (
-                                        <span className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold">
-                                            🔒 Thẻ cư trú 在留カード (Hoàn thành Quầy A4 Sân bay Kansai KIX)
-                                        </span>
-                                    )}
-                                    {gameState.documents?.includes('suica_card') ? (
-                                        <button type="button" onClick={() => setDocumentModal('suica_card')} className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-black cursor-pointer">
-                                            🦆 Xem Thẻ tàu ICOCA Kansai
-                                        </button>
-                                    ) : (
-                                        <span className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold">
-                                            🔒 Thẻ ICOCA Kansai (Nạp thẻ tại Ga JR Osaka 3D)
-                                        </span>
-                                    )}
-                                    {gameState.documents?.includes('asahi_staff_card') ? (
-                                        <button type="button" onClick={() => setDocumentModal('asahi_staff_card')} className="px-3.5 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-300 dark:border-sky-800 text-sky-800 dark:text-sky-200 text-xs font-black cursor-pointer">
-                                            📰 Xem Thẻ Báo ASAHI Osaka (ASA)
-                                        </button>
-                                    ) : (
-                                        <span className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold">
-                                            🔒 Thẻ Báo ASAHI (Điểm danh Sở trưởng Saito tại Tiệm Báo ASAHI Osaka)
-                                        </span>
-                                    )}
-                                    {gameState.documents?.includes('arubaito_badge') ? (
-                                        <button type="button" onClick={() => setDocumentModal('arubaito_badge')} className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-black cursor-pointer">
-                                            ☕ Xem Thẻ Starbucks Namba
-                                        </button>
-                                    ) : (
-                                        <span className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold">
-                                            🔒 Thẻ Starbucks Namba (Gọi Matcha cùng Barista Haruka)
-                                        </span>
-                                    )}
-                                    {gameState.documents?.includes('health_insurance') ? (
-                                        <button type="button" onClick={() => setDocumentModal('health_insurance')} className="px-3.5 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-300 dark:border-teal-800 text-teal-800 dark:text-teal-200 text-xs font-black cursor-pointer">
-                                            🏥 Xem Thẻ Bảo hiểm Y tế Osaka (保険証)
-                                        </button>
-                                    ) : (
-                                        <span className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold">
-                                            🔒 Thẻ Bảo hiểm Y tế (Đăng ký địa chỉ tại Ủy ban Quận Tennoji)
-                                        </span>
-                                    )}
-                                    {gameState.documents?.includes('meishi_card') ? (
-                                        <button type="button" onClick={() => setDocumentModal('meishi_card')} className="px-3.5 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-300 dark:border-sky-800 text-sky-800 dark:text-sky-200 text-xs font-black cursor-pointer">
-                                            💼 Xem Danh thiếp Kansai Shoji (名刺)
-                                        </button>
-                                    ) : (
-                                        <span className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold">
-                                            🔒 Danh thiếp 名刺 (Trao danh thiếp tại Văn phòng Umeda Osaka)
-                                        </span>
-                                    )}
-                                    {gameState.documents?.includes('matsuri_omamori') ? (
-                                        <button type="button" onClick={() => setDocumentModal('matsuri_omamori')} className="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-black cursor-pointer">
-                                            🧧 Xem Bùa Đỗ JLPT Đền Osaka Tenmangu
-                                        </button>
-                                    ) : (
-                                        <span className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold">
-                                            🔒 Bùa Đỗ JLPT Osaka Tenmangu (Rút quẻ Omikuji tại Lễ hội Tenjin)
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-                        <JapanPocketVocabDrawer
-                            key={openPanel}
-                            activeSubTab={openPanel === 'bag' ? 'shop' : 'vocab'}
-                            gameState={gameState}
-                            existingFrontSet={existingFrontSet}
-                            onSaveSingleVocab={handleSaveSingleVocab}
-                            onSaveChapterToSrs={handleSaveChapterToSrs}
-                            onBuyShopItem={handleBuyShopItem}
-                        />
-                    </div>
-                </div>
-            )}
-
-            {openPanel === 'story' && (
-                <JapanStoryJournalModal
-                    storyProgress={storyProgress}
-                    onJumpToObjective={(obj) => {
-                        if (screenMode === 'lobby') setScreenMode(gameState.character ? 'world' : 'creator');
-                        handleJumpToStoryObjective(obj);
-                    }}
-                    onClaimChapter={(ch) => {
-                        setOpenPanel(null);
-                        setStoryCutscene({ chapter: ch, mode: 'complete' });
-                    }}
-                    onClose={() => setOpenPanel(null)}
-                />
-            )}
-
-            {openPanel === 'graphics' && (
-                <JapanGraphicsSettingsModal
-                    graphicsSettings={graphicsSettings}
-                    onChangeGraphics={handleChangeGraphics}
-                    onClose={() => setOpenPanel(null)}
-                />
-            )}
-
-            {openPanel === 'online' && (
-                <JapanOnlineSocialModal
-                    zoneName={activeZone.name}
-                    onlineStatus={onlineStatus}
-                    remotePlayers={remotePlayers}
-                    messages={onlineMessages}
-                    localName={gameState.character?.name || profile?.displayName || 'Bạn'}
-                    soundEnabled={soundEnabled}
-                    onSendEmote={handleSendOnlineEmote}
-                    onSendChat={handleSendOnlineChat}
-                    onGreetPlayer={handleGreetRemotePlayer}
-                    onClose={() => setOpenPanel(null)}
-                />
-            )}
-
-            <JapanStoryCutsceneModal
-                chapter={storyCutscene?.chapter}
-                mode={storyCutscene?.mode}
-                soundEnabled={soundEnabled}
-                onClaimAndContinue={handleClaimStoryChapter}
-                onClose={() => setStoryCutscene(null)}
-            />
-
-            <JapanDocumentModal itemType={documentModal} character={gameState.character} documents={gameState.documents || []} onClose={() => setDocumentModal(null)} />
-        </>
+        <JapanLifeSharedModals
+            userId={userId}
+            awardXP={awardXP}
+            openPanel={openPanel}
+            setOpenPanel={setOpenPanel}
+            activeZone={activeZone}
+            gameState={gameState}
+            screenMode={screenMode}
+            setScreenMode={setScreenMode}
+            profile={profile}
+            soundEnabled={soundEnabled}
+            storyProgress={storyProgress}
+            graphicsSettings={graphicsSettings}
+            srsShiftCards={srsShiftCards}
+            srsQueues={srsQueues}
+            existingFrontSet={existingFrontSet}
+            onlineStatus={onlineStatus}
+            allOnlinePlayers={allOnlinePlayers}
+            sameZonePlayers={sameZonePlayers}
+            onlineMessages={onlineMessages}
+            micEnabled={micEnabled}
+            isMicSpeaking={isMicSpeaking}
+            voicePeersCount={voicePeersCount}
+            localMpUid={localMpUid}
+            lineInitialThread={lineInitialThread}
+            setLineInitialThread={setLineInitialThread}
+            storyCutscene={storyCutscene}
+            setStoryCutscene={setStoryCutscene}
+            documentModal={documentModal}
+            onOpenDocumentModal={(id) => setDocumentModal(id)}
+            onCloseDocumentModal={() => {
+                setDocumentModal(null);
+                if (pendingAutoWalkRef.current) {
+                    const targetId = pendingAutoWalkRef.current;
+                    pendingAutoWalkRef.current = null;
+                    setTimeout(() => setAutoWalkRequest({ hotspotId: targetId, seq: Date.now() }), 320);
+                }
+            }}
+            onSwitchZone={handleSwitchZone}
+            onRateCardSrs={handleRateCardSrs}
+            onRevertCardSrs={handleRevertCardSrs}
+            onRefreshCards={onRefreshCards}
+            onSaveCardAudio={handleSaveCardAudio}
+            onSaveCardMnemonic={handleSaveCardMnemonic}
+            onCompleteSrsShift={handleCompleteSrsShift}
+            onSaveSingleVocab={handleSaveSingleVocab}
+            onSaveChapterToSrs={handleSaveChapterToSrs}
+            onBuyShopItem={handleBuyShopItem}
+            onJumpToStoryObjective={handleJumpToStoryObjective}
+            onClaimStoryChapter={handleClaimStoryChapter}
+            onChangeGraphics={handleChangeGraphics}
+            onToggleMic={handleToggleMic}
+            onSendOnlineEmote={handleSendOnlineEmote}
+            onSendOnlineChat={handleSendOnlineChat}
+            onGreetRemotePlayer={handleGreetRemotePlayer}
+            onChallengeDuel={handleChallengeDuel}
+            onAddLineFriend={handleAddLineFriend}
+            onOpenLineWithThread={handleOpenLineWithThread}
+            onAutoWalkHotspot={(hsId) => setAutoWalkRequest({ hotspotId: hsId, seq: Date.now() })}
+        />
     );
 
     // 1. OUTSIDE START LOBBY (Normal QuizKi layout)
@@ -1163,11 +1387,13 @@ const JapanLifeScreen = ({
                             <LogOut className="w-3.5 h-3.5" /> Quay lại sảnh ngoài
                         </button>
                     </div>
-                    <JapanCharacterCreator3D
-                        initialCharacter={gameState.character}
-                        defaultName={profile?.displayName || 'Học viên'}
-                        onFinishSetup={handleFinishSetup}
-                    />
+                    <Suspense fallback={<Fullscreen3DFallback label="Đang tải phòng tạo nhân vật 3D..." />}>
+                        <JapanCharacterCreator3D
+                            initialCharacter={gameState.character}
+                            defaultName={profile?.displayName || 'Học viên'}
+                            onFinishSetup={handleFinishSetup}
+                        />
+                    </Suspense>
                 </div>
             </div>,
             document.body
@@ -1177,6 +1403,7 @@ const JapanLifeScreen = ({
     // 3. TRUE FULLSCREEN 3D INTERACTIVE WORLD (Exact viewport bounds via Portal — zero clipping)
     return createPortal(
         <div className="fixed inset-0 z-[90] bg-slate-950 overflow-hidden">
+            <Suspense fallback={<Fullscreen3DFallback label={`Đang dựng thế giới 3D ${activeZone.name}...`} />}>
             <Japan3DViewport
                 zone={activeZone}
                 character={gameState.character}
@@ -1185,7 +1412,7 @@ const JapanLifeScreen = ({
                 graphicsPresetId={graphicsSettings.presetId}
                 showFps={graphicsSettings.showFps}
                 soundEnabled={soundEnabled}
-                activeHotspot={activeHotspot || activeAsahiPrep || activeVending || (activeTimecard ? { id: 'timecard' } : null) || (activeSleepModal ? { id: 'sleep' } : null) || (activeCookModal ? { id: 'cook' } : null) || (activeSchoolClass ? { id: 'school_class' } : null) || (() => {
+                activeHotspot={activeHotspot || activeAsahiPrep || activeVending || (activeTimecard ? { id: 'timecard' } : null) || (activeSleepModal ? { id: 'sleep' } : null) || (activeCookModal ? { id: 'cook' } : null) || (activeSchoolClass ? { id: 'school_class' } : null) || (activeBillsModal ? { id: 'bills' } : null) || (activeTrashModal ? { id: 'trash_drop' } : null) || (activeRoomShop ? { id: 'room_shop' } : null) || (activeShukin ? { id: 'shukin' } : null) || (activeDuel ? { id: 'duel' } : null) || (() => {
                     const targetStop = activeDeliveryStop || activeMansionStop;
                     if (!targetStop) return null;
                     const [mx, , mz] = targetStop.mailboxPos;
@@ -1212,93 +1439,114 @@ const JapanLifeScreen = ({
                 onNearDeliveryStopChange={setNearDeliveryStop}
                 onPlayerTelemetry={handlePlayerTelemetry}
                 newspaperThrowEvent={newspaperThrowEvent}
-                remotePlayers={remotePlayers}
+                isRainyDay={isRainyDay}
+                carryingPapers={isCarryingPapersInShop}
+                ownedDecor={gameState.ownedDecor || []}
+                remotePlayers={sameZonePlayers}
                 localEmote={localEmote}
-                onClickRemotePlayer={handleGreetRemotePlayer}
+                seatedSpot={seatedSpot}
+                onStandUp={() => setSeatedSpot(null)}
+                isMicSpeaking={micEnabled && isMicSpeaking}
+                onClickRemotePlayer={(rp) => setSelectedRemotePlayer(rp)}
             />
+            </Suspense>
 
-            {/* TOP-LEFT COMPACT STATUS BAR (Day Calendar + Zone + Wallet + Stars + Slim Mission Bar) */}
-            <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-col gap-1.5 max-w-[calc(100%-220px)] sm:max-w-sm pointer-events-none">
-                <div className="flex items-center gap-1.5 flex-wrap pointer-events-auto">
-                    <span
-                        className="px-2.5 py-1 rounded-xl bg-sky-600/95 border border-sky-300/60 text-[11px] font-black text-white shadow-sm inline-flex items-center gap-1"
-                        title={dayStory.title}
-                    >
-                        <Calendar className="w-3 h-3 text-amber-300" />
-                        <span>Ngày {gameState.day || 1} ({dayStory.weekdayJa})</span>
-                    </span>
-                    <span className="px-2.5 py-1 rounded-xl bg-amber-50/95 dark:bg-slate-900/95 border border-amber-300 dark:border-amber-700 text-[11px] font-mono font-black text-amber-700 dark:text-amber-300 shadow-sm">
-                        ¥{(gameState.yen || 0).toLocaleString()}
-                    </span>
-                    <span className="hidden sm:inline-flex px-2 py-1 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-black text-emerald-700 dark:text-emerald-400 shadow-sm items-center gap-1">
-                        <Star className="w-3 h-3 text-amber-500 fill-amber-500" /> {gameState.stars || 0}
-                    </span>
-                </div>
+            {/* RESPONSIVE SINGLE-ROW TOP HUD (Zero overlap on narrow Mobile 360px & crisp on Desktop!) */}
+            <div className="absolute top-2 left-2 right-2 sm:top-3.5 sm:left-4 sm:right-4 z-20 flex items-start justify-between gap-1.5 pointer-events-none">
+                {/* Left Cluster: Compact Day + Weather + Wallet + Slim Mission Bar */}
+                <div className="flex flex-col gap-1 min-w-0 flex-1 max-w-[60vw] sm:max-w-sm">
+                    <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap pointer-events-auto">
+                        <span
+                            className="px-2 py-1 rounded-xl bg-sky-600/95 border border-sky-300/60 text-[10px] sm:text-[11px] font-black text-white shadow-sm inline-flex items-center gap-1 whitespace-nowrap"
+                            title={`${dayStory.title} • ${dayStory.weatherLabel}`}
+                        >
+                            <Calendar className="w-3 h-3 text-amber-300 shrink-0" />
+                            <span>N{gameState.day || 1} ({dayStory.weekdayJa})</span>
+                            <span>{isRainyDay ? '🌧️' : '☀️'}</span>
+                        </span>
+                        <span className="px-2 py-1 rounded-xl bg-amber-50/95 dark:bg-slate-900/95 border border-amber-300 dark:border-amber-700 text-[10px] sm:text-[11px] font-mono font-black text-amber-700 dark:text-amber-300 shadow-sm whitespace-nowrap">
+                            ¥{(gameState.yen || 0).toLocaleString()}
+                        </span>
+                        <span className="hidden md:inline-flex px-2 py-1 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-[11px] font-black text-emerald-700 dark:text-emerald-400 shadow-sm items-center gap-1">
+                            <Star className="w-3 h-3 text-amber-500 fill-amber-500" /> {gameState.stars || 0}
+                        </span>
+                    </div>
 
-                {!activeHotspot && !activeAsahiPrep && !activeDeliveryStop && !activeMansionStop && !activeVending && !activeTimecard && !activeSleepModal && !activeCookModal && !activeSchoolClass && (storyProgress.nextObjective || nextZoneMission) && (
-                    <div className="px-2.5 py-1.5 rounded-2xl bg-emerald-950/88 border border-emerald-500/50 text-white shadow-lg backdrop-blur-xs flex items-center justify-between gap-2 pointer-events-auto">
-                        <p className="text-[11px] font-bold text-white leading-snug line-clamp-1 min-w-0">
-                            <span className="text-amber-300 mr-1">Ch.{storyProgress.currentChapter.number}:</span>
-                            {storyProgress.nextObjective ? storyProgress.nextObjective.label : nextZoneMission.missionHint}
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (storyProgress.nextObjective) {
-                                    handleJumpToStoryObjective(storyProgress.nextObjective);
-                                } else if (nextZoneMission) {
-                                    setAutoWalkRequest({ hotspotId: nextZoneMission.id, seq: Date.now() });
+                    {!activeHotspot && !activeAsahiPrep && !activeShukin && !activeDuel && !activeDeliveryStop && !activeMansionStop && !activeVending && !activeTimecard && !activeSleepModal && !activeCookModal && !activeSchoolClass && !activeBillsModal && !activeTrashModal && !activeRoomShop && (
+                        <JapanDailyPlanCard
+                            dailyPlan={dailyPlan}
+                            onJumpToTask={(task) => {
+                                if (!task) return;
+                                if (task.zoneId && task.zoneId !== activeZone.id) {
+                                    handleSwitchZone(task.zoneId);
+                                    if (task.hotspotId) {
+                                        setTimeout(() => setAutoWalkRequest({ hotspotId: task.hotspotId, seq: Date.now() }), 340);
+                                    }
+                                } else if (task.hotspotId) {
+                                    setAutoWalkRequest({ hotspotId: task.hotspotId, seq: Date.now() });
                                 }
                             }}
-                            className="px-2.5 py-1 rounded-xl bg-orange-500 hover:bg-orange-400 border-b-2 border-orange-700 text-white text-[11px] font-black inline-flex items-center gap-1 cursor-pointer shrink-0"
-                        >
-                            <Footprints className="w-3 h-3" /> Đi
-                        </button>
-                    </div>
-                )}
-            </div>
+                            onClaimDailyReward={handleClaimDailyPlanReward}
+                        />
+                    )}
+                </div>
 
-            {/* SIMPLIFIED TOP-RIGHT TOOLBAR (ONLY 4 CLEAN BUTTONS: Online, Bản đồ, Cài đặt, Thoát!) */}
-            <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 flex items-center gap-1.5">
-                <button
-                    type="button"
-                    onClick={() => { setShowSettingsMenu(false); setOpenPanel('online'); }}
-                    className="px-2.5 py-1.5 rounded-xl bg-emerald-600/95 hover:bg-emerald-500 border border-emerald-300/70 text-white text-[11px] font-black shadow-sm inline-flex items-center gap-1 cursor-pointer"
-                    title="Gặp gỡ & Chat trực tuyến với người chơi QuizKi trong khu này"
-                >
-                    <Wifi className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{remotePlayers.length + 1}</span>
-                </button>
-                <button
-                    type="button"
-                    onClick={() => { setShowSettingsMenu(false); setOpenPanel('travel'); }}
-                    className="px-2.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-400 border-b-3 border-orange-700 text-white text-[11px] font-black shadow-sm inline-flex items-center gap-1 cursor-pointer"
-                    title="Chuyển khu vực (11 khu Kansai – Osaka)"
-                >
-                    <Compass className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Đi đâu</span>
-                </button>
-                <button
-                    type="button"
-                    onClick={() => setShowSettingsMenu((s) => !s)}
-                    className={`p-2 rounded-xl border shadow-sm cursor-pointer transition-colors ${
-                        showSettingsMenu
-                            ? 'bg-sky-600 border-sky-300 text-white'
-                            : 'bg-white/95 dark:bg-slate-900/95 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white'
-                    }`}
-                    title="Cài đặt (Áo, Đồ hoạ, Camera, Âm thanh, Đổi ngày)"
-                >
-                    <Settings className="w-4 h-4" />
-                </button>
-                <button
-                    type="button"
-                    onClick={exitToLobby}
-                    className="px-2.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 border-b-3 border-rose-700 text-white text-[11px] font-black shadow-sm inline-flex items-center gap-1 cursor-pointer active:translate-y-0.5"
-                    title="Thoát về màn hình bắt đầu"
-                >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Thoát</span>
-                </button>
+                {/* Right Cluster: Compact Mic, Global Online, Travel, Settings, Exit */}
+                <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 pointer-events-auto">
+                    <button
+                        type="button"
+                        onClick={handleToggleMic}
+                        className={`p-1.5 sm:p-2 rounded-xl border shadow-sm cursor-pointer transition-all ${
+                            micEnabled
+                                ? (isMicSpeaking
+                                    ? 'bg-emerald-500 border-emerald-200 text-white animate-pulse'
+                                    : 'bg-rose-500 hover:bg-rose-400 border-rose-300 text-white')
+                                : 'bg-white/95 dark:bg-slate-900/95 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                        }`}
+                        title={micEnabled ? `Micro đang BẬT (${voicePeersCount} người kết nối) — Bấm để tắt` : 'Bật Micro nói chuyện trực tiếp với người chơi cùng khu'}
+                    >
+                        {micEnabled ? <Mic className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <MicOff className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => { setShowSettingsMenu(false); setOpenPanel('online'); }}
+                        className="px-2 py-1.5 sm:px-2.5 rounded-xl bg-emerald-600/95 hover:bg-emerald-500 border border-emerald-300/70 text-white text-[10px] sm:text-[11px] font-black shadow-sm inline-flex items-center gap-1 cursor-pointer"
+                        title={`Tổng ${allOnlinePlayers.length + 1} người đang online toàn game (${sameZonePlayers.length + 1} người cùng khu này)`}
+                    >
+                        <Wifi className="w-3.5 h-3.5 text-amber-300" />
+                        <span>{allOnlinePlayers.length + 1}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => { setShowSettingsMenu(false); setOpenPanel('travel'); }}
+                        className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-orange-500 hover:bg-orange-400 border-b-2 sm:border-b-3 border-orange-700 text-white text-[11px] font-black shadow-sm inline-flex items-center gap-1 cursor-pointer"
+                        title={`Chuyển khu vực (${WORLD_ZONES.length} khu Kansai – Osaka)`}
+                    >
+                        <Compass className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Đi đâu</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setShowSettingsMenu((s) => !s)}
+                        className={`p-1.5 sm:p-2 rounded-xl border shadow-sm cursor-pointer transition-colors ${
+                            showSettingsMenu
+                                ? 'bg-sky-600 border-sky-300 text-white'
+                                : 'bg-white/95 dark:bg-slate-900/95 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white'
+                        }`}
+                        title="Cài đặt (Áo, Đồ hoạ, Camera, Âm thanh, Đổi ngày)"
+                    >
+                        <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={exitToLobby}
+                        className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 border-b-2 sm:border-b-3 border-rose-700 text-white text-[11px] font-black shadow-sm inline-flex items-center gap-1 cursor-pointer active:translate-y-0.5"
+                        title="Thoát về màn hình bắt đầu"
+                    >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Thoát</span>
+                    </button>
+                </div>
             </div>
 
             {showSettingsMenu && (
@@ -1324,9 +1572,55 @@ const JapanLifeScreen = ({
                 />
             )}
 
-            {/* SIMPLIFIED BOTTOM-RIGHT DOCK (ONLY 3 CLEAN BUTTONS: Truyện, SRS, Túi & Từ!) */}
-            {!activeHotspot && !activeAsahiPrep && !activeDeliveryStop && !activeMansionStop && !activeVending && !activeTimecard && !activeSleepModal && !activeCookModal && !activeSchoolClass && (
+            {/* INCOMING REAL-TIME 1v1 SRS DUEL INVITE BANNER */}
+            {incomingDuelInvite && !activeDuel && (
+                <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92vw] max-w-md rounded-2xl bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 border-2 border-amber-200 p-3 text-white shadow-2xl flex items-center justify-between gap-2.5 animate-fade-in">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <Swords className="w-5 h-5 text-amber-200 shrink-0 animate-bounce" />
+                        <div className="min-w-0">
+                            <p className="text-xs font-black truncate">
+                                {incomingDuelInvite.fromName || 'Học viên'} thách đấu SRS 5 câu!
+                            </p>
+                            <p className="text-[10px] text-amber-100">Trả lời nhanh 1v1 — Thắng nhận +★4 & +35 XP</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                            type="button"
+                            onClick={handleAcceptIncomingDuel}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 border-b-2 border-emerald-800 text-white text-[11px] font-black cursor-pointer"
+                        >
+                            Chiến!
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setIncomingDuelInvite(null)}
+                            className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+                            title="Bỏ qua"
+                        >
+                            <X className="w-3.5 h-3.5" />
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* SIMPLIFIED BOTTOM-RIGHT DOCK (LINE, Truyện, SRS, Túi & Từ!) */}
+            {!activeHotspot && !activeAsahiPrep && !activeShukin && !activeDuel && !activeDeliveryStop && !activeMansionStop && !activeVending && !activeTimecard && !activeSleepModal && !activeCookModal && !activeSchoolClass && !activeBillsModal && !activeTrashModal && (
                 <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 flex flex-col gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => handleOpenLineWithThread(null)}
+                        className="relative w-12 sm:w-13 py-1.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 border-2 border-b-4 border-emerald-800 text-white shadow-lg flex flex-col items-center justify-center gap-0.5 cursor-pointer active:translate-y-0.5"
+                        title="Mở ứng dụng LINE (Tin nhắn bạn bè, Sở trưởng, Trường, Hóa đơn & Lịch đổ rác)"
+                    >
+                        <MessageSquare className="w-4 h-4" />
+                        <span className="text-[9px] font-black leading-none">LINE</span>
+                        {lineUnreadCount > 0 && (
+                            <span className="absolute -top-1.5 -left-1.5 min-w-[18px] px-1 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-mono font-black border-2 border-white dark:border-slate-900">
+                                {lineUnreadCount}
+                            </span>
+                        )}
+                    </button>
                     <button type="button" onClick={() => setOpenPanel('story')} className="relative w-12 sm:w-13 py-1.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-b-4 border-emerald-700 text-white shadow-lg flex flex-col items-center justify-center gap-0.5 cursor-pointer active:translate-y-0.5">
                         <BookMarked className="w-4 h-4" />
                         <span className="text-[9px] font-black leading-none">Truyện</span>
@@ -1352,6 +1646,7 @@ const JapanLifeScreen = ({
                 <Japan3DDialogueOverlay
                     hotspot={activeHotspot}
                     zoneName={activeZone.name}
+                    playerGender={gameState.character?.gender || 'male'}
                     soundEnabled={soundEnabled}
                     existingFrontSet={existingFrontSet}
                     onSaveSingleVocab={handleSaveSingleVocab}
@@ -1363,10 +1658,103 @@ const JapanLifeScreen = ({
                 />
             )}
 
+            <Suspense fallback={null}>
+            {/* INTERACTIVE KONBINI UTILITY BILL PAYMENT MODAL (電気・水道・ガス・SIM 5G・家賃) */}
+            {activeBillsModal && (
+                <JapanUtilityBillsModal
+                    day={gameState.day || 1}
+                    yen={gameState.yen || 0}
+                    paidMap={gameState.utilityBillsPaid || {}}
+                    soundEnabled={soundEnabled}
+                    existingFrontSet={existingFrontSet}
+                    onPayBill={handlePayUtilityBill}
+                    onSaveSingleVocab={handleSaveSingleVocab}
+                    onClose={() => {
+                        stopGameAiVoice();
+                        setActiveBillsModal(false);
+                    }}
+                />
+            )}
+
+            {/* INTERACTIVE 3D APARTMENT DECOR SHOP MODAL */}
+            {activeRoomShop && (
+                <JapanRoomShopModal
+                    yen={gameState.yen || 0}
+                    ownedDecor={gameState.ownedDecor || []}
+                    soundEnabled={soundEnabled}
+                    onBuyDecor={handleBuyDecor}
+                    onClose={() => {
+                        stopGameAiVoice();
+                        setActiveRoomShop(false);
+                    }}
+                />
+            )}
+
+            {/* INTERACTIVE ONLINE REMOTE PLAYER ACTION MENU */}
+            {selectedRemotePlayer && (
+                <JapanRemotePlayerMenu
+                    player={selectedRemotePlayer}
+                    yen={gameState.yen || 0}
+                    isFriend={(gameState.lineFriends || []).some((f) => f.uid === selectedRemotePlayer.uid)}
+                    onGreet={handleGreetRemotePlayer}
+                    onGiftCoffee={handleGiftCoffeeToPlayer}
+                    onChallengeDuel={handleChallengeDuel}
+                    onAddLineFriend={handleAddLineFriend}
+                    onOpenLineDm={(uid) => handleOpenLineWithThread(uid)}
+                    onClose={() => setSelectedRemotePlayer(null)}
+                />
+            )}
+
+            {/* LIVE 1v1 SRS SPEED DUEL MODAL */}
+            {activeDuel && (
+                <JapanSrsDuelModal
+                    initialDuel={activeDuel}
+                    localUid={localMpUid}
+                    localName={gameState.character?.name || profile?.displayName || 'Bạn'}
+                    soundEnabled={soundEnabled}
+                    onFinishDuel={handleFinishDuel}
+                    onClose={() => {
+                        stopGameAiVoice();
+                        setActiveDuel(null);
+                    }}
+                />
+            )}
+
+            {/* INTERACTIVE MONTHLY NEWSPAPER COLLECTION MINI-GAME (集金・お釣り計算) */}
+            {activeShukin && (
+                <AsahiShukinModal
+                    soundEnabled={soundEnabled}
+                    existingFrontSet={existingFrontSet}
+                    onCompleteShukin={handleCompleteShukin}
+                    onSaveSingleVocab={handleSaveSingleVocab}
+                    onClose={() => {
+                        stopGameAiVoice();
+                        setActiveShukin(false);
+                    }}
+                />
+            )}
+
+            {/* INTERACTIVE OSAKA GARBAGE COLLECTION STATION MODAL (ゴミ集積所) */}
+            {activeTrashModal && (
+                <JapanTrashDropModal
+                    day={gameState.day || 1}
+                    trashDoneToday={Boolean(gameState.dailyShift?.trashDoneToday)}
+                    soundEnabled={soundEnabled}
+                    existingFrontSet={existingFrontSet}
+                    onCompleteTrashDrop={handleCompleteTrashDrop}
+                    onSaveSingleVocab={handleSaveSingleVocab}
+                    onClose={() => {
+                        stopGameAiVoice();
+                        setActiveTrashModal(false);
+                    }}
+                />
+            )}
+
             {/* LIVE ASAHI SUPER CUB DRIVING HUD, PROGRESSIVE 順路帳 & 7-BRAND MAILBOX DRAWER (asahi_route) */}
-            {activeZone.id === 'asahi_route' && !activeHotspot && !activeAsahiPrep && !activeMansionStop && !activeVending && !activeTimecard && (
+            {activeZone.id === 'asahi_route' && !activeHotspot && !activeAsahiPrep && !activeShukin && !activeDuel && !activeMansionStop && !activeVending && !activeTimecard && !activeTrashModal && !activeBillsModal && (
                 <AsahiDeliveryHud
                     isRiding={isRidingCub}
+                    isRainyDay={isRainyDay}
                     riderSpeed={riderTelemetry.speed}
                     playerPos={riderTelemetry}
                     deliveredMap={deliveredStopsMap}
@@ -1436,7 +1824,8 @@ const JapanLifeScreen = ({
                     onGoPrepPapers={() => {
                         setActiveTimecard(false);
                         if (activeZone.id !== 'asahi_shop') handleSwitchZone('asahi_shop');
-                        setTimeout(() => setAutoWalkRequest({ hotspotId: 'asahi_orikomi_table', seq: Date.now() }), 180);
+                        const targetHs = gameState.dailyShift?.busuPrepared ? 'asahi_orikomi_table' : 'asahi_busu_table';
+                        setTimeout(() => setAutoWalkRequest({ hotspotId: targetHs, seq: Date.now() }), 180);
                     }}
                     onGoDeliverRoute={() => {
                         setActiveTimecard(false);
@@ -1455,6 +1844,7 @@ const JapanLifeScreen = ({
                 <AsahiMansionModal
                     stop={activeMansionStop}
                     paperStock={paperStock}
+                    isRainyDay={isRainyDay}
                     soundEnabled={soundEnabled}
                     existingFrontSet={existingFrontSet}
                     onSaveSingleVocab={handleSaveSingleVocab}
@@ -1500,12 +1890,17 @@ const JapanLifeScreen = ({
                 />
             )}
 
-            {/* INTERACTIVE LANGUAGE SCHOOL CLASSROOM (REAL QUIZKI KANJI / BOOKS / GRAMMAR N5-N1 BY DAY!) */}
+            {/* INTERACTIVE LANGUAGE SCHOOL CLASSROOM (REAL QUIZKI KANJI / BOOKS / GRAMMAR + REAL UNIFIED SRS PERIOD!) */}
             {activeSchoolClass && (
                 <JapanLanguageSchoolModal
                     initialSubject={activeSchoolClass.subject || 'kanji'}
                     initialLevel={gameState.character?.level === 'N3+' ? 'N3' : (gameState.character?.level || 'N5')}
                     currentGameDay={gameState.day || 1}
+                    userId={userId}
+                    vocabDueCards={srsQueues.dueCards}
+                    vocabAllCards={srsQueues.allJaCards}
+                    onRateVocabSrs={handleRateCardSrs}
+                    awardXP={awardXP}
                     soundEnabled={soundEnabled}
                     existingFrontSet={existingFrontSet}
                     onSaveSingleVocab={handleSaveSingleVocab}
@@ -1513,14 +1908,22 @@ const JapanLifeScreen = ({
                     onClose={() => {
                         stopGameAiVoice();
                         setActiveSchoolClass(null);
+                        if (pendingAutoWalkRef.current) {
+                            const nextId = pendingAutoWalkRef.current;
+                            pendingAutoWalkRef.current = null;
+                            setTimeout(() => setAutoWalkRequest({ hotspotId: nextId, seq: Date.now() }), 300);
+                        }
                     }}
                 />
             )}
 
-            {/* INTERACTIVE ASAHI NEWSPAPER PREP MINI-GAME (部数表 -> 折り込み機 -> ビニール包装) */}
+            {/* INTERACTIVE ASAHI NEWSPAPER PREP MINI-GAME (Split: Bàn Bộ Số 部数表 -> Máy Lồng Báo 丁合機 + Conditional Rain Wrap!) */}
             {activeAsahiPrep && (
                 <AsahiPrepMiniGameModal
+                    key={`${activeAsahiPrep.id}_${isRainyDay ? 'rain' : 'dry'}`}
                     hotspot={activeAsahiPrep}
+                    mode={activeAsahiPrep.type === 'asahi_busu' ? 'busu' : 'orikomi'}
+                    isRainyDay={isRainyDay}
                     soundEnabled={soundEnabled}
                     existingFrontSet={existingFrontSet}
                     onSaveSingleVocab={handleSaveSingleVocab}
@@ -1531,6 +1934,7 @@ const JapanLifeScreen = ({
                     onComplete={handleCompleteHotspot}
                 />
             )}
+            </Suspense>
 
             {renderSharedModals()}
         </div>,

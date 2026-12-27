@@ -415,7 +415,7 @@ export const buildAirportScene = (scene) => {
     // Limousine Bus Exit Doorway on Right Wall
     const doorFrame = new THREE.Mesh(makeRoundedBox(0.2, 2.65, 2.25, 0.06), new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.45 }));
     doorFrame.position.set(9.72, 1.32, 4.8);
-    const exitTex = createSignTexture({ text: '出口 • リムジンバス', subtext: 'Bus về Tokyo →', bg: '#059669', fg: '#ffffff', subFg: '#d1fae5', border: '#6ee7b7', width: 512, height: 150, fontSize: 40 });
+    const exitTex = createSignTexture({ text: '出口 • JRはるか・バス', subtext: 'Về Osaka / Tennoji →', bg: '#059669', fg: '#ffffff', subFg: '#d1fae5', border: '#6ee7b7', width: 512, height: 150, fontSize: 38 });
     const exitSign = new THREE.Mesh(makeRoundedBox(2.4, 0.72, 0.1, 0.03), new THREE.MeshBasicMaterial({ map: exitTex }));
     exitSign.position.set(9.52, 3.05, 4.8);
     exitSign.rotation.y = -Math.PI / 2;
@@ -445,10 +445,11 @@ export const buildAirportScene = (scene) => {
  * Soft rounded oak furniture, woven Tatami + plump Futon, cozy armchair, potted Sakura Bonsai,
  * steaming matcha mug, parcel delivery box, and 100% solid colliders (zero clipping!).
  */
-export const buildApartmentScene = (scene) => {
+export const buildApartmentScene = (scene, gfx = {}, opts = {}) => {
     const root = new THREE.Group();
     const colliders = [];
     const npcs = [];
+    const ownedDecor = new Set(Array.isArray(opts?.ownedDecor) ? opts.ownedDecor : []);
 
     scene.background = new THREE.Color('#fef3c7');
     scene.fog = new THREE.Fog('#fef3c7', 16, 36);
@@ -776,6 +777,61 @@ export const buildApartmentScene = (scene) => {
     aptCeiling.rotation.x = Math.PI / 2;
     aptCeiling.position.set(0, 4.32, 0.05);
     root.add(frontWall, trimFront, closetFrame, fujiPosterFrame, fujiPoster, aptCeiling);
+
+    // =========================================================================
+    // PURCHASABLE 3D APARTMENT UPGRADES (Visibly spawned when owned by player!)
+    // =========================================================================
+    if (ownedDecor.has('smart_tv')) {
+        const tvFrame = new THREE.Mesh(makeRoundedBox(1.85, 1.06, 0.07, 0.03), new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.25 }));
+        tvFrame.position.set(0.65, 2.25, -4.13);
+        const tvScreen = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.72, 0.94),
+            new THREE.MeshBasicMaterial({ map: createSignTexture({ text: '📺 NHK大阪 LIVE', subtext: '関西ニュース • 4K SMART TV', bg: '#0369a1', fg: '#ffffff', subFg: '#fef08a', border: '#38bdf8', width: 420, height: 220, fontSize: 38 }) })
+        );
+        tvScreen.position.set(0.65, 2.25, -4.09);
+        root.add(tvFrame, tvScreen);
+    }
+    if (ownedDecor.has('sakura_tree')) {
+        const sakuraDecor = buildPottedPlant3D({ scale: 1.5, blossom: true, potColor: '#f43f5e' });
+        sakuraDecor.position.set(-3.95, 0, 1.25);
+        root.add(sakuraDecor);
+    }
+    if (ownedDecor.has('tea_set')) {
+        const zabuton = new THREE.Mesh(makeRoundedBox(0.68, 0.07, 0.68, 0.03), new THREE.MeshStandardMaterial({ color: '#059669', roughness: 0.85 }));
+        zabuton.position.set(-0.95, 0.035, 0.45);
+        const teapot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.3 }));
+        teapot.scale.set(1.1, 0.82, 1.1);
+        teapot.position.set(0.32, 0.5, 0.48);
+        root.add(zabuton, teapot);
+    }
+    if (ownedDecor.has('guitar')) {
+        const gGroup = new THREE.Group();
+        const gBody = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.4 }));
+        gBody.scale.set(0.95, 1.25, 0.36);
+        gBody.position.y = 0.34;
+        const gNeck = new THREE.Mesh(makeRoundedBox(0.07, 0.58, 0.04, 0.01), new THREE.MeshStandardMaterial({ color: '#451a03' }));
+        gNeck.position.y = 0.84;
+        gGroup.add(gBody, gNeck);
+        gGroup.position.set(-0.62, 0, 4.02);
+        gGroup.rotation.set(-0.18, 0.25, 0.08);
+        root.add(gGroup);
+    }
+    if (ownedDecor.has('study_pc')) {
+        const pcMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.28 });
+        const monL = new THREE.Mesh(makeRoundedBox(0.72, 0.44, 0.05, 0.02), pcMat);
+        monL.position.set(-3.38, 1.14, -3.55);
+        monL.rotation.y = 0.2;
+        const monR = new THREE.Mesh(makeRoundedBox(0.72, 0.44, 0.05, 0.02), pcMat);
+        monR.position.set(-2.65, 1.14, -3.55);
+        monR.rotation.y = -0.2;
+        const glowScr = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.37), new THREE.MeshBasicMaterial({ color: '#38bdf8' }));
+        glowScr.position.set(-3.37, 1.14, -3.52);
+        glowScr.rotation.y = 0.2;
+        const glowScr2 = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.37), new THREE.MeshBasicMaterial({ color: '#10b981' }));
+        glowScr2.position.set(-2.66, 1.14, -3.52);
+        glowScr2.rotation.y = -0.2;
+        root.add(monL, monR, glowScr, glowScr2);
+    }
 
     // Cozy Sunlit Balcony Sunbeam + Matcha Mug Steam + Floating Dust Motes
     const aptBeam = buildVolumetricSunbeams3D({ x: -3.5, y: 2.0, z: 0.6, width: 2.4, height: 3.8, rotY: Math.PI / 2, tilt: 0.48, color: '#fef3c7' });

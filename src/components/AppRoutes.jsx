@@ -536,7 +536,7 @@ const AppRoutes = ({
         } else if (path === '/english/speaking') {
             title = isEn ? `English Speaking | ${brand}` : 'Luyện Nói Tiếng Anh AI | QUIZKI';
         } else if (path.startsWith('/japan-life')) {
-            title = isEn ? `Tadaima Tokyo • Japan Life Game | ${brand}` : 'Tadaima Tokyo • Sống Tại Nhật | QUIZKI';
+            title = isEn ? `Tadaima Kansai • Japan Life 3D | ${brand}` : 'Tadaima Kansai • Sống Tại Nhật 3D | QUIZKI';
         } else if (path.startsWith('/english')) {
             title = isEn ? `TOEIC & IELTS Exam Prep | ${brand}` : 'Luyện Thi TOEIC & IELTS | QUIZKI';
         } else if (path === '/grammar') {
@@ -929,7 +929,11 @@ const AppRoutes = ({
                             cardFolders={cardFolders}
                             onAddFolder={onAddFolder}
                             handleSaveNewCard={handleSaveNewCard}
+                            handleUpdateCard={handleUpdateCard}
+                            handleSaveCardAudio={handleSaveCardAudio}
                             onUpdateVocabSrsRating={onUpdateVocabSrsRating}
+                            onRevertVocabSrsRating={onRevertVocabSrsRating}
+                            onRefreshCards={onRefreshCards}
                             awardXP={awardXP}
                         />
                     }

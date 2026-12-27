@@ -136,7 +136,7 @@ export const EXTRA_WORLD_ZONES = [
                             { front: '空き', hiragana: 'あき', sinoVietnamese: 'KHÔNG', back: 'Chỗ trống / Tủ còn trống', pos: 'N', level: 'N4', example: '空きのロッカーを探しています。', exampleMeaning: 'Tôi đang tìm tủ gửi đồ còn trống.' },
                         ],
                         choices: [
-                            { ja: '「空き」と表示されている大きいロッカー', reading: '「あき」と ひょうじされている おおきい ロッカー', vi: 'Tủ cỡ lớn đang hiện chữ 「空き」(Còn trống)', quality: 'best', replyJa: 'ピッ！スイカをかざして施錠完了！身軽に新宿を楽しめますね！', replyVi: 'Tít! Chạm Suica khóa tủ xong rồi! Tha hồ dạo Shinjuku nhẹ tênh nhé!', tip: 'Tủ hiện 使用中 là đang có người dùng, 空き là còn trống!' },
+                            { ja: '「空き」と表示されている大きいロッカー', reading: '「あき」と ひょうじされている おおきい ロッカー', vi: 'Tủ cỡ lớn đang hiện chữ 「空き」(Còn trống)', quality: 'best', replyJa: 'ピッ！イコカをかざして施錠完了！身軽に大阪を楽しめますね！', replyVi: 'Tít! Chạm ICOCA khóa tủ xong rồi! Tha hồ dạo Osaka nhẹ tênh nhé!', tip: 'Tủ hiện 使用中 là đang có người dùng, 空き là còn trống!' },
                             { ja: '「使用中」のロッカー', reading: '「しようちゅう」の ロッカー', vi: 'Tủ đang hiện 「使用中」', quality: 'miss', replyJa: '使用中は他の人の荷物が入っていますよ！', replyVi: '使用中 là đang có đồ của người khác ở trong rồi nhé!', tip: '使用中 (しようちゅう) = Đang sử dụng.' },
                             { ja: '「故障中」のロッカー', reading: '「こしょうちゅう」の ロッカー', vi: 'Tủ đang hiện 「故障中」', quality: 'miss', replyJa: '故障中は壊れていて使えませんよ！', replyVi: '故障中 nghĩa là đang hỏng không dùng được nhé!', tip: '故障 (こしょう) = Hỏng hóc.' },
                         ],
@@ -230,9 +230,9 @@ export const EXTRA_WORLD_ZONES = [
                 rewardXp: 22,
                 steps: [
                     {
-                        ja: 'いらっしゃい！新宿の夜へようこそ！ご注文は何にしますか？',
-                        reading: 'いらっしゃい！しんじゅくの よるへ ようこそ！ごちゅうもんは なにに しますか？',
-                        vi: 'Chào mừng! Chào mừng tới đêm Shinjuku! Bạn muốn gọi món gì nào?',
+                        ja: 'いらっしゃい！道頓堀の夜へようこそ！ご注文は何にしますか？',
+                        reading: 'いらっしゃい！どうとんぼりの よるへ ようこそ！ごちゅうもんは なにに しますか？',
+                        vi: 'Chào mừng! Chào mừng tới đêm Dōtonbori Osaka! Bạn muốn gọi món gì nào?',
                         vocab: [
                             { front: 'とりあえず', hiragana: 'とりあえず', back: 'Trước mắt / Tạm thời (gọi đồ uống mở màn)', pos: 'Adv', level: 'N4', example: 'とりあえずウーロン茶をお願いします。', exampleMeaning: 'Trước mắt cho tôi ly trà Ô-long nhé.' },
                             { front: 'おすすめ', hiragana: 'おすすめ', back: 'Món đặc sản gợi ý', pos: 'N', level: 'N4', example: '今日のおすすめは何ですか？', exampleMeaning: 'Món gợi ý hôm nay là gì ạ?' },
@@ -393,9 +393,9 @@ export const EXTRA_WORLD_ZONES = [
                 grantsItem: 'arubaito_badge',
                 steps: [
                     {
-                        ja: 'おはようございます！スターバックス渋谷店へようこそ！雨の中の新聞配達お疲れ様！日本のスタバで一番標準的な「Mサイズ」は何サイズと言うかな？',
-                        reading: 'おはようございます！スターバックス しぶやてんへ ようこそ！あめの なかの しんぶんはいたつ おつかれさま！にほんの スタバで いちばん ひょうじゅんてきな「Mサイズ」は なにサイズと いうかな？',
-                        vi: 'Chào buổi sáng! Chào mừng đến Starbucks Shibuya! Vất vả ca phát báo trời mưa rồi! Ở Starbucks Nhật cỡ chuẩn (tương đương size M) gọi là gì?',
+                        ja: 'おはようございます！スターバックス難波店へようこそ！雨の中の新聞配達お疲れ様！日本のスタバで一番標準的な「Mサイズ」は何サイズと言うかな？',
+                        reading: 'おはようございます！スターバックス なんばてんへ ようこそ！あめの なかの しんぶんはいたつ おつかれさま！にほんの スタバで いちばん ひょうじゅんてきな「Mサイズ」は なにサイズと いうかな？',
+                        vi: 'Chào buổi sáng! Chào mừng đến Starbucks Namba! Vất vả ca phát báo trời mưa rồi! Ở Starbucks Nhật cỡ chuẩn (tương đương size M) gọi là gì?',
                         vocab: [
                             { front: 'スタバ', hiragana: 'すたば', back: 'Starbucks (cách gọi thân mật của người Nhật)', pos: 'N', level: 'N4', example: '新聞配達のあと、スタバで勉強します。', exampleMeaning: 'Sau khi phát báo xong, tôi học bài ở Starbucks.' },
                             { front: 'トールサイズ', hiragana: 'とーるさいず', back: 'Cỡ Tall (size tiêu chuẩn vừa ở Starbucks Nhật)', pos: 'N', level: 'N4', example: '抹茶ラテのトールサイズをお願いします。', exampleMeaning: 'Cho tôi 1 ly Matcha Latte cỡ Tall ạ.' },
@@ -415,7 +415,7 @@ export const EXTRA_WORLD_ZONES = [
                             { front: 'マグカップ', hiragana: 'まぐかっぷ', back: 'Ly sứ uống tại quán (giúp bảo vệ môi trường)', pos: 'N', level: 'N4', example: '店内なのでマグカップでお願いします。', exampleMeaning: 'Vì uống tại quán nên cho tôi dùng ly sứ ạ.' },
                         ],
                         choices: [
-                            { ja: '氷少なめ、豆乳に変更、店内のマグカップでお願いします！', reading: 'こおり すくなめ、とうにゅうに へんこう、てんないの マグカップで おねがいします！', vi: 'Ít đá, đổi sang sữa đậu nành, và dùng ly sứ tại quán nhé!', quality: 'best', replyJa: 'プロレベルのカスタマイズ！はい、スタバ常連カードもプレゼント！窓際でゆっくり勉強してね！', replyVi: 'Trình gọi Starbucks thượng thừa! Tặng bạn Thẻ Starbucks Shibuya luôn! Ra bàn cửa sổ vừa nhâm nhi vừa ôn SRS nhé!', tip: 'Combo "chất chơi" ở Starbucks Nhật: 氷少なめ (ít đá), 豆乳に変更 (đổi sữa đậu nành), ホイップ増量 (thêm kem tươi miễn phí)!' },
+                            { ja: '氷少なめ、豆乳に変更、店内のマグカップでお願いします！', reading: 'こおり すくなめ、とうにゅうに へんこう、てんないの マグカップで おねがいします！', vi: 'Ít đá, đổi sang sữa đậu nành, và dùng ly sứ tại quán nhé!', quality: 'best', replyJa: 'プロレベルのカスタマイズ！はい、スタバ常連カードもプレゼント！窓際でゆっくり勉強してね！', replyVi: 'Trình gọi Starbucks thượng thừa! Tặng bạn Thẻ Starbucks Namba luôn! Ra bàn cửa sổ vừa nhâm nhi vừa ôn SRS nhé!', tip: 'Combo "chất chơi" ở Starbucks Nhật: 氷少なめ (ít đá), 豆乳に変更 (đổi sữa đậu nành), ホイップ増量 (thêm kem tươi miễn phí)!' },
                             { ja: '全部お任せします。', reading: 'ぜんぶ おまかせします。', vi: 'Tùy bạn pha sao cũng được.', quality: 'ok', replyJa: 'それじゃあおすすめの豆乳カスタムで作るね！次は自分でカスタムしてみよう！', replyVi: 'Vậy để mình pha bản sữa đậu nành ngon nhất cho nhé! Lần sau thử tự customize nha!', tip: '無料 (むりょう) = Miễn phí (ít đá, thêm sốt socola/caramel ở Starbucks Nhật đều miễn phí!).' },
                             { ja: 'お湯だけください。', reading: 'おゆだけ ください。', vi: 'Cho tôi nước sôi thôi.', quality: 'miss', replyJa: 'せっかくのスタバなのに！温かい抹茶ラテで体を温めようよ！', replyVi: 'Cất công tới Starbucks rồi mà! Làm ly Matcha Latte nóng ấm người sau ca phát báo nhé!', tip: '店内 (てんない) = Uống tại quán; お持ち帰り = Mang đi.' },
                         ],
@@ -432,7 +432,7 @@ export const EXTRA_WORLD_ZONES = [
                 standPos: [-1.8, 0, 0.9],
                 lookAt: [-3.6, 1.35, 0.45],
                 camPos: [-0.8, 1.9, 2.2],
-                npcName: 'Khách hàng Starbucks Shibuya',
+                npcName: 'Khách hàng Starbucks Namba',
                 npcJa: 'スタバのお客様',
                 npcReading: 'スタバの おきゃくさま',
                 npcVoice: 'female',
@@ -462,7 +462,7 @@ export const EXTRA_WORLD_ZONES = [
                             { front: '少々お待ちください', hiragana: 'しょうしょう おまちください', back: 'Xin vui lòng chờ một lát (Kính ngữ)', pos: 'Khác', level: 'N4', example: 'ただいまお作りしますので、少々お待ちくださいませ。', exampleMeaning: 'Chúng tôi đang pha chế ngay, xin quý khách vui lòng chờ một lát ạ.' },
                         ],
                         choices: [
-                            { ja: 'はい、豆乳への変更ですね！ただいまお作りしますので、少々お待ちくださいませ。', reading: 'はい、とうにゅうへの へんこうですね！ただいま おつくりしますので、しょうしょう おまちくださいませ。', vi: 'Vâng, đổi sang sữa đậu nành ạ! Mình pha ngay đây, xin quý khách vui lòng chờ một lát ạ.', quality: 'best', replyJa: 'すごく丁寧で親切！また渋谷のスタバに来ますね！', replyVi: 'Lịch sự và chu đáo quá! Lần sau mình nhất định lại ghé Starbucks Shibuya!', tip: 'Combo kính ngữ vàng: 「かしこまりました」 + 「少々お待ちくださいませ」!' },
+                            { ja: 'はい、豆乳への変更ですね！ただいまお作りしますので、少々お待ちくださいませ。', reading: 'はい、とうにゅうへの へんこうですね！ただいま おつくりしますので、しょうしょう おまちくださいませ。', vi: 'Vâng, đổi sang sữa đậu nành ạ! Mình pha ngay đây, xin quý khách vui lòng chờ một lát ạ.', quality: 'best', replyJa: 'すごく丁寧で親切！また難波のスタバに来ますね！', replyVi: 'Lịch sự và chu đáo quá! Lần sau mình nhất định lại ghé Starbucks Namba!', tip: 'Combo kính ngữ vàng: 「かしこまりました」 + 「少々お待ちくださいませ」!' },
                             { ja: 'いいですよ、ちょっと待ってて！', reading: 'いいですよ、ちょっと まってて！', vi: 'Được đấy, đợi chút nha!', quality: 'ok', replyJa: 'ありがとう！（接客では「少々お待ちくださいませ」だともっと丁寧だよ！）', replyVi: 'Cảm ơn nhé! (Phục vụ khách dùng 少々お待ちくださいませ sẽ chuẩn lễ nghi hơn!)', tip: '豆乳 (とうにゅう) = Sữa đậu nành; オーツミルク = Sữa yến mạch.' },
                             { ja: '自分で作ってください。', reading: 'じぶんで つくってください。', vi: 'Tự pha lấy đi ạ.', quality: 'miss', replyJa: 'えっ！？びっくりしちゃった！', replyVi: 'Ơ!? Giật cả mình!', tip: 'Luôn xác nhận kỹ yêu cầu dị ứng (アレルギー) của khách hàng!' },
                         ],
@@ -536,6 +536,30 @@ export const EXTRA_WORLD_ZONES = [
                 ],
             },
             {
+                id: 'cafe_seat_window',
+                type: 'seat',
+                title: 'Ngồi ghế Bàn Starbucks Cửa Sổ (着席 ☕)',
+                jaTitle: '窓際の席に座る',
+                missionHint: 'Ngồi xuống ghế gỗ bên cửa sổ thưởng thức Matcha Latte & nghỉ chân sau ca phát báo!',
+                pos: [-2.82, 0.55, 3.35],
+                standPos: [-2.05, 0, 3.35],
+                lookAt: [-3.6, 0.9, 3.35],
+                camPos: [-0.9, 1.75, 4.1],
+                seat: { x: -2.82, y: 0, z: 3.35, yaw: -Math.PI / 2, label: 'Ghế cửa sổ Starbucks Namba', standPos: [-2.05, 0, 3.35] },
+            },
+            {
+                id: 'cafe_seat_guest',
+                type: 'seat',
+                title: 'Ngồi ghế Bàn Tròn Starbucks (着席)',
+                jaTitle: 'カフェの椅子に座る',
+                missionHint: 'Ngồi xuống bàn tròn nghe nhạc quán cà phê & ngắm phố Osaka!',
+                pos: [-2.82, 0.55, 0.65],
+                standPos: [-2.05, 0, 0.65],
+                lookAt: [-3.6, 0.9, 0.65],
+                camPos: [-0.9, 1.75, 1.5],
+                seat: { x: -2.82, y: 0, z: 0.65, yaw: -Math.PI / 2, label: 'Bàn tròn Starbucks Namba', standPos: [-2.05, 0, 0.65] },
+            },
+            {
                 id: 'cafe_srs_table',
                 type: 'srs',
                 title: 'Bàn Cửa Sổ Starbucks Namba • Ôn thẻ SRS',
@@ -598,7 +622,7 @@ export const EXTRA_WORLD_ZONES = [
                             { front: '手続き', hiragana: 'てつづき', sinoVietnamese: 'THỦ TỤC', back: 'Thủ tục hành chính', pos: 'N/Vs', level: 'N4', example: '住所登録の手続きが終わりました。', exampleMeaning: 'Thủ tục đăng ký địa chỉ đã xong.' },
                         ],
                         choices: [
-                            { ja: '日本に来たばかりなので、転入届と国民健康保険の手続きをお願いします。', reading: 'にほんに きたばかりなので、てんにゅうとどけと こくみんけんこうほけんの てつづきを おねがいします。', vi: 'Em mới sang Nhật nên muốn làm thủ tục đăng ký địa chỉ và Bảo hiểm y tế quốc dân ạ.', quality: 'best', replyJa: '素晴らしい準備ですね！在留カードの裏面に住所を印字しました。保険証もどうぞ！', replyVi: 'Chuẩn bị kỹ quá! Tôi đã in địa chỉ Tokyo lên mặt sau Thẻ cư trú và cấp Thẻ Bảo hiểm cho bạn đây!', tip: 'Hoàn tất 転入届 trong 14 ngày và nhận 保険証 giúp bạn được giảm 70% viện phí tại Nhật!' },
+                            { ja: '日本に来たばかりなので、転入届と国民健康保険の手続きをお願いします。', reading: 'にほんに きたばかりなので、てんにゅうとどけと こくみんけんこうほけんの てつづきを おねがいします。', vi: 'Em mới sang Nhật nên muốn làm thủ tục đăng ký địa chỉ và Bảo hiểm y tế quốc dân ạ.', quality: 'best', replyJa: '素晴らしい準備ですね！在留カードの裏面に住所を印字しました。保険証もどうぞ！', replyVi: 'Chuẩn bị kỹ quá! Tôi đã in địa chỉ Osaka lên mặt sau Thẻ cư trú và cấp Thẻ Bảo hiểm cho bạn đây!', tip: 'Hoàn tất 転入届 trong 14 ngày và nhận 保険証 giúp bạn được giảm 70% viện phí tại Nhật!' },
                             { ja: '住所を書きたいです。', reading: 'じゅうしょを かきたいです。', vi: 'Tôi muốn ghi địa chỉ ạ.', quality: 'ok', replyJa: '転入届ですね！在留カードをお預かりしますね。健康保険も一緒に登録します！', replyVi: 'Là đăng ký chuyển đến phải không! Mình nhận thẻ cư trú và đăng ký luôn bảo hiểm nhé!', tip: 'Nhớ từ 住所 (じゅうしょ = địa chỉ) và 住民票 (じゅうみんひょう = giấy xác nhận cư trú).' },
                             { ja: 'パスポートを忘れました。', reading: 'パスポートを わすれました。', vi: 'Tôi quên mang giấy tờ rồi.', quality: 'miss', replyJa: 'あちゃー、在留カードとパスポートが必要ですよ！次はお忘れなく！', replyVi: 'Ối, làm thủ tục phường cần Thẻ cư trú & hộ chiếu nhé! Lần sau nhớ mang theo!', tip: 'Đi 市役所 luôn mang 在留カード + パスポート + 印鑑 (nếu có).' },
                         ],
@@ -609,7 +633,7 @@ export const EXTRA_WORLD_ZONES = [
                 id: 'clinic_doctor_aoi',
                 type: 'dialogue',
                 title: 'Phòng khám Bác sĩ Aoi (葵先生)',
-                jaTitle: '東京クリニック・診察',
+                jaTitle: '大阪クリニック・診察',
                 missionHint: 'Vào gặp Bác sĩ Aoi mô tả triệu chứng cảm sốt bằng tiếng Nhật!',
                 pos: [0.9, 1.1, -2.0],
                 standPos: [0.9, 0, -0.9],

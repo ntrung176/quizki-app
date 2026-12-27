@@ -241,18 +241,19 @@ export const buildAsahiShopScene = (scene) => {
  * - 8 Real Interactive Delivery Mailboxes (ポスト) + Japanese Houses, Sakura Haitsu Apartment, Flower Shop, Mini-Park,
  *   ASA Morning Refill Truck, Early-Riser Grandpa, Guard Dog near Tanaka House, & Starbucks Shibuya Corner!
  */
-export const buildAsahiRouteScene = (scene, gfx = {}) => {
+export const buildAsahiRouteScene = (scene, gfx = {}, opts = {}) => {
     const root = new THREE.Group();
     const colliders = [];
     const npcs = [];
+    const isRainyDay = Boolean(opts?.isRainy);
     const maxLights = gfx?.streetLightsCount ?? 4;
-    const rainCount = gfx?.rainCount ?? 300;
+    const rainCount = isRainyDay ? (gfx?.rainCount ?? 300) : 0;
 
-    scene.background = new THREE.Color('#0b1628');
-    scene.fog = new THREE.Fog('#0b1628', 22, gfx?.farClip ? Math.min(62, gfx.farClip) : 56);
+    scene.background = new THREE.Color(isRainyDay ? '#0b1628' : '#0f213d');
+    scene.fog = new THREE.Fog(isRainyDay ? '#0b1628' : '#0f213d', 24, gfx?.farClip ? Math.min(64, gfx.farClip) : 58);
 
-    root.add(new THREE.HemisphereLight('#7dd3fc', '#1e293b', maxLights <= 2 ? 1.25 : 0.95));
-    const moonDir = new THREE.DirectionalLight('#bae6fd', maxLights <= 2 ? 0.72 : 0.55);
+    root.add(new THREE.HemisphereLight(isRainyDay ? '#7dd3fc' : '#bae6fd', '#1e293b', maxLights <= 2 ? 1.25 : 1.0));
+    const moonDir = new THREE.DirectionalLight(isRainyDay ? '#bae6fd' : '#fef3c7', maxLights <= 2 ? 0.72 : 0.62);
     moonDir.position.set(12, 22, 10);
     root.add(moonDir);
 
@@ -454,6 +455,41 @@ export const buildAsahiRouteScene = (scene, gfx = {}) => {
     parkTree.position.set(-8.6, 0.08, 9.2);
     root.add(hSuzuki, mbSuzuki, vend, vendFace, parkTree);
     addBoxCollider(colliders, -7.2, 7.2, 6.7, 6.7);
+
+    // ♻️ AUTHENTIC JAPANESE GARBAGE COLLECTION STATION (ゴミ集積所 with Green Anti-Crow Net!)
+    const trashStation = new THREE.Group();
+    trashStation.position.set(-8.0, 0.08, 11.25);
+    const tsPad = new THREE.Mesh(makeRoundedBox(2.2, 0.08, 1.3, 0.04), new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.7 }));
+    tsPad.position.y = 0.04;
+    const cageFrameMat = new THREE.MeshStandardMaterial({ color: '#059669', metalness: 0.35, roughness: 0.45 });
+    [[-1.0, -0.55], [1.0, -0.55], [-1.0, 0.55], [1.0, 0.55]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 8), cageFrameMat);
+        post.position.set(px, 0.6, pz);
+        trashStation.add(post);
+    });
+    // Green Anti-Crow Mesh Cage (防鳥ネット)
+    const netMat = new THREE.MeshStandardMaterial({ color: '#10b981', transparent: true, opacity: 0.52, roughness: 0.6 });
+    const netBox = new THREE.Mesh(makeRoundedBox(1.96, 0.92, 1.06, 0.06), netMat);
+    netBox.position.y = 0.54;
+    // Translucent Sorted Japanese Trash Bags stacked neatly inside!
+    const bagColors = ['#fb923c', '#38bdf8', '#fde047', '#34d399'];
+    [[-0.52, -0.1], [0.0, 0.08], [0.5, -0.08], [0.22, -0.18]].forEach(([bx, bz], bi) => {
+        const bag = new THREE.Mesh(
+            new THREE.SphereGeometry(0.24, 12, 10),
+            new THREE.MeshStandardMaterial({ color: bagColors[bi % bagColors.length], roughness: 0.42 })
+        );
+        bag.scale.set(1.0, 0.85, 0.95);
+        bag.position.set(bx, 0.28, bz);
+        trashStation.add(bag);
+    });
+    const tsSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.75, 0.52),
+        new THREE.MeshBasicMaterial({ map: createSignTexture({ text: '♻️ ゴミ集積所', subtext: '月木:燃える • 水:資源 • 火金:プラ', bg: '#065f46', fg: '#fef08a', subFg: '#d1fae5', border: '#34d399', width: 420, height: 120, fontSize: 36 }) })
+    );
+    tsSign.position.set(0, 1.48, 0.56);
+    trashStation.add(tsPad, netBox, tsSign);
+    root.add(trashStation);
+    addBoxCollider(colliders, -8.0, 11.25, 2.25, 1.35);
 
     // =========================================================================
     // BLOCK SE: Nhà cô Tanaka (猛犬注意 + Chó canh 3D!) + Cụ đi bộ + Góc STARBUCKS!
@@ -690,12 +726,14 @@ export const buildAsahiRouteScene = (scene, gfx = {}) => {
         root.add(b);
     });
 
-    // LIVE 3D FALLING RAIN STREAKS SCALED TO DEVICE GRAPHICS PRESET!
-    const rainFx = buildRainParticles3D({
-        area: { minX: -22, maxX: 36, minY: 0.1, maxY: 7.4, minZ: -34, maxZ: 21 },
-        count: rainCount,
-    });
-    root.add(rainFx.points);
+    // LIVE 3D FALLING RAIN STREAKS ONLY ON RANDOM RAINY DAYS (Dry days stay crisp & starry!)
+    const rainFx = rainCount > 0
+        ? buildRainParticles3D({
+            area: { minX: -22, maxX: 36, minY: 0.1, maxY: 7.4, minZ: -34, maxZ: 21 },
+            count: rainCount,
+        })
+        : null;
+    if (rainFx) root.add(rainFx.points);
 
     scene.add(root);
     return {
@@ -707,7 +745,7 @@ export const buildAsahiRouteScene = (scene, gfx = {}) => {
             npcs.forEach((n, i) => animateHumanoidWalk(n, t + i, 0));
             dogTail.rotation.z = Math.sin(t * 9) * 0.35;
             dogHead.rotation.y = Math.sin(t * 2.1) * 0.25;
-            rainFx.update(t, dt);
+            if (rainFx) rainFx.update(t, dt);
         }],
         colliders,
         camBounds: { minX: -21.0, maxX: 35.5, minZ: -33.5, maxZ: 20.5, maxY: 8.5 },

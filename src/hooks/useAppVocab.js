@@ -534,6 +534,9 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
             if (!newSrsFields.masteryState && newSrsFields.state) {
                 newSrsFields.masteryState = newSrsFields.state === 'REVIEW' ? 'memorized' : 'learning';
             }
+            if (newSrsFields.seenCount === undefined && targetCard) {
+                newSrsFields.seenCount = (targetCard.seenCount || 0) + 1;
+            }
         } else if (targetCard) {
             const rating = ratingOrData;
             const result = calculateAnkiSRS(targetCard, rating);
@@ -554,7 +557,14 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
                 state: result.state,
                 interval: result.interval,
                 ease: result.ease,
+                learningStep: result.learningStep,
+                isLapsed: result.isLapsed,
+                reps: result.reps,
+                lapseCount: result.lapseCount,
+                prelapseInterval: result.prelapseInterval,
                 nextReview: nowTime + nextReviewOffset,
+                seenCount: (targetCard.seenCount || 0) + 1,
+                rating,
                 masteryState: result.state === 'REVIEW' ? 'memorized' : 'learning'
             };
         } else {
@@ -563,14 +573,16 @@ export const useAppVocab = ({ authReady, userId, dailyActivityLogs, savedStreak 
 
         await handleUpdateCard(safeId, newSrsFields);
 
-        // Record individual vocab card review in dailyActivity
+        // Record individual vocab card review in dailyActivity (identical across external & in-game SRS!)
         if (userId && db && appId) {
             try {
-                const todayStr = getLocalDateString();
+                const todayStr = getSafeLocalDateString();
                 const activityRef = doc(db, `artifacts/${appId}/users/${userId}/dailyActivity`, todayStr);
+                const reviewedIsEn = targetCard ? isEnglishCard(targetCard, false) : false;
                 setDoc(activityRef, {
                     reviewsDone: increment(1),
                     cardsReviewed: increment(1),
+                    ...(reviewedIsEn ? { enReviewsDone: increment(1) } : { jaReviewsDone: increment(1) }),
                     lastUpdated: Date.now()
                 }, { merge: true }).catch(() => {});
             } catch (_) {}

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { BookOpen, ShoppingBag, Volume2, Plus, Check, Sparkles } from 'lucide-react';
-import { KONBINI_SHOP_ITEMS } from '../../data/japanLifeWorld';
+import { KONBINI_SHOP_ITEMS } from '../../data/japanLifeEconomyData';
 import { WORLD_ZONES } from '../../data/japanLife3DData';
 import { ASAHI_DELIVERY_STOPS } from '../../data/japanLifeAsahiShiftData';
 import { normalizeJaKey } from '../../services/japanLifeService';

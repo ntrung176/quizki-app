@@ -93,7 +93,7 @@ const JapanWorldSettingsMenu = ({
     ];
 
     return (
-        <div className="absolute top-14 right-3 sm:right-4 z-40 w-72 rounded-2xl bg-slate-950/95 backdrop-blur-md border-2 border-slate-700 text-white shadow-2xl overflow-hidden animate-fade-in">
+        <div className="absolute top-12 sm:top-14 right-2 sm:right-4 z-40 w-72 max-w-[calc(100vw-20px)] rounded-2xl bg-slate-950/95 backdrop-blur-md border-2 border-slate-700 text-white shadow-2xl overflow-hidden animate-fade-in">
             <div className="px-3.5 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
                 <span className="text-xs font-black text-sky-300">⚙️ Cài đặt & Tiện ích 3D</span>
                 <button

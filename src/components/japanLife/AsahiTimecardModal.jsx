@@ -53,7 +53,7 @@ const AsahiTimecardModal = ({
     onSaveSingleVocab,
     onClose,
 }) => {
-    const dayStory = getDayStory(day);
+    const dayStory = getDayStory(day, dailyShift?.isRainy);
     const [shiftTab, setShiftTab] = useState('chokan'); // 'chokan' (Ca Sáng 02:15) | 'yukan' (Ca Chiều 14:30)
     const [selectedChoice, setSelectedChoice] = useState(null);
     const [savingFront, setSavingFront] = useState(null);

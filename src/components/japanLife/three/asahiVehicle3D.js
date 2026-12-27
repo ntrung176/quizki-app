@@ -163,6 +163,60 @@ export const resetRiderPosture = (playerRig) => {
 };
 
 /**
+ * Carrying-newspaper 3D posture (character physically holds a real 3D newspaper stack in both hands while walking!)
+ */
+export const poseCharacterCarrying = (playerRig, elapsed = 0, speed = 0) => {
+    if (!playerRig) return;
+    const bob = speed > 0.1 ? Math.sin(elapsed * 9.5) * 0.035 : Math.sin(elapsed * 2.2) * 0.01;
+    if (playerRig.leftArm) {
+        playerRig.leftArm.rotation.set(-0.92 + bob, 0.24, -0.18);
+    }
+    if (playerRig.rightArm) {
+        playerRig.rightArm.rotation.set(-0.92 + bob, -0.24, 0.18);
+    }
+};
+
+/**
+ * Attaches a toggleable 3D newspaper bundle directly in front of the character's hands
+ */
+export const buildCarriedNewspaperProp3D = () => {
+    const holder = new THREE.Group();
+    const stack = buildNewspaperBundle3D({ wrappedRain: false, withFlyers: true, stackCount: 4 });
+    stack.scale.setScalar(0.88);
+    holder.add(stack);
+    holder.position.set(0, 0.86, 0.34);
+    holder.visible = false;
+    return holder;
+};
+
+/**
+ * Natural relaxed 3D seated pose for chairs at Starbucks Namba, Trường Nhật Ngữ, & Apartment!
+ */
+export const poseCharacterSeated = (playerRig, elapsed = 0) => {
+    if (!playerRig) return;
+    const breath = Math.sin(elapsed * 2.1) * 0.012;
+    if (playerRig.torso) {
+        playerRig.torso.position.y = 0.62 + breath;
+        playerRig.torso.rotation.set(0.05, 0, 0);
+    }
+    if (playerRig.leftLeg) {
+        playerRig.leftLeg.rotation.set(-1.38, 0, 0.05);
+    }
+    if (playerRig.rightLeg) {
+        playerRig.rightLeg.rotation.set(-1.38, 0, -0.05);
+    }
+    if (playerRig.leftArm) {
+        playerRig.leftArm.rotation.set(-0.55, 0.12, -0.14);
+    }
+    if (playerRig.rightArm) {
+        playerRig.rightArm.rotation.set(-0.55, -0.12, 0.14);
+    }
+    if (playerRig.head) {
+        playerRig.head.rotation.set(0.04, Math.sin(elapsed * 0.7) * 0.06, 0);
+    }
+};
+
+/**
  * Smooth arcade Honda Super Cub driving physics with solid obstacle sliding & banking tilt.
  * Works intuitively with W/S (Throttle/Brake) + A/D (Steer) AND mobile D-Pad!
  */

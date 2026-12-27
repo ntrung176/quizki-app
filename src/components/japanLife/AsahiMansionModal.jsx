@@ -31,6 +31,7 @@ const MANSION_VOCAB = [
 const AsahiMansionModal = ({
     stop,
     paperStock = {},
+    isRainyDay = false,
     soundEnabled = true,
     existingFrontSet,
     onSaveSingleVocab,
@@ -39,6 +40,7 @@ const AsahiMansionModal = ({
 }) => {
     const cfg = stop?.mansionConfig;
     const hasElevator = Boolean(cfg?.hasElevator);
+    const needRainWrap = Boolean(isRainyDay && !hasElevator);
     const totalFloors = cfg?.totalFloors || 3;
     const rooms = cfg?.rooms || [];
 
@@ -55,7 +57,7 @@ const AsahiMansionModal = ({
     // Room delivery state (clean 1-tap toggle array up to 2 newspaper brands!)
     const [doneRooms, setDoneRooms] = useState({});
     const [selectedBrands, setSelectedBrands] = useState([]);
-    const [rainWrapped, setRainWrapped] = useState(!hasElevator);
+    const [rainWrapped, setRainWrapped] = useState(needRainWrap);
     const [roomFeedback, setRoomFeedback] = useState(null);
     const [savingFront, setSavingFront] = useState(null);
 
@@ -143,11 +145,15 @@ const AsahiMansionModal = ({
                             : `Sai loại báo! Phòng ${room.roomNo} đặt đúng: ${needLabels}.`
                     );
                 }
-                if (!hasElevator && !rainWrapped) {
-                    errors.push('Hành lang ngoài trời của Kōpo Sakura bị hắt mưa — hãy bật 💧 Bọc nilong mưa trước khi đút!');
+                if (needRainWrap && !rainWrapped) {
+                    errors.push('🌧️ Trời đang mưa và hành lang ngoài trời Kōpo Sakura bị hắt nước — hãy bật 💧 Bọc mưa trước khi đút!');
                 }
-                if (hasElevator && rainWrapped) {
-                    errors.push('Mansion có sảnh kín trong nhà (屋内廊下) — hãy tắt bọc nilong để tiết kiệm túi & khách dễ mở!');
+                if (!needRainWrap && rainWrapped) {
+                    errors.push(
+                        hasElevator
+                            ? 'Mansion có sảnh kín trong nhà (屋内廊下) — hãy tắt bọc nilong để tiết kiệm túi!'
+                            : '☀️ Hôm nay trời tạnh ráo không mưa — không cần bật bọc nilong đâu nhé!'
+                    );
                 }
             }
         }

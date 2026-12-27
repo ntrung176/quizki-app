@@ -8,17 +8,16 @@ import {
     resolveCollisionXZ,
     disposeThreeHierarchy,
 } from './three/threeHelpers';
-import { buildAirportScene, buildApartmentScene } from './three/sceneBuildersIndoor';
-import { buildKonbiniScene, buildStationScene, buildStreetScene } from './three/sceneBuildersCity';
-import { buildCafeScene, buildClinicScene, buildOfficeScene } from './three/sceneBuildersLife';
-import { buildAsahiShopScene, buildAsahiRouteScene } from './three/sceneBuildersAsahi';
-import { buildLanguageSchoolScene } from './three/sceneBuildersSchool';
-import { buildMatsuriScene } from './three/sceneBuildersFinale';
+import { loadSceneBuilder3D } from './three/sceneLoader3D';
+import JapanTouchJoystick from './JapanTouchJoystick';
 import { updateNpcHeadLook } from './three/atmosphereFX3D';
 import {
     VEHICLE_RADIUS,
     buildDrivableSuperCub3D,
     poseRiderOnSuperCub,
+    poseCharacterSeated,
+    poseCharacterCarrying,
+    buildCarriedNewspaperProp3D,
     resetRiderPosture,
     stepSuperCubPhysics,
     buildRouteCompassArrow3D,
@@ -31,21 +30,6 @@ import {
     playScooterHornSfx,
 } from '../../services/japanLifeAudioEngine';
 import { getGraphicsPreset } from '../../services/japanLifeGraphicsConfig';
-
-const SCENE_BUILDERS = {
-    airport: buildAirportScene,
-    apartment: buildApartmentScene,
-    asahi_shop: buildAsahiShopScene,
-    asahi_route: buildAsahiRouteScene,
-    school: buildLanguageSchoolScene,
-    konbini: buildKonbiniScene,
-    station: buildStationScene,
-    street: buildStreetScene,
-    cafe: buildCafeScene,
-    clinic: buildClinicScene,
-    office: buildOfficeScene,
-    matsuri: buildMatsuriScene,
-};
 
 const PLAYER_RADIUS = 0.36;
 
@@ -77,14 +61,34 @@ const Japan3DViewport = ({
     onNearDeliveryStopChange,
     onPlayerTelemetry,
     newspaperThrowEvent = null,
-    // Live Online Multiplayer Props
+    // Live Online Multiplayer, Weather, Carrying Papers, Room Decor & Chair Sitting Props
+    isRainyDay = false,
+    carryingPapers = false,
+    ownedDecor = [],
     remotePlayers = [],
     localEmote = null, // { text, at }
     onClickRemotePlayer,
+    seatedSpot = null, // { x, y, z, yaw, label, standPos }
+    onStandUp,
+    isMicSpeaking = false,
 }) => {
     const mountRef = useRef(null);
     const keysRef = useRef({});
     const padVecRef = useRef({ x: 0, z: 0 });
+    const [sceneLoading, setSceneLoading] = useState(false);
+    const carryingPapersRef = useRef(carryingPapers);
+    const decorKey = (ownedDecor || []).join(',');
+    const charKey = JSON.stringify({
+        s: character?.skinColor,
+        h: character?.hairColor,
+        hs: character?.hairStyle,
+        o: character?.outfitStyle,
+        t: character?.topColor,
+        p: character?.pantsColor,
+        g: character?.gender,
+        gl: character?.glasses,
+        bp: character?.withBackpack,
+    });
     const cameraModeRef = useRef(cameraMode);
     const showFpsRef = useRef(showFps);
     const soundEnabledRef = useRef(soundEnabled);
@@ -100,6 +104,8 @@ const Japan3DViewport = ({
     const onPlayerTelemetryRef = useRef(onPlayerTelemetry);
     const remotePlayersRef = useRef(remotePlayers);
     const localEmoteRef = useRef(localEmote);
+    const seatedSpotRef = useRef(seatedSpot);
+    const onStandUpRef = useRef(onStandUp);
     const throwSystemRef = useRef(null);
     const activePosRef = useRef([0, 0, 0]);
     const walkTargetRef = useRef(null); // { x, z, pendingHotspot, pendingStop }
@@ -126,6 +132,9 @@ const Japan3DViewport = ({
     useEffect(() => { onPlayerTelemetryRef.current = onPlayerTelemetry; }, [onPlayerTelemetry]);
     useEffect(() => { remotePlayersRef.current = remotePlayers; }, [remotePlayers]);
     useEffect(() => { localEmoteRef.current = localEmote; }, [localEmote]);
+    useEffect(() => { seatedSpotRef.current = seatedSpot; }, [seatedSpot]);
+    useEffect(() => { onStandUpRef.current = onStandUp; }, [onStandUp]);
+    useEffect(() => { carryingPapersRef.current = Boolean(carryingPapers); }, [carryingPapers]);
 
     // Trigger 3D flying newspaper insertion VFX whenever a paper is delivered to a mailbox!
     useEffect(() => {
@@ -170,49 +179,56 @@ const Japan3DViewport = ({
 
     useEffect(() => {
         const container = mountRef.current;
-        if (!container || !zone) return;
+        if (!container || !zone) return undefined;
 
-        const width = container.clientWidth || 800;
-        const height = container.clientHeight || 520;
-        const gfx = getGraphicsPreset(graphicsPresetId);
+        let cancelled = false;
+        let teardownScene = null;
+        setSceneLoading(true);
 
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(52, width / height, 0.1, gfx.farClip || 80);
+        loadSceneBuilder3D(zone.id).then((builder) => {
+            if (cancelled || !mountRef.current) return;
+            setSceneLoading(false);
 
-        const renderer = new THREE.WebGLRenderer({
-            antialias: gfx.antialias,
-            powerPreference: gfx.id === 'low' ? 'low-power' : 'high-performance',
-        });
-        renderer.setSize(width, height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, gfx.pixelRatioMax));
-        renderer.shadowMap.enabled = gfx.shadows;
-        renderer.shadowMap.type = gfx.shadowType === 'pcfsoft' ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.06;
-        container.innerHTML = '';
-        container.appendChild(renderer.domElement);
+            const width = container.clientWidth || 800;
+            const height = container.clientHeight || 520;
+            const gfx = getGraphicsPreset(graphicsPresetId);
 
-        // Optional studio ambient PBR reflections (skipped on 'low' preset for massive GPU FPS boost!)
-        let pmrem = null;
-        let envTex = null;
-        if (gfx.envReflections) {
-            pmrem = new THREE.PMREMGenerator(renderer);
-            envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-            scene.environment = envTex;
-            scene.environmentIntensity = gfx.envIntensity;
-        }
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(52, width / height, 0.1, gfx.farClip || 80);
 
-        // Build current 3D Zone Environment with solid obstacle colliders, NPCs & interior camera bounds
-        const builder = SCENE_BUILDERS[zone.id] || buildAirportScene;
-        const {
-            animatables = [],
-            colliders = [],
-            npcs = [],
-            camBounds = null,
-            hasDrivableVehicle = false,
-            vehicleSpawn = null,
-        } = builder(scene, gfx);
+            const renderer = new THREE.WebGLRenderer({
+                antialias: gfx.antialias,
+                powerPreference: gfx.id === 'low' ? 'low-power' : 'high-performance',
+            });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, gfx.pixelRatioMax));
+            renderer.shadowMap.enabled = gfx.shadows;
+            renderer.shadowMap.type = gfx.shadowType === 'pcfsoft' ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.06;
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+
+            // Optional studio ambient PBR reflections (skipped on 'low' preset for massive GPU FPS boost!)
+            let pmrem = null;
+            let envTex = null;
+            if (gfx.envReflections) {
+                pmrem = new THREE.PMREMGenerator(renderer);
+                envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+                scene.environment = envTex;
+                scene.environmentIntensity = gfx.envIntensity;
+            }
+
+            // Build current 3D Zone Environment dynamically on-demand
+            const {
+                animatables = [],
+                colliders = [],
+                npcs = [],
+                camBounds = null,
+                hasDrivableVehicle = false,
+                vehicleSpawn = null,
+            } = builder(scene, gfx, { isRainy: Boolean(isRainyDay), ownedDecor });
 
         // Optional Dynamic Time-of-Day Lighting Tint (Golden Ghibli Sunset / Cozy Night)
         if (timeOfDay === 'sunset' && zone.id !== 'street' && zone.id !== 'matsuri' && zone.id !== 'asahi_route') {
@@ -249,6 +265,9 @@ const Japan3DViewport = ({
         const spawnZ = safeSpawn.z;
         playerRig.group.position.set(spawnX, spawnY, spawnZ);
         playerRig.group.rotation.y = Math.PI; // face forward (-Z)
+        // Attach 3D newspaper bundle to character hands (visible when physically carrying papers between stations!)
+        const carriedStackProp = buildCarriedNewspaperProp3D();
+        playerRig.group.add(carriedStackProp);
         scene.add(playerRig.group);
 
         // Optional Drivable Honda Super Cub Scooter, Next-Mailbox Compass Arrow & 3D Throw FX
@@ -306,10 +325,11 @@ const Japan3DViewport = ({
             return { hs, beacon };
         });
 
-        // Orbit state
+        // Orbit state (tracks active pointerId so multi-touch Joystick + Camera Orbit NEVER conflict!)
         let camYaw = 0; // behind player looking toward -Z
         let camPitch = 0.34;
         let isDragging = false;
+        let dragPointerId = null;
         let dragMoved = false;
         let lastPointerX = 0;
         let lastPointerY = 0;
@@ -319,14 +339,16 @@ const Japan3DViewport = ({
 
         const onPointerDown = (e) => {
             if (e.button !== undefined && e.button !== 0) return;
+            if (dragPointerId !== null) return;
             isDragging = true;
+            dragPointerId = e.pointerId;
             dragMoved = false;
             lastPointerX = e.clientX;
             lastPointerY = e.clientY;
         };
 
         const onPointerMove = (e) => {
-            if (!isDragging) return;
+            if (!isDragging || e.pointerId !== dragPointerId) return;
             const dx = e.clientX - lastPointerX;
             const dy = e.clientY - lastPointerY;
             if (Math.hypot(dx, dy) > 4) dragMoved = true;
@@ -337,8 +359,9 @@ const Japan3DViewport = ({
         };
 
         const onPointerUp = (e) => {
-            if (!isDragging) return;
+            if (!isDragging || e.pointerId !== dragPointerId) return;
             isDragging = false;
+            dragPointerId = null;
             if (dragMoved || activeHotspotRef.current) return;
 
             // Raycast click-to-walk on floor
@@ -367,6 +390,7 @@ const Japan3DViewport = ({
             const tag = e.target?.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA') return;
             keysRef.current[e.code] = true;
+            if (e.repeat) return;
             if (e.code === 'KeyF' && hasDrivableVehicle && !activeHotspotRef.current) {
                 onToggleRideRef.current?.();
                 return;
@@ -501,7 +525,11 @@ const Japan3DViewport = ({
                     entry.scooter.visible = Boolean(rp.isRiding);
                     entry.rig.group.position.y = rp.isRiding ? 0.24 : 0;
                 }
-                animateHumanoidWalk(entry.rig, elapsed, rp.isRiding ? 0 : Math.min(4, moveDist * 5 + (rp.speed || 0) * 0.4));
+                if (rp.isSeated && !rp.isRiding) {
+                    poseCharacterSeated(entry.rig, elapsed);
+                } else {
+                    animateHumanoidWalk(entry.rig, elapsed, rp.isRiding ? 0 : Math.min(4, moveDist * 5 + (rp.speed || 0) * 0.4));
+                }
             }
             remoteAvatarMap.forEach((entry, uid) => {
                 if (!activeRemoteIds.has(uid)) {
@@ -713,7 +741,22 @@ const Japan3DViewport = ({
                         camYaw += cDiff * Math.min(1, dt * 3.8);
                     }
                 } else {
-                    // === WALKING ON FOOT MODE ===
+                    // === SEATED ON CHAIR MODE OR WALKING ON FOOT MODE ===
+                    const seat = seatedSpotRef.current;
+                    if (seat) {
+                        if (Math.hypot(inputX, inputZ) > 0.15) {
+                            // Player pressed WASD -> Stand up cleanly beside the chair!
+                            const [sx, , sz] = seat.standPos || [seat.x, 0, seat.z + 0.75];
+                            playerRig.group.position.set(sx, 0, sz);
+                            resetRiderPosture(playerRig);
+                            onStandUpRef.current?.();
+                        } else {
+                            walkTargetRef.current = null;
+                            playerRig.group.position.lerp(new THREE.Vector3(seat.x, seat.y || 0, seat.z), Math.min(1, dt * 10));
+                            playerRig.group.rotation.y = seat.yaw ?? Math.PI;
+                            poseCharacterSeated(playerRig, elapsed);
+                        }
+                    } else {
                     const moveSpeed = 3.8;
                     if (Math.hypot(inputX, inputZ) > 0.05) {
                         walkTargetRef.current = null;
@@ -821,13 +864,24 @@ const Japan3DViewport = ({
                     }
 
                     animateHumanoidWalk(playerRig, elapsed, speed);
+                    const isCarrying = carryingPapersRef.current && !currentlyMounted && !seatedSpotRef.current;
+                    carriedStackProp.visible = isCarrying;
+                    if (isCarrying) {
+                        poseCharacterCarrying(playerRig, elapsed, speed);
+                    }
                     if (speed > 0.2 && soundEnabledRef.current) {
                         playFootstepSfx(zone.id);
                     }
+                    }
                 }
             } else if (currentlyMounted && vehicleRig && !isAnimatingMount) {
+                carriedStackProp.visible = false;
                 vehicleRig.speed = 0;
                 poseRiderOnSuperCub(playerRig, 0, 0, elapsed, 1);
+            } else {
+                const isCarryingIdle = carryingPapersRef.current && !currentlyMounted && !seatedSpotRef.current;
+                carriedStackProp.visible = isCarryingIdle;
+                if (isCarryingIdle) poseCharacterCarrying(playerRig, elapsed, 0);
             }
 
             // Update hovering Golden Compass Arrow pointing straight at the next undelivered mailbox!
@@ -963,13 +1017,14 @@ const Japan3DViewport = ({
                     setProjectedStops([]);
                 }
 
-                // Always emit local player telemetry across ALL 11 zones (for Online Multiplayer & Mini-radar)
+                // Always emit local player telemetry across ALL 12 zones (for Online Multiplayer & Mini-radar)
                 onPlayerTelemetryRef.current?.({
                     x: px,
                     z: pz,
                     yaw: activeEntity.rotation.y,
                     speed: currentlyMounted ? (vehicleRig?.speed || 0) : speed,
                     isRiding: currentlyMounted,
+                    isSeated: Boolean(seatedSpotRef.current),
                 });
 
                 // Project live remote online player nameplates + speech/emote bubbles
@@ -1017,7 +1072,7 @@ const Japan3DViewport = ({
 
         animate();
 
-        return () => {
+        teardownScene = () => {
             cancelAnimationFrame(rafId);
             domEl.removeEventListener('pointerdown', onPointerDown);
             window.removeEventListener('pointermove', onPointerMove);
@@ -1034,20 +1089,37 @@ const Japan3DViewport = ({
             }
             container.innerHTML = '';
         };
-    }, [zone, character, timeOfDay, graphicsPresetId]);
+        }).catch(() => {
+            if (!cancelled) setSceneLoading(false);
+        });
 
-    // Mobile virtual D-pad helper
-    const setPad = (x, z) => {
-        padVecRef.current = { x, z };
-    };
+        return () => {
+            cancelled = true;
+            if (teardownScene) teardownScene();
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [zone, charKey, timeOfDay, graphicsPresetId, isRainyDay, decorKey]);
+
+    const handleJoystickVector = useCallback((v) => {
+        padVecRef.current = v;
+    }, []);
 
     return (
         <div className="relative w-full h-full overflow-hidden select-none touch-none">
             <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
-            {/* Optional Live FPS Counter Badge (Positioned cleanly above D-Pad — zero overlap!) */}
+            {sceneLoading && (
+                <div className="absolute inset-0 z-30 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center pointer-events-none">
+                    <div className="px-4 py-2.5 rounded-2xl bg-slate-900 border border-emerald-400/60 text-white text-xs font-black shadow-2xl flex items-center gap-2">
+                        <span className="w-3.5 h-3.5 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
+                        Đang dựng cảnh 3D {zone?.name || 'Osaka'}...
+                    </div>
+                </div>
+            )}
+
+            {/* Optional Live FPS Counter Badge (Positioned cleanly above Joystick — zero overlap!) */}
             {showFps && (
-                <div className={`absolute bottom-28 left-3 z-20 px-2 py-0.5 rounded-lg bg-slate-950/80 border text-[10px] font-mono font-black pointer-events-none ${
+                <div className={`absolute bottom-36 left-3 z-20 px-2 py-0.5 rounded-lg bg-slate-950/80 border text-[10px] font-mono font-black pointer-events-none ${
                     liveFps >= 48
                         ? 'border-emerald-400/60 text-emerald-300'
                         : liveFps >= 28
@@ -1084,7 +1156,9 @@ const Japan3DViewport = ({
                         </span>
                     )}
                     <span className="px-2 py-0.5 rounded-full bg-slate-950/85 group-hover:bg-sky-600 text-white border border-sky-400/80 text-[10px] font-black shadow whitespace-nowrap inline-flex items-center gap-1 transition-colors">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        <span className={`w-1.5 h-1.5 rounded-full ${rp.micActive ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
+                        {rp.micActive && <span title="Đang bật Mic Voice Chat">🎙️</span>}
+                        {rp.isSeated && <span>🪑</span>}
                         <span>{rp.name}</span>
                         <span className="text-[9px] text-amber-300 font-mono">N{rp.day || 1}</span>
                     </span>
@@ -1107,13 +1181,23 @@ const Japan3DViewport = ({
                                     ? 'bg-orange-500 hover:bg-orange-400 border-amber-200 text-white shadow-orange-500/40'
                                     : hs.type === 'school_class'
                                         ? 'bg-emerald-600 hover:bg-emerald-500 border-amber-300 text-white shadow-emerald-500/50'
-                                        : hs.type === 'asahi_prep'
-                                            ? 'bg-amber-500 hover:bg-amber-400 border-white text-slate-950 shadow-amber-500/50'
-                                            : hs.type === 'travel'
-                                                ? 'bg-orange-500 hover:bg-orange-400 border-white text-white shadow-orange-500/40'
-                                                : isDone
-                                                    ? 'bg-emerald-600/90 hover:bg-emerald-500 border-white/90 text-white'
-                                                    : 'bg-emerald-500 hover:bg-emerald-400 border-white text-white shadow-emerald-500/40';
+                                        : hs.type === 'seat'
+                                            ? 'bg-amber-600 hover:bg-amber-500 border-amber-200 text-white shadow-amber-500/40'
+                                            : hs.type === 'bills'
+                                                ? 'bg-emerald-600 hover:bg-emerald-500 border-sky-200 text-white shadow-emerald-500/50'
+                                                : hs.type === 'trash_drop'
+                                                    ? 'bg-teal-600 hover:bg-teal-500 border-emerald-200 text-white shadow-teal-500/50'
+                                                    : hs.type === 'room_shop'
+                                                        ? 'bg-emerald-500 hover:bg-emerald-400 border-amber-200 text-white shadow-emerald-500/40'
+                                                        : hs.type === 'shukin'
+                                                            ? 'bg-emerald-600 hover:bg-emerald-500 border-amber-300 text-white shadow-emerald-500/50'
+                                                    : hs.type === 'asahi_prep' || hs.type === 'asahi_busu'
+                                                        ? 'bg-amber-500 hover:bg-amber-400 border-white text-slate-950 shadow-amber-500/50'
+                                                        : hs.type === 'travel'
+                                                            ? 'bg-orange-500 hover:bg-orange-400 border-white text-white shadow-orange-500/40'
+                                                            : isDone
+                                                                ? 'bg-emerald-600/90 hover:bg-emerald-500 border-white/90 text-white'
+                                                                : 'bg-emerald-500 hover:bg-emerald-400 border-white text-white shadow-emerald-500/40';
 
                 const iconText = hs.type === 'srs'
                     ? '⚡'
@@ -1127,13 +1211,25 @@ const Japan3DViewport = ({
                                     ? '🍳'
                                     : hs.type === 'school_class'
                                         ? '🏫'
-                                        : hs.type === 'asahi_prep'
-                                            ? '📰'
-                                            : hs.type === 'travel'
-                                                ? '→'
-                                                : isDone
-                                                    ? '✓'
-                                                    : '!';
+                                        : hs.type === 'seat'
+                                            ? '🪑'
+                                            : hs.type === 'bills'
+                                                ? '💳'
+                                                : hs.type === 'trash_drop'
+                                                    ? '♻️'
+                                                    : hs.type === 'room_shop'
+                                                        ? '🛋️'
+                                                        : hs.type === 'shukin'
+                                                            ? '🧾'
+                                                    : hs.type === 'asahi_busu'
+                                                        ? '📋'
+                                                        : hs.type === 'asahi_prep'
+                                                            ? '📰'
+                                                        : hs.type === 'travel'
+                                                            ? '→'
+                                                            : isDone
+                                                                ? '✓'
+                                                                : '!';
 
                 return (
                     <button
@@ -1190,69 +1286,44 @@ const Japan3DViewport = ({
                 );
             })}
 
-            {/* Nearby Quick Interact Prompt */}
+            {/* Seated Quick Stand-Up Bar + Mic Speaking Indicator */}
+            {!activeHotspot && (seatedSpot || isMicSpeaking) && (
+                <div className="absolute bottom-36 sm:bottom-16 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 max-w-[92vw] animate-fade-in">
+                    {seatedSpot && (
+                        <button
+                            type="button"
+                            onClick={() => onStandUp?.()}
+                            className="px-3.5 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 border-2 border-b-4 border-amber-700 text-slate-950 text-[11px] sm:text-xs font-black shadow-xl cursor-pointer active:translate-y-0.5 truncate max-w-[85vw]"
+                        >
+                            🪑 Đang ngồi ({seatedSpot.label}) • Đứng dậy
+                        </button>
+                    )}
+                    {isMicSpeaking && (
+                        <span className="px-3 py-1.5 rounded-2xl bg-emerald-500/95 border border-white text-white text-xs font-black shadow-lg animate-pulse shrink-0">
+                            🎙️ Đang nói...
+                        </span>
+                    )}
+                </div>
+            )}
+
+            {/* Nearby Quick Interact Prompt (Positioned safely above Mobile Joystick!) */}
             {!activeHotspot && nearbyHotspot && (
-                <div className={`absolute ${deliveryStops.length > 0 ? 'bottom-28 sm:bottom-24' : 'bottom-20 sm:bottom-6'} left-1/2 -translate-x-1/2 z-20 animate-fade-in`}>
+                <div className={`absolute ${deliveryStops.length > 0 ? 'bottom-36 sm:bottom-24' : 'bottom-36 sm:bottom-6'} left-1/2 -translate-x-1/2 z-20 max-w-[92vw] animate-fade-in`}>
                     <button
                         type="button"
                         onClick={() => onReachHotspot && onReachHotspot(nearbyHotspot)}
-                        className="px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-b-4 border-emerald-700 text-white text-xs sm:text-sm font-black shadow-xl cursor-pointer active:translate-y-0.5 flex items-center gap-2"
+                        className="px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-b-4 border-emerald-700 text-white text-xs sm:text-sm font-black shadow-xl cursor-pointer active:translate-y-0.5 flex items-center gap-2 max-w-[90vw]"
                     >
-                        <span className="px-1.5 py-0.5 rounded bg-white/25 font-mono text-[11px]">E</span>
-                        <span>Tương tác: {nearbyHotspot.title}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-white/25 font-mono text-[11px] shrink-0">E</span>
+                        <span className="truncate">{nearbyHotspot.title}</span>
                     </button>
                 </div>
             )}
 
-            {/* Compact Tactile Virtual D-Pad (Bottom-Left — great on mobile & mouse!) */}
+            {/* BIG SMOOTH TOUCH VIRTUAL ANALOG JOYSTICK (Bottom-Left — Modular Component!) */}
             {!activeHotspot && (
-                <div className="absolute bottom-3 left-3 z-20 flex flex-col items-center gap-1 opacity-90">
-                    <button
-                        type="button"
-                        onPointerDown={() => setPad(0, -1)}
-                        onPointerUp={() => setPad(0, 0)}
-                        onPointerLeave={() => setPad(0, 0)}
-                        className="w-9 h-9 rounded-xl bg-slate-900/75 hover:bg-slate-800 border border-white/20 text-white text-xs font-black flex items-center justify-center backdrop-blur-xs cursor-pointer active:bg-emerald-500"
-                        title="Đi tới (W)"
-                    >
-                        ▲
-                    </button>
-                    <div className="flex items-center gap-1">
-                        <button
-                            type="button"
-                            onPointerDown={() => setPad(-1, 0)}
-                            onPointerUp={() => setPad(0, 0)}
-                            onPointerLeave={() => setPad(0, 0)}
-                            className="w-9 h-9 rounded-xl bg-slate-900/75 hover:bg-slate-800 border border-white/20 text-white text-xs font-black flex items-center justify-center backdrop-blur-xs cursor-pointer active:bg-emerald-500"
-                            title="Sang trái (A)"
-                        >
-                            ◀
-                        </button>
-                        <button
-                            type="button"
-                            onPointerDown={() => setPad(0, 1)}
-                            onPointerUp={() => setPad(0, 0)}
-                            onPointerLeave={() => setPad(0, 0)}
-                            className="w-9 h-9 rounded-xl bg-slate-900/75 hover:bg-slate-800 border border-white/20 text-white text-xs font-black flex items-center justify-center backdrop-blur-xs cursor-pointer active:bg-emerald-500"
-                            title="Đi lùi (S)"
-                        >
-                            ▼
-                        </button>
-                        <button
-                            type="button"
-                            onPointerDown={() => setPad(1, 0)}
-                            onPointerUp={() => setPad(0, 0)}
-                            onPointerLeave={() => setPad(0, 0)}
-                            className="w-9 h-9 rounded-xl bg-slate-900/75 hover:bg-slate-800 border border-white/20 text-white text-xs font-black flex items-center justify-center backdrop-blur-xs cursor-pointer active:bg-emerald-500"
-                            title="Sang phải (D)"
-                        >
-                            ▶
-                        </button>
-                    </div>
-                </div>
+                <JapanTouchJoystick onVectorChange={handleJoystickVector} />
             )}
-
-            {/* Bottom-Left Compact D-Pad ONLY (Desktop hint folded cleanly into Settings menu to reduce screen clutter!) */}
         </div>
     );
 };

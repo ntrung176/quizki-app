@@ -668,8 +668,14 @@ service cloud.firestore {
     }
 
     // ============================================
-    // 16.5. TADAIMA KANSAI 3D — ONLINE MULTIPLAYER PRESENCE & ZONE CHAT
+    // 16.5. TADAIMA KANSAI 3D — GLOBAL ONLINE PRESENCE, ZONE CHAT, LINE DM & WEBRTC VOICE
     // ============================================
+    match /artifacts/{appId}/japanLifePresence/{playerUid} {
+      allow read: if true;
+      allow create, update: if isOwner(playerUid) && request.resource.data.keys().size() <= 28;
+      allow delete: if isOwner(playerUid) || hasAdminPrivileges(appId);
+    }
+
     match /artifacts/{appId}/japanLifeOnline/{zoneId}/players/{playerUid} {
       allow read: if true;
       allow create, update: if isOwner(playerUid) && request.resource.data.keys().size() <= 24;
@@ -684,6 +690,36 @@ service cloud.firestore {
                     request.resource.data.text.size() > 0 &&
                     request.resource.data.text.size() <= 160;
       allow delete: if isOwner(resource.data.uid) || hasAdminPrivileges(appId);
+    }
+
+    match /artifacts/{appId}/japanLifeLineDms/{pairId}/messages/{msgId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                    request.resource.data.senderUid == request.auth.uid &&
+                    request.resource.data.text is string &&
+                    request.resource.data.text.size() > 0 &&
+                    request.resource.data.text.size() <= 240;
+      allow delete: if isOwner(resource.data.senderUid) || hasAdminPrivileges(appId);
+    }
+
+    match /artifacts/{appId}/japanLifeVoiceSignals/{zoneId}/signals/{sigId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                    request.resource.data.fromUid == request.auth.uid &&
+                    request.resource.data.keys().size() <= 10;
+      allow delete: if isAuthenticated();
+    }
+
+    match /artifacts/{appId}/japanLifeSocialEvents/{toUid}/events/{evId} {
+      allow read, delete: if isOwner(toUid) || hasAdminPrivileges(appId);
+      allow create: if isAuthenticated() &&
+                    request.resource.data.fromUid == request.auth.uid &&
+                    request.resource.data.keys().size() <= 12;
+    }
+
+    match /artifacts/{appId}/japanLifeDuels/{duelId} {
+      allow read, create, update: if isAuthenticated();
+      allow delete: if hasAdminPrivileges(appId);
     }
 
     // ============================================

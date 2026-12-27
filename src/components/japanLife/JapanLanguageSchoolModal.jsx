@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-    X, GraduationCap, BookOpen, Languages, Sparkles, Volume2,
+    X, GraduationCap, BookOpen, Languages, Sparkles, Volume2, Repeat2,
     ChevronLeft, ChevronRight, Check, Plus, CheckCircle2, XCircle, Loader2, Award
 } from 'lucide-react';
 import FuriganaText, { stripOnlyFuriganaBrackets } from '../ui/FuriganaText';
+import JapanSchoolSrsPeriod from './JapanSchoolSrsPeriod';
 import {
     JLPT_LEVELS,
     loadSchoolKanjiLesson,
@@ -21,9 +22,14 @@ import { sfxComboHit, sfxFailThud, sfxVictoryFanfare } from '../vocabGames/gameA
  * Strictly zero purple/violet/indigo palette.
  */
 const JapanLanguageSchoolModal = ({
-    initialSubject = 'kanji', // 'kanji' | 'vocab' | 'grammar'
+    initialSubject = 'kanji', // 'kanji' | 'vocab' | 'grammar' | 'srs'
     initialLevel = 'N5',
     currentGameDay = 1,
+    userId = null,
+    vocabDueCards = [],
+    vocabAllCards = [],
+    onRateVocabSrs,
+    awardXP,
     soundEnabled = true,
     existingFrontSet,
     onSaveSingleVocab,
@@ -61,6 +67,11 @@ const JapanLanguageSchoolModal = ({
     const [savingFront, setSavingFront] = useState(null);
 
     useEffect(() => {
+        if (subject === 'srs') {
+            setLoading(false);
+            setErrorMsg('');
+            return undefined;
+        }
         let mounted = true;
         setLoading(true);
         setErrorMsg('');
@@ -226,12 +237,13 @@ const JapanLanguageSchoolModal = ({
                 {/* Subject + JLPT Level (N5..N1) + Day 1,2,3,4... Selector Bar */}
                 <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        {/* 3 Subjects */}
-                        <div className="flex items-center gap-1">
+                        {/* 4 School Periods: Kanji, Textbook Vocab, Grammar, AND Real Unified SRS Review Class! */}
+                        <div className="flex items-center gap-1 flex-wrap">
                             {[
                                 { id: 'kanji', label: '🈳 Kanji', icon: Languages },
                                 { id: 'vocab', label: '📘 Từ vựng Sách', icon: BookOpen },
                                 { id: 'grammar', label: '📐 Ngữ pháp', icon: GraduationCap },
+                                { id: 'srs', label: '🔁 Tiết Ôn SRS', icon: Repeat2 },
                             ].map((s) => (
                                 <button
                                     key={s.id}
@@ -239,7 +251,7 @@ const JapanLanguageSchoolModal = ({
                                     onClick={() => { setSubject(s.id); setSelectedBookKey(''); }}
                                     className={`px-2.5 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all ${
                                         subject === s.id
-                                            ? 'bg-emerald-600 text-white shadow'
+                                            ? (s.id === 'srs' ? 'bg-sky-600 text-white shadow' : 'bg-emerald-600 text-white shadow')
                                             : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-400'
                                     }`}
                                 >
@@ -248,7 +260,8 @@ const JapanLanguageSchoolModal = ({
                             ))}
                         </div>
 
-                        {/* Day 1, 2, 3, 4... Stepper */}
+                        {/* Day 1, 2, 3, 4... Stepper (hidden during unified SRS period) */}
+                        {subject !== 'srs' && (
                         <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1">
                             <button
                                 type="button"
@@ -269,9 +282,11 @@ const JapanLanguageSchoolModal = ({
                                 <ChevronRight className="w-4 h-4" />
                             </button>
                         </div>
+                        )}
                     </div>
 
-                    {/* JLPT Level Pills N5 -> N1 + Optional Book Dropdown */}
+                    {/* JLPT Level Pills N5 -> N1 + Optional Book Dropdown (shown for Kanji/Vocab/Grammar lessons) */}
+                    {subject !== 'srs' && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1">
                             {JLPT_LEVELS.map((lv) => (
@@ -304,11 +319,30 @@ const JapanLanguageSchoolModal = ({
                             </select>
                         )}
                     </div>
+                    )}
                 </div>
 
                 {/* Classroom Body */}
                 <div className="p-4 sm:p-5 space-y-3.5 max-h-[70dvh] overflow-y-auto">
-                    {loading ? (
+                    {subject === 'srs' ? (
+                        <JapanSchoolSrsPeriod
+                            userId={userId}
+                            vocabDueCards={vocabDueCards}
+                            vocabAllCards={vocabAllCards}
+                            soundEnabled={soundEnabled}
+                            onRateVocabSrs={onRateVocabSrs}
+                            awardXP={awardXP}
+                            onCompletePeriod={({ reviewedCount }) => {
+                                onCompleteClass?.({
+                                    subject: 'srs',
+                                    level: 'SRS',
+                                    studyDay: currentGameDay,
+                                    score: reviewedCount,
+                                    total: reviewedCount,
+                                });
+                            }}
+                        />
+                    ) : loading ? (
                         <div className="py-12 text-center space-y-2 text-slate-500">
                             <Loader2 className="w-7 h-7 animate-spin mx-auto text-emerald-500" />
                             <p className="text-xs font-bold">Đang mở giáo trình thật từ kho dữ liệu QuizKi...</p>

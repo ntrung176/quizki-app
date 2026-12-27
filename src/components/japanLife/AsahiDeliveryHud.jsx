@@ -30,6 +30,7 @@ import { sfxComboHit, sfxFailThud, sfxVictoryFanfare } from '../vocabGames/gameA
  */
 const AsahiDeliveryHud = ({
     isRiding = false,
+    isRainyDay = false,
     riderSpeed = 0,
     playerPos = { x: 0, z: 14, yaw: Math.PI },
     deliveredMap = {},
@@ -87,13 +88,13 @@ const AsahiDeliveryHud = ({
         }
         setSelectedPaperId('asahi');
         setWithFlyers(true);
-        setWithRainWrap(activeStop.isRainy);
+        setWithRainWrap(Boolean(isRainyDay && activeStop.isRainy));
         setFeedback(null);
         if (soundEnabled) {
             if (activeStop.hasDog) playDogBarkSfx();
             if (activeStop.voiceJa) playGameAiVoice(activeStop.voiceJa, 'male');
         }
-    }, [activeStop?.id, soundEnabled]);
+    }, [activeStop?.id, isRainyDay, soundEnabled]);
 
     const handleAttemptAction = (actionType) => {
         if (!activeStop || feedback) return;
@@ -130,11 +131,14 @@ const AsahiDeliveryHud = ({
                             : 'Hòm thư dán rõ 【チラシ不要】 — không được nhét tờ quảng cáo!'
                     );
                 }
-                if (withRainWrap !== exp.rainWrap) {
+                const needRainWrap = Boolean(isRainyDay && exp.rainWrap);
+                if (withRainWrap !== needRainWrap) {
                     mistakes.push(
-                        exp.rainWrap
+                        needRainWrap
                             ? 'Trời đang MƯA! Phải bọc túi nilong (雨袋) kẻo báo ướt!'
-                            : 'Hòm thư chung cư có mái che (屋根あり) — không cần bọc túi nilong!'
+                            : (isRainyDay
+                                ? 'Hòm thư chung cư có mái che (屋根あり) — không cần bọc túi nilong!'
+                                : '☀️ Hôm nay trời tạnh ráo không mưa — hãy TẮT bọc nilong cho đỡ tốn túi nhé!')
                     );
                 }
             }
@@ -190,9 +194,12 @@ const AsahiDeliveryHud = ({
     return (
         <>
             {/* TOP-CENTER COMPACT ASAHI TELEMETRY + POCKET 順路帳 BUTTON */}
-            <div className="absolute top-14 sm:top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-wrap justify-center">
-                <div className="px-2.5 sm:px-3 py-1.5 rounded-2xl bg-slate-950/90 backdrop-blur-md border border-sky-400/50 text-white shadow-xl flex items-center gap-2 text-[11px] font-black">
+            <div className="absolute top-12 sm:top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-wrap justify-center max-w-[96vw]">
+                <div className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-2xl bg-slate-950/90 backdrop-blur-md border border-sky-400/50 text-white shadow-xl flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-black">
                     <span className="text-amber-300 font-mono">0{clockH}:{clockM}</span>
+                    <span title={isRainyDay ? 'Hôm nay trời mưa (cần bọc nilong)' : 'Hôm nay trời tạnh ráo (không cần bọc nilong)'}>
+                        {isRainyDay ? '🌧️' : '☀️'}
+                    </span>
                     <span className="text-slate-600">|</span>
                     <button
                         type="button"
@@ -496,9 +503,9 @@ const AsahiDeliveryHud = ({
                 </div>
             )}
 
-            {/* BOTTOM VEHICLE CONTROL BAR + CONTEXTUAL MAILBOX / MANSION ENTRY BUTTON */}
+            {/* BOTTOM VEHICLE CONTROL BAR + CONTEXTUAL MAILBOX / MANSION ENTRY BUTTON (Clear of Mobile Joystick!) */}
             {!activeStop && (
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-auto">
+                <div className="absolute bottom-3 right-16 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-20 flex flex-col items-end sm:items-center gap-1.5 pointer-events-auto max-w-[calc(100vw-160px)] sm:max-w-none">
                     {nearStop && !deliveredMap[nearStop.id] && (
                         <button
                             type="button"
@@ -579,7 +586,7 @@ const AsahiDeliveryHud = ({
                                     </span>
                                 </div>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
-                                    {activeStop.district} • {activeStop.isRainy ? '🌧️ Ngoài trời mưa to' : '🏠 Có mái che (屋根あり)'}
+                                    {activeStop.district} • {isRainyDay ? (activeStop.isRainy ? '🌧️ Trời đang mưa (Cần bọc nilong!)' : '🏠 Có mái che (Không cần bọc nilong)') : '☀️ Trời tạnh ráo (Không cần bọc nilong)'}
                                 </p>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">

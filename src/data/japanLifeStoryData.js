@@ -33,9 +33,9 @@ export const MATSURI_WORLD_ZONE = {
             grantsItem: 'matsuri_omamori',
             steps: [
                 {
-                    ja: 'こんばんは、浅草神社へようこそ。神社でお参りするときの正しい作法をご存じですか？',
-                    reading: 'こんばんは、あさくさじんじゃへ ようこそ。じんじゃで おまいり するときの ただしい さほうを ごぞんじですか？',
-                    vi: 'Chào buổi tối, chào mừng tới đền Asakusa. Bạn có biết lễ nghi cầu nguyện đúng chuẩn tại đền Thần đạo Nhật Bản không?',
+                    ja: 'こんばんは、大阪天満宮へようこそ。神社でお参りするときの正しい作法をご存じですか？',
+                    reading: 'こんばんは、おおさかてんまんぐうへ ようこそ。じんじゃで おまいり するときの ただしい さほうを ごぞんじですか？',
+                    vi: 'Chào buổi tối, chào mừng tới Đền Học Vấn Osaka Tenmangu. Bạn có biết lễ nghi cầu nguyện đúng chuẩn tại đền Thần đạo Nhật Bản không?',
                     vocab: [
                         { front: '参拝', hiragana: 'さんぱい', sinoVietnamese: 'THAM BÁI', back: 'Đi lễ đền / Viếng chùa cầu nguyện', pos: 'N/Vs', level: 'N3', example: 'お正月に神社へ参拝します。', exampleMeaning: 'Dịp năm mới tôi đi lễ đền cầu may.' },
                         { front: 'お賽銭', hiragana: 'おさいせん', sinoVietnamese: 'TÁI TIỀN', back: 'Tiền công đức bỏ vào hòm gỗ ở đền', pos: 'N', level: 'N3', example: '五円玉をお賽銭箱に入れます。', exampleMeaning: 'Bỏ đồng xu 5 Yên (Go-en = hữu duyên) vào hòm công đức.' },
@@ -55,7 +55,7 @@ export const MATSURI_WORLD_ZONE = {
                         { front: '大吉', hiragana: 'だいきち', sinoVietnamese: 'ĐẠI CÁT', back: 'Quẻ Đại Cát (may mắn tuyệt đỉnh nhất!)', pos: 'N', level: 'N3', example: '今年は大吉だからJLPTに合格できそう！', exampleMeaning: 'Năm nay rút được Đại Cát nên chắc sẽ đỗ JLPT!' },
                     ],
                     choices: [
-                        { ja: '一番縁起の良い「最高の幸運」！JLPT合格お守りもいただきます！', reading: 'いちばん えんぎの いい「さいこうの こううん」！JLPT ごうかく おまもりも いただきます！', vi: 'Quẻ may mắn tuyệt vời nhất! Cho em thỉnh thêm bùa Đỗ JLPT ạ!', quality: 'best', replyJa: 'おめでとうございます！東京での夢と日本語の勉強、ずっと応援しています！合格お守りをどうぞ！', replyVi: 'Chúc mừng bạn! Chúc ước mơ tại Tokyo & hành trình học tiếng Nhật của bạn đại thành công! Tặng bạn Bùa Đỗ JLPT!', tip: 'Thứ tự quẻ Omikuji: 大吉 (Đại cát) > 中吉 > 小吉 > 吉 > 末吉 > 凶 (Hung — buộc lên giá gỗ ở đền để hóa giải!).' },
+                        { ja: '一番縁起の良い「最高の幸運」！JLPT合格お守りもいただきます！', reading: 'いちばん えんぎの いい「さいこうの こううん」！JLPT ごうかく おまもりも いただきます！', vi: 'Quẻ may mắn tuyệt vời nhất! Cho em thỉnh thêm bùa Đỗ JLPT ạ!', quality: 'best', replyJa: 'おめでとうございます！大阪での夢と日本語の勉強、ずっと応援しています！合格お守りをどうぞ！', replyVi: 'Chúc mừng bạn! Chúc ước mơ tại Osaka & hành trình học tiếng Nhật của bạn đại thành công! Tặng bạn Bùa Đỗ JLPT!', tip: 'Thứ tự quẻ Omikuji: 大吉 (Đại cát) > 中吉 > 小吉 > 吉 > 末吉 > 凶 (Hung — buộc lên giá gỗ ở đền để hóa giải!).' },
                         { ja: '一番悪い運勢なので帰ります。', reading: 'いちばん わるい うんせい なので かえります。', vi: 'Là quẻ xui nhất nên em về đây.', quality: 'miss', replyJa: '逆ですよ！「大吉」は一番ラッキーな当たりくじです！', replyVi: 'Ngược rồi! 大吉 là quẻ may mắn nhất luôn đấy!', tip: 'Nếu lỡ rút trúng 凶 (Hung) chỉ cần buộc giấy lên dây ở đền để bỏ lại vận xui.' },
                         { ja: '明日の天気予報です。', reading: 'あしたの てんきよほう です。', vi: 'Là dự báo thời tiết ngày mai.', quality: 'miss', replyJa: 'おみくじは運勢を占う紙ですよ！大吉おめでとうございます！', replyVi: 'Omikuji là quẻ xem vận may nhé! Chúc mừng bạn trúng Đại Cát!', tip: 'Bùa hộ mệnh gọi là お守り (おまもり) — nên giữ bên cặp/ví 1 năm.' },
                     ],
@@ -67,7 +67,7 @@ export const MATSURI_WORLD_ZONE = {
             type: 'dialogue',
             title: 'Đêm Pháo Hoa & Takoyaki cùng Yuna-san',
             jaTitle: 'ゆなさん・屋台と花火大会',
-            missionHint: 'Qua gian hàng Takoyaki nóng hổi gặp Yuna-san cùng ngắm pháo hoa Tokyo!',
+            missionHint: 'Qua gian hàng Takoyaki nóng hổi gặp Yuna-san cùng ngắm pháo hoa Tenjin Osaka!',
             pos: [-3.4, 1.1, 2.1],
             standPos: [-2.1, 0, 2.1],
             lookAt: [-3.6, 1.4, 2.4],
@@ -85,7 +85,7 @@ export const MATSURI_WORLD_ZONE = {
                     vi: 'Oa, pháo hoa bắn lên rồi kìa! Tamaya~! Ăn bánh bạch tuộc Takoyaki nóng hổi cùng tớ không?',
                     vocab: [
                         { front: '花火大会', hiragana: 'はなびたいかい', sinoVietnamese: 'HOA HỎA ĐẠI HỘI', back: 'Lễ hội bắn pháo hoa mùa hè Nhật Bản', pos: 'N', level: 'N4', example: '友達と浴衣を着て花火大会へ行きました。', exampleMeaning: 'Tôi đã mặc Yukata đi xem lễ hội pháo hoa cùng bạn.' },
-                        { front: '思い出', hiragana: 'おもいで', sinoVietnamese: 'TƯ XUẤT', back: 'Kỷ niệm đẹp / Hồi ức', pos: 'N', level: 'N4', example: '東京の夏祭りは一生の思い出です。', exampleMeaning: 'Lễ hội mùa hè Tokyo là kỷ niệm đẹp cả đời.' },
+                        { front: '思い出', hiragana: 'おもいで', sinoVietnamese: 'TƯ XUẤT', back: 'Kỷ niệm đẹp / Hồi ức', pos: 'N', level: 'N4', example: '大阪の天神祭は一生の思い出です。', exampleMeaning: 'Lễ hội Tenjin mùa hè ở Osaka là kỷ niệm đẹp cả đời.' },
                     ],
                     choices: [
                         { ja: 'わあ、最高！日本に来て本当に良かった！一生の思い出になったよ！', reading: 'わあ、さいこう！にほんに きて ほんとうに よかった！いっしょうの おもいでに なったよ！', vi: 'Oa, tuyệt vời quá! Sang Nhật thật sự là quyết định đúng đắn! Đây là kỷ niệm đáng nhớ cả đời!', quality: 'best', replyJa: 'えへへ、日本語も最初よりずっと上手になったね！これからもずっと友達だよ！', replyVi: 'Hihi, tiếng Nhật của cậu giỏi hơn hồi mới sang nhiều lắm luôn! Sau này mãi là bạn thân nhé!', tip: '「〜て本当に良かった！」 = Thật sự may mắn/tuyệt vời vì đã làm gì (câu biểu đạt cảm xúc siêu tự nhiên!).' },
@@ -101,7 +101,7 @@ export const MATSURI_WORLD_ZONE = {
                         { front: 'ただいま', hiragana: 'ただいま', back: 'Tôi đã về rồi đây (câu nói ấm áp khi về tới nhà)', pos: 'Khác', level: 'N5', example: 'ただいま！今日もいい一日だったよ。', exampleMeaning: 'Mình về rồi đây! Hôm nay thật là một ngày tuyệt vời.' },
                     ],
                     choices: [
-                        { ja: '「ただいま！」 — そして迎える人は「おかえりなさい！」', reading: '「ただいま！」— そして むかえる ひとは「おかえりなさい！」', vi: '「Tadaima!」(Tôi về rồi) — và người đón đáp lại 「Okaerinasai!」(Mừng bạn về nhà)', quality: 'best', replyJa: 'おかえりなさい！東京でのあなたの物語はこれからもずっと続いていくよ！乾杯！', replyVi: 'Mừng bạn về nhà! Câu chuyện Tokyo của bạn sẽ còn tiếp tục rực rỡ hơn nữa! Cạn ly nào!', tip: 'ただいま (Tôi đã về) — おかえりなさい (Mừng bạn về nhà): Cặp câu ấm áp nhất của văn hóa Nhật Bản!' },
+                        { ja: '「ただいま！」 — そして迎える人は「おかえりなさい！」', reading: '「ただいま！」— そして むかえる ひとは「おかえりなさい！」', vi: '「Tadaima!」(Tôi về rồi) — và người đón đáp lại 「Okaerinasai!」(Mừng bạn về nhà)', quality: 'best', replyJa: 'おかえりなさい！大阪・関西でのあなたの物語はこれからもずっと続いていくよ！乾杯！', replyVi: 'Mừng bạn về nhà! Câu chuyện Osaka – Kansai của bạn sẽ còn tiếp tục rực rỡ hơn nữa! Cạn ly nào!', tip: 'ただいま (Tôi đã về) — おかえりなさい (Mừng bạn về nhà): Cặp câu ấm áp nhất của văn hóa Nhật Bản!' },
                         { ja: '「さようなら！」', reading: '「さようなら！」', vi: 'Tạm biệt mãi mãi!', quality: 'miss', replyJa: 'それはお別れの言葉だよ！帰ってきたときは「ただいま」だよ！', replyVi: 'Đó là lời chia tay nhé! Khi về nhà phải nói 「ただいま」!', tip: 'Nhớ cặp: 行ってきます (tôi đi nhé) / 行ってらっしゃい (đi cẩn thận nhé) và ただいま / おかえり.' },
                         { ja: '「ごちそうさまでした！」', reading: '「ごちそうさまでした！」', vi: 'Cảm ơn vì bữa ăn!', quality: 'miss', replyJa: 'それは食べ終わったときだね！家に着いたら「ただいま」って言おう！', replyVi: 'Câu đó dùng sau bữa ăn nha! Về nhà phải nói 「ただいま」!', tip: 'Chỉ cần giữ đều thói quen ôn thẻ SRS QuizKi mỗi ngày, tiếng Nhật của bạn sẽ bật lên cực nhanh!' },
                     ],

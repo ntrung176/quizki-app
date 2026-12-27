@@ -139,34 +139,50 @@ export const JAPAN_WEEKDAYS = [
     { ja: '日', vi: 'Chủ nhật', weather: 'Bình minh Osaka 02:15', bonusYen: 700, bonusLabel: 'Thưởng Chuyên cần Chủ nhật (皆勤手当)', briefJa: '日曜の朝刊完配で皆勤手当が出るぞ！今日も安全運転で行ってらっしゃい！', briefVi: 'Chủ nhật thưởng Chuyên cần 皆勤手当 cực cao! Lái xe an toàn và tránh cắn giờ kẻo mất thưởng nhé!' },
 ];
 
-export const getDayStory = (dayNumber = 1) => {
+export const rollRandomRainyDay = () => Math.random() < 0.45;
+
+export const getDayStory = (dayNumber = 1, isRainy = null) => {
     const d = Math.max(1, Math.floor(Number(dayNumber) || 1));
     const wd = JAPAN_WEEKDAYS[(d - 1) % JAPAN_WEEKDAYS.length];
+    const rainy = typeof isRainy === 'boolean' ? isRainy : false;
+    const dynamicWeather = rainy
+        ? '🌧️ Mưa rào Osaka 02:15 (Cần bọc nilong mưa!)'
+        : '☀️ Sáng sớm tạnh ráo Osaka 02:15 (Không cần bọc nilong)';
     if (d === 1) {
         return {
             day: 1,
+            isRainy: rainy,
             weekdayJa: wd.ja,
             weekdayVi: wd.vi,
             badge: `📅 NGÀY 1 (${wd.ja})`,
             title: `Ngày 1 (${wd.vi} • 1日目): Ca Phát Báo Đầu Tiên Tại Osaka`,
-            weatherLabel: 'Mưa rào đầu tiên 02:15 AM',
-            briefJa: '初日の朝刊配達だ！まずタイムカードで出勤を押して、部数表どおりに準備しよう！',
-            briefVi: 'Ngày đầu tiên đi làm báo ASAHI tại Osaka! Hãy bấm thẻ Chấm công vào ca (出勤), chuẩn bị đủ 7 đầu báo tại Máy Lồng Báo rồi lái Super Cub giao 12 điểm theo Sổ 順路帳!',
-            baseBonusYen: 300,
-            bonusLabel: 'Phụ cấp Ngày đầu làm quen tuyến',
+            weatherLabel: dynamicWeather,
+            briefJa: rainy
+                ? '初日の朝刊配達だ！しかも今日は雨だから、出勤打刻→部数準備→丁合機で折り込み＆雨袋包装をして出発しよう！'
+                : '初日の朝刊配達だ！今日は晴れだから雨袋は不要！出勤打刻→部数準備→丁合機で折り込みをしてスーパーカブへ積もう！',
+            briefVi: rainy
+                ? 'Ngày đầu tiên làm báo ASAHI (Trời MƯA 🌧️)! Thứ tự: Chấm công 出勤 → Bàn Bộ Số 7 đầu báo → Máy Lồng Tờ Rơi & Bọc Nilong Mưa → Bê báo chất lên Super Cub ra khu phát!'
+                : 'Ngày đầu tiên làm báo ASAHI (Trời TẠNH RÁO ☀️)! Thứ tự: Chấm công 出勤 → Bàn Bộ Số 7 đầu báo → Máy Lồng Tờ Rơi (không cần bọc nilong!) → Bê báo chất lên Super Cub ra khu phát!',
+            baseBonusYen: rainy ? 450 : 300,
+            bonusLabel: rainy ? 'Phụ cấp Ngày đầu + Trời mưa' : 'Phụ cấp Ngày đầu làm quen tuyến',
         };
     }
     return {
         day: d,
+        isRainy: rainy,
         weekdayJa: wd.ja,
         weekdayVi: wd.vi,
         badge: `📅 NGÀY ${d} (${wd.ja})`,
         title: `Ngày ${d} (${wd.vi} • ${d}日目): Ca Báo Sáng Osaka`,
-        weatherLabel: wd.weather,
-        briefJa: wd.briefJa,
-        briefVi: wd.briefVi,
-        baseBonusYen: wd.bonusYen,
-        bonusLabel: wd.bonusLabel,
+        weatherLabel: dynamicWeather,
+        briefJa: rainy
+            ? `${wd.ja}曜の朝刊は雨だよ！部数確認とチラシ折り込みのあとに必ずビニール袋に入れてね！`
+            : `${wd.ja}曜の朝刊は晴れ！雨袋はいらないよ。部数確認→チラシ折り込みをサクッと終わらせて出発しよう！`,
+        briefVi: rainy
+            ? `${wd.vi} trời MƯA 🌧️! Nhớ chấm công → chia đủ 7 đầu báo → lồng tờ rơi & bọc nilong chống mưa rồi bê ra chất lên xe nhé!`
+            : `${wd.vi} trời TẠNH RÁO ☀️! Không cần bọc nilong — chấm công → chia 7 đầu báo → lồng tờ rơi rồi bê báo ra xe xuất phát luôn!`,
+        baseBonusYen: wd.bonusYen + (rainy ? 200 : 0),
+        bonusLabel: rainy ? `${wd.bonusLabel} + Phụ cấp trời mưa` : wd.bonusLabel,
     };
 };
 
@@ -325,35 +341,82 @@ export const checkHotspotPrerequisite = (hotspot, gameState) => {
         };
     }
 
-    // 2. Asahi Shop logical sequence:
-    //    Step A: MUST Punch-In (出勤) at Timecard BEFORE prepping papers at the Folding Machine!
-    if (hotspot.id === 'asahi_orikomi_table' && !shift.clockedInAt) {
+    // 2. Asahi Shop logical physical sequence:
+    //    Step 1: Punch-In (出勤) at Timecard
+    //    Step 2: Bàn Bộ Số (部数表) — gather 7 newspaper brands
+    //    Step 3: Máy Lồng Báo (丁合機) — fold flyers (+ rain wrap ONLY if rainy day!)
+    //    Step 4: Xe Honda Super Cub — load papers onto bike & depart!
+    if (hotspot.id === 'asahi_busu_table' && !shift.clockedInAt) {
         return {
             allowed: false,
-            reason: '🔒 Chưa chấm công vào ca! Hãy qua máy Chấm Công (タイムカード) bấm thẻ 出勤 (02:15) trước khi chuẩn bị báo!',
+            reason: '🔒 Bước 1: Hãy qua máy Chấm Công (タイムカード) bấm thẻ 出勤 (02:15) trước khi kiểm tờ Bộ Số nhé!',
             guideHotspotId: 'asahi_timecard',
         };
     }
 
-    //    Step B: MUST Punch-In AND Finish Preparing Papers BEFORE riding Super Cub out to deliver!
+    if (hotspot.id === 'asahi_orikomi_table') {
+        if (!shift.clockedInAt) {
+            return {
+                allowed: false,
+                reason: '🔒 Bước 1: Chưa chấm công vào ca! Hãy bấm thẻ 出勤 ở máy タイムカード trước nhé!',
+                guideHotspotId: 'asahi_timecard',
+            };
+        }
+        if (!shift.busuPrepared) {
+            return {
+                allowed: false,
+                reason: '🔒 Bước 2: Hãy tới Bàn Chuẩn Bị Báo (部数表) đếm đủ 7 đầu báo rồi mới bê sang Máy Lồng Báo nhé!',
+                guideHotspotId: 'asahi_busu_table',
+            };
+        }
+    }
+
     if (hotspot.id === 'asahi_cub_bike') {
         if (!shift.clockedInAt) {
             return {
                 allowed: false,
-                reason: '🔒 Chưa chấm công vào ca! Hãy bấm thẻ 出勤 ở máy タイムカード trước nhé!',
+                reason: '🔒 Bước 1: Hãy bấm thẻ 出勤 ở máy タイムカード trước nhé!',
                 guideHotspotId: 'asahi_timecard',
+            };
+        }
+        if (!shift.busuPrepared) {
+            return {
+                allowed: false,
+                reason: '🔒 Bước 2: Hãy tới Bàn Bộ Số (部数表) chuẩn bị đủ 7 đầu báo trước!',
+                guideHotspotId: 'asahi_busu_table',
             };
         }
         if (!shift.preppedPapers) {
             return {
                 allowed: false,
-                reason: '🔒 Giỏ xe chưa có báo! Hãy chuẩn bị đủ 7 đầu báo, lồng tờ rơi & bọc nilong tại Máy Lồng Báo (丁合機) trước khi xuất phát!',
+                reason: '🔒 Bước 3: Hãy bê báo sang Máy Lồng Báo (丁合機) lồng tờ quảng cáo trước khi chất lên xe!',
                 guideHotspotId: 'asahi_orikomi_table',
             };
         }
     }
 
     return { allowed: true };
+};
+
+/**
+ * Automatic Next-Step Chain for Sequenced Missions!
+ * After finishing hotspot A, character smoothly auto-walks to hotspot B in the same zone.
+ */
+export const SEQUENCED_NEXT_HOTSPOT = {
+    // Airport Kansai KIX Arrival Flow
+    airport_counter_a4: 'airport_customs',
+    airport_customs: 'airport_sim_wifi',
+    airport_sim_wifi: 'airport_icoca_haruka',
+    airport_icoca_haruka: 'airport_exit_bus',
+    // Asahi News Shop Physical Workflow (Timecard -> Busu Prep -> Folding Machine -> Load onto Super Cub!)
+    asahi_timecard: 'asahi_busu_table',
+    asahi_busu_table: 'asahi_orikomi_table',
+    asahi_orikomi_table: 'asahi_cub_bike',
+    // Konbini & Language School Natural Sequences
+    kb_bento_shelf: 'kb_register',
+    kb_register: 'kb_utility_bills',
+    school_kanji_board: 'school_books_desk',
+    school_books_desk: 'school_grammar_shelf',
 };
 
 /**
@@ -456,5 +519,283 @@ export const COOKING_VOCAB = [
     { front: '調味料', hiragana: 'ちょうみりょう', sinoVietnamese: 'ĐIỀU VỊ LIỆU', back: 'Gia vị nấu ăn (醤油, みりん, 砂糖, 塩)', pos: 'N', level: 'N3', example: 'スーパーで日本の調味料を揃えました。', exampleMeaning: 'Tôi đã mua đủ gia vị Nhật ở siêu thị.' },
     { front: '中火', hiragana: 'ちゅうび', sinoVietnamese: 'TRUNG HỎA', back: 'Lửa vừa (khi nấu bếp gas/từ)', pos: 'N', level: 'N3', example: '中火で5分ほど炒めます。', exampleMeaning: 'Xào trên lửa vừa khoảng 5 phút.' },
     { front: '節約', hiragana: 'せつやく', sinoVietnamese: 'TIẾT ƯỚC', back: 'Tiết kiệm (tiền bạc, điện nước)', pos: 'N/Vs', level: 'N3', example: '自炊すると食費をかなり節約できます。', exampleMeaning: 'Tự nấu ăn có thể tiết kiệm được khá nhiều tiền ăn.' },
+];
+
+/**
+ * Weekly Recurring Billing Cycle (Every 7 in-game days = 1 Osaka billing period!)
+ * Keeps economy genuinely meaningful over multi-week play without nagging every single day.
+ */
+export const getBillingCycle = (dayNumber = 1) => Math.floor((Math.max(1, Number(dayNumber) || 1) - 1) / 7) + 1;
+
+export const isBillPaidForCycle = (paidMap = {}, billId, dayNumber = 1) => {
+    const val = Number(paidMap?.[billId] || 0);
+    if (!val) return false;
+    const cycle = getBillingCycle(dayNumber);
+    // Support legacy saved day numbers cleanly while recurring on new cycles!
+    return val >= cycle;
+};
+
+/**
+ * Recurring Japanese Utility Bills & Apartment Rent (公共料金・家賃 — Pay at Konbini 24h Namba with real Yen!)
+ */
+export const UTILITY_BILLS_CATALOG = [
+    {
+        id: 'electricity',
+        icon: '⚡',
+        ja: '電気代（関西電力）',
+        reading: 'でんきだい（かんさいでんりょく）',
+        provider: 'Kansai Electric Power (関西電力)',
+        label: 'Tiền Điện',
+        amountYen: 3850,
+        barcode: '910421-8801-003850',
+        dueText: 'Chu kỳ 7 ngày',
+        descVi: 'Phiếu mã vạch thanh toán tiền điện phòng trọ Osaka (điều hòa + đèn học bài).',
+    },
+    {
+        id: 'water',
+        icon: '💧',
+        ja: '水道代（大阪市水道局）',
+        reading: 'すいどうだい（おおさかし すいどうきょく）',
+        provider: 'Osaka City Waterworks (大阪市水道局)',
+        label: 'Tiền Nước',
+        amountYen: 2100,
+        barcode: '910421-8802-002100',
+        dueText: 'Chu kỳ 7 ngày',
+        descVi: 'Tiền nước sinh hoạt tại Quận Tennoji, Osaka.',
+    },
+    {
+        id: 'gas',
+        icon: '🔥',
+        ja: 'ガス代（大阪ガス）',
+        reading: 'がすだい（おおさかガス）',
+        provider: 'Osaka Gas (大阪ガス)',
+        label: 'Tiền Gas',
+        amountYen: 2650,
+        barcode: '910421-8803-002650',
+        dueText: 'Chu kỳ 7 ngày',
+        descVi: 'Tiền gas nấu ăn tự túc (自炊) & nước nóng tắm vòi sen.',
+    },
+    {
+        id: 'mobile',
+        icon: '📱',
+        ja: '携帯・SIM料金（楽天モバイル）',
+        reading: 'けいたい・シム りょうきん（らくてんモバイル）',
+        provider: 'Rakuten Mobile 5G (楽天モバイル)',
+        label: 'Tiền Mạng / SIM 5G',
+        amountYen: 2980,
+        barcode: '910421-8804-002980',
+        dueText: 'Chu kỳ 7 ngày',
+        descVi: 'Cước gói SIM 5G không giới hạn để xem bản đồ phát báo & nhắn LINE.',
+    },
+    {
+        id: 'rent',
+        icon: '🏠',
+        ja: '家賃（メゾン天王寺 1K）',
+        reading: 'やちん（めぞん てんのうじ）',
+        provider: 'Cô chủ nhà Tanaka (大家・田中)',
+        label: 'Tiền Phòng Trọ (家賃)',
+        amountYen: 25000,
+        barcode: '910421-8805-025000',
+        dueText: 'Chu kỳ 7 ngày (đã trừ hỗ trợ học bổng ASAHI)',
+        descVi: 'Phần tiền trọ du học sinh Báo ASAHI đóng thêm mỗi kỳ tại Tennoji, Osaka.',
+    },
+];
+
+export const UTILITY_VOCAB = [
+    { front: '公共料金', hiragana: 'こうきょうりょうきん', sinoVietnamese: 'CÔNG CỘNG LIỆU KIM', back: 'Phí sinh hoạt công cộng (điện, nước, gas)', pos: 'N', level: 'N3', example: 'コンビニで公共料金を現金で支払いました。', exampleMeaning: 'Tôi đã thanh toán tiền điện nước bằng tiền mặt tại cửa hàng tiện lợi.' },
+    { front: '電気代', hiragana: 'でんきだい', sinoVietnamese: 'ĐIỆN KHÍ ĐẠI', back: 'Tiền điện hàng tháng', pos: 'N', level: 'N4', example: '今月の電気代は3,850円でした。', exampleMeaning: 'Tiền điện tháng này là 3,850 Yên.' },
+    { front: '水道代', hiragana: 'すいどうだい', sinoVietnamese: 'THỦY ĐẠO ĐẠI', back: 'Tiền nước sinh hoạt', pos: 'N', level: 'N4', example: '水道代は2ヶ月に一度届きます。', exampleMeaning: 'Hóa đơn tiền nước gửi về 2 tháng một lần.' },
+    { front: '払込票', hiragana: 'はらいこみひょう', sinoVietnamese: 'PHẤT NHẬP PHIẾU', back: 'Giấy báo đóng tiền có mã vạch (đem ra Konbini quét)', pos: 'N', level: 'N2', example: 'ポストにガス代の払込票が入っていました。', exampleMeaning: 'Trong hòm thư có phiếu đóng tiền gas.' },
+];
+
+/**
+ * Authentic Osaka City Garbage Collection Schedule (大阪市のゴミ出しルール)
+ * Mon (月) & Thu (木) -> 燃えるゴミ (Burnable)
+ * Wed (水) -> 資源ゴミ (PET bottles, cans, glass)
+ * Tue (火) & Fri/Sat/Sun (金・土・日) -> プラスチック・容器包装 (Plastics & Packaging)
+ */
+export const GARBAGE_BAG_TYPES = [
+    {
+        id: 'burnable',
+        icon: '🔥',
+        ja: '普通ゴミ（燃えるゴミ）',
+        reading: 'ふつうゴミ（もえるゴミ）',
+        label: 'Rác cháy được (Rác sinh hoạt, thức ăn, giấy)',
+        bagColor: 'from-rose-500 to-orange-500',
+        daysLabel: 'Thứ 2 (月) & Thứ 5 (木)',
+        exampleVi: 'Vỏ rau củ nấu ăn, giấy ăn, rác bếp hàng ngày.',
+    },
+    {
+        id: 'recyclable',
+        icon: '♻️',
+        ja: '資源ゴミ（ペットボトル・缶・びん）',
+        reading: 'しげんゴミ（ペットボトル・かん・びん）',
+        label: 'Rác tái chế (Chai nhựa PET, lon nước, chai thủy tinh)',
+        bagColor: 'from-emerald-500 to-teal-600',
+        daysLabel: 'Thứ 4 (水)',
+        exampleVi: 'Lon cà phê Boss, chai Oi Ocha đã súc sạch tháo nhãn & nắp.',
+    },
+    {
+        id: 'plastic',
+        icon: '🧴',
+        ja: '容器包装プラスチック',
+        reading: 'ようきほうそう プラスチック',
+        label: 'Nhựa bao bì & Khay hộp (Khay Bento, túi nilong báo)',
+        bagColor: 'from-sky-500 to-cyan-600',
+        daysLabel: 'Thứ 3 (火) • Thứ 6 (金) • Cuối tuần',
+        exampleVi: 'Hộp cơm Bento đã rửa sạch, túi nilong bọc báo mưa, vỏ mì gói.',
+    },
+];
+
+export const getTodayGarbageRule = (dayNumber = 1) => {
+    const d = Math.max(1, Math.floor(Number(dayNumber) || 1));
+    const wdIndex = (d - 1) % 7; // 0=Mon(月), 1=Tue(火), 2=Wed(水), 3=Thu(木), 4=Fri(金), 5=Sat(土), 6=Sun(日)
+    const wd = JAPAN_WEEKDAYS[wdIndex];
+    let bagId = 'plastic';
+    if (wdIndex === 0 || wdIndex === 3) bagId = 'burnable';
+    else if (wdIndex === 2) bagId = 'recyclable';
+    const bag = GARBAGE_BAG_TYPES.find((b) => b.id === bagId) || GARBAGE_BAG_TYPES[0];
+    return {
+        day: d,
+        weekdayJa: wd.ja,
+        weekdayVi: wd.vi,
+        requiredBagId: bag.id,
+        bag,
+        deadlineJa: '朝8時30分までにネットの下へ！',
+        deadlineVi: 'Bỏ túi rác gọn dưới lưới xanh trước 08:30 sáng kẻo quạ mổ tung tóe nhé!',
+    };
+};
+
+export const TRASH_STATION_VOCAB = [
+    { front: 'ゴミ集積所', hiragana: 'ごみしゅうせきじょ', sinoVietnamese: 'TẬP TÍCH SỞ', back: 'Khu tập kết đổ rác khu dân cư (có lưới xanh chống quạ)', pos: 'N', level: 'N2', example: '朝8時までにゴミ集積所へゴミを出します。', exampleMeaning: 'Tôi mang rác ra khu tập kết trước 8 giờ sáng.' },
+    { front: 'ゴミ出し', hiragana: 'ごみだし', back: 'Việc mang rác ra điểm tập kết đổ đúng thứ quy định', pos: 'N', level: 'N4', example: '月曜日と木曜日は燃えるゴミのゴミ出しの日です。', exampleMeaning: 'Thứ 2 và thứ 5 là ngày đổ rác cháy được.' },
+    { front: '防鳥ネット', hiragana: 'ぼうちょうねっと', sinoVietnamese: 'PHÒNG ĐIỂU', back: 'Lưới xanh phủ rác chống chim quạ bới rác', pos: 'N', level: 'N2', example: 'カラスに荒らされないように防鳥ネットを掛けます。', exampleMeaning: 'Tôi phủ lưới chống chim để không bị quạ bới tung rác.' },
+    { front: '資源ゴミ', hiragana: 'しげんごみ', sinoVietnamese: 'TƯ NGUYÊN', back: 'Rác tài nguyên tái chế (chai PET, lon nhôm, giấy báo cũ)', pos: 'N', level: 'N4', example: 'ペットボトルは洗ってから資源ゴミに出します。', exampleMeaning: 'Chai nhựa PET rửa sạch rồi mới bỏ vào rác tái chế.' },
+];
+
+export const KONBINI_SHOP_ITEMS = [
+    {
+        id: 'onigiri_salmon',
+        name: 'Cơm nắm Onigiri Cá Hồi',
+        jaName: '鮭おにぎり',
+        icon: '🍙',
+        price: 180,
+        effectText: '+3 Thể lực ngay lập tức',
+        type: 'energy',
+        energyGain: 3,
+        vocab: {
+            front: 'おにぎり',
+            hiragana: 'おにぎり',
+            back: 'Cơm nắm tam giác Nhật Bản',
+            pos: 'N',
+            level: 'N5',
+            example: 'コンビニで鮭のおにぎりを買いました。',
+            exampleMeaning: 'Tôi đã mua cơm nắm cá hồi ở cửa hàng tiện lợi.',
+        },
+    },
+    {
+        id: 'matcha_latte',
+        name: 'Matcha Latte Uji Kyoto',
+        jaName: '宇治抹茶ラテ',
+        icon: '🍵',
+        price: 350,
+        effectText: '+5 Thể lực & +10 Điểm giao tiếp',
+        type: 'energy_fluency',
+        energyGain: 5,
+        fluencyGain: 10,
+        vocab: {
+            front: '抹茶',
+            hiragana: 'まっちゃ',
+            sinoVietnamese: 'MẠT TRÀ',
+            back: 'Trà xanh Matcha',
+            pos: 'N',
+            level: 'N4',
+            example: '京都の抹茶ラテはとても香りがいいです。',
+            exampleMeaning: 'Matcha Latte Kyoto có mùi thơm rất dễ chịu.',
+        },
+    },
+    {
+        id: 'icoca_charm',
+        name: 'Móc khóa ICOCA Thú Mỏ Vịt',
+        jaName: 'イコちゃん・キーホルダー',
+        icon: '🦆',
+        price: 900,
+        effectText: 'Quà lưu niệm Kansai • +25 Điểm giao tiếp',
+        type: 'souvenir',
+        fluencyGain: 25,
+    },
+    {
+        id: 'omamori_pass',
+        name: 'Bùa Omamori Đỗ JLPT Tenmangu',
+        jaName: '大阪天満宮・合格お守り',
+        icon: '🧧',
+        price: 1200,
+        effectText: 'Kỷ vật Đền Osaka Tenmangu • +35 Điểm giao tiếp',
+        type: 'souvenir',
+        fluencyGain: 35,
+    },
+    {
+        id: 'maneki_neko',
+        name: 'Mèo Thần Tài Maneki-neko',
+        jaName: '招き猫',
+        icon: '🐱',
+        price: 1800,
+        effectText: 'Trang trí phòng Tennoji • +50 Điểm giao tiếp',
+        type: 'souvenir',
+        fluencyGain: 50,
+    },
+    {
+        id: 'ramen_bowl',
+        name: 'Tô Ramen Tonkotsu Đêm Khuya',
+        jaName: '豚骨ラーメン',
+        icon: '🍜',
+        price: 780,
+        effectText: 'Hồi đầy 10/10 Thể lực + 15 Điểm giao tiếp',
+        type: 'full_energy',
+        fluencyGain: 15,
+    },
+    {
+        id: 'takoyaki_pack',
+        name: 'Hộp Takoyaki Dotonbori (8 viên)',
+        jaName: '道頓堀たこ焼き',
+        icon: '🐙',
+        price: 550,
+        effectText: '+4 Thể lực & +15 Điểm giao tiếp',
+        type: 'energy_fluency',
+        energyGain: 4,
+        fluencyGain: 15,
+    },
+    {
+        id: 'melonpan',
+        name: 'Bánh Melonpan Giòn Rụm',
+        jaName: 'メロンパン',
+        icon: '🍈',
+        price: 220,
+        effectText: '+3 Thể lực & +8 Điểm giao tiếp',
+        type: 'energy_fluency',
+        energyGain: 3,
+        fluencyGain: 8,
+    },
+    {
+        id: 'taiyaki_anko',
+        name: 'Bánh Cá Taiyaki Đậu Đỏ',
+        jaName: 'たい焼き',
+        icon: '🐟',
+        price: 280,
+        effectText: '+3 Thể lực & +10 Điểm giao tiếp',
+        type: 'energy_fluency',
+        energyGain: 3,
+        fluencyGain: 10,
+    },
+    {
+        id: 'kanji_notebook',
+        name: 'Sổ tay Kanji Bỏ Túi Kansai',
+        jaName: '漢字メモ帳',
+        icon: '📓',
+        price: 1500,
+        effectText: 'Kỷ vật học tập • +45 Điểm giao tiếp',
+        type: 'souvenir',
+        fluencyGain: 45,
+    },
 ];
 
