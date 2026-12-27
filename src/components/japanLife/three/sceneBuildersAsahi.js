@@ -129,6 +129,20 @@ export const buildAsahiShopScene = (scene) => {
     const kappa = new THREE.Mesh(makeRoundedBox(0.52, 0.85, 0.14, 0.05), new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.35 }));
     kappa.position.set(-7.1, 1.85, 0.5);
 
+    // 3D Automatic Newspaper Flyer-Inserting Machine (丁合機・折り込み機) right at the rear of workbench!
+    const machineBase = new THREE.Mesh(makeRoundedBox(1.45, 1.05, 0.85, 0.06), new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.45, roughness: 0.38 }));
+    machineBase.position.set(-4.4, 0.525, -2.55);
+    const machineHood = new THREE.Mesh(makeRoundedBox(1.38, 0.45, 0.72, 0.05), asahiBlueMat);
+    machineHood.position.set(-4.4, 1.25, -2.55);
+    const machineRoller = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.15, 14), new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.35 }));
+    machineRoller.rotation.z = Math.PI / 2;
+    machineRoller.position.set(-4.4, 1.08, -2.14);
+    const machineSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.25, 0.34),
+        new THREE.MeshBasicMaterial({ map: createSignTexture({ text: '丁合機・折り込み機', bg: '#0f172a', fg: '#4ade80', width: 320, height: 84, fontSize: 30 }) })
+    );
+    machineSign.position.set(-4.4, 1.32, -2.18);
+
     // Senpai Minh in Official Hikari Jacket prepping newspapers beside workbench!
     const senpai = buildHumanoid3D({
         outfitStyle: 'hikari_jacket',
@@ -139,8 +153,8 @@ export const buildAsahiShopScene = (scene) => {
     senpai.group.position.set(-5.65, 0, 0.3);
     senpai.group.rotation.y = Math.PI / 2;
     npcs.push(senpai);
-    root.add(workTop, b1, b2, b3, rollStand, kappa, senpai.group);
-    addBoxCollider(colliders, -4.45, 0.2, 1.9, 4.35);
+    root.add(workTop, b1, b2, b3, rollStand, kappa, machineBase, machineHood, machineRoller, machineSign, senpai.group);
+    addBoxCollider(colliders, -4.45, -0.35, 1.9, 5.45);
 
     // 2. BACK-CENTER: Manager Saito's Desk (所長・斎藤さん)
     const mgrDesk = new THREE.Mesh(makeRoundedBox(2.6, 0.96, 1.0, 0.08), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.45 }));
@@ -149,6 +163,18 @@ export const buildAsahiShopScene = (scene) => {
     mgrTop.position.set(0.2, 0.99, -2.6);
     const junroBook = new THREE.Mesh(makeRoundedBox(0.32, 0.05, 0.4, 0.01), new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.5 }));
     junroBook.position.set(-0.3, 1.05, -2.45);
+    // 3D Japanese Timecard Punch Machine (タイムカード打刻機) standing right beside Manager Saito's desk!
+    const tcStand = new THREE.Mesh(makeRoundedBox(0.55, 1.05, 0.42, 0.04), new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.45 }));
+    tcStand.position.set(-1.95, 0.525, -2.6);
+    const tcMachine = new THREE.Mesh(makeRoundedBox(0.42, 0.46, 0.28, 0.05), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.3 }));
+    tcMachine.position.set(-1.95, 1.28, -2.6);
+    const tcScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.34, 0.16),
+        new THREE.MeshBasicMaterial({ map: createSignTexture({ text: '02:15 出勤', bg: '#0f172a', fg: '#4ade80', width: 220, height: 84, fontSize: 36 }) })
+    );
+    tcScreen.position.set(-1.95, 1.34, -2.45);
+    const tcRack = new THREE.Mesh(makeRoundedBox(0.68, 0.85, 0.08, 0.02), asahiBlueMat);
+    tcRack.position.set(-1.95, 1.92, -4.58);
     const manager = buildHumanoid3D({
         topColor: '#0369a1',
         pantsColor: '#0f172a',
@@ -160,7 +186,8 @@ export const buildAsahiShopScene = (scene) => {
     });
     manager.group.position.set(0.2, 0, -3.45);
     npcs.push(manager);
-    root.add(mgrDesk, mgrTop, junroBook, manager.group);
+    root.add(mgrDesk, mgrTop, junroBook, tcStand, tcMachine, tcScreen, tcRack, manager.group);
+    addBoxCollider(colliders, -1.95, -2.6, 0.72, 0.65);
     addBoxCollider(colliders, 0.2, -2.9, 2.75, 1.75);
 
     // 3. RIGHT BAY: Authentic 3D Honda Super Cub Asahi Delivery Scooter!
@@ -229,17 +256,18 @@ export const buildAsahiRouteScene = (scene, gfx = {}) => {
     moonDir.position.set(12, 22, 10);
     root.add(moonDir);
 
-    // Wet Dark Asphalt Base Covering Entire 46m x 46m Drivable Neighborhood
+    // Wet Dark Asphalt Base Covering All 3 Connected Osaka Districts (64m x 60m Drivable Grid!)
     const road = new THREE.Mesh(
-        new THREE.PlaneGeometry(46, 46),
+        new THREE.PlaneGeometry(66, 62),
         new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.24, metalness: 0.16 })
     );
     road.rotation.x = -Math.PI / 2;
+    road.position.set(7, 0, -6);
     road.receiveShadow = true;
     road.name = 'walkable_floor';
     root.add(road);
 
-    // 4 Raised Residential Inner City Blocks (leaves crisp 5.2m drivable Central Cross + Outer Perimeter Loop!)
+    // 4 Raised Residential Inner City Blocks in Khu 1 (天王寺 1丁目)
     const sidewalkMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.72 });
     const curbMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.65 });
     [
@@ -254,12 +282,12 @@ export const buildAsahiRouteScene = (scene, gfx = {}) => {
         root.add(block);
     });
 
-    // Outer Perimeter Sidewalks framing the 4-Sided Loop Road
+    // Raised Sidewalks framing Khu 1 South/West + Khu 2 East Mansion District + Khu 3 North Kōpo District
     [
-        [0, -19.2, 44, 4.2],
-        [0, 19.2, 44, 4.2],
-        [-19.2, 0, 4.2, 36],
-        [19.2, 0, 4.2, 36],
+        [7, 19.2, 58, 4.2],     // South curb
+        [-19.2, -6, 4.2, 52],   // West curb
+        [34.5, -6, 4.2, 52],    // Far East curb (behind Grand Mansion)
+        [7, -33.2, 58, 4.2],    // Far North curb (behind Kōpo Sakura)
     ].forEach(([sx, sz, sw, sd]) => {
         const swMesh = new THREE.Mesh(makeRoundedBox(sw, 0.09, sd, 0.05), curbMat);
         swMesh.position.set(sx, 0.045, sz);
@@ -515,14 +543,147 @@ export const buildAsahiRouteScene = (scene, gfx = {}) => {
     root.add(truck);
     addBoxCollider(colliders, 7.4, 18.2, 6.2, 2.6);
 
-    // Decorative Outer Houses & 360° Tokyo Dawn Apartment Skyline Ring
+    // =========================================================================
+    // KHU 2 (MỚI — ĐÔNG 2丁目): KHU MANSION CÓ THANG MÁY (5 TẦNG) + 2 HỘ DÂN
+    // =========================================================================
+    // District Arch Sign welcoming riders into Khu 2 (East Mansion District)
+    const arch2 = new THREE.Mesh(
+        makeRoundedBox(0.12, 0.85, 4.2, 0.04),
+        new THREE.MeshBasicMaterial({ map: createSignTexture({ text: '天王寺 2丁目 • マンション街 →', subtext: 'Khu 2: Grand Mansion (EVあり 5F)', bg: '#0369a1', fg: '#fef08a', subFg: '#e0f2fe', border: '#38bdf8', width: 512, height: 128, fontSize: 34 }) })
+    );
+    arch2.position.set(15.2, 3.6, 0.0);
+    root.add(arch2);
+
+    // House 2A: Văn phòng bác Mori (森商事 2-1-4 — Báo Kinh Tế Nikkei!)
+    const hMori = buildJapaneseHouse3D({ width: 3.8, height: 3.8, depth: 2.8, wallColor: '#e2e8f0', roofColor: '#1e293b', doorColor: '#b45309' });
+    hMori.position.set(23.6, 0.08, 6.0);
+    hMori.rotation.y = -Math.PI / 2;
+    const mbMori = buildJapaneseMailbox3D({ color: '#d97706', label: '森商事 2-1-4' });
+    mbMori.position.set(20.6, 0.08, 6.0);
+    mbMori.rotation.y = -Math.PI / 2;
+    root.add(hMori, mbMori);
+    addBoxCollider(colliders, 22.8, 6.0, 4.0, 4.2);
+
+    // House 2B: Quán cà phê anh Ito (伊藤喫茶 2-2-3 — Báo Nikkan Sports!)
+    const hIto = buildJapaneseHouse3D({ width: 3.8, height: 3.4, depth: 2.8, wallColor: '#fef3c7', roofColor: '#0f766e', doorColor: '#78350f' });
+    hIto.position.set(23.6, 0.08, -6.0);
+    hIto.rotation.y = -Math.PI / 2;
+    const mbIto = buildJapaneseMailbox3D({ color: '#ea580c', label: '伊藤喫茶 2-2-3' });
+    mbIto.position.set(20.6, 0.08, -6.0);
+    mbIto.rotation.y = -Math.PI / 2;
+    root.add(hIto, mbIto);
+    addBoxCollider(colliders, 22.8, -6.0, 4.0, 4.2);
+
+    // 🏢 5-STORY GRAND MANSION TENNOJI (CÓ THANG MÁY — エレベーターあり + オートロック!)
+    const elevMansion = new THREE.Group();
+    elevMansion.position.set(31.2, 0.08, 0.0);
+    const mBody = new THREE.Mesh(makeRoundedBox(4.8, 11.4, 8.6, 0.14), new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.55 }));
+    mBody.position.y = 5.7;
+    const mAccent = new THREE.Mesh(makeRoundedBox(4.92, 0.45, 8.75, 0.05), new THREE.MeshStandardMaterial({ color: '#0369a1', roughness: 0.4 }));
+    mAccent.position.y = 11.35;
+    // Sleek Glass Auto-Lock Lobby Canopy facing West (-X)
+    const lobbyGlass = new THREE.Mesh(makeRoundedBox(0.18, 2.5, 3.0, 0.04), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.4, roughness: 0.15 }));
+    lobbyGlass.position.set(-2.42, 1.35, 0);
+    const canopyE = new THREE.Mesh(makeRoundedBox(1.4, 0.14, 3.8, 0.03), new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.4 }));
+    canopyE.position.set(-3.0, 2.75, 0);
+    // 5 Rows of Warm Lit Mansion Balcony Windows
+    const mWinMat = new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#f59e0b', emissiveIntensity: 0.5 });
+    for (let fl = 1; fl <= 4; fl++) {
+        [-2.5, 0, 2.5].forEach((wz) => {
+            const win = new THREE.Mesh(makeRoundedBox(0.12, 1.15, 1.6, 0.02), mWinMat);
+            win.position.set(-2.42, 1.6 + fl * 2.1, wz);
+            const rail = new THREE.Mesh(makeRoundedBox(0.32, 0.48, 2.0, 0.02), new THREE.MeshStandardMaterial({ color: '#64748b' }));
+            rail.position.set(-2.55, 1.15 + fl * 2.1, wz);
+            elevMansion.add(win, rail);
+        });
+    }
+    const mSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 0.92),
+        new THREE.MeshBasicMaterial({ map: createSignTexture({ text: '🏢 グランドマンション天王寺', subtext: '5F • エレベーターあり • オートロック', bg: '#0f172a', fg: '#38bdf8', subFg: '#fef08a', border: '#38bdf8', width: 512, height: 128, fontSize: 32 }) })
+    );
+    mSign.rotation.y = -Math.PI / 2;
+    mSign.position.set(-2.48, 3.65, 0);
+    // Auto-Lock Intercom Pedestal right at curb (28.2, 0, 0)
+    const autoLockStand = new THREE.Mesh(makeRoundedBox(0.38, 1.35, 0.38, 0.04), new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.5, roughness: 0.35 }));
+    autoLockStand.position.set(-3.0, 0.68, 0);
+    const keypadGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.3), new THREE.MeshBasicMaterial({ color: '#38bdf8' }));
+    keypadGlow.rotation.y = -Math.PI / 2;
+    keypadGlow.position.set(-3.2, 1.12, 0);
+    elevMansion.add(mBody, mAccent, lobbyGlass, canopyE, mSign, autoLockStand, keypadGlow);
+    root.add(elevMansion);
+    addBoxCollider(colliders, 30.8, 0.0, 5.6, 9.2);
+
+    // =========================================================================
+    // KHU 3 (MỚI — BẮC 3丁目): KHU MANSION THANG BỘ KHÔNG THANG MÁY + 2 HỘ DÂN
+    // =========================================================================
+    const arch3 = new THREE.Mesh(
+        makeRoundedBox(4.4, 0.85, 0.12, 0.04),
+        new THREE.MeshBasicMaterial({ map: createSignTexture({ text: '↑ 天王寺 3丁目 • コーポ街', subtext: 'Khu 3: Kōpo Sakura (階段3F • EVなし)', bg: '#b45309', fg: '#fef08a', subFg: '#ffedd5', border: '#fbbf24', width: 512, height: 128, fontSize: 34 }) })
+    );
+    arch3.position.set(0.0, 3.6, -15.2);
+    root.add(arch3);
+
+    // House 3A: Tiệm bánh Sato (佐藤パン 3-1-2 — Báo Mainichi!)
+    const hSatoPan = buildJapaneseHouse3D({ width: 3.8, height: 3.4, depth: 2.8, wallColor: '#fffbeb', roofColor: '#b45309', doorColor: '#15803d' });
+    hSatoPan.position.set(-7.0, 0.08, -24.2);
+    const mbSatoPan = buildJapaneseMailbox3D({ color: '#0d9488', label: '佐藤パン 3-1-2' });
+    mbSatoPan.position.set(-7.0, 0.08, -21.2);
+    root.add(hSatoPan, mbSatoPan);
+    addBoxCollider(colliders, -7.0, -23.5, 4.2, 4.0);
+
+    // House 3B: Nhà cụ Kato (加藤 3-2-6 — Báo Sankei!)
+    const hKato = buildJapaneseHouse3D({ width: 3.8, height: 3.4, depth: 2.8, wallColor: '#f1f5f9', roofColor: '#9f1239', doorColor: '#1e293b' });
+    hKato.position.set(7.0, 0.08, -24.2);
+    const mbKato = buildJapaneseMailbox3D({ color: '#e11d48', label: '加藤 3-2-6' });
+    mbKato.position.set(7.0, 0.08, -21.2);
+    root.add(hKato, mbKato);
+    addBoxCollider(colliders, 7.0, -23.5, 4.2, 4.0);
+
+    // 🏬 3-STORY WALK-UP MANSION KŌPO SAKURA (KHÔNG THANG MÁY — 外階段 3階建て!)
+    const stairMansion = new THREE.Group();
+    stairMansion.position.set(0.0, 0.08, -30.2);
+    const kBody = new THREE.Mesh(makeRoundedBox(8.6, 7.2, 4.0, 0.1), new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.72 }));
+    kBody.position.y = 3.6;
+    const kRoof = new THREE.Mesh(makeRoundedBox(9.1, 0.36, 4.5, 0.06), new THREE.MeshStandardMaterial({ color: '#9a3412', roughness: 0.65 }));
+    kRoof.position.y = 7.35;
+    const railMat = new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.5, roughness: 0.45 });
+    // Open Exterior Corridors & Steel Balconies on 2F & 3F!
+    [2.5, 4.9].forEach((cy) => {
+        const deck = new THREE.Mesh(makeRoundedBox(8.6, 0.14, 1.05, 0.02), railMat);
+        deck.position.set(0, cy, 2.45);
+        const rail = new THREE.Mesh(makeRoundedBox(8.6, 0.72, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: '#94a3b8', transparent: true, opacity: 0.75 }));
+        rail.position.set(0, cy + 0.42, 2.94);
+        [-2.4, 0.0, 2.4].forEach((dx) => {
+            const aptDoor = new THREE.Mesh(makeRoundedBox(0.86, 1.85, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: '#0f766e' }));
+            aptDoor.position.set(dx, cy + 0.96, 2.02);
+            stairMansion.add(aptDoor);
+        });
+        stairMansion.add(deck, rail);
+    });
+    // Visible 3D Exterior Steel Staircase (外階段) zig-zagging up right side!
+    const stairFlight1 = new THREE.Mesh(makeRoundedBox(2.8, 0.14, 0.92, 0.02), railMat);
+    stairFlight1.position.set(4.6, 1.35, 2.4);
+    stairFlight1.rotation.z = 0.68;
+    const stairFlight2 = new THREE.Mesh(makeRoundedBox(2.8, 0.14, 0.92, 0.02), railMat);
+    stairFlight2.position.set(4.6, 3.75, 2.4);
+    stairFlight2.rotation.z = -0.68;
+    const kSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 0.88),
+        new THREE.MeshBasicMaterial({ map: createSignTexture({ text: '🏬 コーポ桜 (階段3F)', subtext: 'エレベーターなし • 外階段ドア配達', bg: '#7c2d12', fg: '#fef08a', subFg: '#fed7aa', border: '#f59e0b', width: 512, height: 128, fontSize: 34 }) })
+    );
+    kSign.position.set(0, 2.15, 2.98);
+    stairMansion.add(kBody, kRoof, stairFlight1, stairFlight2, kSign);
+    root.add(stairMansion);
+    addBoxCollider(colliders, 0.0, -29.8, 10.6, 5.4);
+
+    // Decorative Outer Houses & 360° Osaka Dawn Apartment Skyline Ring spanning all 3 districts
     const nightTex = createSkyscraperFacadeTexture(true);
     const skylineMat = new THREE.MeshStandardMaterial({ map: nightTex, emissive: '#1e293b', emissiveIntensity: 0.35, roughness: 0.78 });
     [
-        [-14, 6, -24, 9, 12, 4], [0, 7, -25, 10, 14, 4], [14, 6, -24, 9, 12, 4],
-        [-14, 6, 24, 9, 12, 4], [0, 7, 25, 10, 14, 4], [14, 6, 24, 9, 12, 4],
-        [-25, 6, -12, 4, 12, 9], [-25, 6, 12, 4, 12, 9],
-        [25, 6, -12, 4, 12, 9], [25, 7, 0, 4, 14, 9], [25, 6, 12, 4, 12, 9],
+        [-14, 6, -38, 10, 12, 4], [2, 7, -39, 12, 14, 4], [18, 6, -38, 10, 12, 4], [32, 6, -36, 10, 12, 4],
+        [-14, 6, 24, 9, 12, 4], [0, 7, 25, 10, 14, 4], [14, 6, 24, 9, 12, 4], [28, 6, 24, 9, 12, 4],
+        [-25, 6, -20, 4, 12, 12], [-25, 6, 0, 4, 12, 12], [-25, 6, 14, 4, 12, 10],
+        [40, 6, -18, 4, 14, 12], [40, 7, 0, 4, 16, 12], [40, 6, 14, 4, 12, 10],
     ].forEach(([bx, by, bz, bw, bh, bd]) => {
         const b = new THREE.Mesh(makeRoundedBox(bw, bh, bd, 0.12), skylineMat);
         b.position.set(bx, by, bz);
@@ -531,7 +692,7 @@ export const buildAsahiRouteScene = (scene, gfx = {}) => {
 
     // LIVE 3D FALLING RAIN STREAKS SCALED TO DEVICE GRAPHICS PRESET!
     const rainFx = buildRainParticles3D({
-        area: { minX: -22, maxX: 22, minY: 0.1, maxY: 7.4, minZ: -22, maxZ: 22 },
+        area: { minX: -22, maxX: 36, minY: 0.1, maxY: 7.4, minZ: -34, maxZ: 21 },
         count: rainCount,
     });
     root.add(rainFx.points);
@@ -549,6 +710,6 @@ export const buildAsahiRouteScene = (scene, gfx = {}) => {
             rainFx.update(t, dt);
         }],
         colliders,
-        camBounds: { minX: -20.5, maxX: 20.5, minZ: -20.5, maxZ: 20.5, maxY: 7.5 },
+        camBounds: { minX: -21.0, maxX: 35.5, minZ: -33.5, maxZ: 20.5, maxY: 8.5 },
     };
 };

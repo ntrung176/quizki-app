@@ -10,22 +10,45 @@ import { orderReviewQueueReviewedFirst } from '../utils/srsReviewQueue';
 import { isEnglishCard } from '../utils/englishVocab';
 import { getSafeLocalDateString } from '../utils/streakHelper';
 import { ALL_JAPAN_LIFE_VOCAB } from '../data/japanLifeScenarios';
+import { INITIAL_JAPAN_YEN } from '../data/japanLifeEconomyData';
 
 export const MAX_ENERGY = 10;
 const ENERGY_REGEN_MS = 8 * 60 * 1000; // +1 energy every 8 minutes
 
+export const createFreshDailyShift = (day = 1) => ({
+    day,
+    clockedInAt: null,       // '02:15' once punched in for Morning Shift (朝刊)
+    preppedPapers: false,    // true once Stage 1-3 at Folding Machine finishes today
+    deliveredAll: false,     // true once 12/12 stops in asahi_route finish today
+    postShiftChoice: null,   // selected post-delivery choice ('return_immediately' | 'milk_hours_phone' | ...)
+    wasCaughtMilking: false,
+    clockedOutAt: null,      // '04:40' / '04:55' / '05:05' once punched out
+    lastPayroll: null,
+    // Afternoon Newspaper Shift (夕刊 14:30 - 16:30) & Daily Student Life
+    yukanClockedInAt: null,
+    yukanClockedOutAt: null,
+    yukanPayroll: null,
+    attendedSchool: false,
+    schoolLessonsToday: 0,
+    cookedToday: false,
+});
+
 export const getDefaultJapanLifeState = () => ({
+    economyVersion: 2,
     day: 1,
     timeOfDay: 'morning',
-    yen: 3500,
+    yen: INITIAL_JAPAN_YEN, // 10 man (¥100,000) brought from home before arrival!
     stars: 0,
     energy: MAX_ENERGY,
     lastEnergyAt: Date.now(),
     fluency: 0,
+    saitoTrust: 50,
     character: null,
     activeZoneId: 'airport',
     completedHotspots: {},
     documents: [],
+    dailyShift: createFreshDailyShift(1),
+    payrollHistory: [],
     npcBonds: {
         tanaka: 10,
         sato: 0,
@@ -92,9 +115,16 @@ export const loadLocalJapanLifeState = (userId) => {
         const raw = localStorage.getItem(getLocalStorageKey(userId));
         if (!raw) return getDefaultJapanLifeState();
         const parsed = JSON.parse(raw);
+        const migratedYen = !parsed.economyVersion
+            ? Math.max(INITIAL_JAPAN_YEN, Number(parsed.yen) || 0)
+            : (Number(parsed.yen) ?? INITIAL_JAPAN_YEN);
         const merged = {
             ...getDefaultJapanLifeState(),
             ...parsed,
+            economyVersion: 2,
+            yen: migratedYen,
+            dailyShift: { ...createFreshDailyShift(parsed.day || 1), ...(parsed.dailyShift || {}) },
+            payrollHistory: Array.isArray(parsed.payrollHistory) ? parsed.payrollHistory : [],
             npcBonds: { ...getDefaultJapanLifeState().npcBonds, ...(parsed.npcBonds || {}) },
             completedLocations: { ...(parsed.completedLocations || {}) },
             completedHotspots: { ...(parsed.completedHotspots || {}) },
@@ -129,9 +159,16 @@ export const fetchCloudJapanLifeState = async (userId) => {
         const snap = await getDoc(ref);
         if (!snap.exists()) return null;
         const data = snap.data();
+        const migratedYen = !data.economyVersion
+            ? Math.max(INITIAL_JAPAN_YEN, Number(data.yen) || 0)
+            : (Number(data.yen) ?? INITIAL_JAPAN_YEN);
         const merged = {
             ...getDefaultJapanLifeState(),
             ...data,
+            economyVersion: 2,
+            yen: migratedYen,
+            dailyShift: { ...createFreshDailyShift(data.day || 1), ...(data.dailyShift || {}) },
+            payrollHistory: Array.isArray(data.payrollHistory) ? data.payrollHistory : [],
             npcBonds: { ...getDefaultJapanLifeState().npcBonds, ...(data.npcBonds || {}) },
             completedLocations: { ...(data.completedLocations || {}) },
             completedHotspots: { ...(data.completedHotspots || {}) },

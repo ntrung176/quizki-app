@@ -4,43 +4,22 @@
  */
 import { EXTRA_WORLD_ZONES } from './japanLife3DExtraZones.js';
 import { ASAHI_SHOP_ZONE, ASAHI_ROUTE_ZONE } from './japanLife3DAsahiZones.js';
+import { SCHOOL_WORLD_ZONE } from './japanLife3DSchoolZone.js';
 import { ASAHI_DELIVERY_STOPS } from './japanLifeAsahiShiftData.js';
 import { OFFICE_WORLD_ZONE } from './japanLife3DOfficeZone.js';
 import { MATSURI_WORLD_ZONE } from './japanLifeStoryData.js';
 
 export const CHARACTER_ROLES = [
     {
-        id: 'worker',
-        ja: '働く',
-        reading: 'はたらく',
-        label: 'Đi làm',
-        visaLabel: '技能実習 (1号口)',
-        visaDetail: 'Thực tập sinh • Làm việc tại Osaka – Kansai',
-        immigrationAnswerJa: '技能実習で来ました。',
-        immigrationAnswerReading: 'ぎのうじっしゅうで きました。',
-        immigrationAnswerVi: 'Tôi sang theo diện Thực tập sinh kỹ năng.',
-    },
-    {
         id: 'student',
         ja: '新聞奨学生',
         reading: 'しんぶんしょうがくせい',
         label: 'Du học sinh Báo ASAHI',
         visaLabel: '留学 (朝日新聞奨学生)',
-        visaDetail: 'Du học sinh Báo ASAHI • Vừa học vừa phát báo Osaka – Kansai',
+        visaDetail: 'Du học sinh Báo ASAHI • Vừa học Trường Nhật ngữ vừa phát báo Osaka – Kansai',
         immigrationAnswerJa: '朝日新聞奨学生として勉強しに来ました。',
         immigrationAnswerReading: 'あさひしんぶん しょうがくせいとして べんきょうしに きました。',
         immigrationAnswerVi: 'Tôi sang Nhật diện Du học sinh Báo ASAHI để học tập ạ.',
-    },
-    {
-        id: 'family',
-        ja: '家族滞在',
-        reading: 'かぞくたいざい',
-        label: 'Gia đình',
-        visaLabel: '家族滞在',
-        visaDetail: 'Đoàn tụ gia đình • Sống tại quận Tennoji, Osaka',
-        immigrationAnswerJa: '家族と住むために来ました。',
-        immigrationAnswerReading: 'かぞくと すむために きました。',
-        immigrationAnswerVi: 'Tôi sang để sống cùng gia đình.',
     },
 ];
 
@@ -270,7 +249,7 @@ const CORE_WORLD_ZONES = [
         order: 2,
         jaName: 'マイホーム — 大阪・天王寺',
         name: 'Phòng trọ Osaka (Tennoji)',
-        subtitle: 'Bật điều hòa, phân loại rác Osaka, chào hàng xóm Kansai, nhận bưu kiện 宅配便 & ôn SRS',
+        subtitle: 'Nấu ăn tự túc 自炊, đi ngủ tổng kết ngày, bật điều hòa, phân loại rác Osaka, chào hàng xóm & ôn SRS',
         badge: '🏠',
         level: 'N5',
         spawn: [-0.3, 0, 2.55],
@@ -435,6 +414,28 @@ const CORE_WORLD_ZONES = [
                         ],
                     },
                 ],
+            },
+            {
+                id: 'apt_kitchen_cook',
+                type: 'cook',
+                title: 'Góc Bếp Tự Nấu Ăn Tiết Kiệm (自炊・料理)',
+                jaTitle: 'キッチン・自炊料理',
+                missionHint: 'Tự nấu trứng cuộn, cơm cà ri Nhật, Yakisoba, Gyūdon tiết kiệm tiền ăn & hồi đầy thể lực!',
+                pos: [3.2, 0.9, -1.3],
+                standPos: [2.1, 0, -1.1],
+                lookAt: [3.6, 0.9, -1.3],
+                camPos: [0.8, 1.9, 0.2],
+            },
+            {
+                id: 'apt_bed_sleep',
+                type: 'sleep',
+                title: 'Giường ngủ • Kết thúc ngày sang Ngày mới (次の日へ)',
+                jaTitle: 'ベッドで休む・次の日へ',
+                missionHint: 'Nghỉ ngơi hồi đầy thể lực và bước sang Ngày mới tại Osaka (Ngày 1 → Ngày 2 → Ngày 3...)!',
+                pos: [-3.1, 0.55, 0.3],
+                standPos: [-1.8, 0, 0.3],
+                lookAt: [-3.2, 0.55, 0.3],
+                camPos: [-0.6, 1.9, 1.5],
             },
             {
                 id: 'apt_srs_desk',
@@ -674,6 +675,7 @@ export const WORLD_ZONES = [
     ...CORE_WORLD_ZONES,
     ASAHI_SHOP_ZONE,
     ASAHI_ROUTE_ZONE,
+    SCHOOL_WORLD_ZONE,
     ...EXTRA_WORLD_ZONES,
     OFFICE_WORLD_ZONE,
     MATSURI_WORLD_ZONE,

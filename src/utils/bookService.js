@@ -81,7 +81,7 @@ function startBookPatchesListener() {
         }, (err) => {
             console.warn('[bookService] Live patches listener warning:', err?.message || err);
         });
-    } catch (_) {}
+    } catch (_) { }
 }
 
 /**
@@ -123,7 +123,7 @@ export const publishBookLivePatch = async ({
                 localStorage.setItem(EDITED_BOOKS_KEY, JSON.stringify(parsed));
             }
         }
-    } catch (_) {}
+    } catch (_) { }
 
     // Update RAM immediately so local navigation sees the latest state without waiting
     liveBookPatchesMap.set(patchId, { id: patchId, ...payload });
@@ -240,38 +240,6 @@ export const deepMergeBookGroups = (baseGroups, overrideGroups) => {
     return Array.from(groupMap.values()).sort((a, b) => (a.order || 0) - (b.order || 0));
 };
 
-const BOOK_BUNDLE_VERSION = '20261217_v1';
-let localBooksBundlePromise = null;
-
-const fetchLocalBooksBundle = async (forceRefresh = false) => {
-    if (!forceRefresh && localBooksBundlePromise) return localBooksBundlePromise;
-    const url = forceRefresh
-        ? `/data/books_data.json?v=${BOOK_BUNDLE_VERSION}&r=${Date.now()}`
-        : `/data/books_data.json?v=${BOOK_BUNDLE_VERSION}`;
-    const promise = fetch(url)
-        .then(res => (res && res.ok ? res.json() : null))
-        .catch(() => null);
-    if (!forceRefresh) localBooksBundlePromise = promise;
-    const data = await promise;
-    if (!Array.isArray(data) || data.length === 0) {
-        if (!forceRefresh) localBooksBundlePromise = null;
-        return null;
-    }
-    return data;
-};
-
-const mergeWithLocalBundle = async (groups) => {
-    try {
-        const localData = await fetchLocalBooksBundle(false);
-        if (Array.isArray(localData) && localData.length > 0) {
-            return deepMergeBookGroups(localData, groups);
-        }
-    } catch (err) {
-        console.warn('Could not merge local books bundle:', err);
-    }
-    return groups || [];
-};
-
 if (typeof window !== 'undefined') {
     window.addEventListener('cache-config-updated', () => {
         invalidateBookGroupsCache();
@@ -280,7 +248,7 @@ if (typeof window !== 'undefined') {
 
 /**
  * Fetches all book groups with books, chapters, and lessons.
- * Hierarchy: In-Memory RAM -> Firebase Storage CDN -> Local Bundled JSON -> Firestore Live DB
+ * Hierarchy: In-Memory RAM -> Firebase Storage CDN + Live Patches -> Firestore Live DB
  * @param {boolean} forceRefresh - If true, bypasses cache and forces a fresh query.
  */
 export const getSharedBookGroups = async (forceRefresh = false, forceLiveFirestore = false) => {
@@ -357,19 +325,11 @@ export const getSharedBookGroups = async (forceRefresh = false, forceLiveFiresto
                 }));
 
                 groups.sort((a, b) => (a.order || 0) - (b.order || 0));
-                const merged = await mergeWithLocalBundle(groups);
-                cachedBookGroups = merged;
+                cachedBookGroups = groups;
                 lastLoadedExportedAt = currentExport || null;
                 return cachedBookGroups;
             } catch (fsErr) {
                 console.error('Error loading shared book groups from Firestore fallback:', fsErr);
-                try {
-                    const localOnly = await mergeWithLocalBundle([]);
-                    if (localOnly && localOnly.length > 0) {
-                        cachedBookGroups = localOnly;
-                        return cachedBookGroups;
-                    }
-                } catch (_) { }
                 bookGroupsPromise = null;
                 throw fsErr;
             }
@@ -403,33 +363,20 @@ export const getSharedBookGroups = async (forceRefresh = false, forceLiveFiresto
                 if (dataRes && dataRes.ok) {
                     const data = await dataRes.json();
                     if (Array.isArray(data) && data.length > 0) {
-                        const merged = await mergeWithLocalBundle(data);
                         lastLoadedExportedAt = currentExport || null;
                         // Only skip patches older than dedicated booksExportedAt (legacy cacheConfig uses 0 so no patch is ever missed)
                         const booksDeltaSince = cacheConfig?.booksExportedAt
                             ? Math.max(0, Number(cacheConfig.booksExportedAt) - 60000)
                             : 0;
-                        return finalizeWithLivePatches(merged, booksDeltaSince);
+                        return finalizeWithLivePatches(data, booksDeltaSince);
                     }
                 }
             } catch (cdnErr) {
-                console.warn('CDN fetch for books failed, falling back to local bundle / Firestore...', cdnErr);
+                console.warn('CDN fetch for books failed, falling back to Firestore...', cdnErr);
             }
         }
 
-        // 2. Try Local Bundle file /data/books_data.json (browser-cached by version!)
-        try {
-            console.log('Fetching shared book groups from local bundle (/data/books_data.json)...');
-            const data = await fetchLocalBooksBundle(Boolean(forceRefresh));
-            if (Array.isArray(data) && data.length > 0) {
-                lastLoadedExportedAt = null;
-                return finalizeWithLivePatches(data, 0);
-            }
-        } catch (localErr) {
-            console.warn('Local bundle fetch for books failed, falling back to Firestore...', localErr);
-        }
-
-        // 3. Last Resort Fallback: Firestore live database query
+        // 2. Fallback: Firestore live database query (no stale local books_data.json!)
         try {
             console.log('Fetching shared book groups from Firestore live database fallback...');
             const fsResult = await fetchFromFirestoreFallback();
@@ -553,7 +500,7 @@ export const invalidateBookGroupsCache = () => {
     bookGroupsPromise = null;
     lastLoadedExportedAt = null;
     if (bookPatchesUnsub) {
-        try { bookPatchesUnsub(); } catch (_) {}
+        try { bookPatchesUnsub(); } catch (_) { }
         bookPatchesUnsub = null;
     }
 };

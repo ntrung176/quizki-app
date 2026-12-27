@@ -73,12 +73,6 @@ export const JapanStoryCutsceneModal = ({
                     {isComplete && (
                         <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-around gap-2">
                             <div className="text-center">
-                                <span className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 block">Thưởng Yên</span>
-                                <span className="text-base font-black text-amber-600 dark:text-amber-400 inline-flex items-center gap-1">
-                                    <Coins className="w-4 h-4" /> +¥{chapter.rewardYen.toLocaleString()}
-                                </span>
-                            </div>
-                            <div className="text-center">
                                 <span className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 block">Danh vọng</span>
                                 <span className="text-base font-black text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
                                     <Star className="w-4 h-4 fill-amber-400 text-amber-400" /> +{chapter.rewardStars}
@@ -88,6 +82,12 @@ export const JapanStoryCutsceneModal = ({
                                 <span className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 block">Kinh nghiệm</span>
                                 <span className="text-base font-black text-sky-600 dark:text-sky-400 inline-flex items-center gap-1">
                                     <Sparkles className="w-4 h-4" /> +{chapter.rewardXp} XP
+                                </span>
+                            </div>
+                            <div className="text-center">
+                                <span className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 block">Giao tiếp</span>
+                                <span className="text-base font-black text-amber-600 dark:text-amber-400 inline-flex items-center gap-1">
+                                    <Coins className="w-4 h-4" /> +35 Điểm
                                 </span>
                             </div>
                         </div>

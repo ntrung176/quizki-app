@@ -203,36 +203,14 @@ export const EXTRA_WORLD_ZONES = [
         hotspots: [
             {
                 id: 'str_vending',
-                type: 'dialogue',
-                title: 'Máy bán nước tự động (自販機)',
-                jaTitle: '自動販売機',
-                missionHint: 'Ghé máy bán nước phát sáng chọn đồ uống ấm/lạnh!',
+                type: 'vending',
+                title: 'Máy bán nước tự động Dōtonbori (自動販売機)',
+                jaTitle: '自動販売機 — あったか〜い・つめた〜い',
+                missionHint: 'Ghé máy bán nước phát sáng chọn mua đồ uống ấm/lạnh bằng tiền Yên thật!',
                 pos: [-4.7, 1.1, 1.6],
                 standPos: [-3.5, 0, 1.6],
                 lookAt: [-5.2, 1.2, 1.6],
                 camPos: [-2.0, 1.85, 2.9],
-                npcName: 'Máy bán nước Nhật Bản',
-                npcJa: '自動販売機',
-                npcReading: 'じどうはんばいき',
-                npcVoice: 'female',
-                rewardYen: 300,
-                rewardXp: 15,
-                steps: [
-                    {
-                        ja: '寒い夜です。温かいお茶を買いたいとき、何色のボタンを選びますか？',
-                        reading: 'さむい よるです。あたたかい おちゃを かいたいとき、なにいろの ボタンを えらびますか？',
-                        vi: 'Đêm nay trời lạnh. Muốn mua trà nóng ở máy bán nước Nhật, bạn nhìn nhãn màu nào?',
-                        vocab: [
-                            { front: 'あったか〜い', hiragana: 'あったかい', back: 'Đồ uống nóng (nhãn ĐỎ trên máy bán nước Nhật)', pos: 'I-adj', level: 'N5', example: '冬はあったかいコーンポタージュが最高です。', exampleMeaning: 'Mùa đông uống súp ngô nóng là tuyệt nhất.' },
-                            { front: 'つめた〜い', hiragana: 'つめたい', back: 'Đồ uống lạnh (nhãn XANH DƯƠNG trên máy bán nước)', pos: 'I-adj', level: 'N5', example: '夏はつめたい緑茶を飲みます。', exampleMeaning: 'Mùa hè tôi uống trà xanh lạnh.' },
-                        ],
-                        choices: [
-                            { ja: '赤色「あったか〜い」', reading: 'あかいろ「あったか〜い」', vi: 'Nhãn màu đỏ (Đồ uống nóng)', quality: 'best', replyJa: 'ガタン！熱々の緑茶が出てきました！体があったまるね！', replyVi: 'Cạch! Lon trà xanh nóng hổi vừa rơi ra! Ấm người quá đi!', tip: 'Mẹo sống tại Nhật: ĐỎ = Nóng (あったかい), XANH = Lạnh (つめたい).' },
-                            { ja: '青色「つめた〜い」', reading: 'あおいろ「つめた〜い」', vi: 'Nhãn màu xanh dương (Đồ uống lạnh)', quality: 'miss', replyJa: 'ブルブルッ！冷たいお茶が出てきちゃったよ！', replyVi: 'Run cầm cập! Lon trà lạnh toát vừa rơi ra mất rồi!', tip: 'Nhãn xanh là つめたい (lạnh), nhãn đỏ mới là あったかい (nóng)!' },
-                            { ja: 'お釣りレバー', reading: 'おつりレバー', vi: 'Gạt cần trả tiền thừa', quality: 'miss', replyJa: 'それはお釣りを出すレバーだよ！商品ボタンを押してね！', replyVi: 'Đó là cần gạt lấy tiền thừa nhé! Nhấn nút chọn chai nước trước!', tip: 'お釣り (おつり) = Tiền thừa / Tiền thối lại.' },
-                        ],
-                    },
-                ],
             },
             {
                 id: 'str_izakaya',

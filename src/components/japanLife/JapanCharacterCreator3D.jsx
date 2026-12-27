@@ -6,12 +6,13 @@ import {
     APPEARANCE_PRESETS,
     DEFAULT_CHARACTER,
 } from '../../data/japanLife3DData';
+import { INITIAL_JAPAN_YEN } from '../../data/japanLifeEconomyData';
 import { buildHumanoid3D, animateHumanoidWalk, disposeThreeHierarchy } from './three/threeHelpers';
 import { playGameAiVoice, playAirportChime } from '../../services/japanLifeAudioEngine';
 
 /**
  * 3D Character Creator Stage + Onboarding Choice ("Bạn đã từng sống ở Nhật chưa?")
- * + Atmospheric Narita Arrival Cutscene
+ * + Atmospheric Kansai (KIX) Arrival Cutscene
  */
 const JapanCharacterCreator3D = ({
     initialCharacter = DEFAULT_CHARACTER,
@@ -23,11 +24,12 @@ const JapanCharacterCreator3D = ({
     const [charState, setCharState] = useState(() => ({
         ...DEFAULT_CHARACTER,
         ...initialCharacter,
+        roleId: 'student', // Always Du học sinh Báo ASAHI
         name: initialCharacter?.name || defaultName || 'Học viên',
     }));
 
     const stageRef = useRef(null);
-    const activeRole = CHARACTER_ROLES.find((r) => r.id === charState.roleId) || CHARACTER_ROLES[0];
+    const activeRole = CHARACTER_ROLES[0];
 
     // Live 3D Rotating Character Stage (matches Tadaima amber glowing pedestal)
     useEffect(() => {
@@ -158,7 +160,7 @@ const JapanCharacterCreator3D = ({
                             onClick={() => {
                                 setPhase('arrival');
                                 playAirportChime();
-                                setTimeout(() => playGameAiVoice('ようこそ日本へ！成田空港に到着しました。', 'female'), 950);
+                                setTimeout(() => playGameAiVoice('ようこそ大阪へ！関西国際空港に到着しました。', 'female'), 950);
                             }}
                             className="w-full text-left p-4 rounded-2xl bg-orange-500 hover:bg-orange-400 border-b-4 border-orange-700 active:translate-y-0.5 active:border-b-2 text-white transition-all cursor-pointer space-y-1 shadow-sm"
                         >
@@ -166,20 +168,20 @@ const JapanCharacterCreator3D = ({
                                 <Plane className="w-4 h-4" /> Lần đầu sang Nhật
                             </div>
                             <p className="text-xs text-orange-50 leading-relaxed">
-                                Hạ cánh Sân bay Narita, tự điều khiển nhân vật 3D làm thủ tục nhập cảnh, nhận Thẻ cư trú 在留カード, rồi về phòng trọ & khám phá Tokyo!
+                                Hạ cánh Sân bay Quốc tế Kansai (Osaka) với <b>¥{INITIAL_JAPAN_YEN.toLocaleString()} (10 man)</b> vốn mang theo, làm thủ tục nhập cảnh nhận Thẻ cư trú 在留カード, rồi về phòng trọ Tennoji bắt đầu hành trình Du học sinh Báo ASAHI!
                             </p>
                         </button>
 
                         <button
                             type="button"
-                            onClick={() => onFinishSetup({ character: charState, mode: 'experienced' })}
+                            onClick={() => onFinishSetup({ character: { ...charState, roleId: 'student' }, mode: 'experienced' })}
                             className="w-full text-left p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border-2 border-b-4 border-slate-300 dark:border-slate-700 active:translate-y-0.5 active:border-b-2 text-slate-900 dark:text-white transition-all cursor-pointer space-y-1"
                         >
                             <div className="font-black text-sm flex items-center gap-2">
                                 <Home className="w-4 h-4 text-emerald-500" /> Đã từng sống ở Nhật
                             </div>
                             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                                Bỏ qua sân bay. Vào thẳng Phòng trọ 3D với đầy đủ giấy tờ & ¥20,000 tiền tiết kiệm, tự do đi Konbini, Ga Shinjuku & ôn SRS!
+                                Bỏ qua sân bay. Vào thẳng Phòng trọ Osaka 3D với đầy đủ giấy tờ & <b>¥{INITIAL_JAPAN_YEN.toLocaleString()} (10 man)</b> vốn đầu game, tự do đi làm báo ASAHI, học Trường Nhật ngữ Hikari & ôn SRS!
                             </p>
                         </button>
                     </div>
@@ -214,14 +216,14 @@ const JapanCharacterCreator3D = ({
                         <line key={x} x1={x} y1="0" x2={x} y2="305" stroke="#92400e" strokeWidth="5" opacity="0.4" />
                     ))}
                     {/* Hanging Airport Sign */}
-                    <rect x="520" y="95" width="240" height="58" rx="10" fill="#1e293b" stroke="#f59e0b" strokeWidth="3" />
-                    <text x="640" y="131" textAnchor="middle" fill="#facc15" fontSize="22" fontWeight="900">成田空港 NARITA ✈</text>
+                    <rect x="495" y="95" width="285" height="58" rx="10" fill="#1e293b" stroke="#f59e0b" strokeWidth="3" />
+                    <text x="637" y="131" textAnchor="middle" fill="#facc15" fontSize="22" fontWeight="900">関西空港 KANSAI KIX ✈</text>
                 </svg>
 
                 <div className="relative z-10 p-4 flex justify-end">
                     <button
                         type="button"
-                        onClick={() => onFinishSetup({ character: charState, mode: 'first_time' })}
+                        onClick={() => onFinishSetup({ character: { ...charState, roleId: 'student' }, mode: 'first_time' })}
                         className="px-3.5 py-1.5 rounded-xl bg-slate-950/75 hover:bg-slate-900 text-white text-xs font-black backdrop-blur-xs cursor-pointer"
                     >
                         Bỏ qua ⏭
@@ -230,17 +232,17 @@ const JapanCharacterCreator3D = ({
 
                 <div className="relative z-10 p-6 bg-gradient-to-t from-slate-950/90 via-slate-950/60 to-transparent text-center space-y-3">
                     <p className="text-xs font-mono font-bold text-amber-300">
-                        2026/04/03 (金) 午前 07:20
+                        2026/04/03 (金) 午前 07:20 • Vốn mang theo: ¥{INITIAL_JAPAN_YEN.toLocaleString()} (10 man)
                     </p>
                     <p className="text-base sm:text-xl font-black text-white drop-shadow-sm">
-                        ✈️ Đã hạ cánh xuống <span className="font-japanese text-amber-300">成田空港</span> — Sân bay Narita — <span className="font-japanese">ようこそ日本へ</span>
+                        ✈️ Đã hạ cánh xuống <span className="font-japanese text-amber-300">関西国際空港</span> — Sân bay Kansai (Osaka) — <span className="font-japanese">ようこそ大阪へ</span>
                     </p>
                     <button
                         type="button"
-                        onClick={() => onFinishSetup({ character: charState, mode: 'first_time' })}
+                        onClick={() => onFinishSetup({ character: { ...charState, roleId: 'student' }, mode: 'first_time' })}
                         className="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 border-b-4 border-amber-700 active:translate-y-0.5 text-slate-950 font-black text-sm inline-flex items-center gap-2 cursor-pointer shadow-lg"
                     >
-                        <Play className="w-4 h-4 fill-current" /> Bước vào Sảnh Nhập Cảnh 3D
+                        <Play className="w-4 h-4 fill-current" /> Bước vào Sảnh Nhập Cảnh Kansai 3D
                     </button>
                 </div>
             </div>
@@ -312,27 +314,21 @@ const JapanCharacterCreator3D = ({
                                 />
                             </div>
 
-                            {/* Role Cards */}
-                            <div className="grid grid-cols-3 gap-2">
-                                {CHARACTER_ROLES.map((r) => {
-                                    const active = charState.roleId === r.id;
-                                    return (
-                                        <button
-                                            key={r.id}
-                                            type="button"
-                                            onClick={() => setCharState((s) => ({ ...s, roleId: r.id }))}
-                                            className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all ${
-                                                active
-                                                    ? 'bg-amber-500/15 border-amber-400 text-white'
-                                                    : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
-                                            }`}
-                                        >
-                                            <span className="text-[9px] font-japanese text-slate-400 block">{r.reading}</span>
-                                            <span className="text-sm font-japanese font-black text-amber-300 block">{r.ja}</span>
-                                            <span className="text-[11px] font-bold block mt-0.5">{r.label}</span>
-                                        </button>
-                                    );
-                                })}
+                            {/* Single Authentic Role Card: Du học sinh Báo ASAHI */}
+                            <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-400 flex items-center justify-between gap-3">
+                                <div>
+                                    <span className="text-[10px] font-japanese text-amber-200 block">{activeRole.reading}</span>
+                                    <span className="text-base font-japanese font-black text-amber-300 block">{activeRole.ja}</span>
+                                    <span className="text-xs font-bold text-white block mt-0.5">{activeRole.label}</span>
+                                </div>
+                                <div className="text-right">
+                                    <span className="px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-black block">
+                                        📰 Vốn ¥{INITIAL_JAPAN_YEN.toLocaleString()}
+                                    </span>
+                                    <span className="text-[10px] text-slate-400 font-semibold block mt-1">
+                                        Học + Phát báo Osaka
+                                    </span>
+                                </div>
                             </div>
 
                             {/* Gender & JLPT Level */}

@@ -290,7 +290,7 @@ const Japan3DDialogueOverlay = ({
             if (soundEnabled) sfxVictoryFanfare();
             onComplete({
                 hotspot,
-                earnedYen: hotspot.rewardYen || 300,
+                earnedYen: 0, // Realistic economy: money is earned via Daily Wage Timecard, NOT mission handouts!
                 earnedXp: hotspot.rewardXp || 15,
                 stars: bestHits >= steps.length ? 3 : 2,
             });

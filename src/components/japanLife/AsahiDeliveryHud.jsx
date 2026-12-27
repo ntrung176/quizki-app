@@ -1,9 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import {
-    Bike, Footprints, Volume2, Newspaper, CloudRain, ShieldAlert,
-    Check, Plus, Navigation, RotateCcw, Sparkles, Bell, X, AlertTriangle, CheckCircle2
+    Bike, Footprints, Volume2, Newspaper, ShieldAlert, BookOpen,
+    Check, Plus, Navigation, RotateCcw, Bell, X, AlertTriangle, CheckCircle2,
+    ChevronLeft, ChevronRight, Lock, Building2, Package
 } from 'lucide-react';
-import { ASAHI_DELIVERY_STOPS } from '../../data/japanLifeAsahiShiftData';
+import {
+    ASAHI_DELIVERY_STOPS,
+    JAPAN_NEWSPAPER_TYPES,
+    NEWSPAPER_BY_ID,
+    SHIFT_BUSU_SHEET,
+    getTotalBusuCount,
+} from '../../data/japanLifeAsahiShiftData';
 import { normalizeJaKey } from '../../services/japanLifeService';
 import {
     playGameAiVoice,
@@ -15,55 +22,70 @@ import {
 import { sfxComboHit, sfxFailThud, sfxVictoryFanfare } from '../vocabGames/gameAudioEngine';
 
 /**
- * Interactive Asahi Shimbun 03:15 AM Neighborhood Delivery HUD & Mailbox Insertion Drawer
- * Includes live mini-radar map, Honda Super Cub mount/dismount controls, Junro-cho order reader,
- * tactile mailbox insertion controls (1部 / 2部 / 小学生新聞 / 折り込み / 雨袋 / 止め), and QuizKi SRS vocab sync!
+ * Progressive Asahi Shimbun 03:15 AM 3-District Delivery HUD, Pocket 順路帳 Notebook & 7-Brand Mailbox Drawer
+ * - Reveals house/mansion info strictly page-by-page according to 順路帳 (no spoiling all houses at once!)
+ * - Tracks live 7-brand Japanese newspaper inventory (Asahi, Mainichi, Sankei, Nikkei, Sports, Nikkan, Kids)
+ * - Supports 3 Osaka districts (1丁目, 2丁目 Elevator Mansion, 3丁目 Walk-Up Stairs Mansion) on the radar map
+ * Strictly zero purple/violet/indigo palette.
  */
 const AsahiDeliveryHud = ({
     isRiding = false,
     riderSpeed = 0,
     playerPos = { x: 0, z: 14, yaw: Math.PI },
-    deliveredMap = {}, // { [stopId]: { perfect: bool } }
-    papersLeft = 14,
-    activeStop = null, // stop object when opened or near mailbox
+    deliveredMap = {},
+    paperStock = SHIFT_BUSU_SHEET,
+    activeStop = null,
     nearStop = null,
+    showJunroBook = false,
     soundEnabled = true,
     existingFrontSet,
     onToggleRide,
+    onToggleJunroBook,
     onSelectStop,
     onCloseStop,
     onDeliverStop,
     onGuideNextStop,
     onRefillPapers,
     onResetShift,
+    onOpenClockOut,
     onSaveSingleVocab,
 }) => {
-    const [paperType, setPaperType] = useState('chokan'); // 'chokan' | 'chokan_2' | 'chokan_kids'
+    const [selectedPaperId, setSelectedPaperId] = useState('asahi');
     const [withFlyers, setWithFlyers] = useState(true);
     const [withRainWrap, setWithRainWrap] = useState(true);
     const [feedback, setFeedback] = useState(null);
     const [savingFront, setSavingFront] = useState(null);
-    const [showJunroList, setShowJunroList] = useState(false);
+    const [showStockBag, setShowStockBag] = useState(false);
 
     const totalStops = ASAHI_DELIVERY_STOPS.length;
     const deliveredCount = ASAHI_DELIVERY_STOPS.filter((s) => Boolean(deliveredMap[s.id])).length;
-    const perfectCount = ASAHI_DELIVERY_STOPS.filter((s) => deliveredMap[s.id]?.perfect).length;
     const allComplete = deliveredCount >= totalStops;
-    const nextStop = ASAHI_DELIVERY_STOPS.find((s) => !deliveredMap[s.id]) || null;
+    const activeIdx = ASAHI_DELIVERY_STOPS.findIndex((s) => !deliveredMap[s.id]);
+    const nextStop = activeIdx >= 0 ? ASAHI_DELIVERY_STOPS[activeIdx] : null;
+    const maxUnlockedIdx = activeIdx >= 0 ? activeIdx : totalStops - 1;
 
-    // Morning shift clock progresses naturally from 03:15 -> 04:45 as stops are completed
-    const minsTotal = 15 + deliveredCount * 11;
+    const [junroPageIdx, setJunroPageIdx] = useState(0);
+
+    // Keep Junro-cho notebook automatically synced to the newly unlocked active stop!
+    useEffect(() => {
+        setJunroPageIdx(maxUnlockedIdx);
+    }, [maxUnlockedIdx]);
+
+    const totalPapersLeft = getTotalBusuCount(paperStock);
+
+    // Morning shift clock progresses naturally from 03:15 -> 04:51 across 12 stops
+    const minsTotal = 15 + deliveredCount * 8;
     const clockH = 3 + Math.floor(minsTotal / 60);
     const clockM = String(minsTotal % 60).padStart(2, '0');
     const kmh = Math.round(Math.abs(riderSpeed) * 4.5);
 
-    // Reset drawer selections cleanly whenever opening a different mailbox
+    // Reset curbside mailbox drawer cleanly whenever opening a house stop
     useEffect(() => {
         if (!activeStop) {
             setFeedback(null);
             return;
         }
-        setPaperType('chokan');
+        setSelectedPaperId('asahi');
         setWithFlyers(true);
         setWithRainWrap(activeStop.isRainy);
         setFeedback(null);
@@ -80,29 +102,32 @@ const AsahiDeliveryHud = ({
 
         if (actionType === 'skip_tome') {
             if (exp.action !== 'skip_tome') {
-                mistakes.push('Nhà này KHÔNG phải nhà 止め! Họ vẫn đang đặt báo sáng bình thường!');
+                mistakes.push('Nhà này KHÔNG phải nhà 止め! Hãy xem loại báo trong 順路帳 và đút báo nhé!');
             }
         } else {
             if (exp.action === 'skip_tome') {
-                mistakes.push('LỖI 誤配! Phòng 201 đang báo 「止め」(đi du lịch) — tuyệt đối không đút báo!');
+                mistakes.push('LỖI 誤配! Hộ này đang báo 「止め」(đi du lịch) — tuyệt đối không đút báo!');
             } else {
-                const neededPapers = paperType === 'chokan_2' || paperType === 'chokan_kids' ? 2 : 1;
-                if (papersLeft < neededPapers) {
-                    mistakes.push('Giỏ xe hết báo rồi! Hãy bấm nút Nạp thêm báo (Xe tải ASA) nhé!');
-                    setFeedback({ ok: false, mistakes, allowRetry: true });
+                const avail = paperStock[selectedPaperId] || 0;
+                if (avail < 1) {
+                    const bName = NEWSPAPER_BY_ID[selectedPaperId]?.nameJa || selectedPaperId;
+                    mistakes.push(`Giỏ xe đã hết báo ${bName}! Bấm nút 🚚 Nạp báo xe tải ASA bên phải nhé!`);
+                    setFeedback({ ok: false, mistakes });
                     if (soundEnabled) sfxFailThud();
                     return;
                 }
-                if (paperType !== exp.paper) {
-                    if (exp.paper === 'chokan_2') mistakes.push('Tiệm hoa Takahashi đặt 【2部】(2 tờ báo sáng) nhé!');
-                    else if (exp.paper === 'chokan_kids') mistakes.push('Nhà cô Tanaka đặt 【朝刊 ＋ 小学生新聞】(Báo sáng + Báo thiếu nhi)!');
-                    else mistakes.push('Nhà này chỉ đặt 1 tờ Báo sáng (朝刊 1部) thôi!');
+                if (selectedPaperId !== exp.paperId) {
+                    const expectedBrand = NEWSPAPER_BY_ID[exp.paperId];
+                    const pickedBrand = NEWSPAPER_BY_ID[selectedPaperId];
+                    mistakes.push(
+                        `Sai đầu báo (誤配)! Bạn đang cầm 【${pickedBrand?.nameJa}】, nhưng 順路帳 ghi hộ này đặt 【${expectedBrand?.nameJa} (${expectedBrand?.nameVi})】!`
+                    );
                 }
                 if (withFlyers !== exp.flyers) {
                     mistakes.push(
                         exp.flyers
                             ? 'Quên kẹp tờ rơi quảng cáo (折り込みチラシ) rồi!'
-                            : 'Hòm thư ghi rõ 【チラシ不要】 — không được nhét tờ quảng cáo!'
+                            : 'Hòm thư dán rõ 【チラシ不要】 — không được nhét tờ quảng cáo!'
                     );
                 }
                 if (withRainWrap !== exp.rainWrap) {
@@ -115,8 +140,7 @@ const AsahiDeliveryHud = ({
             }
         }
 
-        const ok = mistakes.length === 0;
-        if (ok) {
+        if (mistakes.length === 0) {
             if (soundEnabled) {
                 if (actionType === 'deliver') playMailboxDropSfx();
                 else sfxComboHit(deliveredCount + 2);
@@ -124,7 +148,6 @@ const AsahiDeliveryHud = ({
                     setTimeout(() => playGameAiVoice(activeStop.successJa, 'male'), 240);
                 }
             }
-            const usedPapers = actionType === 'skip_tome' ? 0 : (paperType === 'chokan_2' || paperType === 'chokan_kids' ? 2 : 1);
             const willFinishAll = deliveredCount + 1 >= totalStops;
             if (willFinishAll && soundEnabled) {
                 setTimeout(() => sfxVictoryFanfare(), 550);
@@ -133,15 +156,16 @@ const AsahiDeliveryHud = ({
                 stop: activeStop,
                 action: actionType,
                 perfect: true,
-                usedPapers,
+                usedPaperId: actionType === 'skip_tome' ? null : selectedPaperId,
+                usedPapers: actionType === 'skip_tome' ? 0 : 1,
                 wrappedRain: withRainWrap,
                 withFlyers,
-                paperCount: usedPapers,
+                paperCount: actionType === 'skip_tome' ? 0 : 1,
             });
             setFeedback({ ok: true, mistakes: [] });
         } else {
             if (soundEnabled) sfxFailThud();
-            setFeedback({ ok: false, mistakes, allowRetry: true });
+            setFeedback({ ok: false, mistakes });
         }
     };
 
@@ -149,38 +173,54 @@ const AsahiDeliveryHud = ({
         if (!v) return;
         setSavingFront(v.front);
         try {
-            await onSaveSingleVocab(v, 'Khu Phố Phát Báo Asahi');
+            await onSaveSingleVocab(v, 'Khu Phố Phát Báo Osaka');
         } finally {
             setSavingFront(null);
         }
     };
 
-    // Map world X/Z (-20..20) into mini-radar percentages (8..92%)
-    const toRadar = (val) => Math.max(6, Math.min(94, ((val + 20) / 40) * 100));
+    // Map expanded 3-district world coordinates (X: -20..35, Z: -33..20) into mini-radar % (7..93%)
+    const toRadarX = (x) => Math.max(7, Math.min(93, ((x + 20) / 55) * 86 + 7));
+    const toRadarZ = (z) => Math.max(7, Math.min(93, ((z + 33) / 53) * 86 + 7));
+
+    const currentPageStop = ASAHI_DELIVERY_STOPS[junroPageIdx] || ASAHI_DELIVERY_STOPS[0];
+    const currentPageLocked = junroPageIdx > maxUnlockedIdx;
+    const currentPageDone = Boolean(deliveredMap[currentPageStop?.id]);
 
     return (
         <>
-            {/* TOP-CENTER COMPACT ASAHI SHIFT TELEMETRY + MINI-RADAR */}
-            <div className="absolute top-14 sm:top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 pointer-events-auto">
-                <div className="px-3 py-1.5 rounded-2xl bg-slate-950/88 backdrop-blur-md border border-sky-400/50 text-white shadow-xl flex items-center gap-2.5 text-[11px] font-black">
+            {/* TOP-CENTER COMPACT ASAHI TELEMETRY + POCKET 順路帳 BUTTON */}
+            <div className="absolute top-14 sm:top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-wrap justify-center">
+                <div className="px-2.5 sm:px-3 py-1.5 rounded-2xl bg-slate-950/90 backdrop-blur-md border border-sky-400/50 text-white shadow-xl flex items-center gap-2 text-[11px] font-black">
                     <span className="text-amber-300 font-mono">0{clockH}:{clockM}</span>
                     <span className="text-slate-600">|</span>
                     <button
                         type="button"
-                        onClick={() => setShowJunroList((s) => !s)}
-                        className="inline-flex items-center gap-1 text-emerald-300 hover:text-emerald-200 cursor-pointer"
-                        title="Xem Sổ lộ trình 順路帳 (8 hộ)"
+                        onClick={() => { setShowStockBag(false); onToggleJunroBook(); }}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg cursor-pointer transition-colors ${
+                            showJunroBook
+                                ? 'bg-amber-400 text-slate-950'
+                                : 'bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40'
+                        }`}
+                        title="Mở Sổ Thuận Lộ 順路帳 (Phím J)"
                     >
-                        <span>📮 {deliveredCount}/{totalStops}</span>
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>順路帳 {deliveredCount}/{totalStops}</span>
                     </button>
                     <span className="text-slate-600">|</span>
-                    <span className={`${papersLeft <= 2 ? 'text-rose-400 animate-pulse' : 'text-sky-300'}`}>
-                        📰 {papersLeft} tờ
-                    </span>
+                    <button
+                        type="button"
+                        onClick={() => setShowStockBag((s) => !s)}
+                        className={`inline-flex items-center gap-1 cursor-pointer ${totalPapersLeft <= 3 ? 'text-rose-400 animate-pulse' : 'text-sky-300 hover:text-sky-200'}`}
+                        title="Xem số lượng 7 đầu báo còn lại trên xe Super Cub"
+                    >
+                        <Package className="w-3.5 h-3.5" />
+                        <span>{totalPapersLeft} tờ</span>
+                    </button>
                     {isRiding && (
                         <>
-                            <span className="hidden sm:inline text-slate-600">|</span>
-                            <span className="hidden sm:inline font-mono text-amber-400">{kmh} km/h</span>
+                            <span className="hidden md:inline text-slate-600">|</span>
+                            <span className="hidden md:inline font-mono text-amber-400">{kmh} km/h</span>
                         </>
                     )}
                 </div>
@@ -190,140 +230,308 @@ const AsahiDeliveryHud = ({
                         type="button"
                         onClick={() => onGuideNextStop(nextStop)}
                         className="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 border-b-3 border-amber-600 active:translate-y-0.5 text-slate-950 text-[11px] font-black inline-flex items-center gap-1 shadow-lg cursor-pointer"
-                        title={`Tự động chạy tới hộ kế tiếp: ${nextStop.houseName}`}
+                        title={`Chạy xe tới điểm #${nextStop.orderNum} theo Sổ Thuận Lộ 順路帳`}
                     >
                         <Navigation className="w-3.5 h-3.5" />
-                        <span className="hidden md:inline">Hộ #{nextStop.orderNum}: {nextStop.houseName}</span>
-                        <span className="md:hidden">Hộ #{nextStop.orderNum}</span>
+                        <span>Điểm #{nextStop.orderNum}/{totalStops}</span>
                     </button>
                 ) : (
                     <button
                         type="button"
-                        onClick={onResetShift}
-                        className="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 border-b-3 border-emerald-700 text-white text-[11px] font-black inline-flex items-center gap-1 shadow-lg cursor-pointer"
-                        title="Chơi lại tuyến phát báo 8 hộ!"
+                        onClick={onOpenClockOut || onResetShift}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 border-b-3 border-emerald-700 text-white text-[11px] font-black inline-flex items-center gap-1 shadow-lg cursor-pointer animate-pulse"
                     >
-                        <RotateCcw className="w-3.5 h-3.5" /> 完配! Chạy vòng mới
+                        <span>🕒 完配 12/12! Chấm tan ca nhận lương</span>
                     </button>
                 )}
             </div>
 
-            {/* LIVE NEIGHBORHOOD MINI-RADAR (Top-Right below toolbar on desktop/tablet) */}
+            {/* OPTIONAL 7-BRAND SUPER CUB CARGO STOCK POPOVER */}
+            {showStockBag && !activeStop && (
+                <div className="absolute top-26 sm:top-16 left-1/2 -translate-x-1/2 z-30 w-80 max-w-[92vw] rounded-2xl bg-slate-950/95 border-2 border-sky-500/70 p-3 text-white shadow-2xl space-y-2 animate-fade-in">
+                    <div className="flex items-center justify-between pb-1 border-b border-slate-800">
+                        <span className="text-xs font-black text-sky-300">📦 Báo trên giỏ xe Super Cub ({totalPapersLeft} tờ)</span>
+                        <button type="button" onClick={() => setShowStockBag(false)} className="p-1 rounded-lg hover:bg-slate-800 cursor-pointer">
+                            <X className="w-3.5 h-3.5" />
+                        </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                        {JAPAN_NEWSPAPER_TYPES.map((t) => {
+                            const qty = paperStock[t.id] || 0;
+                            return (
+                                <div key={t.id} className="px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-1 text-[11px]">
+                                    <span className={`px-1.5 py-0.5 rounded font-japanese font-black text-[10px] ${t.badgeClass}`}>{t.short}</span>
+                                    <span className={`font-mono font-black ${qty > 0 ? 'text-white' : 'text-slate-500'}`}>{qty} tờ</span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => { onRefillPapers(); setShowStockBag(false); }}
+                        className="w-full py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-black cursor-pointer"
+                    >
+                        🚚 Nạp bổ sung đủ 7 đầu báo (Xe tải ASA)
+                    </button>
+                </div>
+            )}
+
+            {/* LIVE 3-DISTRICT MINI-RADAR (Shows ONLY completed ✓ + the ONE active 順路帳 stop — zero future spoilers!) */}
             {!activeStop && (
                 <div className="hidden sm:flex flex-col items-center gap-1.5 absolute top-16 right-4 z-20 pointer-events-auto">
-                    <div className="relative w-28 h-28 rounded-2xl bg-slate-950/85 border-2 border-sky-500/60 shadow-xl overflow-hidden backdrop-blur-xs">
-                        {/* Grid roads graphic */}
-                        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 bg-slate-700/70" />
-                        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-2.5 bg-slate-700/70" />
-                        <div className="absolute inset-3 border-2 border-slate-700/80 rounded-lg pointer-events-none" />
+                    <div className="relative w-32 h-32 rounded-2xl bg-slate-950/88 border-2 border-sky-500/60 shadow-xl overflow-hidden backdrop-blur-xs">
+                        {/* 3-District Road Network */}
+                        <div className="absolute left-[14%] right-[14%] top-[62%] h-2 bg-slate-700/75" />
+                        <div className="absolute top-[22%] bottom-[12%] left-[38%] w-2 bg-slate-700/75" />
+                        <div className="absolute left-[38%] right-[10%] top-[62%] h-2.5 bg-sky-900/70" />
+                        <div className="absolute top-[12%] bottom-[38%] left-[38%] w-2.5 bg-amber-900/60" />
 
-                        {/* 8 Mailbox dots */}
+                        {/* District Mini Labels */}
+                        <span className="absolute left-2 bottom-2 text-[8px] font-black text-slate-400">1丁目</span>
+                        <span className="absolute right-1.5 top-[48%] text-[8px] font-black text-sky-400">2丁🏢</span>
+                        <span className="absolute left-[46%] top-1 text-[8px] font-black text-amber-400">3丁🏬</span>
+
+                        {/* Completed stops + Active Junro-cho target ONLY */}
                         {ASAHI_DELIVERY_STOPS.map((st) => {
                             const done = Boolean(deliveredMap[st.id]);
                             const isNext = nextStop?.id === st.id;
+                            if (!done && !isNext) return null;
                             return (
                                 <button
                                     key={st.id}
                                     type="button"
                                     onClick={() => onGuideNextStop(st)}
                                     style={{
-                                        left: `${toRadar(st.mailboxPos[0])}%`,
-                                        top: `${toRadar(st.mailboxPos[2])}%`,
+                                        left: `${toRadarX(st.mailboxPos[0])}%`,
+                                        top: `${toRadarZ(st.mailboxPos[2])}%`,
                                     }}
-                                    title={`#${st.orderNum} ${st.houseName} (${done ? 'Đã giao' : 'Chưa giao'})`}
+                                    title={`#${st.orderNum} ${st.houseName} (${done ? 'Đã giao' : 'Mục tiêu 順路帳 hiện tại'})`}
                                     className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full cursor-pointer transition-transform hover:scale-125 ${
                                         done
                                             ? 'w-2.5 h-2.5 bg-emerald-400 border border-white'
-                                            : isNext
-                                                ? 'w-3.5 h-3.5 bg-amber-400 border-2 border-white animate-pulse z-10'
-                                                : 'w-2.5 h-2.5 bg-orange-400 border border-white/80'
+                                            : 'w-4 h-4 bg-amber-400 border-2 border-white animate-pulse z-10 shadow-md'
                                     }`}
                                 />
                             );
                         })}
 
-                        {/* Live Player / Super Cub position indicator */}
+                        {/* Player / Super Cub live dot */}
                         <div
                             style={{
-                                left: `${toRadar(playerPos.x)}%`,
-                                top: `${toRadar(playerPos.z)}%`,
+                                left: `${toRadarX(playerPos.x)}%`,
+                                top: `${toRadarZ(playerPos.z)}%`,
                             }}
                             className="absolute -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-sky-400 border-2 border-white shadow-md z-20 pointer-events-none"
                         />
-                        <span className="absolute bottom-0.5 right-1.5 text-[8px] font-black text-sky-300 uppercase">
-                            順路マップ
+                        <span className="absolute bottom-0.5 right-1.5 text-[7px] font-black text-sky-300 uppercase">
+                            3エリア地図
                         </span>
                     </div>
 
-                    {papersLeft <= 4 && (
+                    {totalPapersLeft <= 3 && (
                         <button
                             type="button"
                             onClick={onRefillPapers}
-                            className="w-28 py-1 rounded-xl bg-sky-600 hover:bg-sky-500 border-b-2 border-sky-800 text-white text-[10px] font-black cursor-pointer shadow"
+                            className="w-32 py-1 rounded-xl bg-sky-600 hover:bg-sky-500 border-b-2 border-sky-800 text-white text-[10px] font-black cursor-pointer shadow"
                         >
-                            🚚 Nạp thêm báo
+                            🚚 Nạp đủ 7 loại báo
                         </button>
                     )}
                 </div>
             )}
 
-            {/* OPTIONAL COLLAPSIBLE JUNRO-CHO ROUTE LIST */}
-            {showJunroList && !activeStop && (
-                <div className="absolute top-26 sm:top-16 left-1/2 -translate-x-1/2 z-30 w-80 max-w-[92vw] rounded-2xl bg-slate-950/95 border-2 border-sky-500/70 p-3 text-white shadow-2xl space-y-1.5 animate-fade-in">
-                    <div className="flex items-center justify-between pb-1 border-b border-slate-800">
-                        <span className="text-xs font-black text-amber-300">📋 Sổ Thuận Lộ 順路帳 ({deliveredCount}/{totalStops})</span>
-                        <button type="button" onClick={() => setShowJunroList(false)} className="p-1 rounded-lg hover:bg-slate-800 cursor-pointer">
+            {/* INTERACTIVE POCKET 順路帳 (JUNRO-CHO) NOTEBOOK — STRICTLY PROGRESSIVE PAGE-BY-PAGE! */}
+            {showJunroBook && !activeStop && (
+                <div className="absolute top-26 sm:top-16 left-1/2 -translate-x-1/2 z-30 w-96 max-w-[94vw] rounded-2xl bg-amber-50/98 dark:bg-slate-950/96 border-2 border-amber-500 dark:border-amber-600 text-slate-900 dark:text-white shadow-2xl overflow-hidden animate-fade-in">
+                    {/* Notebook Top Binding Strip */}
+                    <div className="px-3.5 py-2 bg-gradient-to-r from-sky-700 to-teal-700 text-white flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <BookOpen className="w-4 h-4 text-amber-300 shrink-0" />
+                            <span className="text-xs font-black truncate">
+                                Sổ Thuận Lộ 順路帳 • Trang {junroPageIdx + 1}/{totalStops}
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={onToggleJunroBook}
+                            className="p-1 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
+                        >
                             <X className="w-3.5 h-3.5" />
                         </button>
                     </div>
-                    <div className="max-h-56 overflow-y-auto space-y-1 pr-0.5">
-                        {ASAHI_DELIVERY_STOPS.map((st) => {
-                            const done = Boolean(deliveredMap[st.id]);
-                            return (
+
+                    {/* Page Content */}
+                    <div className="p-3.5 space-y-2.5">
+                        {currentPageLocked ? (
+                            <div className="py-5 px-3 text-center space-y-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                                <Lock className="w-7 h-7 text-slate-400 mx-auto" />
+                                <p className="text-xs font-black text-slate-700 dark:text-slate-200">
+                                    Trang #{junroPageIdx + 1} chưa mở!
+                                </p>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Hãy hoàn thành điểm hiện tại (<b>#{maxUnlockedIdx + 1}</b>) để lật sang trang tiếp theo trong Sổ 順路帳 nhé!
+                                </p>
                                 <button
-                                    key={st.id}
                                     type="button"
-                                    onClick={() => { setShowJunroList(false); onGuideNextStop(st); }}
-                                    className={`w-full text-left px-2.5 py-1.5 rounded-xl text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                                        done
-                                            ? 'bg-emerald-950/60 text-emerald-300'
-                                            : 'bg-slate-900 hover:bg-slate-800 text-slate-100'
-                                    }`}
+                                    onClick={() => setJunroPageIdx(maxUnlockedIdx)}
+                                    className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black cursor-pointer"
                                 >
-                                    <span className="truncate font-bold">
-                                        #{st.orderNum} {st.houseName} <span className="text-slate-400 font-japanese">({st.plateJa})</span>
-                                    </span>
-                                    <span className="shrink-0 font-black">{done ? '✓' : '→'}</span>
+                                    Về trang hiện tại (#{maxUnlockedIdx + 1})
                                 </button>
-                            );
-                        })}
+                            </div>
+                        ) : (
+                            <>
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span className="px-2 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-black">
+                                                {currentPageStop.district}
+                                            </span>
+                                            {currentPageDone && (
+                                                <span className="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-black">
+                                                    ✓ ĐÃ GIAO
+                                                </span>
+                                            )}
+                                        </div>
+                                        <h4 className="text-sm font-black text-slate-900 dark:text-white mt-1 leading-snug">
+                                            #{currentPageStop.orderNum} {currentPageStop.houseName}
+                                        </h4>
+                                        <p className="text-[11px] font-japanese font-bold text-slate-600 dark:text-slate-300">
+                                            表札 (Biển tên): {currentPageStop.plateJa}
+                                        </p>
+                                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
+                                            📍 {currentPageStop.addressNote}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => playGameAiVoice(currentPageStop.voiceJa, 'male')}
+                                        className="p-2 rounded-xl bg-sky-100 dark:bg-sky-950/70 hover:bg-sky-200 text-sky-700 dark:text-sky-300 cursor-pointer shrink-0"
+                                        title="Nghe hướng dẫn lộ trình"
+                                    >
+                                        <Volume2 className="w-4 h-4" />
+                                    </button>
+                                </div>
+
+                                {/* Exact Required Newspaper Brand Badges */}
+                                <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-slate-700 space-y-1.5">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="text-[10px] font-black uppercase text-slate-500">Loại báo cần giao:</span>
+                                        {currentPageStop.paperIds?.length > 0 ? (
+                                            currentPageStop.paperIds.map((pid, idx) => {
+                                                const b = NEWSPAPER_BY_ID[pid];
+                                                return (
+                                                    <span
+                                                        key={`${pid}-${idx}`}
+                                                        className={`px-2 py-0.5 rounded-md border text-[10px] font-black font-japanese ${b?.badgeClass || 'bg-sky-600 text-white'}`}
+                                                    >
+                                                        {b?.nameJa} ({b?.nameVi})
+                                                    </span>
+                                                );
+                                            })
+                                        ) : (
+                                            <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black">
+                                                ⛔ 止め (TẠM DỪNG — KHÔNG BỎ BÁO)
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <p className="text-xs font-japanese font-black text-rose-600 dark:text-rose-400">
+                                        {currentPageStop.junroJa}
+                                    </p>
+                                    <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                                        {currentPageStop.junroVi}
+                                    </p>
+
+                                    {/* Mansion Room Breakdown inside 順路帳 */}
+                                    {currentPageStop.mansionConfig && (
+                                        <div className="pt-1.5 mt-1 border-t border-slate-200 dark:border-slate-800 space-y-1">
+                                            <p className="text-[10px] font-black text-sky-700 dark:text-sky-300">
+                                                {currentPageStop.mansionConfig.hasElevator
+                                                    ? `🛗 Có thang máy (5F) • Mã Auto-Lock: ${currentPageStop.mansionConfig.autoLockPin}`
+                                                    : '🪜 KHÔNG có thang máy • Cầu thang sắt ngoài trời (3F)'}
+                                            </p>
+                                            {currentPageStop.mansionConfig.rooms.map((r) => (
+                                                <p key={r.roomNo} className="text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                                                    • <b>P.{r.roomNo} ({r.floor}F)</b>: {r.noteVi}
+                                                </p>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => { onToggleJunroBook(); onGuideNextStop(currentPageStop); }}
+                                    className="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border-b-3 border-amber-600 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                    <Navigation className="w-3.5 h-3.5" /> Chỉ đường & Chạy tới điểm #{currentPageStop.orderNum}
+                                </button>
+                            </>
+                        )}
+
+                        {/* Page Flip Footer */}
+                        <div className="flex items-center justify-between pt-1 border-t border-amber-200 dark:border-slate-800">
+                            <button
+                                type="button"
+                                disabled={junroPageIdx <= 0}
+                                onClick={() => setJunroPageIdx((p) => Math.max(0, p - 1))}
+                                className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 disabled:opacity-40 text-[11px] font-black inline-flex items-center gap-1 cursor-pointer"
+                            >
+                                <ChevronLeft className="w-3.5 h-3.5" /> Trang trước
+                            </button>
+                            <span className="text-[10px] font-black text-slate-500">
+                                Đã mở {maxUnlockedIdx + 1}/{totalStops} trang
+                            </span>
+                            <button
+                                type="button"
+                                disabled={junroPageIdx >= totalStops - 1}
+                                onClick={() => setJunroPageIdx((p) => Math.min(totalStops - 1, p + 1))}
+                                className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 disabled:opacity-40 text-[11px] font-black inline-flex items-center gap-1 cursor-pointer"
+                            >
+                                Trang sau <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
 
-            {/* BOTTOM VEHICLE CONTROL BAR (MOUNT/DISMOUNT SUPER CUB + HORN + QUICK MAILBOX PROMPT) */}
+            {/* BOTTOM VEHICLE CONTROL BAR + CONTEXTUAL MAILBOX / MANSION ENTRY BUTTON */}
             {!activeStop && (
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-auto">
-                    {/* Quick "Insert Newspaper into Mailbox" button when near an undelivered mailbox! */}
                     {nearStop && !deliveredMap[nearStop.id] && (
                         <button
                             type="button"
                             onClick={() => onSelectStop(nearStop)}
                             className="px-4 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 border-2 border-b-4 border-amber-700 text-slate-950 text-xs sm:text-sm font-black shadow-2xl cursor-pointer active:translate-y-0.5 flex items-center gap-2 animate-bounce"
                         >
-                            <span>📮 Đút báo vào hòm thư: {nearStop.houseName} ({nearStop.plateJa})</span>
+                            {nearStop.stopKind === 'mansion_elevator' ? (
+                                <>
+                                    <Building2 className="w-4 h-4 shrink-0" />
+                                    <span>🏢 Vào sảnh Mansion (Thang máy): {nearStop.plateJa} (E)</span>
+                                </>
+                            ) : nearStop.stopKind === 'mansion_stairs' ? (
+                                <>
+                                    <Building2 className="w-4 h-4 shrink-0" />
+                                    <span>🏬 Leo cầu thang Kōpo giao báo: {nearStop.plateJa} (E)</span>
+                                </>
+                            ) : (
+                                <span>📮 Đút báo vào hòm thư: {nearStop.houseName} ({nearStop.plateJa}) (E)</span>
+                            )}
                         </button>
                     )}
 
-                    {/* All 8 Stops Completed Banner */}
                     {allComplete && !nearStop && (
-                        <div className="px-3.5 py-1.5 rounded-2xl bg-emerald-600/95 border border-emerald-300 text-white text-xs font-black shadow-lg flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={onOpenClockOut || onResetShift}
+                            className="px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-b-4 border-emerald-700 text-white text-xs font-black shadow-xl flex items-center gap-2 cursor-pointer active:translate-y-0.5"
+                        >
                             <CheckCircle2 className="w-4 h-4 text-amber-300" />
-                            <span>🎉 完配! Đã giao xong 8/8 hộ ({perfectCount}/8 chuẩn) — Ghé ☕ Starbucks góc Đông Nam nào!</span>
-                        </div>
+                            <span>🎉 完配 12/12! Chọn về tiệm chấm công liền hay cắn giờ & nhận lương ngày!</span>
+                        </button>
                     )}
 
-                    {/* Scooter Controls Row */}
                     <div className="flex items-center gap-1.5">
                         <button
                             type="button"
@@ -352,8 +560,8 @@ const AsahiDeliveryHud = ({
                 </div>
             )}
 
-            {/* ACTIVE INTERACTIVE MAILBOX INSERTION DRAWER (ĐÚT BÁO VÀO HÒM THƯ!) */}
-            {activeStop && (
+            {/* ACTIVE CURBSIDE HOUSE MAILBOX INSERTION DRAWER (CHỌN ĐÚNG 1 TRONG 7 ĐẦU BÁO NHẬT!) */}
+            {activeStop && activeStop.stopKind === 'house' && (
                 <div className="absolute bottom-3 left-3 right-3 z-30 flex justify-center pointer-events-none">
                     <div className="w-full max-w-xl rounded-2xl bg-white/97 dark:bg-slate-900/97 backdrop-blur-md border-2 border-sky-500 dark:border-sky-600 shadow-2xl p-3.5 sm:p-4 space-y-2.5 pointer-events-auto animate-fade-in">
                         {/* Header */}
@@ -361,7 +569,7 @@ const AsahiDeliveryHud = ({
                             <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                     <span className="px-2 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-black">
-                                        HỘ #{activeStop.orderNum}/{totalStops}
+                                        順路 #{activeStop.orderNum}/{totalStops}
                                     </span>
                                     <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                                         📮 {activeStop.houseName}
@@ -371,7 +579,7 @@ const AsahiDeliveryHud = ({
                                     </span>
                                 </div>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
-                                    {activeStop.addressNote} • {activeStop.isRainy ? '🌧️ Ngoài trời mưa to' : '🏠 Hòm thư có mái che (屋根あり)'}
+                                    {activeStop.district} • {activeStop.isRainy ? '🌧️ Ngoài trời mưa to' : '🏠 Có mái che (屋根あり)'}
                                 </p>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
@@ -392,39 +600,46 @@ const AsahiDeliveryHud = ({
                             </div>
                         </div>
 
-                        {/* Live Junro Order Box */}
+                        {/* Live Junro-cho Excerpt */}
                         <div className="p-2.5 rounded-xl bg-amber-50/85 dark:bg-slate-800/90 border border-amber-300 dark:border-slate-700">
                             <p className="text-xs sm:text-sm font-japanese font-black text-rose-600 dark:text-rose-400">
-                                📋 順路帳: {activeStop.junroJa}
+                                📖 順路帳: {activeStop.junroJa}
                             </p>
                             <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 mt-0.5">
                                 {activeStop.junroVi}
                             </p>
                         </div>
 
-                        {/* Tactile Paper + Flyer + Rain-Wrap Controls */}
+                        {/* 7-Brand Newspaper Picker + Flyer + Rain-Wrap Controls */}
                         {!feedback?.ok && (
                             <div className="space-y-2">
-                                <div className="grid grid-cols-3 gap-1.5">
-                                    {[
-                                        { id: 'chokan', label: '📰 朝刊 1部', sub: '1 tờ báo sáng' },
-                                        { id: 'chokan_2', label: '📰×2 朝刊 2部', sub: '2 tờ báo sáng' },
-                                        { id: 'chokan_kids', label: '📰+🎒 +小学生', sub: 'Báo + Thiếu nhi' },
-                                    ].map((opt) => (
-                                        <button
-                                            key={opt.id}
-                                            type="button"
-                                            onClick={() => { setPaperType(opt.id); setFeedback(null); if (soundEnabled) playNewspaperRustleSfx(); }}
-                                            className={`p-2 rounded-xl border-2 border-b-3 text-left cursor-pointer active:translate-y-0.5 transition-all ${
-                                                paperType === opt.id
-                                                    ? 'bg-sky-500 border-sky-700 text-white'
-                                                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
-                                            }`}
-                                        >
-                                            <span className="text-[11px] font-black block leading-tight">{opt.label}</span>
-                                            <span className={`text-[9px] font-semibold ${paperType === opt.id ? 'text-sky-100' : 'text-slate-400'}`}>{opt.sub}</span>
-                                        </button>
-                                    ))}
+                                <div>
+                                    <p className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">
+                                        📰 Rút đúng loại báo từ giỏ xe Super Cub:
+                                    </p>
+                                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-1">
+                                        {JAPAN_NEWSPAPER_TYPES.map((t) => {
+                                            const active = selectedPaperId === t.id;
+                                            const stock = paperStock[t.id] || 0;
+                                            return (
+                                                <button
+                                                    key={t.id}
+                                                    type="button"
+                                                    onClick={() => { setSelectedPaperId(t.id); setFeedback(null); if (soundEnabled) playNewspaperRustleSfx(); }}
+                                                    className={`px-1.5 py-1.5 rounded-xl border-2 text-center cursor-pointer transition-all ${
+                                                        active
+                                                            ? `${t.badgeClass} ring-2 ring-amber-400`
+                                                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-sky-400'
+                                                    }`}
+                                                >
+                                                    <span className="text-[11px] font-japanese font-black block leading-tight">{t.short}</span>
+                                                    <span className={`text-[9px] font-mono font-bold block ${active ? 'text-white/90' : stock > 0 ? 'text-slate-400' : 'text-rose-400'}`}>
+                                                        còn {stock}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-1.5">
@@ -437,7 +652,7 @@ const AsahiDeliveryHud = ({
                                                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                                         }`}
                                     >
-                                        <span>🏷️ Kẹp tờ rơi (チラシ)</span>
+                                        <span>🏷️ Kẹp tờ rơi</span>
                                         <span>{withFlyers ? 'BẬT ✓' : 'TẮT'}</span>
                                     </button>
                                     <button
@@ -449,7 +664,7 @@ const AsahiDeliveryHud = ({
                                                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                                         }`}
                                     >
-                                        <span>💧 Bọc nilong (雨袋)</span>
+                                        <span>💧 Bọc nilong</span>
                                         <span>{withRainWrap ? 'BẬT ✓' : 'TẮT'}</span>
                                     </button>
                                 </div>
@@ -490,7 +705,7 @@ const AsahiDeliveryHud = ({
                         {feedback && !feedback.ok && (
                             <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-400 dark:border-rose-700 space-y-0.5 animate-fade-in">
                                 <p className="text-xs font-black text-rose-700 dark:text-rose-300 flex items-center gap-1">
-                                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Chỉnh lại trước khi bỏ báo nhé:
+                                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Chỉnh lại trước khi đút báo nhé:
                                 </p>
                                 {feedback.mistakes.map((m, i) => (
                                     <p key={i} className="text-[11px] font-semibold text-rose-700 dark:text-rose-200">• {m}</p>
@@ -505,7 +720,7 @@ const AsahiDeliveryHud = ({
                                         ✨ {activeStop.successJa}
                                     </p>
                                     <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                        {activeStop.successVi} (+¥{activeStop.rewardYen})
+                                        {activeStop.successVi} (Tính vào lương ca ngày!)
                                     </p>
                                 </div>
                                 <button
@@ -513,7 +728,7 @@ const AsahiDeliveryHud = ({
                                     onClick={onCloseStop}
                                     className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 border-b-3 border-emerald-700 text-white text-xs font-black shrink-0 cursor-pointer"
                                 >
-                                    Chạy tiếp 🛵
+                                    Lật 順路帳 tiếp 🛵
                                 </button>
                             </div>
                         ) : (
@@ -523,7 +738,7 @@ const AsahiDeliveryHud = ({
                                     onClick={() => handleAttemptAction('deliver')}
                                     className="sm:col-span-2 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 text-white font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
                                 >
-                                    <Newspaper className="w-4 h-4" /> 📮 Đút báo vào hòm thư!
+                                    <Newspaper className="w-4 h-4" /> 📮 Đút báo {NEWSPAPER_BY_ID[selectedPaperId]?.short} vào hòm thư!
                                 </button>
                                 <button
                                     type="button"

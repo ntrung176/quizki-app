@@ -1,88 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import {
-    X, Volume2, Check, Plus, CloudRain, Sun, Bike, Sparkles,
-    AlertTriangle, ChevronRight, Newspaper, PackageCheck, ShieldAlert
+    X, Volume2, Check, Plus, CloudRain, Bike, Sparkles, Lock,
+    AlertTriangle, ChevronRight, PackageCheck, ClipboardList, Cog, Layers
 } from 'lucide-react';
+import {
+    JAPAN_NEWSPAPER_TYPES,
+    SHIFT_BUSU_SHEET,
+    getTotalBusuCount,
+} from '../../data/japanLifeAsahiShiftData';
 import { normalizeJaKey } from '../../services/japanLifeService';
 import { playGameAiVoice, stopGameAiVoice, playNewspaperRustleSfx } from '../../services/japanLifeAudioEngine';
 import { sfxComboHit, sfxFailThud, sfxGoldClink, sfxVictoryFanfare } from '../vocabGames/gameAudioEngine';
 
-const PREP_ORDERS = [
-    {
-        id: 'order_yamada',
-        houseName: 'Nhà cụ Yamada (山田様 1-2-1)',
-        isRainy: true,
-        weatherLabel: 'Mưa to 02:30 sáng (大雨)',
-        junroNoteJa: '朝刊 1部 ＋ 折り込みチラシあり',
-        junroNoteVi: '1 tờ Báo sáng Asahi + Kẹp tờ rơi siêu thị AEON (Trời đang mưa to!)',
-        voiceJa: '雨の日だから、新聞が濡れないように必ずビニール袋に入れてね！',
-        voiceGender: 'male',
-        expected: { paper: 'chokan', flyers: true, rainWrap: true },
-        successJa: '完璧！雨袋も折り込みもバッチリだ！',
-        successVi: 'Chuẩn không cần chỉnh! Đã lồng tờ rơi đẹp & bọc túi nilong kín nước!',
-        vocab: [
-            { front: '折り込み', hiragana: 'おりこみ', sinoVietnamese: 'CHIẾT NHẬP', back: 'Lồng tờ quảng cáo vào trong tờ báo', pos: 'N', level: 'N3', example: '毎朝2時にチラシの折り込み作業をします。', exampleMeaning: 'Mỗi 2 giờ sáng tôi làm công việc lồng tờ rơi vào báo.' },
-            { front: 'ビニール袋', hiragana: 'びにーるぶくろ', back: 'Túi ni-lông bọc báo chống mưa', pos: 'N', level: 'N4', example: '雨の日は新聞をビニール袋に入れます。', exampleMeaning: 'Ngày mưa phải bọc tờ báo trong túi ni-lông.' },
-        ],
-    },
-    {
-        id: 'order_sakura201',
-        houseName: 'Sakura Haitsu P.201 (さくらハイツ201)',
-        isRainy: true,
-        weatherLabel: 'Mưa to 02:30 sáng (大雨)',
-        junroNoteJa: '【止め】旅行のため今週はお休み',
-        junroNoteVi: '⛔ BÁO TẠM DỪNG (止め) — Chủ nhà đang đi du lịch hết tuần này!',
-        voiceJa: '201号室は旅行で「止め」だよ！誤配しないようにスキップしよう！',
-        voiceGender: 'male',
-        expected: { paper: 'tome', flyers: false, rainWrap: false },
-        successJa: 'ナイス判断！止めのお宅に誤配するとクレームになるからね！',
-        successVi: 'Xử lý chuẩn xác! Nhà báo 止め tuyệt đối không giao để tránh lộ nhà vắng chủ!',
-        vocab: [
-            { front: '止め', hiragana: 'とめ', sinoVietnamese: 'CHỈ', back: 'Tạm dừng giao báo (khi khách đi vắng/du lịch)', pos: 'N', level: 'N3', example: '旅行中の家は「止め」になっています。', exampleMeaning: 'Nhà đang đi du lịch được đánh dấu tạm dừng giao báo.' },
-            { front: '誤配', hiragana: 'ごはい', sinoVietnamese: 'NGỘ PHỐI', back: 'Giao nhầm báo / Giao sai nhà', pos: 'N/Vs', level: 'N2', example: '誤配を防ぐために順路帳をよく見ます。', exampleMeaning: 'Tôi xem kỹ sổ lộ trình để tránh giao nhầm báo.' },
-        ],
-    },
-    {
-        id: 'order_tanaka',
-        houseName: 'Nhà cô Tanaka (田中様 1-2-5)',
-        isRainy: false,
-        weatherLabel: 'Trời quang ráo (晴れ)',
-        junroNoteJa: '朝刊 ＋ 小学生新聞 ＋ チラシあり',
-        junroNoteVi: '1 Báo sáng Asahi + 1 Báo Thiếu Nhi (小学生新聞) + Lồng tờ rơi. Trời tạnh ráo!',
-        voiceJa: '田中さんのお宅は朝刊と小学生新聞の2部だよ！晴れているから袋はいらないよ。',
-        voiceGender: 'male',
-        expected: { paper: 'chokan_kids', flyers: true, rainWrap: false },
-        successJa: '素晴らしい！子ども新聞も忘れずに入れたね！',
-        successVi: 'Tuyệt vời! Đã ghép đủ Báo sáng + Báo thiếu nhi, lồng tờ rơi và không lãng phí túi nilong!',
-        vocab: [
-            { front: '朝刊', hiragana: 'ちょうかん', sinoVietnamese: 'TRIÊU SAN', back: 'Báo sáng (phát lúc 2h–5h sáng tại Nhật)', pos: 'N', level: 'N3', example: '朝刊は午前5時までに配り終わります。', exampleMeaning: 'Báo sáng phải phát xong trước 5 giờ sáng.' },
-            { front: 'チラシ', hiragana: 'ちらし', back: 'Tờ rơi quảng cáo (siêu thị, bất động sản)', pos: 'N', level: 'N4', example: 'スーパーの特売チラシを新聞に挟みます。', exampleMeaning: 'Tôi kẹp tờ rơi giảm giá siêu thị vào trong báo.' },
-        ],
-    },
-    {
-        id: 'order_suzuki',
-        houseName: 'Nhà Suzuki (鈴木様 1-3-2)',
-        isRainy: true,
-        weatherLabel: 'Mưa rào bất chợt (にわか雨)',
-        junroNoteJa: '朝刊 1部・【チラシ不要】',
-        junroNoteVi: '1 Báo sáng Asahi — 🚫 KHÁCH KHÔNG LẤY TỜ RƠI (チラシ不要) — Trời đang mưa!',
-        voiceJa: '鈴木様はチラシ不要だけど、雨が降ってきたから雨袋は絶対に忘れないでね！',
-        voiceGender: 'male',
-        expected: { paper: 'chokan', flyers: false, rainWrap: true },
-        successJa: 'プロ並みだね！これでバイクに積んで配達へ出発しよう！',
-        successVi: 'Chuyên nghiệp như senpai thực thụ! Chất đủ báo lên xe Super Cub đi phát thôi!',
-        vocab: [
-            { front: '順路帳', hiragana: 'じゅんろちょう', sinoVietnamese: 'THUẬN LỘ TRƯỚNG', back: 'Sổ thứ tự lộ trình phát báo từng nhà', pos: 'N', level: 'N2', example: '新人は順路帳を見ながら配達します。', exampleMeaning: 'Nhân viên mới vừa xem sổ lộ trình vừa đi phát báo.' },
-            { front: '配達', hiragana: 'はいたつ', sinoVietnamese: 'PHỐI ĐẠT', back: 'Giao hàng / Phát báo', pos: 'N/Vs', level: 'N4', example: 'スーパーカブで新聞を配達します。', exampleMeaning: 'Tôi đi phát báo bằng xe Honda Super Cub.' },
-        ],
-    },
+const PREP_VOCAB = [
+    { front: '部数表', hiragana: 'ぶすうひょう', sinoVietnamese: 'BỘ SỐ BIỂU', back: 'Bảng ghi số lượng từng loại báo cần chuẩn bị', pos: 'N', level: 'N2', example: 'まず部数表を見て各新聞の部数を確認します。', exampleMeaning: 'Đầu tiên tôi xem bảng số lượng để kiểm tra từng đầu báo.' },
+    { front: '丁合機', hiragana: 'ちょうあいき', sinoVietnamese: 'ĐINH HỢP CƠ', back: 'Máy xếp & lồng tờ rơi quảng cáo tự động', pos: 'N', level: 'N2', example: '丁合機を使ってチラシを新聞に折り込みます。', exampleMeaning: 'Tôi dùng máy lồng báo để chèn tờ quảng cáo vào báo.' },
+    { front: '折り込み', hiragana: 'おりこみ', sinoVietnamese: 'CHIẾT NHẬP', back: 'Lồng tờ quảng cáo vào trong tờ báo', pos: 'N', level: 'N3', example: 'ビニール包装の前に必ず折り込み作業をします。', exampleMeaning: 'Trước khi bọc nilong nhất định phải lồng tờ quảng cáo trước.' },
+    { front: 'ビニール袋', hiragana: 'びにーるぶくろ', back: 'Túi ni-lông bọc báo chống mưa', pos: 'N', level: 'N4', example: '雨の日は新聞をビニール袋に入れます。', exampleMeaning: 'Ngày mưa phải bọc tờ báo trong túi ni-lông.' },
 ];
 
 /**
- * Interactive Asahi Shimbun 02:15 AM Prep Mini-Game Modal
- * Teaches authentic Japanese newspaper scholarship student workflow:
- * reading Junro-cho (順路帳), inserting Orikomi flyers (折り込み),
- * rain plastic sleeve wrapping (ビニール袋), skipping Tome (止め) houses, & syncing vocab to QuizKi SRS!
+ * Authentic 3-Stage 02:15 AM Asahi News Branch Prep Simulator:
+ *  - Stage 1 (部数表): Read branch Order Quantity Sheet & input exact counts for Asahi, Mainichi, Sankei, Nikkei, Sports, Nikkan Sports, Kids!
+ *  - Stage 2 (折り込み機): Run Newspaper Flyer-Inserting Machine FIRST (mandatory prerequisite before rain wrapping!).
+ *  - Stage 3 (ビニール包装機): STRICTLY LOCKED until Stage 2 finishes! Wrap outdoor papers in rain sleeves & load onto Honda Super Cub!
+ * Strictly zero purple/violet/indigo palette.
  */
 const AsahiPrepMiniGameModal = ({
     hotspot,
@@ -92,105 +34,113 @@ const AsahiPrepMiniGameModal = ({
     onClose,
     onComplete,
 }) => {
-    const [roundIdx, setRoundIdx] = useState(0);
-    const [paper, setPaper] = useState('chokan'); // 'chokan' | 'chokan_kids' | 'tome'
-    const [flyers, setFlyers] = useState(false);
-    const [rainWrap, setRainWrap] = useState(false);
-    const [feedback, setFeedback] = useState(null); // { ok, mistakes: [] }
-    const [perfectCount, setPerfectCount] = useState(0);
-    const [finished, setFinished] = useState(false);
+    // stage: 1 = Order Sheet Input, 2 = Orikomi Machine (Flyers), 3 = Rain Wrap Machine, 4 = Ready Summary
+    const [stage, setStage] = useState(1);
+
+    // Stage 1: User-inputted newspaper counts per Japanese title
+    const [counts, setCounts] = useState({
+        asahi: 0, mainichi: 0, sankei: 0, nikkei: 0, sports: 0, nikkan: 0, kids: 0,
+    });
+    const [sheetError, setSheetError] = useState('');
+
+    // Stage 2: Orikomi Machine (lồng tờ quảng cáo tại máy lồng báo)
+    const [orikomiDoneIds, setOrikomiDoneIds] = useState({});
+    const [flyersLoadedInMachine, setFlyersLoadedInMachine] = useState(false);
+
+    // Stage 3: Rain Plastic Wrapping Machine (ONLY unlocked after Orikomi is 100% done!)
+    const [rainWrapProgress, setRainWrapProgress] = useState(0);
+    const [lockedWarn, setLockedWarn] = useState(false);
     const [savingFront, setSavingFront] = useState(null);
 
-    const order = PREP_ORDERS[roundIdx];
+    const totalTarget = getTotalBusuCount(SHIFT_BUSU_SHEET);
+    const currentInputTotal = getTotalBusuCount(counts);
+    const orikomiDoneCount = JAPAN_NEWSPAPER_TYPES.filter((t) => Boolean(orikomiDoneIds[t.id])).length;
+    const isOrikomiComplete = orikomiDoneCount >= JAPAN_NEWSPAPER_TYPES.length;
 
     useEffect(() => {
-        if (!finished && order?.voiceJa && soundEnabled) {
-            playGameAiVoice(order.voiceJa, order.voiceGender || 'male');
-        }
+        if (!soundEnabled) return;
+        const lines = {
+            1: 'まず部数表を見て、朝日・毎日・産経・日経・スポーツ紙の部数を正確に入力してね！',
+            2: '次は丁合機でチラシを折り込むよ！ビニール袋に入れる前に必ず折り込みを終わらせてね！',
+            3: '折り込み完了！今夜は大阪も大雨だから、雨袋マシーンでビニール包装しよう！',
+            4: '完璧な準備だ！スーパーカブに積んで順路帳を見ながら配達へ出発しよう！',
+        };
+        if (lines[stage]) playGameAiVoice(lines[stage], 'male');
         return () => { stopGameAiVoice(); };
-    }, [roundIdx, finished, order?.voiceJa, order?.voiceGender, soundEnabled]);
+    }, [stage, soundEnabled]);
 
-    const handleSelectPaper = (nextPaper) => {
-        if (feedback) return;
-        setPaper(nextPaper);
-        if (soundEnabled) playNewspaperRustleSfx();
-        if (nextPaper === 'tome') {
-            setFlyers(false);
-            setRainWrap(false);
-        }
+    const updateCount = (id, rawVal) => {
+        const num = Math.max(0, Math.min(20, parseInt(rawVal, 10) || 0));
+        setCounts((prev) => ({ ...prev, [id]: num }));
+        setSheetError('');
     };
 
-    const handleToggleFlyers = () => {
-        if (feedback || paper === 'tome') return;
-        setFlyers((v) => !v);
-        if (soundEnabled) playNewspaperRustleSfx();
-    };
-
-    const handleToggleRainWrap = () => {
-        if (feedback || paper === 'tome') return;
-        setRainWrap((v) => !v);
-        if (soundEnabled) playNewspaperRustleSfx();
-    };
-
-    const handleCheckOrder = () => {
-        if (feedback || !order) return;
-        const exp = order.expected;
-        const mistakes = [];
-
-        if (paper !== exp.paper) {
-            if (exp.paper === 'tome') {
-                mistakes.push('Nhà này đang báo 「止め」(tạm ngưng vì đi du lịch) — phải bấm Bỏ qua để tránh giao nhầm!');
-            } else if (exp.paper === 'chokan_kids') {
-                mistakes.push('Nhà cô Tanaka đặt cả 「朝刊 ＋ 小学生新聞」(Báo sáng + Báo thiếu nhi) nhé!');
-            } else {
-                mistakes.push('Nhà này đặt 1 tờ 「朝日新聞 朝刊」 tiêu chuẩn!');
-            }
-        }
-        if (exp.paper !== 'tome') {
-            if (flyers !== exp.flyers) {
-                mistakes.push(
-                    exp.flyers
-                        ? 'Bạn quên lồng tờ quảng cáo 「折り込みチラシ」 vào trong báo rồi!'
-                        : 'Khách ghi rõ 「チラシ不要」(Không nhận tờ rơi) — đừng kẹp quảng cáo nhé!'
-                );
-            }
-            if (rainWrap !== exp.rainWrap) {
-                mistakes.push(
-                    exp.rainWrap
-                        ? 'Trời đang MƯA! Phải bọc túi nilong 「ビニール袋」 nếu không báo ướt sẽ bị khách khiếu nại!'
-                        : 'Trời đang NẮNG ráo, không cần bọc túi nilong để tiết kiệm & dễ mở cho khách!'
-                );
-            }
-        }
-
-        const isOk = mistakes.length === 0;
-        if (isOk) {
-            setPerfectCount((c) => c + 1);
-            if (soundEnabled) sfxComboHit(roundIdx + 2);
-            if (soundEnabled) setTimeout(() => playGameAiVoice(order.successJa, 'male'), 240);
-        } else {
+    const handleVerifySheet = () => {
+        const mismatches = JAPAN_NEWSPAPER_TYPES.filter((t) => (counts[t.id] || 0) !== (SHIFT_BUSU_SHEET[t.id] || 0));
+        if (mismatches.length > 0) {
             if (soundEnabled) sfxFailThud();
+            const first = mismatches[0];
+            setSheetError(
+                `Chưa khớp tờ 部数表! Báo ${first.nameJa} (${first.nameVi}) cần đúng ${SHIFT_BUSU_SHEET[first.id]} tờ (bạn đang nhập ${counts[first.id] || 0}).`
+            );
+            return;
         }
-        setFeedback({ ok: isOk, mistakes });
+        if (soundEnabled) sfxComboHit(3);
+        setSheetError('');
+        setStage(2);
     };
 
-    const handleNext = () => {
-        if (roundIdx + 1 < PREP_ORDERS.length) {
-            setRoundIdx((i) => i + 1);
-            setPaper('chokan');
-            setFlyers(false);
-            setRainWrap(false);
-            setFeedback(null);
-        } else {
-            if (soundEnabled) sfxVictoryFanfare();
-            setFinished(true);
+    const handleAutoFillSheet = () => {
+        setCounts({ ...SHIFT_BUSU_SHEET });
+        setSheetError('');
+        if (soundEnabled) playNewspaperRustleSfx();
+    };
+
+    const handleRunOrikomiForBrand = (brandId) => {
+        if (!flyersLoadedInMachine) {
+            if (soundEnabled) sfxFailThud();
+            setSheetError('Hãy nạp xấp tờ quảng cáo (チラシ) vào khay máy lồng báo trước khi chạy máy!');
+            return;
         }
+        if (orikomiDoneIds[brandId]) return;
+        if (soundEnabled) playNewspaperRustleSfx();
+        setSheetError('');
+        setOrikomiDoneIds((prev) => {
+            const next = { ...prev, [brandId]: true };
+            const doneNow = JAPAN_NEWSPAPER_TYPES.filter((t) => Boolean(next[t.id])).length;
+            if (doneNow >= JAPAN_NEWSPAPER_TYPES.length && soundEnabled) {
+                sfxComboHit(5);
+            }
+            return next;
+        });
+    };
+
+    const handleTryJumpToRainStage = () => {
+        if (!isOrikomiComplete) {
+            if (soundEnabled) sfxFailThud();
+            setLockedWarn(true);
+            return;
+        }
+        setLockedWarn(false);
+        setStage(3);
+    };
+
+    const handleWrapRainBatch = () => {
+        if (soundEnabled) playNewspaperRustleSfx();
+        setRainWrapProgress((p) => {
+            const next = Math.min(100, p + 25);
+            if (next >= 100) {
+                if (soundEnabled) sfxVictoryFanfare();
+                setTimeout(() => setStage(4), 380);
+            }
+            return next;
+        });
     };
 
     const handleSaveWord = async (v) => {
         setSavingFront(v.front);
         try {
-            await onSaveSingleVocab(v, 'Tiệm Báo ASAHI');
+            await onSaveSingleVocab(v, 'Tiệm Báo ASAHI Osaka');
         } finally {
             setSavingFront(null);
         }
@@ -198,20 +148,20 @@ const AsahiPrepMiniGameModal = ({
 
     const handleClaimDone = () => {
         stopGameAiVoice();
-        const earnedYen = 650 + perfectCount * 100;
         if (soundEnabled) sfxGoldClink();
         onComplete({
             hotspot,
-            earnedYen,
-            earnedXp: 26,
-            stars: perfectCount >= 3 ? 3 : 2,
+            earnedYen: 0, // Salary is paid cleanly upon punching out at the Timecard Machine!
+            earnedXp: 32,
+            stars: 3,
+            preparedStock: { ...SHIFT_BUSU_SHEET },
         });
     };
 
     return (
         <div className="fixed inset-0 z-[105] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-fade-in">
             <div className="w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border-2 border-sky-500/80 dark:border-sky-600 shadow-2xl overflow-hidden my-auto">
-                {/* Top Asahi ASA Header */}
+                {/* Header */}
                 <div className="bg-gradient-to-r from-sky-700 via-sky-600 to-cyan-600 px-4 py-3 text-white flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <span className="w-9 h-9 rounded-xl bg-white text-sky-800 font-black text-xs flex items-center justify-center shadow-sm shrink-0">
@@ -219,10 +169,10 @@ const AsahiPrepMiniGameModal = ({
                         </span>
                         <div className="min-w-0">
                             <h3 className="text-sm sm:text-base font-black leading-tight truncate">
-                                Ca Chuẩn Bị Báo 02:15 Sáng (折り込み・雨袋作業)
+                                Máy Lồng Báo & Bọc Nilong 02:15 (丁合機・雨袋)
                             </h3>
                             <p className="text-[11px] text-sky-100 font-bold">
-                                {!finished ? `Đơn ${roundIdx + 1}/${PREP_ORDERS.length} • Sổ lộ trình 順路帳` : 'Hoàn tất chất báo lên xe Super Cub!'}
+                                Quy trình bắt buộc: ① Nhập Bộ số → ② Máy lồng tờ rơi → ③ Máy bọc nilong
                             </p>
                         </div>
                     </div>
@@ -230,288 +180,332 @@ const AsahiPrepMiniGameModal = ({
                         type="button"
                         onClick={() => { stopGameAiVoice(); onClose(); }}
                         className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white cursor-pointer"
-                        title="Đóng bàn chuẩn bị báo"
                     >
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
-                {!finished ? (
-                    <div className="p-4 sm:p-5 space-y-3.5">
-                        {/* Weather + Junro Order Card */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <div className={`p-3 rounded-2xl border-2 flex items-center gap-2.5 ${
-                                order.isRainy
-                                    ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-400 dark:border-sky-700 text-sky-900 dark:text-sky-100'
-                                    : 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-100'
-                            }`}>
-                                {order.isRainy ? <CloudRain className="w-7 h-7 text-sky-500 shrink-0" /> : <Sun className="w-7 h-7 text-amber-500 shrink-0" />}
-                                <div className="min-w-0">
-                                    <p className="text-[10px] font-black uppercase opacity-75">Thời tiết bên ngoài</p>
-                                    <p className="text-xs font-black leading-snug">{order.weatherLabel}</p>
-                                </div>
+                {/* 3-Step Sequential Progress Bar (Stage 3 strictly locked until Stage 2 finishes!) */}
+                <div className="px-4 pt-3 pb-2 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2">
+                    {[
+                        { num: 1, label: '1. Phiếu 部数表', sub: `${currentInputTotal}/${totalTarget} tờ` },
+                        { num: 2, label: '2. Máy lồng 折り込み', sub: `${orikomiDoneCount}/${JAPAN_NEWSPAPER_TYPES.length} đầu báo` },
+                        { num: 3, label: isOrikomiComplete ? '3. Bọc nilong mưa' : '3. 🔒 Bọc nilong', sub: isOrikomiComplete ? `${rainWrapProgress}%` : 'Lồng tờ rơi trước!' },
+                    ].map((st) => {
+                        const active = stage === st.num;
+                        const done = stage > st.num;
+                        const locked = st.num === 3 && !isOrikomiComplete;
+                        return (
+                            <div
+                                key={st.num}
+                                className={`px-2.5 py-1.5 rounded-xl border text-left transition-all ${
+                                    done
+                                        ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 text-emerald-700 dark:text-emerald-300'
+                                        : active
+                                            ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-500 text-sky-800 dark:text-sky-200 shadow-xs'
+                                            : locked
+                                                ? 'bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400'
+                                                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500'
+                                }`}
+                            >
+                                <p className="text-[11px] font-black leading-tight truncate">{done ? '✓ ' : ''}{st.label}</p>
+                                <p className="text-[10px] font-bold opacity-80 truncate">{st.sub}</p>
                             </div>
+                        );
+                    })}
+                </div>
 
-                            <div className="sm:col-span-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/90 border-2 border-slate-200 dark:border-slate-700 space-y-1">
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-black text-slate-900 dark:text-white">
-                                        📋 {order.houseName}
+                <div className="p-4 sm:p-5 space-y-3.5 max-h-[72dvh] overflow-y-auto">
+                    {/* ==================== STAGE 1: TỜ THÔNG TIN SỐ LƯỢNG BÁO (部数表) ==================== */}
+                    {stage === 1 && (
+                        <div className="space-y-3 animate-fade-in">
+                            {/* Official Branch Order Quantity Sheet */}
+                            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-slate-800/90 border-2 border-amber-300 dark:border-amber-700/80 space-y-2">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <span className="text-xs font-black text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5">
+                                        <ClipboardList className="w-4 h-4 text-amber-600" />
+                                        Tờ Thông Tin Bộ Số Ca Sáng (配達部数表 — Tổng {totalTarget} tờ)
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => playGameAiVoice(order.voiceJa, 'male')}
-                                        className="px-2 py-0.5 rounded-lg bg-sky-100 dark:bg-sky-900/60 hover:bg-sky-200 text-sky-700 dark:text-sky-300 text-[10px] font-black inline-flex items-center gap-1 cursor-pointer shrink-0"
+                                        onClick={handleAutoFillSheet}
+                                        className="px-2 py-0.5 rounded-lg bg-amber-200/80 dark:bg-amber-900/60 hover:bg-amber-300 text-amber-900 dark:text-amber-200 text-[10px] font-black cursor-pointer"
                                     >
-                                        <Volume2 className="w-3 h-3" /> Senpai dặn
+                                        Điền nhanh chuẩn
                                     </button>
                                 </div>
-                                <p className="text-sm font-japanese font-black text-rose-600 dark:text-rose-400">
-                                    {order.junroNoteJa}
-                                </p>
-                                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                    {order.junroNoteVi}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Live Visual Workbench Preview */}
-                        <div className="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-slate-800/60 border-2 border-dashed border-amber-300 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                                <div className={`relative w-20 h-20 rounded-2xl border-2 flex flex-col items-center justify-center transition-all shadow-sm ${
-                                    paper === 'tome'
-                                        ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 text-rose-600'
-                                        : rainWrap
-                                            ? 'bg-sky-100/90 dark:bg-sky-900/60 border-sky-400 ring-4 ring-sky-300/50 text-sky-900 dark:text-sky-100'
-                                            : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600 text-slate-800 dark:text-white'
-                                }`}>
-                                    {paper === 'tome' ? (
-                                        <>
-                                            <ShieldAlert className="w-7 h-7" />
-                                            <span className="text-[10px] font-black mt-0.5">止め SKIP</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Newspaper className="w-7 h-7" />
-                                            <span className="text-[9px] font-japanese font-black mt-0.5">
-                                                {paper === 'chokan_kids' ? '朝刊＋小学生' : '朝日新聞'}
-                                            </span>
-                                            {flyers && (
-                                                <span className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-orange-500 text-white text-[9px] font-black shadow">
-                                                    +チラシ
-                                                </span>
-                                            )}
-                                            {rainWrap && (
-                                                <span className="absolute -bottom-2 px-1.5 py-0.5 rounded-full bg-sky-500 text-white text-[9px] font-black shadow">
-                                                    💧 Bọc mưa
-                                                </span>
-                                            )}
-                                        </>
-                                    )}
-                                </div>
-                                <div className="space-y-0.5">
-                                    <p className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                                        Trên bàn chuẩn bị báo của bạn:
-                                    </p>
-                                    <p className="text-xs font-black text-slate-800 dark:text-white">
-                                        {paper === 'tome'
-                                            ? '⛔ Không lấy báo (Đánh dấu bỏ qua nhà đang 止め)'
-                                            : `${paper === 'chokan_kids' ? '📰 Báo sáng + 🎒 Báo Thiếu Nhi' : '📰 1 tờ Báo sáng Asahi'}${flyers ? ' • 🏷️ Đã lồng tờ rơi' : ' • Không tờ rơi'}${rainWrap ? ' • 💧 Đã bọc túi nilong' : ' • Không bọc nilong'}`}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Interactive 3-Step Controls */}
-                        <div className="space-y-2.5">
-                            <div>
-                                <p className="text-[11px] font-black text-slate-500 dark:text-slate-400 mb-1.5">
-                                    1. Chọn báo theo Sổ 順路帳:
-                                </p>
-                                <div className="grid grid-cols-3 gap-2">
-                                    {[
-                                        { id: 'chokan', label: '📰 朝刊 (Báo sáng)', sub: '朝日新聞' },
-                                        { id: 'chokan_kids', label: '📰+🎒 Báo sáng & Thiếu nhi', sub: '朝刊＋小学生' },
-                                        { id: 'tome', label: '⛔ 止め (Bỏ qua)', sub: 'Khách đi vắng' },
-                                    ].map((opt) => (
-                                        <button
-                                            key={opt.id}
-                                            type="button"
-                                            disabled={Boolean(feedback)}
-                                            onClick={() => handleSelectPaper(opt.id)}
-                                            className={`p-2.5 rounded-xl border-2 border-b-4 text-left transition-all cursor-pointer active:translate-y-0.5 ${
-                                                paper === opt.id
-                                                    ? opt.id === 'tome'
-                                                        ? 'bg-rose-500 border-rose-700 text-white'
-                                                        : 'bg-sky-500 border-sky-700 text-white'
-                                                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-sky-400'
-                                            }`}
-                                        >
-                                            <span className="text-xs font-black block leading-tight">{opt.label}</span>
-                                            <span className={`text-[10px] font-japanese font-bold block mt-0.5 ${paper === opt.id ? 'text-white/85' : 'text-slate-400'}`}>
-                                                {opt.sub}
-                                            </span>
-                                        </button>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {JAPAN_NEWSPAPER_TYPES.map((t) => (
+                                        <span key={t.id} className={`px-2 py-0.5 rounded-lg border text-[11px] font-black ${t.chipClass}`}>
+                                            <span className="font-japanese">{t.short}</span>: {SHIFT_BUSU_SHEET[t.id]} bộ
+                                        </span>
                                     ))}
                                 </div>
                             </div>
 
+                            {/* Interactive Newspaper Count Inputs */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <button
-                                    type="button"
-                                    disabled={Boolean(feedback) || paper === 'tome'}
-                                    onClick={handleToggleFlyers}
-                                    className={`p-3 rounded-xl border-2 border-b-4 flex items-center justify-between gap-2 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed active:translate-y-0.5 ${
-                                        flyers
-                                            ? 'bg-orange-500 border-orange-700 text-white'
-                                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-orange-400'
-                                    }`}
-                                >
-                                    <div className="text-left">
-                                        <span className="text-xs font-black block">2. 🏷️ Lồng tờ quảng cáo (折り込み)</span>
-                                        <span className={`text-[10px] font-semibold ${flyers ? 'text-orange-100' : 'text-slate-500 dark:text-slate-400'}`}>
-                                            {flyers ? 'Đã kẹp tập tờ rơi AEON vào giữa báo' : 'Bấm để kẹp tờ rơi quảng cáo'}
-                                        </span>
-                                    </div>
-                                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black ${flyers ? 'bg-white text-orange-600' : 'bg-slate-100 dark:bg-slate-700 text-slate-400'}`}>
-                                        {flyers ? '✓' : '+'}
-                                    </span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    disabled={Boolean(feedback) || paper === 'tome'}
-                                    onClick={handleToggleRainWrap}
-                                    className={`p-3 rounded-xl border-2 border-b-4 flex items-center justify-between gap-2 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed active:translate-y-0.5 ${
-                                        rainWrap
-                                            ? 'bg-cyan-600 border-cyan-800 text-white'
-                                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-cyan-400'
-                                    }`}
-                                >
-                                    <div className="text-left">
-                                        <span className="text-xs font-black block">3. 💧 Bọc túi nilong mưa (ビニール袋)</span>
-                                        <span className={`text-[10px] font-semibold ${rainWrap ? 'text-cyan-100' : 'text-slate-500 dark:text-slate-400'}`}>
-                                            {rainWrap ? 'Đã luồn túi nilong chống thấm 100%' : 'Bấm để bọc nilong khi trời mưa'}
-                                        </span>
-                                    </div>
-                                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black ${rainWrap ? 'bg-white text-cyan-700' : 'bg-slate-100 dark:bg-slate-700 text-slate-400'}`}>
-                                        {rainWrap ? '✓' : '+'}
-                                    </span>
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* 1-Tap Vocab Chips synced to QuizKi SRS */}
-                        {order.vocab?.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                <span className="text-[10px] font-black text-slate-400 uppercase">Từ vựng phát báo:</span>
-                                {order.vocab.map((v) => {
-                                    const saved = existingFrontSet.has(normalizeJaKey(v.front));
+                                {JAPAN_NEWSPAPER_TYPES.map((t) => {
+                                    const val = counts[t.id] || 0;
+                                    const target = SHIFT_BUSU_SHEET[t.id];
+                                    const matched = val === target;
                                     return (
-                                        <button
-                                            key={v.front}
-                                            type="button"
-                                            disabled={savingFront === v.front}
-                                            onClick={() => {
-                                                playGameAiVoice(v.front, 'male');
-                                                if (!saved) handleSaveWord(v);
-                                            }}
-                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-black border cursor-pointer ${
-                                                saved
-                                                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                                                    : 'bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800'
+                                        <div
+                                            key={t.id}
+                                            className={`p-2.5 rounded-xl border-2 flex items-center justify-between gap-2 ${
+                                                matched
+                                                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-700'
+                                                    : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700'
                                             }`}
                                         >
-                                            <span className="font-japanese">{v.front}</span>
-                                            <span className="text-[10px] opacity-80 font-semibold">({v.back.split('(')[0].trim()})</span>
-                                            {saved ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                                        </button>
+                                            <div className="min-w-0">
+                                                <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-japanese font-black ${t.badgeClass}`}>
+                                                    {t.nameJa}
+                                                </span>
+                                                <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 mt-0.5 truncate">
+                                                    {t.nameVi} (Cần: <b>{target}</b>)
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-1 shrink-0">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => updateCount(t.id, val - 1)}
+                                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-800 dark:text-white font-black text-sm cursor-pointer"
+                                                >
+                                                    -
+                                                </button>
+                                                <input
+                                                    type="number"
+                                                    min={0}
+                                                    max={20}
+                                                    value={val}
+                                                    onChange={(e) => updateCount(t.id, e.target.value)}
+                                                    className="w-11 h-7 text-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono font-black text-xs"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => updateCount(t.id, val + 1)}
+                                                    className="w-7 h-7 rounded-lg bg-sky-500 hover:bg-sky-400 text-white font-black text-sm cursor-pointer"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+                                        </div>
                                     );
                                 })}
                             </div>
-                        )}
 
-                        {/* Submit OR Feedback */}
-                        {!feedback ? (
+                            {sheetError && (
+                                <p className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-700 text-xs font-bold text-rose-700 dark:text-rose-200 flex items-center gap-1.5">
+                                    <AlertTriangle className="w-4 h-4 shrink-0" /> {sheetError}
+                                </p>
+                            )}
+
                             <button
                                 type="button"
-                                onClick={handleCheckOrder}
-                                className="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                                onClick={handleVerifySheet}
+                                className="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 border-b-4 border-sky-800 active:translate-y-0.5 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
                             >
-                                <Bike className="w-4 h-4" /> Xác nhận & Xếp lên xe Super Cub
+                                <span>Xác nhận đủ {currentInputTotal}/{totalTarget} tờ → Đưa sang Máy Lồng Báo</span>
+                                <ChevronRight className="w-4 h-4" />
                             </button>
-                        ) : (
-                            <div className="space-y-2.5 animate-fade-in">
-                                <div className={`p-3 rounded-2xl border-2 ${
-                                    feedback.ok
-                                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700'
-                                        : 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-700'
-                                }`}>
-                                    {feedback.ok ? (
-                                        <>
-                                            <p className="text-xs sm:text-sm font-japanese font-black text-emerald-800 dark:text-emerald-200">
-                                                ✨ {order.successJa}
-                                            </p>
-                                            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-0.5">
-                                                {order.successVi}
-                                            </p>
-                                        </>
-                                    ) : (
-                                        <div className="space-y-1">
-                                            <p className="text-xs font-black text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
-                                                <AlertTriangle className="w-4 h-4 shrink-0" /> Senpai nhắc nhỏ:
-                                            </p>
-                                            {feedback.mistakes.map((m, idx) => (
-                                                <p key={idx} className="text-xs font-semibold text-rose-700 dark:text-rose-200">
-                                                    • {m}
-                                                </p>
-                                            ))}
-                                        </div>
-                                    )}
+                        </div>
+                    )}
+
+                    {/* ==================== STAGE 2: MÁY LỒNG BÁO & LỒNG TỜ QUẢNG CÁO (折り込み機) ==================== */}
+                    {stage === 2 && (
+                        <div className="space-y-3 animate-fade-in">
+                            <div className="p-3.5 rounded-2xl bg-slate-900 text-white border-2 border-sky-500/70 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-black text-amber-300 inline-flex items-center gap-1.5">
+                                        <Cog className={`w-4 h-4 ${flyersLoadedInMachine ? 'animate-spin text-emerald-400' : 'text-slate-400'}`} />
+                                        MÁY LỒNG TỜ QUẢNG CÁO TỰ ĐỘNG (丁合機・折り込み機)
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded bg-sky-600 text-[10px] font-mono font-black">
+                                        {orikomiDoneCount}/{JAPAN_NEWSPAPER_TYPES.length} XONG
+                                    </span>
                                 </div>
+
+                                {/* Step 2A: Load Flyer Tray First */}
                                 <button
                                     type="button"
-                                    onClick={handleNext}
-                                    className="w-full py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-500 border-b-4 border-sky-800 active:translate-y-0.5 text-white font-black text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                    disabled={flyersLoadedInMachine}
+                                    onClick={() => {
+                                        setFlyersLoadedInMachine(true);
+                                        setSheetError('');
+                                        if (soundEnabled) playNewspaperRustleSfx();
+                                    }}
+                                    className={`w-full py-2.5 px-3 rounded-xl border-2 text-xs font-black flex items-center justify-between transition-all cursor-pointer ${
+                                        flyersLoadedInMachine
+                                            ? 'bg-emerald-950/70 border-emerald-500 text-emerald-300 cursor-default'
+                                            : 'bg-orange-500 hover:bg-orange-400 border-orange-300 text-white animate-pulse'
+                                    }`}
                                 >
-                                    <span>{roundIdx + 1 < PREP_ORDERS.length ? 'Đơn tiếp theo' : 'Hoàn tất ca chuẩn bị'}</span>
-                                    <ChevronRight className="w-4 h-4" />
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <Layers className="w-4 h-4" />
+                                        {flyersLoadedInMachine
+                                            ? '✓ Đã nạp xấp tờ quảng cáo AEON / Siêu thị Osaka (チラシ) vào khay máy!'
+                                            : 'Bước 2A: Bấm nạp xấp tờ quảng cáo (チラシ) vào khay máy lồng báo'}
+                                    </span>
+                                    <span>{flyersLoadedInMachine ? 'READY' : 'NẠP +'}</span>
+                                </button>
+
+                                {/* Step 2B: Feed Each Newspaper Brand through the Orikomi Rollers */}
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                                    {JAPAN_NEWSPAPER_TYPES.map((t) => {
+                                        const done = Boolean(orikomiDoneIds[t.id]);
+                                        return (
+                                            <button
+                                                key={t.id}
+                                                type="button"
+                                                onClick={() => handleRunOrikomiForBrand(t.id)}
+                                                className={`p-2.5 rounded-xl border-2 text-left transition-all cursor-pointer active:scale-95 ${
+                                                    done
+                                                        ? 'bg-emerald-600/90 border-emerald-300 text-white'
+                                                        : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-100'
+                                                }`}
+                                            >
+                                                <div className="flex items-center justify-between gap-1">
+                                                    <span className="text-xs font-japanese font-black">{t.short}</span>
+                                                    <span className="text-[10px] font-black">{done ? '✓' : `${SHIFT_BUSU_SHEET[t.id]} bộ`}</span>
+                                                </div>
+                                                <span className="text-[10px] opacity-85 block mt-0.5">
+                                                    {done ? 'Đã lồng tờ rơi!' : 'Bấm chạy máy →'}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {(sheetError || (lockedWarn && !isOrikomiComplete)) && (
+                                <p className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-700 text-xs font-bold text-rose-700 dark:text-rose-200 flex items-center gap-1.5">
+                                    <Lock className="w-4 h-4 shrink-0" />
+                                    {sheetError || 'CHƯA MỞ KHÓA BỌC NILONG! Theo đúng quy trình Tiệm Báo Nhật, bạn bắt buộc phải lồng tờ quảng cáo (折り込み) cho toàn bộ 7 đầu báo trước khi bọc nilong!'}
+                                </p>
+                            )}
+
+                            {/* Strict Sequential Gate Button to Rain-Wrap Machine */}
+                            <button
+                                type="button"
+                                onClick={handleTryJumpToRainStage}
+                                className={`w-full py-3 rounded-2xl border-b-4 font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                                    isOrikomiComplete
+                                        ? 'bg-emerald-500 hover:bg-emerald-400 border-emerald-700 text-white shadow-md active:translate-y-0.5'
+                                        : 'bg-slate-200 dark:bg-slate-800 border-slate-400 dark:border-slate-700 text-slate-500 dark:text-slate-400'
+                                }`}
+                            >
+                                {isOrikomiComplete ? (
+                                    <>
+                                        <CloudRain className="w-4 h-4" />
+                                        <span>Mở khóa Máy Bọc Nilong Chống Mưa (ビニール包装機)</span>
+                                        <ChevronRight className="w-4 h-4" />
+                                    </>
+                                ) : (
+                                    <>
+                                        <Lock className="w-4 h-4" />
+                                        <span>Khóa Bọc Nilong — Lồng xong {orikomiDoneCount}/{JAPAN_NEWSPAPER_TYPES.length} đầu báo trước!</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    )}
+
+                    {/* ==================== STAGE 3: MÁY BỌC NILONG MƯA (UNLOCKED AFTER ORIKOMI!) ==================== */}
+                    {stage === 3 && (
+                        <div className="space-y-3.5 animate-fade-in">
+                            <div className="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border-2 border-sky-400 dark:border-sky-700 space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <CloudRain className="w-6 h-6 text-sky-500" />
+                                        <div>
+                                            <h4 className="text-sm font-black text-sky-900 dark:text-sky-100">
+                                                Máy Bọc Nilong Chống Mưa (ビニール包装機)
+                                            </h4>
+                                            <p className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                                                ✓ Toàn bộ 7 đầu báo đã lồng xong tờ rơi! Giờ bọc túi nilong kín nước cho các hộ ngoài trời Osaka.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <span className="text-lg font-mono font-black text-sky-600 dark:text-sky-300">
+                                        {rainWrapProgress}%
+                                    </span>
+                                </div>
+
+                                <div className="w-full h-4 rounded-full bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-800 overflow-hidden">
+                                    <div
+                                        className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-300"
+                                        style={{ width: `${rainWrapProgress}%` }}
+                                    />
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={handleWrapRainBatch}
+                                    disabled={rainWrapProgress >= 100}
+                                    className="w-full py-3.5 rounded-2xl bg-cyan-600 hover:bg-cyan-500 border-b-4 border-cyan-800 active:translate-y-0.5 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                                >
+                                    <span>💧 Bấm chạy Máy Bọc Nilong (+25% mỗi lượt)</span>
                                 </button>
                             </div>
-                        )}
+                        </div>
+                    )}
+
+                    {/* ==================== STAGE 4: COMPLETE & LOAD ONTO SUPER CUB ==================== */}
+                    {stage === 4 && (
+                        <div className="py-3 text-center space-y-3.5 animate-fade-in">
+                            <div className="w-16 h-16 mx-auto rounded-3xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <PackageCheck className="w-9 h-9" />
+                            </div>
+                            <div>
+                                <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-black">
+                                    02:55 AM • ĐỦ {totalTarget} TỜ / 7 ĐẦU BÁO • ĐÃ LỒNG TỜ RƠI & BỌC MƯA!
+                                </span>
+                                <h4 className="text-lg font-black text-slate-900 dark:text-white mt-2">
+                                    Hoàn tất Chuẩn bị Báo Tại Máy Lồng Báo ASA!
+                                </h4>
+                                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                                    Toàn bộ <b>Asahi, Mainichi, Sankei, Nikkei, Sponichi, Nikkan Sports & Báo Thiếu nhi</b> đã xếp sẵn lên giỏ Honda Super Cub. Ra Khu phố Osaka mở <b>📖 Sổ Thuận Lộ (順路帳)</b> đi giao từng nhà & 2 tòa Mansion nhé!
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleClaimDone}
+                                className="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                            >
+                                <Bike className="w-4 h-4" /> Chất báo lên xe Super Cub • Mở khóa ra khu phát (+32 XP)
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Shared 1-Tap SRS Vocab Chips */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200 dark:border-slate-800">
+                        <span className="text-[10px] font-black text-slate-400 uppercase">Từ vựng máy lồng báo:</span>
+                        {PREP_VOCAB.map((v) => {
+                            const saved = existingFrontSet.has(normalizeJaKey(v.front));
+                            return (
+                                <button
+                                    key={v.front}
+                                    type="button"
+                                    disabled={savingFront === v.front}
+                                    onClick={() => {
+                                        playGameAiVoice(v.front, 'male');
+                                        if (!saved) handleSaveWord(v);
+                                    }}
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-black border cursor-pointer ${
+                                        saved
+                                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                            : 'bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800'
+                                    }`}
+                                >
+                                    <span className="font-japanese">{v.front}</span>
+                                    <span className="text-[10px] opacity-80 font-semibold">({v.back.split('(')[0].trim()})</span>
+                                    {saved ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                                </button>
+                            );
+                        })}
                     </div>
-                ) : (
-                    /* Summary Screen */
-                    <div className="p-6 text-center space-y-4">
-                        <div className="w-16 h-16 mx-auto rounded-3xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                            <PackageCheck className="w-9 h-9" />
-                        </div>
-                        <div>
-                            <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-black">
-                                02:55 AM • SẴN SÀNG XUẤT PHÁT!
-                            </span>
-                            <h4 className="text-xl font-black text-slate-900 dark:text-white mt-2">
-                                Hoàn thành Chuẩn bị Báo ASAHI ({perfectCount}/{PREP_ORDERS.length} chuẩn xác!)
-                            </h4>
-                            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
-                                Giỏ xe Honda Super Cub đã đầy ắp báo bọc nilong kín nước & tờ rơi gọn gàng. Giờ hãy leo lên xe Super Cub góc phải tiệm để ra Khu phố phát báo trời mưa nhé!
-                            </p>
-                        </div>
-                        <div className="inline-flex items-center gap-3 px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-black text-slate-800 dark:text-white">
-                            <span className="text-amber-600 dark:text-amber-400">+¥{(650 + perfectCount * 100).toLocaleString()}</span>
-                            <span>•</span>
-                            <span className="text-emerald-600 dark:text-emerald-400">+★{perfectCount >= 3 ? 3 : 2}</span>
-                            <span>•</span>
-                            <span className="text-sky-600 dark:text-sky-400">+26 XP</span>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={handleClaimDone}
-                            className="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 active:translate-y-0.5 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
-                        >
-                            <Sparkles className="w-4 h-4" /> Nhận lương ca chuẩn bị & Tiếp tục
-                        </button>
-                    </div>
-                )}
+                </div>
             </div>
         </div>
     );

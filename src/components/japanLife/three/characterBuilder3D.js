@@ -134,156 +134,206 @@ const createSoftShadowTexture = () => {
 };
 
 /**
- * Paints a clean, normal, friendly human face onto a 512x512 CanvasTexture.
- * Mapped with LatheGeometry(phiStart = PI) so u = 0.5 (x = 256) is dead-center front (+Z).
+ * Paints a crisp, warm, lifelike stylized human face onto an HD 1024x1024 CanvasTexture.
+ * Mapped with LatheGeometry(phiStart = PI) so u = 0.5 (x = 512) is dead-center front (+Z).
+ *   v = 0.50 (y_canvas = 512) -> y_3d ≈ +0.020 (eye level)
+ *   v = 0.57 (y_canvas = 440) -> y_3d ≈ +0.046 (eyebrows)
+ *   v = 0.35 (y_canvas = 666) -> y_3d ≈ -0.034 (lips / smile)
  */
 const createHumanFaceTexture = ({ skinColor = '#f5cba7', hairColor = '#1e1b18', gender = 'male' }) => {
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
+    canvas.width = 1024;
+    canvas.height = 1024;
     const ctx = canvas.getContext('2d');
+    const isFemale = gender === 'female';
 
-    // Warm smooth skin base
+    // Warm smooth human skin base
     ctx.fillStyle = skinColor;
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillRect(0, 0, 1024, 1024);
 
-    // Subtle soft shading under chin & around upper forehead
-    const chinGrad = ctx.createLinearGradient(0, 390, 0, 512);
-    chinGrad.addColorStop(0, 'rgba(120, 65, 35, 0)');
-    chinGrad.addColorStop(1, 'rgba(120, 65, 35, 0.18)');
+    // Subtle soft warm shading along lower jawline, chin & temples for natural 3D depth
+    const chinGrad = ctx.createLinearGradient(0, 740, 0, 1024);
+    chinGrad.addColorStop(0, 'rgba(130, 68, 38, 0)');
+    chinGrad.addColorStop(1, 'rgba(120, 60, 32, 0.22)');
     ctx.fillStyle = chinGrad;
-    ctx.fillRect(0, 390, 512, 122);
+    ctx.fillRect(0, 740, 1024, 284);
 
-    // Painted base hairline covering crown & back of skull so there are zero bald gaps
+    // Subtle soft shadow under bangs along top of forehead
+    const browShadow = ctx.createLinearGradient(0, 260, 0, 390);
+    browShadow.addColorStop(0, 'rgba(110, 58, 32, 0.14)');
+    browShadow.addColorStop(1, 'rgba(110, 58, 32, 0)');
+    ctx.fillStyle = browShadow;
+    ctx.fillRect(300, 260, 424, 130);
+
+    // Painted hair backing STRICTLY on top crown (y < 235) & back/sides (x < 304 or x > 720)
+    // so there are zero bald gaps under the 3D hair while leaving the entire forehead 100% clean!
     ctx.fillStyle = hairColor;
-    ctx.fillRect(0, 0, 512, 148); // Top crown
-    // Back & sides of head (away from front face center x=256)
-    ctx.fillRect(0, 120, 152, 265);
-    ctx.fillRect(360, 120, 152, 265);
-    // Natural curved forehead hairline (stays well ABOVE eyebrows at y=224!)
+    ctx.fillRect(0, 0, 1024, 235);
+    ctx.fillRect(0, 210, 304, 570);
+    ctx.fillRect(720, 210, 304, 570);
+
+    // Soft natural arched hairline blending neatly under the 3D bangs
     ctx.beginPath();
-    ctx.moveTo(150, 148);
-    ctx.quadraticCurveTo(256, 178, 362, 148);
-    ctx.lineTo(362, 120);
-    ctx.lineTo(150, 120);
+    ctx.moveTo(300, 235);
+    ctx.quadraticCurveTo(512, 272, 724, 235);
+    ctx.lineTo(724, 200);
+    ctx.lineTo(300, 200);
     ctx.closePath();
     ctx.fill();
 
-    // Subtle sideburn tapers near temples
-    ctx.beginPath();
-    ctx.moveTo(150, 145);
-    ctx.quadraticCurveTo(164, 210, 152, 275);
-    ctx.lineTo(142, 275);
-    ctx.lineTo(142, 145);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(362, 145);
-    ctx.quadraticCurveTo(348, 210, 360, 275);
-    ctx.lineTo(370, 275);
-    ctx.lineTo(370, 145);
-    ctx.fill();
-
-    // Clean, normal human eyes (centered around x = 256 ± 31, y = 258)
-    const drawNormalEye = (cx, cy, isLeft) => {
-        // Subtle upper eyelid crease
-        ctx.strokeStyle = 'rgba(110, 65, 40, 0.32)';
-        ctx.lineWidth = 2.2;
+    // Soft rosy human cheek glow (subtle & warm)
+    [400, 624].forEach((bx) => {
+        const bg = ctx.createRadialGradient(bx, 594, 6, bx, 594, 42);
+        bg.addColorStop(0, isFemale ? 'rgba(238, 125, 120, 0.30)' : 'rgba(225, 120, 110, 0.18)');
+        bg.addColorStop(1, 'rgba(235, 125, 120, 0)');
+        ctx.fillStyle = bg;
         ctx.beginPath();
-        ctx.arc(cx, cy + 4, 15, Math.PI * 1.18, Math.PI * 1.82);
-        ctx.stroke();
-
-        // White sclera almond
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, 13.5, gender === 'female' ? 9.5 : 8.2, 0, 0, Math.PI * 2);
+        ctx.arc(bx, 594, 42, 0, Math.PI * 2);
         ctx.fill();
+    });
 
-        // Natural dark warm brown iris
-        ctx.fillStyle = '#291d16';
-        ctx.beginPath();
-        ctx.arc(cx, cy + 0.5, gender === 'female' ? 7.6 : 6.8, 0, Math.PI * 2);
-        ctx.fill();
+    // Lifelike stylized human eyes (cx = 444 & 580, cy = 508)
+    const drawHumanEye = (cx, cy, isLeft) => {
+        const rx = isFemale ? 31 : 29;
+        const ry = isFemale ? 22 : 18;
 
-        // Crisp dark pupil center
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(cx, cy + 0.5, 3.8, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Subtle natural tiny eye catchlight
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(cx + 2.5, cy - 2.2, 2.0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Clean upper eyelash line
-        ctx.strokeStyle = '#1e1b18';
-        ctx.lineWidth = gender === 'female' ? 3.2 : 2.5;
+        // Soft upper eyelid crease (adds real depth above the eye)
+        ctx.strokeStyle = 'rgba(115, 64, 38, 0.45)';
+        ctx.lineWidth = 4;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(cx - 13.5, cy + 1);
-        ctx.quadraticCurveTo(cx, cy - (gender === 'female' ? 11.5 : 9.5), cx + 13.5, cy + 1);
+        ctx.arc(cx, cy + 8, rx + 4, Math.PI * 1.16, Math.PI * 1.84);
         ctx.stroke();
 
-        // Subtle outer lash flick for female
-        if (gender === 'female') {
+        // Almond white sclera with clip so iris stays neatly inside eye shape
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.clip();
+
+        // Soft upper-lid ambient shadow across top of sclera
+        const lidGrad = ctx.createLinearGradient(0, cy - ry, 0, cy + 4);
+        lidGrad.addColorStop(0, 'rgba(71, 85, 105, 0.28)');
+        lidGrad.addColorStop(1, 'rgba(71, 85, 105, 0)');
+        ctx.fillStyle = lidGrad;
+        ctx.fillRect(cx - rx, cy - ry, rx * 2, ry + 6);
+
+        // Warm deep espresso/chestnut iris
+        const irisR = isFemale ? 18.5 : 16.5;
+        const irisGrad = ctx.createRadialGradient(cx, cy + 5, 2, cx, cy, irisR);
+        irisGrad.addColorStop(0, '#4a2e1f');
+        irisGrad.addColorStop(0.7, '#271710');
+        irisGrad.addColorStop(1, '#120b08');
+        ctx.fillStyle = irisGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy + 1, irisR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle warm lower-iris amber glow (brings eyes to life!)
+        ctx.fillStyle = 'rgba(180, 118, 72, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + irisR * 0.46, irisR * 0.52, irisR * 0.25, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Deep crisp pupil
+        ctx.fillStyle = '#090b10';
+        ctx.beginPath();
+        ctx.arc(cx, cy + 1, irisR * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp primary & secondary specular eye catchlights
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx + 5.5, cy - 5.5, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx - 5.5, cy + 5.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Crisp upper eyelash line framing eye naturally
+        ctx.strokeStyle = '#181412';
+        ctx.lineWidth = isFemale ? 6.8 : 5.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - rx - 1, cy + 2);
+        ctx.quadraticCurveTo(cx, cy - ry - 4, cx + rx + 1, cy + 2);
+        ctx.stroke();
+
+        // Subtle lower lash hint
+        ctx.strokeStyle = 'rgba(70, 42, 30, 0.35)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx - rx * 0.72, cy + ry * 0.8);
+        ctx.quadraticCurveTo(cx, cy + ry + 2, cx + rx * 0.72, cy + ry * 0.8);
+        ctx.stroke();
+
+        // Delicate outer lash wing for female characters
+        if (isFemale) {
             const dir = isLeft ? -1 : 1;
+            ctx.strokeStyle = '#181412';
+            ctx.lineWidth = 5.0;
             ctx.beginPath();
-            ctx.moveTo(cx + dir * 13, cy + 0.5);
-            ctx.lineTo(cx + dir * 16.5, cy - 2.5);
+            ctx.moveTo(cx + dir * rx, cy + 1);
+            ctx.lineTo(cx + dir * (rx + 7), cy - 5);
             ctx.stroke();
         }
     };
 
-    drawNormalEye(224, 258, true);
-    drawNormalEye(288, 258, false);
+    drawHumanEye(446, 512, true);
+    drawHumanEye(578, 512, false);
 
-    // Clean natural arched eyebrows (y = 228)
-    ctx.strokeStyle = hairColor;
-    ctx.lineWidth = gender === 'female' ? 3.4 : 4.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(207, 232);
-    ctx.quadraticCurveTo(224, 224, 240, 230);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(272, 230);
-    ctx.quadraticCurveTo(288, 224, 305, 232);
-    ctx.stroke();
-
-    // Very subtle soft human nose contour (y = 294)
-    ctx.strokeStyle = 'rgba(130, 75, 45, 0.34)';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(256, 272);
-    ctx.lineTo(255, 294);
-    ctx.quadraticCurveTo(256, 299, 261, 296);
-    ctx.stroke();
-
-    // Gentle natural skin blush (very soft & natural)
-    [206, 306].forEach((bx) => {
-        const bg = ctx.createRadialGradient(bx, 292, 2, bx, 292, 16);
-        bg.addColorStop(0, 'rgba(235, 130, 125, 0.22)');
-        bg.addColorStop(1, 'rgba(235, 130, 125, 0)');
-        ctx.fillStyle = bg;
+    // Clean, natural tapered human eyebrows (y = 446 — clearly above eyes!)
+    const drawEyebrow = (x1, y1, cx, cy, x2, y2) => {
+        ctx.strokeStyle = hairColor;
+        ctx.lineWidth = isFemale ? 7.5 : 10.5;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(bx, 292, 16, 0, Math.PI * 2);
-        ctx.fill();
-    });
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(cx, cy, x2, y2);
+        ctx.stroke();
+    };
+    drawEyebrow(412, 456, 446, 438, 480, 450);
+    drawEyebrow(544, 450, 578, 438, 612, 456);
 
-    // Clean natural friendly smile (y = 330)
-    ctx.strokeStyle = '#9f5244';
-    ctx.lineWidth = 3.0;
+    // Soft subtle nose-base shading underneath the sculpted 3D nose
+    ctx.fillStyle = 'rgba(130, 72, 44, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(512, 594, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Natural friendly human lips & warm smile (y = 664)
+    const lipY = 664;
+    // Soft tinted upper & lower lips
+    ctx.fillStyle = isFemale ? 'rgba(214, 108, 106, 0.72)' : 'rgba(184, 108, 92, 0.54)';
+    ctx.beginPath();
+    ctx.moveTo(476, lipY);
+    ctx.quadraticCurveTo(498, lipY - 10, 512, lipY - 5);
+    ctx.quadraticCurveTo(526, lipY - 10, 548, lipY);
+    ctx.quadraticCurveTo(512, lipY + 24, 476, lipY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp warm smile line
+    ctx.strokeStyle = isFemale ? '#9c4545' : '#8b473b';
+    ctx.lineWidth = 4.6;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(242, 329);
-    ctx.quadraticCurveTo(256, 338, 270, 329);
+    ctx.moveTo(474, lipY - 1);
+    ctx.quadraticCurveTo(512, lipY + 14, 550, lipY - 1);
     ctx.stroke();
+
+    // Subtle soft lower-lip highlight & chin crease
+    ctx.fillStyle = 'rgba(255, 240, 235, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(512, lipY + 11, 14, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
     tex.needsUpdate = true;
     return tex;
 };
@@ -572,53 +622,128 @@ const createArmTexture = ({ topColor = '#10b981', skinColor = '#f5cba7', outfitS
 };
 
 /**
- * Builds clean sculpted hair volume sitting strictly ABOVE the forehead & around the back/sides
- * so the face, eyebrows & eyes are ALWAYS 100% clear and natural!
+ * Helper: Sculpted tapered organic hair lock curving naturally over the forehead/temples.
+ * Built with LatheGeometry teardrop profile so bangs look like natural layered hair strands,
+ * NEVER like chunky bars or clipping helmets!
+ */
+const createHairStrandGeo = () => {
+    const pts = [
+        new THREE.Vector2(0.001, -0.056), // tapered soft tip
+        new THREE.Vector2(0.011, -0.036),
+        new THREE.Vector2(0.017, -0.012),
+        new THREE.Vector2(0.020, 0.016),
+        new THREE.Vector2(0.016, 0.040),
+        new THREE.Vector2(0.001, 0.052),  // root tucked cleanly inside hair crown
+    ];
+    return new THREE.LatheGeometry(pts, 12);
+};
+let sharedStrandGeo = null;
+const getHairStrandGeo = () => {
+    if (!sharedStrandGeo) sharedStrandGeo = createHairStrandGeo();
+    return sharedStrandGeo;
+};
+
+/**
+ * Builds realistic stylized 3D hair volume & layered parted bangs (tóc mái rẽ ngôi / mái thưa)
+ * Mathematically positioned strictly OUTSIDE the forehead surface & ABOVE eyebrows (y >= 0.058)
+ * so there is ZERO Z-fighting, ZERO black bar, and eyebrows + eyes are ALWAYS 100% clear!
  */
 const buildCleanHairMesh = (hairStyle, gender, hairMat) => {
     const hairGroup = new THREE.Group();
     const resolvedStyle = hairStyle || (gender === 'female' ? 'bob' : 'short');
+    const strandGeo = getHairStrandGeo();
 
-    // Smooth upper-back skull cap tilted slightly backward so front edge sits neatly above forehead
-    const crown = new THREE.Mesh(
-        new THREE.SphereGeometry(0.132, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    // 1. Clean Upper Crown Dome (thetaLength = 0.35*PI -> front rim sits strictly at y >= +0.076!)
+    const topDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.130, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.35),
         hairMat
     );
-    crown.scale.set(0.96, 1.04, 1.03);
-    crown.position.set(0, 0.014, -0.012);
-    crown.rotation.x = -0.32;
-    crown.castShadow = true;
-    hairGroup.add(crown);
+    topDome.scale.set(1.01, 1.04, 1.06);
+    topDome.position.set(0, 0.016, -0.006);
+    topDome.castShadow = true;
+    hairGroup.add(topDome);
 
-    // Smooth back skull fill (strictly behind z <= -0.01)
-    const backCap = new THREE.Mesh(new THREE.SphereGeometry(0.126, 18, 14), hairMat);
-    backCap.scale.set(0.95, 1.0, 0.85);
-    backCap.position.set(0, 0.0, -0.036);
+    // 2. Full Smooth Back & Side Skull Volume (phiStart = 1.04*PI..1.96*PI -> strictly behind z <= +0.015!)
+    const backCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.128, 22, 16, Math.PI * 1.04, Math.PI * 0.92, 0.18, Math.PI * 0.68),
+        hairMat
+    );
+    backCap.scale.set(1.02, 1.04, 1.08);
+    backCap.position.set(0, 0.006, -0.008);
+    backCap.castShadow = true;
     hairGroup.add(backCap);
 
-    // Subtle upper forehead fringe (strictly at y >= 0.088, NEVER reaching eyebrows!)
-    const fringe = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.09, 6, 12), hairMat);
-    fringe.rotation.z = Math.PI / 2 - 0.08;
-    fringe.scale.set(1.0, 1.0, 0.55);
-    fringe.position.set(0.01, 0.092, 0.095);
-    hairGroup.add(fringe);
+    // Lower nape hair smoothing seamlessly down the back of the head
+    const nape = new THREE.Mesh(new THREE.SphereGeometry(0.112, 18, 14), hairMat);
+    nape.scale.set(0.98, 0.92, 0.82);
+    nape.position.set(0, -0.016, -0.042);
+    hairGroup.add(nape);
 
-    let tailPivot = null;
+    // 3. Neat Sideburns / Temple Framing Locks (just in front of ears, clean Asian haircut contour)
+    [-1, 1].forEach((side) => {
+        const temple = new THREE.Mesh(strandGeo, hairMat);
+        temple.scale.set(0.95, resolvedStyle === 'bob' ? 1.85 : 1.15, 0.62);
+        temple.position.set(side * 0.116, resolvedStyle === 'bob' ? -0.015 : 0.025, 0.026);
+        temple.rotation.z = side * 0.08;
+        temple.rotation.x = 0.08;
+        hairGroup.add(temple);
+    });
+
+    // Helper to place a curved forehead bang strand cleanly OUTSIDE forehead skin & ABOVE eyebrows
+    const addBangLock = ({ x, y, z, sx = 1.0, sy = 0.95, sz = 0.48, rx = -0.22, ry = 0, rz = 0 }) => {
+        const lock = new THREE.Mesh(strandGeo, hairMat);
+        lock.scale.set(sx, sy, sz);
+        lock.position.set(x, y, z);
+        lock.rotation.set(rx, ry, rz);
+        lock.castShadow = true;
+        hairGroup.add(lock);
+    };
+
+    // 4. Layered Natural 3D Bangs (tóc mái) tailored cleanly per hairstyle
     if (resolvedStyle === 'bob') {
-        // Smooth curved shoulder-length bob framing the back & sides cleanly behind cheeks
-        const bobBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.12, 10, 18), hairMat);
-        bobBack.scale.set(1.22, 1.0, 0.72);
-        bobBack.position.set(0, -0.055, -0.058);
+        // Soft airy curved curtain / see-through bangs (mái thưa) + sleek chin-length bob framing
+        [
+            { x: -0.072, y: 0.095, z: 0.098, sx: 1.15, sy: 0.88, rz: -0.26, ry: -0.35, rx: -0.28 },
+            { x: -0.036, y: 0.104, z: 0.114, sx: 0.92, sy: 0.78, rz: -0.10, ry: -0.14, rx: -0.32 },
+            { x: 0.002,  y: 0.106, z: 0.118, sx: 0.85, sy: 0.74, rz: 0.04,  ry: 0.0,   rx: -0.34 },
+            { x: 0.038,  y: 0.103, z: 0.113, sx: 0.92, sy: 0.80, rz: 0.14,  ry: 0.16,  rx: -0.32 },
+            { x: 0.074,  y: 0.094, z: 0.096, sx: 1.15, sy: 0.90, rz: 0.28,  ry: 0.36,  rx: -0.28 },
+        ].forEach(addBangLock);
+
+        const bobBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.102, 0.125, 10, 18), hairMat);
+        bobBack.scale.set(1.22, 1.0, 0.74);
+        bobBack.position.set(0, -0.055, -0.056);
         bobBack.castShadow = true;
         hairGroup.add(bobBack);
+    } else if (resolvedStyle === 'ponytail' || resolvedStyle === 'bun') {
+        // Gentle 6/4 parted soft forehead framing bangs
+        [
+            { x: -0.076, y: 0.092, z: 0.096, sx: 1.1, sy: 0.95, rz: -0.32, ry: -0.38, rx: -0.26 },
+            { x: -0.038, y: 0.106, z: 0.113, sx: 1.05, sy: 0.78, rz: -0.24, ry: -0.15, rx: -0.32 },
+            { x: 0.028,  y: 0.106, z: 0.115, sx: 1.05, sy: 0.78, rz: 0.24,  ry: 0.14,  rx: -0.32 },
+            { x: 0.074,  y: 0.092, z: 0.096, sx: 1.1, sy: 0.95, rz: 0.32,  ry: 0.38,  rx: -0.26 },
+        ].forEach(addBangLock);
+    } else if (resolvedStyle === 'spiky') {
+        // Stylish airy swept diagonal bangs + layered spiky top
+        [
+            { x: -0.068, y: 0.098, z: 0.102, sx: 1.1, sy: 0.85, rz: -0.22, ry: -0.30, rx: -0.28 },
+            { x: -0.025, y: 0.108, z: 0.116, sx: 1.1, sy: 0.80, rz: 0.20,  ry: -0.10, rx: -0.34 },
+            { x: 0.022,  y: 0.107, z: 0.117, sx: 1.1, sy: 0.82, rz: 0.28,  ry: 0.10,  rx: -0.34 },
+            { x: 0.066,  y: 0.098, z: 0.102, sx: 1.1, sy: 0.86, rz: 0.32,  ry: 0.30,  rx: -0.28 },
+        ].forEach(addBangLock);
+    } else {
+        // Default 'short': Natural Asian 6/4 side-parted swept student bangs (mái chéo tự nhiên!)
+        [
+            { x: -0.076, y: 0.095, z: 0.096, sx: 1.12, sy: 0.88, rz: -0.28, ry: -0.36, rx: -0.26 },
+            { x: -0.044, y: 0.106, z: 0.112, sx: 1.15, sy: 0.80, rz: -0.22, ry: -0.18, rx: -0.32 },
+            { x: 0.008,  y: 0.108, z: 0.118, sx: 1.18, sy: 0.82, rz: 0.26,  ry: 0.04,  rx: -0.34 },
+            { x: 0.046,  y: 0.103, z: 0.111, sx: 1.15, sy: 0.84, rz: 0.30,  ry: 0.22,  rx: -0.32 },
+            { x: 0.078,  y: 0.093, z: 0.094, sx: 1.08, sy: 0.90, rz: 0.28,  ry: 0.38,  rx: -0.26 },
+        ].forEach(addBangLock);
+    }
 
-        [-1, 1].forEach((side) => {
-            const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.14, 6, 12), hairMat);
-            sideLock.position.set(side * 0.114, -0.035, 0.005);
-            sideLock.rotation.z = side * 0.08;
-            hairGroup.add(sideLock);
-        });
-    } else if (resolvedStyle === 'ponytail') {
+    let tailPivot = null;
+    if (resolvedStyle === 'ponytail') {
         tailPivot = new THREE.Group();
         tailPivot.position.set(0, 0.04, -0.135);
         const tieBand = new THREE.Mesh(
@@ -642,8 +767,8 @@ const buildCleanHairMesh = (hairStyle, gender, hairMat) => {
         band.rotation.x = Math.PI * 0.35;
         hairGroup.add(bun, band);
     } else if (resolvedStyle === 'spiky') {
-        [[-0.05, 0.142, 0.01, -0.25], [0, 0.155, 0.0, 0], [0.05, 0.142, 0.01, 0.25]].forEach(([sx, sy, sz, rz]) => {
-            const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.085, 10), hairMat);
+        [[-0.048, 0.145, 0.01, -0.26], [0, 0.158, 0.0, 0], [0.048, 0.145, 0.01, 0.26], [0, 0.142, -0.05, 0]].forEach(([sx, sy, sz, rz]) => {
+            const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.082, 10), hairMat);
             tuft.position.set(sx, sy, sz);
             tuft.rotation.z = rz;
             hairGroup.add(tuft);
@@ -852,6 +977,12 @@ export const buildHumanoid3D = ({
     headMesh.scale.set(0.98, 1.0, 1.04);
     headMesh.castShadow = true;
     head.add(headMesh);
+
+    // Subtle natural sculpted 3D human nose for authentic front & side profile!
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 10), skinMat);
+    nose.scale.set(0.82, 1.38, 0.95);
+    nose.position.set(0, -0.014, 0.121);
+    head.add(nose);
 
     // Subtle natural ears tucked neatly on sides of head
     [-1, 1].forEach((side) => {

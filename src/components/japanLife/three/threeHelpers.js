@@ -377,34 +377,28 @@ export const buildCup3D = ({ cupColor = '#ffffff', liquidColor = '#78350f' } = {
     return g;
 };
 
-/** Sleek, soft glowing floor ring + gentle floating orb beacon (zero visual clutter) */
+/** Ultra-lightweight flat glowing floor ring beacon (removed laggy floating 3D spheres!) */
 export const buildHotspotBeacon3D = (type = 'dialogue') => {
     const group = new THREE.Group();
-    const color = type === 'srs' ? '#0ea5e9' : type === 'travel' ? '#f97316' : '#10b981';
+    const color = type === 'srs'
+        ? '#0ea5e9'
+        : type === 'vending'
+            ? '#06b6d4'
+            : type === 'timecard'
+                ? '#0284c7'
+                : type === 'travel'
+                    ? '#f97316'
+                    : '#10b981';
 
     const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.3, 0.028, 10, 28),
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72 })
+        new THREE.RingGeometry(0.24, 0.32, 20),
+        new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
     );
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.03;
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.025;
     group.add(ring);
 
-    const orbGroup = new THREE.Group();
-    orbGroup.position.y = 1.35;
-    const orb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.085, 16, 14),
-        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.8, roughness: 0.2 })
-    );
-    const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(0.135, 0.012, 8, 22),
-        new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.65 })
-    );
-    halo.rotation.x = Math.PI * 0.35;
-    orbGroup.add(orb, halo);
-    group.add(orbGroup);
-
-    return { group, ring, sprite: orbGroup };
+    return { group, ring, sprite: null };
 };
 
 export const disposeThreeHierarchy = (obj) => {
