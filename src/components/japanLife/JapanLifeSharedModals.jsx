@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import { Compass, X, Sparkles, CheckCircle2 } from 'lucide-react';
 import { WORLD_ZONES } from '../../data/japanLife3DData';
+import { checkZoneAccessBySchedule } from '../../data/japanLifeEconomyData';
 import JapanStoryJournalModal, { JapanStoryCutsceneModal } from './JapanStoryJournalModal';
 import { JapanDocumentModal } from './Japan3DDialogueOverlay';
 
@@ -104,6 +105,8 @@ const JapanLifeSharedModals = ({
                     <div className="space-y-2.5">
                         {WORLD_ZONES.map((z) => {
                             const isHere = z.id === activeZone.id;
+                            const access = checkZoneAccessBySchedule(z.id, gameState);
+                            const isLockedBySchedule = !access.allowed;
                             const isTaskSpot = (h) => h.type === 'dialogue' || h.type === 'asahi_prep' || h.type === 'shukin';
                             const doneSpots = z.hotspots.filter((h) => isTaskSpot(h) && gameState.completedHotspots?.[h.id]).length;
                             const totalSpots = z.hotspots.filter(isTaskSpot).length;
@@ -115,7 +118,9 @@ const JapanLifeSharedModals = ({
                                     className={`w-full text-left p-3.5 rounded-2xl border-2 border-b-4 transition-all cursor-pointer flex items-center justify-between gap-3 active:translate-y-0.5 ${
                                         isHere
                                             ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-900 dark:text-emerald-100'
-                                            : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-sky-50 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white'
+                                            : isLockedBySchedule
+                                                ? 'bg-slate-100/80 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 opacity-75'
+                                                : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-sky-50 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white'
                                     }`}
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
@@ -132,6 +137,10 @@ const JapanLifeSharedModals = ({
                                     <div className="text-right shrink-0">
                                         {isHere ? (
                                             <span className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-[10px] font-black">Đang ở đây</span>
+                                        ) : isLockedBySchedule ? (
+                                            <span className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-black">
+                                                🔒 Mở 16:00
+                                            </span>
                                         ) : (
                                             <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-600 dark:text-emerald-400">
                                                 {doneSpots}/{totalSpots} <CheckCircle2 className="w-3.5 h-3.5" />

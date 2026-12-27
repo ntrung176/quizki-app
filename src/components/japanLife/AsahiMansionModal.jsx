@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
     X, Volume2, Building2, ArrowUp, ArrowDown, KeyRound, Check, Plus,
-    ShieldAlert, Newspaper, Footprints, Sparkles, AlertTriangle, CloudRain
+    ShieldAlert, Newspaper, Footprints, Sparkles, AlertTriangle
 } from 'lucide-react';
 import { JAPAN_NEWSPAPER_TYPES, NEWSPAPER_BY_ID } from '../../data/japanLifeAsahiShiftData';
 import { normalizeJaKey } from '../../services/japanLifeService';
@@ -40,7 +40,6 @@ const AsahiMansionModal = ({
 }) => {
     const cfg = stop?.mansionConfig;
     const hasElevator = Boolean(cfg?.hasElevator);
-    const needRainWrap = Boolean(isRainyDay && !hasElevator);
     const totalFloors = cfg?.totalFloors || 3;
     const rooms = cfg?.rooms || [];
 
@@ -54,10 +53,9 @@ const AsahiMansionModal = ({
     const [movingToFloor, setMovingToFloor] = useState(null);
     const [stamina, setStamina] = useState(100);
 
-    // Room delivery state (clean 1-tap toggle array up to 2 newspaper brands!)
+    // Room delivery state (clean 1-tap toggle array up to 2 newspaper brands! Rain-wrap already done at shop if rainy!)
     const [doneRooms, setDoneRooms] = useState({});
     const [selectedBrands, setSelectedBrands] = useState([]);
-    const [rainWrapped, setRainWrapped] = useState(needRainWrap);
     const [roomFeedback, setRoomFeedback] = useState(null);
     const [savingFront, setSavingFront] = useState(null);
 
@@ -143,16 +141,6 @@ const AsahiMansionModal = ({
                         pickedSet.length === 0
                             ? `Hãy chọn loại báo trong túi trước! Phòng ${room.roomNo} đặt: ${needLabels}.`
                             : `Sai loại báo! Phòng ${room.roomNo} đặt đúng: ${needLabels}.`
-                    );
-                }
-                if (needRainWrap && !rainWrapped) {
-                    errors.push('🌧️ Trời đang mưa và hành lang ngoài trời Kōpo Sakura bị hắt nước — hãy bật 💧 Bọc mưa trước khi đút!');
-                }
-                if (!needRainWrap && rainWrapped) {
-                    errors.push(
-                        hasElevator
-                            ? 'Mansion có sảnh kín trong nhà (屋内廊下) — hãy tắt bọc nilong để tiết kiệm túi!'
-                            : '☀️ Hôm nay trời tạnh ráo không mưa — không cần bật bọc nilong đâu nhé!'
                     );
                 }
             }
@@ -435,17 +423,9 @@ const AsahiMansionModal = ({
                                                 >
                                                     Đang cầm: {selectedBrands.length > 0 ? selectedBrands.map((id) => NEWSPAPER_BY_ID[id]?.short).join(' + ') : 'Chưa chọn'} {selectedBrands.length > 0 ? '(Bỏ chọn)' : ''}
                                                 </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setRainWrapped((v) => !v)}
-                                                    className={`px-2 py-0.5 rounded-lg text-[10px] font-black border cursor-pointer inline-flex items-center gap-1 ${
-                                                        rainWrapped
-                                                            ? 'bg-cyan-600 text-white border-cyan-700'
-                                                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'
-                                                    }`}
-                                                >
-                                                    <CloudRain className="w-3 h-3" /> {rainWrapped ? 'Bọc mưa: BẬT' : 'Bọc mưa: TẮT'}
-                                                </button>
+                                                <span className="text-[10px] font-bold text-slate-400">
+                                                    {isRainyDay ? '🌧️ Đã bọc nilong tại tiệm' : '☀️ Trời tạnh'}
+                                                </span>
                                             </div>
                                         </div>
 

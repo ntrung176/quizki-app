@@ -1,10 +1,14 @@
 /**
- * Tadaima Kansai 3D — Gentle Day-by-Day Paced Missions (Chia nhỏ 3 việc nhẹ nhàng/ngày!)
+ * Tadaima Kansai 3D — Authentic Daily Asahi Student Schedule (今日のスケジュール)
+ * + Live Utility Bills & Osaka Garbage Due Reminders
  * + 3D Purchasable Osaka Apartment Room Upgrades Catalog (家具・インテリア)
- * Designed so players enjoy relaxed, stress-free Japanese study & Osaka life without overwhelm.
  * Strictly zero purple/violet/indigo palette.
  */
-import { getDayStory, getTodayGarbageRule, isBillPaidForCycle, UTILITY_BILLS_CATALOG } from './japanLifeEconomyData.js';
+import {
+    getDayStory,
+    getRoutinePhase,
+    getDueReminders,
+} from './japanLifeEconomyData.js';
 
 export const APARTMENT_DECOR_CATALOG = [
     {
@@ -55,167 +59,131 @@ export const APARTMENT_DECOR_CATALOG = [
 ];
 
 /**
- * Generates a calm, bite-sized 3-task Daily Plan (今日の予定) tailored to the current in-game day!
- * Prevents player burnout by pacing arrival, newspaper work, school SRS, chores, and leisure across separate days.
+ * Generates the authentic, logical chronological daily routine for an Asahi Newspaper Scholarship Student:
+ *  - Day 1 (Nhập cảnh): Sân bay Kansai KIX -> Về phòng trọ Tennoji ổn định -> Ngủ sớm chuẩn bị ca sáng 02:15 Ngày 2!
+ *  - Day 2+ (Nhịp sống chuẩn Du học sinh Báo):
+ *      02:15 Chấm công & chuẩn bị báo -> 03:00 Phát 12 điểm -> 05:30 Về tiệm chấm công tan ca sáng
+ *      -> 06:00 Về nhà ngủ bù 2 tiếng (→ 08:00) -> 09:00 Đi học Trường Nhật Ngữ (→ 12:30)
+ *      -> 12:30 Về ăn cơm trưa (→ 13:50) -> 14:00 Ca Báo Chiều 夕刊 (→ 16:00)
+ *      -> 16:00+ Tự do hoạt động (Starbucks, Konbini, Hóa đơn, Đổ rác, Phố, Đền...) & Ngủ tối qua ngày mới!
  */
 export const buildDailyPacedPlan = (gameState = {}) => {
     const day = Math.max(1, Number(gameState?.day) || 1);
     const shift = gameState?.dailyShift || {};
     const completed = gameState?.completedHotspots || {};
-    const paidMap = gameState?.utilityBillsPaid || {};
-    const srsToday = Number(gameState?.srsShiftStats?.todayReviewed || 0);
     const dayStory = getDayStory(day, Boolean(shift.isRainy));
-    const trashRule = getTodayGarbageRule(day);
-    const unpaidBill = UTILITY_BILLS_CATALOG.find((b) => !isBillPaidForCycle(paidMap, b.id, day));
+    const phase = getRoutinePhase(gameState);
+    const reminders = getDueReminders(gameState);
 
     let themeTitle = '';
     let themeTip = '';
     let tasks = [];
 
-    if (day === 1) {
-        themeTitle = 'Ngày 1 • Hạ cánh Kansai & Ổn định phòng trọ';
-        themeTip = 'Ngày đầu tiên cứ nhẹ nhàng làm thủ tục nhập cảnh & nghỉ ngơi, chưa cần vội đi phát báo!';
+    if (day === 1 && !shift.clockedInAt) {
+        themeTitle = 'Ngày 1 • Nhập cảnh Kansai (KIX) & Nhận phòng trọ';
+        themeTip = 'Ngày đầu tiên làm thủ tục nhập cảnh, về phòng trọ nghỉ ngơi rồi đi ngủ để 02:15 Ngày 2 bắt đầu ca báo sáng chuẩn lịch!';
         tasks = [
             {
                 id: 'd1_airport',
+                time: '09:00',
                 icon: '✈️',
-                label: 'Làm thủ tục Quầy A4 Sân bay Kansai (KIX)',
+                label: 'Làm thủ tục nhập cảnh Quầy A4 Sân bay Kansai (KIX)',
                 done: Boolean(completed.airport_counter_a4),
                 zoneId: 'airport',
                 hotspotId: 'airport_counter_a4',
             },
             {
                 id: 'd1_apt_ac',
+                time: '12:00',
                 icon: '🏠',
-                label: 'Về Phòng trọ Osaka bật điều hòa nghỉ ngơi',
+                label: 'Về Phòng trọ 1K Tennoji bật điều hòa & ổn định chỗ ở',
                 done: Boolean(completed.apt_remote),
                 zoneId: 'apartment',
                 hotspotId: 'apt_remote',
             },
             {
-                id: 'd1_srs_light',
-                icon: '🏫',
-                label: 'Ôn nhẹ ít nhất 3 thẻ SRS (tại Phòng hoặc Trường)',
-                done: srsToday >= 3 || Boolean(shift.attendedSchool),
-                zoneId: 'school',
-                hotspotId: 'school_srs_corner',
+                id: 'd1_sleep_ready',
+                time: '21:30',
+                icon: '🌙',
+                label: 'Đi ngủ sớm (Giường phòng trọ) → Sang Ngày 2 vào ca 02:15',
+                done: false,
+                zoneId: 'apartment',
+                hotspotId: 'apt_bed_sleep',
             },
         ];
-    } else if (day === 2) {
-        themeTitle = 'Ngày 2 • Làm quen Tiệm Báo ASAHI & Starbucks';
-        themeTip = 'Hôm nay thử sức ca phát báo đầu tiên và tự thưởng 1 ly Matcha Starbucks nhé!';
+    } else {
+        themeTitle = `Ngày ${day} (${dayStory.weekdayVi}) • Lịch Du Học Sinh Báo ASAHI`;
+        themeTip = 'Trình tự chuẩn: 02:15 Ca sáng → 05:30 Về tiệm chấm công → 06:00 Ngủ 2h → 09:00 Đi học → 12:30 Ăn cơm → 14:00–16:00 Ca chiều → Sau 16:00 Tự do!';
+
+        const morningPrepDone = Boolean(shift.clockedInAt && shift.busuPrepared && shift.preppedPapers && shift.loadedOntoCub);
+        const morningPrepHotspot = !shift.clockedInAt
+            ? 'asahi_timecard'
+            : !shift.busuPrepared
+                ? 'asahi_busu_table'
+                : !shift.preppedPapers
+                    ? 'asahi_orikomi_table'
+                    : 'asahi_cub_bike';
+
         tasks = [
             {
-                id: 'd2_clock_in',
-                icon: '🕒',
-                label: 'Chấm công & chuẩn bị báo tại Tiệm Báo ASAHI',
-                done: Boolean(shift.preppedPapers || shift.clockedInAt),
+                id: `d${day}_morning_prep`,
+                time: '02:15',
+                icon: '📰',
+                label: shift.isRainy
+                    ? 'Chấm công 02:15, chuẩn bị 7 đầu báo, lồng báo + bọc mưa & lên xe'
+                    : 'Chấm công 02:15, chuẩn bị 7 đầu báo, lồng tờ rơi & chất lên xe',
+                done: morningPrepDone,
                 zoneId: 'asahi_shop',
-                hotspotId: shift.clockedInAt ? (shift.busuPrepared ? 'asahi_orikomi_table' : 'asahi_busu_table') : 'asahi_timecard',
+                hotspotId: morningPrepHotspot,
             },
             {
-                id: 'd2_deliver_or_saito',
+                id: `d${day}_morning_deliver_clockout`,
+                time: '03:00',
                 icon: '🛵',
-                label: 'Gặp Sở trưởng Saito hoặc hoàn thành tuyến phát báo',
-                done: Boolean(shift.deliveredAll || completed.asahi_manager_saito),
-                zoneId: 'asahi_shop',
-                hotspotId: 'asahi_manager_saito',
+                label: shift.deliveredAll
+                    ? 'Quay về Tiệm Báo ASAHI chấm công tan ca sáng (退勤 05:30)'
+                    : 'Phát xong 12 điểm 順路帳 → Về tiệm chấm công tan ca sáng',
+                done: Boolean(shift.clockedOutAt),
+                zoneId: shift.deliveredAll ? 'asahi_shop' : 'asahi_route',
+                hotspotId: shift.deliveredAll ? 'asahi_timecard' : null,
             },
             {
-                id: 'd2_starbucks',
-                icon: '☕',
-                label: 'Ghé Starbucks Namba uống nước & ngồi ghế thư giãn',
-                done: Boolean(completed.cafe_haruka_shift),
-                zoneId: 'cafe',
-                hotspotId: 'cafe_haruka_shift',
+                id: `d${day}_nap_2h`,
+                time: '06:00',
+                icon: '😴',
+                label: 'Về Phòng trọ ngủ bù 2 tiếng (06:00 → 08:00)',
+                done: Boolean(shift.nappedMorning),
+                zoneId: 'apartment',
+                hotspotId: 'apt_bed_sleep',
             },
-        ];
-    } else if (day === 3) {
-        themeTitle = 'Ngày 3 • Đi học Trường Nhật Ngữ & Việc nhà Osaka';
-        themeTip = 'Ngày thứ 3 tập trung lên lớp ôn SRS Kanji/Ngữ pháp/Từ vựng và đổ rác đúng thứ!';
-        tasks = [
             {
-                id: 'd3_school',
+                id: `d${day}_school`,
+                time: '09:00',
                 icon: '🏫',
-                label: 'Dự 1 tiết tại Trường Nhật Ngữ (Học bài hoặc Ôn SRS)',
+                label: 'Đến Trường Nhật Ngữ Hikari học buổi sáng (09:00 → 12:30)',
                 done: Boolean(shift.attendedSchool),
                 zoneId: 'school',
                 hotspotId: 'school_srs_corner',
             },
             {
-                id: 'd3_trash',
-                icon: '♻️',
-                label: `Mang ${trashRule.bag.icon} ${trashRule.bag.label.split('(')[0].trim()} ra Khu Tập Kết Rác`,
-                done: Boolean(shift.trashDoneToday),
-                zoneId: 'trash_yard',
-                hotspotId: 'yard_trash_station',
-            },
-            {
-                id: 'd3_cook',
+                id: `d${day}_lunch`,
+                time: '12:30',
                 icon: '🍳',
-                label: 'Tự nấu 1 bữa cơm tiết kiệm (自炊) tại Phòng trọ',
-                done: Boolean(shift.cookedToday),
+                label: 'Về Phòng trọ nấu ăn / ăn cơm trưa nạp sức (12:30 → 13:50)',
+                done: Boolean(shift.ateLunchToday || shift.cookedToday),
                 zoneId: 'apartment',
                 hotspotId: 'apt_kitchen_cook',
             },
+            {
+                id: `d${day}_yukan`,
+                time: '14:00',
+                icon: '🌇',
+                label: 'Làm Báo Ca Chiều 夕刊 & chấm tan ca (14:00 → 16:00)',
+                done: Boolean(shift.yukanClockedOutAt),
+                zoneId: 'asahi_shop',
+                hotspotId: 'asahi_timecard',
+            },
         ];
-    } else {
-        // Day 4+: Calm rotating 3-task daily rhythm matched to Osaka weekday (月〜日)
-        const wdIdx = (day - 1) % 7;
-        themeTitle = `Ngày ${day} (${dayStory.weekdayVi}) • Nhịp sống Osaka nhẹ nhàng`;
-        themeTip = 'Mỗi ngày chỉ cần hoàn thành 3 việc nhỏ là đủ giữ mạch học tiếng Nhật hiệu quả!';
-
-        // Task 1: Always 1 calm Japanese Study / SRS Period at Language School
-        const studyTask = {
-            id: `d${day}_study`,
-            icon: '🏫',
-            label: wdIdx % 2 === 0
-                ? 'Dự tiết Ôn tập SRS tại Trường Nhật Ngữ (Kanji/Từ/Ngữ pháp)'
-                : `Học 1 tiết bài mới Ngày ${day} tại Trường Nhật Ngữ Hikari`,
-            done: Boolean(shift.attendedSchool || srsToday >= 5),
-            zoneId: 'school',
-            hotspotId: wdIdx % 2 === 0 ? 'school_srs_corner' : 'school_kanji_board',
-        };
-
-        // Task 2: Rotate between Asahi Work (Mon/Tue/Thu/Fri) OR Garbage/Utility Chores (Wed/Sat/Sun)
-        const workOrChoreTask = (wdIdx === 2 || wdIdx === 5) && unpaidBill
-            ? {
-                id: `d${day}_bill`,
-                icon: '💳',
-                label: `Đóng 1 hóa đơn (${unpaidBill.label}) tại Konbini 24h`,
-                done: Boolean(isBillPaidForCycle(paidMap, unpaidBill.id, day)),
-                zoneId: 'konbini',
-                hotspotId: 'kb_utility_bills',
-            }
-            : (wdIdx === 0 || wdIdx === 3 || wdIdx === 6)
-                ? {
-                    id: `d${day}_trash`,
-                    icon: '♻️',
-                    label: `Đổ đúng ${trashRule.bag.icon} rác ${dayStory.weekdayVi} tại Sân Chung Cư`,
-                    done: Boolean(shift.trashDoneToday),
-                    zoneId: 'trash_yard',
-                    hotspotId: 'yard_trash_station',
-                }
-                : {
-                    id: `d${day}_asahi`,
-                    icon: '📰',
-                    label: 'Chấm công làm ca Báo Sáng (hoặc Ca Chiều 夕刊)',
-                    done: Boolean(shift.clockedOutAt || shift.yukanClockedOutAt || shift.preppedPapers),
-                    zoneId: 'asahi_shop',
-                    hotspotId: 'asahi_timecard',
-                };
-
-        // Task 3: Relaxing / Daily Life Enjoyment rotated gently!
-        const leisureOptions = [
-            { id: `d${day}_cook`, icon: '🍳', label: 'Tự nấu 1 bữa ngon (自炊) hồi thể lực', done: Boolean(shift.cookedToday), zoneId: 'apartment', hotspotId: 'apt_kitchen_cook' },
-            { id: `d${day}_cafe`, icon: '☕', label: 'Ghé Starbucks Namba ngồi ghế nghỉ chân', done: Boolean(completed.cafe_kansai_chat || completed.cafe_haruka_shift), zoneId: 'cafe', hotspotId: 'cafe_seat_window' },
-            { id: `d${day}_street`, icon: '🏮', label: 'Dạo Phố đêm Dōtonbori ăn Takoyaki / Ramen', done: Boolean(completed.str_takoyaki_dotonbori || completed.str_ramen_stall), zoneId: 'street', hotspotId: 'str_takoyaki_dotonbori' },
-            { id: `d${day}_matsuri`, icon: '⛩️', label: 'Ghé Đền Osaka Tenmangu cầu đỗ JLPT', done: Boolean(completed.matsuri_shrine_omikuji), zoneId: 'matsuri', hotspotId: 'matsuri_shrine_omikuji' },
-            { id: `d${day}_decor`, icon: '🛋️', label: 'Xem hoặc mua 1 món trang trí Phòng trọ 3D', done: (gameState.ownedDecor || []).length > 0 || Boolean(shift.cookedToday), zoneId: 'apartment', hotspotId: 'apt_room_shop' },
-        ];
-        const leisureTask = leisureOptions[wdIdx % leisureOptions.length];
-
-        tasks = [studyTask, workOrChoreTask, leisureTask];
     }
 
     const doneCount = tasks.filter((t) => t.done).length;
@@ -224,14 +192,18 @@ export const buildDailyPacedPlan = (gameState = {}) => {
 
     return {
         day,
+        phase,
+        clockStr: phase.clockStr,
+        freeTimeUnlocked: phase.freeTimeUnlocked,
         themeTitle,
         themeTip,
         tasks,
+        reminders,
         doneCount,
         totalCount: tasks.length,
         allDone,
         claimed,
-        rewardStars: 3,
-        rewardXp: 30,
+        rewardStars: 4,
+        rewardXp: 40,
     };
 };

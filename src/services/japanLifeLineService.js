@@ -81,28 +81,40 @@ export const buildNpcLineThreads = (gameState = {}) => {
             id: `tc_2_${day}`,
             sender: 'npc',
             time: '02:00',
-            ja: shift.clockedOutAt
-                ? `朝刊お疲れ様！${shift.clockedOutAt}退勤確認したよ。14:30からの夕刊シフトも待ってるぞ！`
-                : shift.preppedPapers
-                    ? '7紙の部数準備＆折り込みバッチリだね！スーパーカブに積んで12軒の配達頼むぞ！'
-                    : shift.busuPrepared
-                        ? (isRainy
-                            ? '部数準備OK！今日は雨だから丁合機でチラシ折り込みのあとに必ずビニール包装してね！'
-                            : '部数準備OK！今日は晴れだから雨袋は不要！丁合機でチラシ折り込みだけ済ませよう！')
-                        : shift.clockedInAt
-                            ? '出勤打刻確認したよ！まず作業台で部数表どおりに7紙の新聞を準備してくれ！'
-                            : '販売所に着いたら、まずタイムカードで「出勤」を押してから準備を始めてくれよ！',
-            vi: shift.clockedOutAt
-                ? `Vất vả ca sáng rồi! Chú đã duyệt giờ tan ca ${shift.clockedOutAt}. 14:30 chiều nhớ qua làm ca báo chiều (夕刊) nhé!`
-                : shift.preppedPapers
-                    ? 'Chuẩn bị xong báo rồi! Bê báo ra chất lên Honda Super Cub đi giao 12 hộ nha!'
-                    : shift.busuPrepared
-                        ? (isRainy
-                            ? 'Đủ 7 đầu báo rồi! Hôm nay trời MƯA 🌧️ nên lồng tờ rơi xong nhớ bọc nilong mưa nhé!'
-                            : 'Đủ 7 đầu báo rồi! Hôm nay trời TẠNH RÁO ☀️ nên chỉ cần chạy máy lồng tờ rơi, không cần bọc nilong!')
-                        : shift.clockedInAt
-                            ? 'Đã nhận chấm công vào ca! Hãy qua Bàn Bộ Số chia đủ 7 đầu báo trước nhé!'
-                            : 'Tới tiệm báo nhớ bấm thẻ Chấm Công (出勤) trước rồi mới chuẩn bị báo nhé!',
+            ja: shift.yukanClockedOutAt
+                ? '朝夕刊お疲れ様！16:00以降の自由時間、大阪を楽しんで勉強も頑張ってな！'
+                : shift.clockedOutAt
+                    ? (!shift.nappedMorning
+                        ? `朝刊お疲れ様！${shift.clockedOutAt}退勤確認したよ。部屋で2時間仮眠して、9時の学校と14:00の夕刊に備えてね！`
+                        : '14:00〜16:00の夕刊シフト待ってるぞ！終わったら16時以降は自由時間だ！')
+                    : shift.deliveredAll
+                        ? '12軒完配お疲れ様！すぐ販売所に戻ってタイムカードで「退勤」を押してくれよ！'
+                        : shift.preppedPapers
+                            ? '7紙の部数準備＆折り込みバッチリだね！スーパーカブに積んで12軒の配達頼むぞ！'
+                            : shift.busuPrepared
+                                ? (isRainy
+                                    ? '部数準備OK！今日は雨だから丁合機でチラシ折り込みのあとに必ずビニール包装してね！'
+                                    : '部数準備OK！今日は晴れだから雨袋は不要！丁合機でチラシ折り込みだけ済ませよう！')
+                                : shift.clockedInAt
+                                    ? '出勤打刻確認したよ！まず作業台で部数表どおりに7紙の新聞を準備してくれ！'
+                                    : '販売所に着いたら、まずタイムカードで「出勤」を押してから準備を始めてくれよ！',
+            vi: shift.yukanClockedOutAt
+                ? 'Tuyệt vời, xong cả ca sáng & ca chiều rồi! Từ 16:00 thoải mái tham gia hoạt động ở Osaka & ôn SRS nhé!'
+                : shift.clockedOutAt
+                    ? (!shift.nappedMorning
+                        ? `Vất vả ca sáng rồi! Chú đã duyệt tan ca ${shift.clockedOutAt}. Về phòng ngủ bù 2 tiếng rồi đi học 09:00 & ca chiều 14:00 nhé!`
+                        : 'Chú chờ ca báo chiều (夕刊 14:00–16:00) nhé! Xong 16:00 là mở giờ tự do rồi!')
+                    : shift.deliveredAll
+                        ? 'Giao xong 12/12 rồi! Quay về Tiệm Báo bấm thẻ Chấm công tan ca (退勤) nhận lương sáng ngay nhé!'
+                        : shift.preppedPapers
+                            ? 'Chuẩn bị xong báo rồi! Bê báo ra chất lên Honda Super Cub đi giao 12 hộ nha!'
+                            : shift.busuPrepared
+                                ? (isRainy
+                                    ? 'Đủ 7 đầu báo rồi! Hôm nay trời MƯA 🌧️ nên lồng tờ rơi xong nhớ bọc nilong mưa nhé!'
+                                    : 'Đủ 7 đầu báo rồi! Hôm nay trời TẠNH RÁO ☀️ nên chỉ cần chạy máy lồng tờ rơi, không cần bọc nilong!')
+                                : shift.clockedInAt
+                                    ? 'Đã nhận chấm công vào ca! Hãy qua Bàn Bộ Số chia đủ 7 đầu báo trước nhé!'
+                                    : 'Tới tiệm báo nhớ bấm thẻ Chấm Công (出勤) trước rồi mới chuẩn bị báo nhé!',
         },
     ];
 

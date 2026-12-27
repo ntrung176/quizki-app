@@ -53,7 +53,6 @@ const AsahiDeliveryHud = ({
 }) => {
     const [selectedPaperId, setSelectedPaperId] = useState('asahi');
     const [withFlyers, setWithFlyers] = useState(true);
-    const [withRainWrap, setWithRainWrap] = useState(true);
     const [feedback, setFeedback] = useState(null);
     const [savingFront, setSavingFront] = useState(null);
     const [showStockBag, setShowStockBag] = useState(false);
@@ -88,13 +87,12 @@ const AsahiDeliveryHud = ({
         }
         setSelectedPaperId('asahi');
         setWithFlyers(true);
-        setWithRainWrap(Boolean(isRainyDay && activeStop.isRainy));
         setFeedback(null);
         if (soundEnabled) {
             if (activeStop.hasDog) playDogBarkSfx();
             if (activeStop.voiceJa) playGameAiVoice(activeStop.voiceJa, 'male');
         }
-    }, [activeStop?.id, isRainyDay, soundEnabled]);
+    }, [activeStop?.id, soundEnabled]);
 
     const handleAttemptAction = (actionType) => {
         if (!activeStop || feedback) return;
@@ -131,16 +129,6 @@ const AsahiDeliveryHud = ({
                             : 'Hòm thư dán rõ 【チラシ不要】 — không được nhét tờ quảng cáo!'
                     );
                 }
-                const needRainWrap = Boolean(isRainyDay && exp.rainWrap);
-                if (withRainWrap !== needRainWrap) {
-                    mistakes.push(
-                        needRainWrap
-                            ? 'Trời đang MƯA! Phải bọc túi nilong (雨袋) kẻo báo ướt!'
-                            : (isRainyDay
-                                ? 'Hòm thư chung cư có mái che (屋根あり) — không cần bọc túi nilong!'
-                                : '☀️ Hôm nay trời tạnh ráo không mưa — hãy TẮT bọc nilong cho đỡ tốn túi nhé!')
-                    );
-                }
             }
         }
 
@@ -162,7 +150,7 @@ const AsahiDeliveryHud = ({
                 perfect: true,
                 usedPaperId: actionType === 'skip_tome' ? null : selectedPaperId,
                 usedPapers: actionType === 'skip_tome' ? 0 : 1,
-                wrappedRain: withRainWrap,
+                wrappedRain: Boolean(isRainyDay),
                 withFlyers,
                 paperCount: actionType === 'skip_tome' ? 0 : 1,
             });
@@ -197,7 +185,7 @@ const AsahiDeliveryHud = ({
             <div className="absolute top-12 sm:top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-wrap justify-center max-w-[96vw]">
                 <div className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-2xl bg-slate-950/90 backdrop-blur-md border border-sky-400/50 text-white shadow-xl flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-black">
                     <span className="text-amber-300 font-mono">0{clockH}:{clockM}</span>
-                    <span title={isRainyDay ? 'Hôm nay trời mưa (cần bọc nilong)' : 'Hôm nay trời tạnh ráo (không cần bọc nilong)'}>
+                    <span title={isRainyDay ? 'Hôm nay trời mưa (báo đã bọc nilong sẵn tại tiệm)' : 'Hôm nay trời tạnh ráo'}>
                         {isRainyDay ? '🌧️' : '☀️'}
                     </span>
                     <span className="text-slate-600">|</span>
@@ -248,7 +236,7 @@ const AsahiDeliveryHud = ({
                         onClick={onOpenClockOut || onResetShift}
                         className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 border-b-3 border-emerald-700 text-white text-[11px] font-black inline-flex items-center gap-1 shadow-lg cursor-pointer animate-pulse"
                     >
-                        <span>🕒 完配 12/12! Chấm tan ca nhận lương</span>
+                        <span>🛵 完配 12/12! Về tiệm chấm công tan ca</span>
                     </button>
                 )}
             </div>
@@ -535,7 +523,7 @@ const AsahiDeliveryHud = ({
                             className="px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-2 border-b-4 border-emerald-700 text-white text-xs font-black shadow-xl flex items-center gap-2 cursor-pointer active:translate-y-0.5"
                         >
                             <CheckCircle2 className="w-4 h-4 text-amber-300" />
-                            <span>🎉 完配 12/12! Chọn về tiệm chấm công liền hay cắn giờ & nhận lương ngày!</span>
+                            <span>🛵 完配 12/12! Chạy về Tiệm Báo ASAHI chấm công tan ca (退勤)!</span>
                         </button>
                     )}
 
@@ -586,7 +574,7 @@ const AsahiDeliveryHud = ({
                                     </span>
                                 </div>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
-                                    {activeStop.district} • {isRainyDay ? (activeStop.isRainy ? '🌧️ Trời đang mưa (Cần bọc nilong!)' : '🏠 Có mái che (Không cần bọc nilong)') : '☀️ Trời tạnh ráo (Không cần bọc nilong)'}
+                                    {activeStop.district} • {isRainyDay ? '🌧️ Trời mưa (báo đã bọc nilong sẵn tại tiệm)' : '☀️ Trời tạnh ráo'}
                                 </p>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
@@ -649,32 +637,18 @@ const AsahiDeliveryHud = ({
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-1.5">
-                                    <button
-                                        type="button"
-                                        onClick={() => { setWithFlyers((v) => !v); setFeedback(null); if (soundEnabled) playNewspaperRustleSfx(); }}
-                                        className={`px-3 py-2 rounded-xl border-2 border-b-3 text-xs font-black flex items-center justify-between cursor-pointer active:translate-y-0.5 ${
-                                            withFlyers
-                                                ? 'bg-orange-500 border-orange-700 text-white'
-                                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
-                                        }`}
-                                    >
-                                        <span>🏷️ Kẹp tờ rơi</span>
-                                        <span>{withFlyers ? 'BẬT ✓' : 'TẮT'}</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => { setWithRainWrap((v) => !v); setFeedback(null); if (soundEnabled) playNewspaperRustleSfx(); }}
-                                        className={`px-3 py-2 rounded-xl border-2 border-b-3 text-xs font-black flex items-center justify-between cursor-pointer active:translate-y-0.5 ${
-                                            withRainWrap
-                                                ? 'bg-cyan-600 border-cyan-800 text-white'
-                                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
-                                        }`}
-                                    >
-                                        <span>💧 Bọc nilong</span>
-                                        <span>{withRainWrap ? 'BẬT ✓' : 'TẮT'}</span>
-                                    </button>
-                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => { setWithFlyers((v) => !v); setFeedback(null); if (soundEnabled) playNewspaperRustleSfx(); }}
+                                    className={`w-full px-3 py-2 rounded-xl border-2 border-b-3 text-xs font-black flex items-center justify-between cursor-pointer active:translate-y-0.5 ${
+                                        withFlyers
+                                            ? 'bg-orange-500 border-orange-700 text-white'
+                                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                                    }`}
+                                >
+                                    <span>🏷️ Kẹp tờ rơi quảng cáo (折り込みチラシ)</span>
+                                    <span>{withFlyers ? 'BẬT ✓' : 'TẮT (チラシ不要)'}</span>
+                                </button>
                             </div>
                         )}
 

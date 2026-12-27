@@ -14,6 +14,11 @@ import {
     getDayStory,
     HOTSPOT_EXPERIENCE_COSTS,
     checkHotspotPrerequisite,
+    checkZoneAccessBySchedule,
+    getEffectiveDailyClock,
+    formatGameClock,
+    UTILITY_BILLS_CATALOG,
+    isBillPaidForCycle,
     SEQUENCED_NEXT_HOTSPOT,
     getBillingCycle,
     INITIAL_JAPAN_YEN,
@@ -253,6 +258,19 @@ const JapanLifeScreen = ({
     const dailyPlan = useMemo(() => buildDailyPacedPlan(gameState), [gameState]);
     const isRainyDay = Boolean(gameState.dailyShift?.isRainy);
     const dayStory = useMemo(() => getDayStory(gameState.day || 1, isRainyDay), [gameState.day, isRainyDay]);
+    const effectiveClockMins = useMemo(() => getEffectiveDailyClock(gameState), [gameState]);
+    const gameClockStr = formatGameClock(effectiveClockMins);
+    const effectiveSkyTimeOfDay = useMemo(() => {
+        if (timeOfDay !== 'auto') return timeOfDay;
+        if (effectiveClockMins < 360) return 'night';
+        if (effectiveClockMins < 840) return 'morning';
+        if (effectiveClockMins < 1080) return 'sunset';
+        return 'night';
+    }, [timeOfDay, effectiveClockMins]);
+    const unpaidBillsCount = useMemo(
+        () => UTILITY_BILLS_CATALOG.filter((b) => !isBillPaidForCycle(gameState.utilityBillsPaid || {}, b.id, gameState.day || 1)).length,
+        [gameState.utilityBillsPaid, gameState.day]
+    );
     const lineUnreadCount = useMemo(() => getLinePendingBadgeCount(gameState), [gameState]);
     const localMpUid = useMemo(() => getLocalMultiplayerId(userId), [userId]);
     const isCarryingPapersInShop = activeZone.id === 'asahi_shop' && Boolean(
@@ -323,18 +341,24 @@ const JapanLifeScreen = ({
         deliveredStopsRef.current = deliveredStopsMap;
     }, [deliveredStopsMap]);
 
-    // Auto-walk character to Step 1 (Timecard) when entering Tiệm Báo ASAHI for a fresh shift!
+    // Auto-walk character to Timecard when entering Tiệm Báo ASAHI for Punch-In (02:15), Punch-Out (05:30), or Yukan (14:00)!
     useEffect(() => {
         if (screenMode !== 'world') return;
-        if (activeZone.id === 'asahi_shop' && !gameState.dailyShift?.clockedInAt && !activeTimecard && !activeAsahiPrep && !activeHotspot) {
+        const sh = gameState.dailyShift || {};
+        const needsTimecard = activeZone.id === 'asahi_shop' && (
+            !sh.clockedInAt
+            || (sh.deliveredAll && !sh.clockedOutAt)
+            || (sh.clockedOutAt && sh.nappedMorning && sh.attendedSchool && (sh.ateLunchToday || sh.cookedToday) && !sh.yukanClockedOutAt)
+        );
+        if (needsTimecard && !activeTimecard && !activeAsahiPrep && !activeHotspot) {
             const t = setTimeout(() => {
                 setAutoWalkRequest({ hotspotId: 'asahi_timecard', seq: Date.now() });
-            }, 460);
+            }, 420);
             return () => clearTimeout(t);
         }
         return undefined;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [screenMode, activeZone.id]);
+    }, [screenMode, activeZone.id, gameState.dailyShift?.deliveredAll, gameState.dailyShift?.clockedOutAt]);
 
     const handleAddLineFriend = useCallback((player) => {
         if (!player?.uid) return;
@@ -544,6 +568,7 @@ const JapanLifeScreen = ({
                 ...(prev.dailyShift || createFreshDailyShift(prev.day || 1)),
                 day: prev.day || 1,
                 clockedInAt: '02:15',
+                clockMinutes: 135,
             },
         }));
         showToast('🕒 Đã chấm công 02:15 (出勤)! Nhân vật đang tự đi tới Bàn Bộ Số chuẩn bị 7 đầu báo...', 'success');
@@ -564,6 +589,7 @@ const JapanLifeScreen = ({
             dailyShift: {
                 ...(prev.dailyShift || createFreshDailyShift(prev.day || 1)),
                 clockedOutAt: payroll.clockOut,
+                clockMinutes: 330, // 05:30 AM -> ready to go home & nap 2 hours (06:00 -> 08:00)!
                 postShiftChoice: choice?.id || 'return_immediately',
                 wasCaughtMilking: Boolean(wasCaught),
                 lastPayroll: payroll,
@@ -573,11 +599,31 @@ const JapanLifeScreen = ({
         if (awardXP) awardXP(wasCaught ? 12 : 35, 'kaiwa');
         showToast(
             wasCaught
-                ? `⚠️ Bị phát hiện cắn giờ! Nhận lương Ngày ${payroll.day}: +¥${payroll.netSalaryYen.toLocaleString()} (đã trừ phạt).`
-                : `💴 Đã nhận lương Ngày ${payroll.day}: +¥${payroll.netSalaryYen.toLocaleString()} vào ví!`,
+                ? `⚠️ Bị phát hiện cắn giờ! Nhận +¥${payroll.netSalaryYen.toLocaleString()}. Giờ về Phòng trọ ngủ bù 2 tiếng (06:00 → 08:00) nhé!`
+                : `💴 05:30 Nhận lương ca sáng +¥${payroll.netSalaryYen.toLocaleString()}! Bước tiếp theo: Về Phòng trọ ngủ bù 2 tiếng (→ 08:00)!`,
             wasCaught ? 'warning' : 'success'
         );
     }, [commitGameState, awardXP]);
+
+    const handleConfirmMorningNap = useCallback(() => {
+        setActiveSleepModal(false);
+        const needTrash = !gameState.dailyShift?.trashDoneToday;
+        commitGameState((prev) => ({
+            ...prev,
+            energy: Math.min(MAX_ENERGY, (prev.energy ?? 6) + 4),
+            dailyShift: {
+                ...(prev.dailyShift || createFreshDailyShift(prev.day || 1)),
+                nappedMorning: true,
+                clockMinutes: 480, // 08:00 AM -> Garbage cutoff 08:30 & School 09:00!
+            },
+        }));
+        showToast(
+            needTrash
+                ? '⏰ 08:00 Dậy rồi (+4 Thể lực)! Nhớ mang rác ra sân trước 08:30 rồi 09:00 đến Trường Nhật Ngữ Hikari nhé!'
+                : '⏰ 08:00 Dậy rồi (+4 Thể lực)! Đến giờ đi học Trường Nhật Ngữ Hikari (09:00 → 12:30) rồi!',
+            'success'
+        );
+    }, [gameState.dailyShift?.trashDoneToday, commitGameState]);
 
     const handleConfirmSleep = useCallback((bedtimeChoice) => {
         const nextDay = (gameState.day || 1) + 1;
@@ -602,48 +648,61 @@ const JapanLifeScreen = ({
 
     const handleFinishCook = useCallback((recipe) => {
         if (!recipe) return;
-        commitGameState((prev) => ({
-            ...prev,
-            yen: Math.max(0, (prev.yen || 0) - recipe.costYen),
-            energy: Math.min(MAX_ENERGY, (prev.energy ?? MAX_ENERGY) + (recipe.energyRestore || 5)),
-            stars: (prev.stars || 0) + 1,
-            completedHotspots: { ...(prev.completedHotspots || {}), apt_kitchen_cook: true },
-            dailyShift: {
-                ...(prev.dailyShift || createFreshDailyShift(prev.day || 1)),
-                cookedToday: true,
-            },
-        }));
+        commitGameState((prev) => {
+            const curShift = prev.dailyShift || createFreshDailyShift(prev.day || 1);
+            return {
+                ...prev,
+                yen: Math.max(0, (prev.yen || 0) - recipe.costYen),
+                energy: Math.min(MAX_ENERGY, (prev.energy ?? MAX_ENERGY) + (recipe.energyRestore || 5)),
+                stars: (prev.stars || 0) + 1,
+                completedHotspots: { ...(prev.completedHotspots || {}), apt_kitchen_cook: true },
+                dailyShift: {
+                    ...curShift,
+                    cookedToday: true,
+                    ateLunchToday: true,
+                    clockMinutes: Math.max(curShift.clockMinutes || 750, 830), // 13:50 -> ready for 14:00 Yukan!
+                },
+            };
+        });
         if (awardXP) awardXP(12, 'kaiwa');
-        showToast(`🍳 Đã tự nấu ${recipe.name} (-¥${recipe.costYen}) & hồi +${recipe.energyRestore} Thể lực!`, 'success');
+        showToast(`🍳 13:50 Đã tự nấu ${recipe.name} (-¥${recipe.costYen}, +${recipe.energyRestore} Thể lực)! Tới giờ Ca Báo Chiều (14:00 → 16:00) tại Tiệm Báo ASAHI!`, 'success');
     }, [commitGameState, awardXP]);
 
     const handlePunchInYukan = useCallback(() => {
-        commitGameState((prev) => ({
-            ...prev,
-            dailyShift: {
-                ...(prev.dailyShift || createFreshDailyShift(prev.day || 1)),
-                yukanClockedInAt: '14:30',
-            },
-        }));
-        showToast('🌇 Đã chấm công Ca Báo Chiều (夕刊 14:30)! Giao nhanh 5 hộ nhận lương chiều nào!', 'info');
+        commitGameState((prev) => {
+            const curShift = prev.dailyShift || createFreshDailyShift(prev.day || 1);
+            return {
+                ...prev,
+                dailyShift: {
+                    ...curShift,
+                    yukanClockedInAt: '14:00',
+                    clockMinutes: Math.max(curShift.clockMinutes || 840, 840), // 14:00
+                },
+            };
+        });
+        showToast('🌇 Đã chấm công Ca Báo Chiều (夕刊 14:00 → 16:00)! Giao nhanh 5 hộ nhận lương chiều & mở giờ tự do nhé!', 'info');
     }, [commitGameState]);
 
     const handleCompleteYukanWithPayroll = useCallback((payroll) => {
         if (!payroll) return;
-        commitGameState((prev) => ({
-            ...prev,
-            yen: (prev.yen || 0) + (payroll.netSalaryYen || 0),
-            stars: (prev.stars || 0) + 2,
-            fluency: (prev.fluency || 0) + 12,
-            dailyShift: {
-                ...(prev.dailyShift || createFreshDailyShift(prev.day || 1)),
-                yukanClockedOutAt: payroll.clockOut,
-                yukanPayroll: payroll,
-            },
-            payrollHistory: [...(prev.payrollHistory || []), payroll].slice(-30),
-        }));
+        commitGameState((prev) => {
+            const curShift = prev.dailyShift || createFreshDailyShift(prev.day || 1);
+            return {
+                ...prev,
+                yen: (prev.yen || 0) + (payroll.netSalaryYen || 0),
+                stars: (prev.stars || 0) + 2,
+                fluency: (prev.fluency || 0) + 12,
+                dailyShift: {
+                    ...curShift,
+                    yukanClockedOutAt: payroll.clockOut || '16:00',
+                    clockMinutes: Math.max(curShift.clockMinutes || 960, 960), // 16:00 -> FREE TIME UNLOCKED!
+                    yukanPayroll: payroll,
+                },
+                payrollHistory: [...(prev.payrollHistory || []), payroll].slice(-30),
+            };
+        });
         if (awardXP) awardXP(25, 'kaiwa');
-        showToast(`🌇 Nhận lương Ca Báo Chiều (夕刊): +¥${payroll.netSalaryYen.toLocaleString()} vào ví!`, 'success');
+        showToast(`🌆 16:00 Tan ca chiều (+¥${payroll.netSalaryYen.toLocaleString()})! Giờ tự do rồi — đi Starbucks, đóng hóa đơn Konbini, dạo Dōtonbori hay ôn SRS thoải mái!`, 'success');
     }, [commitGameState, awardXP]);
 
     const handleCompleteSchoolClass = useCallback(({ subject, level, studyDay, score, total }) => {
@@ -665,14 +724,15 @@ const JapanLifeScreen = ({
                     ...curShift,
                     attendedSchool: true,
                     schoolLessonsToday: (curShift.schoolLessonsToday || 0) + 1,
+                    clockMinutes: Math.max(curShift.clockMinutes || 540, 750), // 12:30 -> Lunch time!
                 },
             };
         });
         if (awardXP) awardXP(28, 'kaiwa');
         showToast(
             subject === 'srs'
-                ? `🏫 Hoàn thành Tiết Ôn Tập SRS tại lớp (${score} thẻ Kanji/Từ/Ngữ pháp) • +★3 & +28 XP!`
-                : `🏫 Hoàn thành tiết ${subject.toUpperCase()} (${level} • Ngày ${studyDay}: ${score}/${total}) • +★3 & +28 XP!`,
+                ? `🏫 12:30 Xong Tiết Ôn Tập SRS (${score} thẻ)! Về Phòng trọ ăn cơm trưa trước ca chiều 14:00 nhé!`
+                : `🏫 12:30 Tan lớp ${subject.toUpperCase()} (${level} • ${score}/${total})! Về Phòng trọ ăn cơm trưa nạp năng lượng trước ca chiều 14:00 nhé!`,
             'success'
         );
         const nextSchoolHs = SEQUENCED_NEXT_HOTSPOT[hsId];
@@ -836,20 +896,23 @@ const JapanLifeScreen = ({
         const doneCount = ASAHI_DELIVERY_STOPS.filter((s) => Boolean(nextMap[s.id])).length;
         const justCompletedAll = doneCount >= ASAHI_DELIVERY_STOPS.length && !prevMap[stop.id];
 
-        commitGameState((gs) => ({
-            ...gs,
-            stars: (gs.stars || 0) + (justCompletedAll ? 6 : 1),
-            fluency: (gs.fluency || 0) + (justCompletedAll ? 30 : 8),
-            asahiShiftCompleted: gs.asahiShiftCompleted || justCompletedAll,
-            dailyShift: {
-                ...(gs.dailyShift || createFreshDailyShift(gs.day || 1)),
-                deliveredAll: (gs.dailyShift?.deliveredAll || false) || justCompletedAll,
-            },
-        }));
+        commitGameState((gs) => {
+            const curShift = gs.dailyShift || createFreshDailyShift(gs.day || 1);
+            return {
+                ...gs,
+                stars: (gs.stars || 0) + (justCompletedAll ? 6 : 1),
+                fluency: (gs.fluency || 0) + (justCompletedAll ? 30 : 8),
+                asahiShiftCompleted: gs.asahiShiftCompleted || justCompletedAll,
+                dailyShift: {
+                    ...curShift,
+                    deliveredAll: (curShift.deliveredAll || false) || justCompletedAll,
+                    clockMinutes: justCompletedAll ? Math.max(curShift.clockMinutes || 180, 285) : Math.max(curShift.clockMinutes || 180, 185 + doneCount * 8),
+                },
+            };
+        });
         if (awardXP) awardXP(justCompletedAll ? 30 : 8, 'kaiwa');
         if (justCompletedAll) {
-            showToast('🎉 完配 12/12! Hãy chọn về tiệm chấm công tan ca ngay hoặc cắn giờ để tính lương ngày!', 'success');
-            setTimeout(() => setActiveTimecard(true), 700);
+            showToast('🎉 完配 12/12! Bấm "Về tiệm chấm công tan ca" để quay về Tiệm Báo ASAHI chấm 退勤 & nhận lương sáng!', 'success');
         }
     }, [commitGameState, awardXP]);
 
@@ -859,7 +922,7 @@ const JapanLifeScreen = ({
         setNewspaperThrowEvent({
             seq: Date.now(),
             toPos: stop.mailboxPos,
-            wrappedRain: Boolean(isRainyDay && stop.stopKind === 'mansion_stairs'),
+            wrappedRain: Boolean(isRainyDay),
             withFlyers: true,
             count: 2,
         });
@@ -878,20 +941,23 @@ const JapanLifeScreen = ({
         const doneCount = ASAHI_DELIVERY_STOPS.filter((s) => Boolean(nextMap[s.id])).length;
         const justCompletedAll = doneCount >= ASAHI_DELIVERY_STOPS.length && !prevMap[stop.id];
 
-        commitGameState((gs) => ({
-            ...gs,
-            stars: (gs.stars || 0) + (justCompletedAll ? 6 : 2),
-            fluency: (gs.fluency || 0) + (justCompletedAll ? 30 : 16),
-            asahiShiftCompleted: gs.asahiShiftCompleted || justCompletedAll,
-            dailyShift: {
-                ...(gs.dailyShift || createFreshDailyShift(gs.day || 1)),
-                deliveredAll: (gs.dailyShift?.deliveredAll || false) || justCompletedAll,
-            },
-        }));
+        commitGameState((gs) => {
+            const curShift = gs.dailyShift || createFreshDailyShift(gs.day || 1);
+            return {
+                ...gs,
+                stars: (gs.stars || 0) + (justCompletedAll ? 6 : 2),
+                fluency: (gs.fluency || 0) + (justCompletedAll ? 30 : 16),
+                asahiShiftCompleted: gs.asahiShiftCompleted || justCompletedAll,
+                dailyShift: {
+                    ...curShift,
+                    deliveredAll: (curShift.deliveredAll || false) || justCompletedAll,
+                    clockMinutes: justCompletedAll ? Math.max(curShift.clockMinutes || 180, 285) : Math.max(curShift.clockMinutes || 180, 185 + doneCount * 8),
+                },
+            };
+        });
         if (awardXP) awardXP(justCompletedAll ? 30 : 16, 'kaiwa');
         if (justCompletedAll) {
-            showToast('🎉 完配 12/12! Bấm chọn kết thúc ca để chấm công tan ca & nhận lương ngày!', 'success');
-            setTimeout(() => setActiveTimecard(true), 700);
+            showToast('🎉 完配 12/12! Bấm "Về tiệm chấm công tan ca" để quay về Tiệm Báo ASAHI bấm 退勤 nhận lương sáng!', 'success');
         } else {
             showToast(`🏢 Đã giao xong toàn bộ tòa ${stop.houseName}! (+★2)`, 'success');
         }
@@ -1050,6 +1116,13 @@ const JapanLifeScreen = ({
                 return;
             }
         }
+        // Logical Daily Schedule Gate: Leisure zones unlock freely after 16:00 (post-Yukan shift!)
+        const scheduleCheck = checkZoneAccessBySchedule(zoneId, gameState);
+        if (!scheduleCheck.allowed) {
+            if (soundEnabled) sfxFailThud();
+            showToast(scheduleCheck.reason, 'warning');
+            return;
+        }
         stopGameAiVoice();
         setSeatedSpot(null);
         setActiveHotspot(null);
@@ -1152,6 +1225,7 @@ const JapanLifeScreen = ({
                     dailyShift: {
                         ...(prev.dailyShift || createFreshDailyShift(prev.day || 1)),
                         loadedOntoCub: true,
+                        clockMinutes: Math.max(prev.dailyShift?.clockMinutes || 165, 180), // 03:00 departure!
                     },
                 }));
                 showToast('🛵 Đã chất đủ báo lên giỏ Honda Super Cub! Khởi hành ra Khu Phố Phát Báo Osaka...', 'success');
@@ -1187,10 +1261,12 @@ const JapanLifeScreen = ({
         commitGameState((prev) => {
             const curShift = prev.dailyShift || createFreshDailyShift(prev.day || 1);
             const nextShift = stageCompleted === 'busu'
-                ? { ...curShift, busuPrepared: true }
+                ? { ...curShift, busuPrepared: true, clockMinutes: Math.max(curShift.clockMinutes || 135, 150) }
                 : (stageCompleted === 'orikomi' || preparedStock)
-                    ? { ...curShift, busuPrepared: true, preppedPapers: true }
-                    : curShift;
+                    ? { ...curShift, busuPrepared: true, preppedPapers: true, clockMinutes: Math.max(curShift.clockMinutes || 150, 165) }
+                    : (hotspot.id === 'kb_bento_shelf' && curShift.attendedSchool)
+                        ? { ...curShift, ateLunchToday: true, clockMinutes: Math.max(curShift.clockMinutes || 750, 830) }
+                        : curShift;
             return {
                 ...prev,
                 yen: canSpend ? Math.max(0, (prev.yen || 0) - spendInfo.costYen) : (prev.yen || 0),
@@ -1262,16 +1338,27 @@ const JapanLifeScreen = ({
 
     const handleBuyShopItem = (item) => {
         if ((gameState.yen || 0) < item.price) {
-            showToast('Chưa đủ tiền Yên! Hãy hoàn thành nhiệm vụ 3D hoặc Ôn SRS để kiếm thêm nhé.', 'warning');
+            showToast('Chưa đủ tiền Yên! Hãy hoàn thành ca làm báo để kiếm thêm lương nhé.', 'warning');
             return;
         }
         if (soundEnabled) sfxGoldClink();
-        commitGameState((prev) => ({
-            ...prev,
-            yen: Math.max(0, (prev.yen || 0) - item.price),
-            fluency: (prev.fluency || 0) + (item.fluencyGain || 0),
-            inventory: { ...prev.inventory, [item.id]: (prev.inventory?.[item.id] || 0) + 1 },
-        }));
+        const isMealItem = item.type === 'energy' || item.type === 'energy_fluency' || item.type === 'full_energy';
+        commitGameState((prev) => {
+            const curShift = prev.dailyShift || createFreshDailyShift(prev.day || 1);
+            const countsAsLunch = isMealItem && curShift.attendedSchool && !curShift.ateLunchToday;
+            return {
+                ...prev,
+                yen: Math.max(0, (prev.yen || 0) - item.price),
+                energy: item.type === 'full_energy'
+                    ? MAX_ENERGY
+                    : Math.min(MAX_ENERGY, (prev.energy ?? MAX_ENERGY) + (item.energyGain || 0)),
+                fluency: (prev.fluency || 0) + (item.fluencyGain || 0),
+                inventory: { ...prev.inventory, [item.id]: (prev.inventory?.[item.id] || 0) + 1 },
+                dailyShift: countsAsLunch
+                    ? { ...curShift, ateLunchToday: true, clockMinutes: Math.max(curShift.clockMinutes || 750, 830) }
+                    : curShift,
+            };
+        });
         showToast(`Đã mua ${item.icon} ${item.name}!`, 'success');
     };
 
@@ -1408,7 +1495,7 @@ const JapanLifeScreen = ({
                 zone={activeZone}
                 character={gameState.character}
                 cameraMode={cameraMode}
-                timeOfDay={timeOfDay}
+                timeOfDay={effectiveSkyTimeOfDay}
                 graphicsPresetId={graphicsSettings.presetId}
                 showFps={graphicsSettings.showFps}
                 soundEnabled={soundEnabled}
@@ -1458,10 +1545,11 @@ const JapanLifeScreen = ({
                     <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap pointer-events-auto">
                         <span
                             className="px-2 py-1 rounded-xl bg-sky-600/95 border border-sky-300/60 text-[10px] sm:text-[11px] font-black text-white shadow-sm inline-flex items-center gap-1 whitespace-nowrap"
-                            title={`${dayStory.title} • ${dayStory.weatherLabel}`}
+                            title={`${dayStory.title} • ${gameClockStr} • ${dayStory.weatherLabel}`}
                         >
                             <Calendar className="w-3 h-3 text-amber-300 shrink-0" />
                             <span>N{gameState.day || 1} ({dayStory.weekdayJa})</span>
+                            <span className="font-mono text-amber-200">{gameClockStr}</span>
                             <span>{isRainyDay ? '🌧️' : '☀️'}</span>
                         </span>
                         <span className="px-2 py-1 rounded-xl bg-amber-50/95 dark:bg-slate-900/95 border border-amber-300 dark:border-amber-700 text-[10px] sm:text-[11px] font-mono font-black text-amber-700 dark:text-amber-300 shadow-sm whitespace-nowrap">
@@ -1780,7 +1868,11 @@ const JapanLifeScreen = ({
                         showToast(`🚚 Đã nạp đầy ${getTotalBusuCount(SHIFT_BUSU_SHEET)} tờ (7 đầu báo Nhật) vào giỏ xe Super Cub!`, 'success');
                     }}
                     onResetShift={handleAdvanceNextDay}
-                    onOpenClockOut={() => setActiveTimecard(true)}
+                    onOpenClockOut={() => {
+                        showToast('🛵 Đang chạy xe quay về Tiệm Báo ASAHI để chấm công tan ca (退勤)!', 'info');
+                        handleSwitchZone('asahi_shop');
+                        setTimeout(() => setAutoWalkRequest({ hotspotId: 'asahi_timecard', seq: Date.now() }), 360);
+                    }}
                     onSaveSingleVocab={handleSaveSingleVocab}
                 />
             )}
@@ -1831,6 +1923,21 @@ const JapanLifeScreen = ({
                         setActiveTimecard(false);
                         handleSwitchZone('asahi_route');
                     }}
+                    onGoHomeNap={() => {
+                        setActiveTimecard(false);
+                        handleSwitchZone('apartment');
+                        setTimeout(() => setAutoWalkRequest({ hotspotId: 'apt_bed_sleep', seq: Date.now() }), 360);
+                    }}
+                    onGoSchool={() => {
+                        setActiveTimecard(false);
+                        handleSwitchZone('school');
+                        setTimeout(() => setAutoWalkRequest({ hotspotId: 'school_srs_corner', seq: Date.now() }), 360);
+                    }}
+                    onGoLunch={() => {
+                        setActiveTimecard(false);
+                        handleSwitchZone('apartment');
+                        setTimeout(() => setAutoWalkRequest({ hotspotId: 'apt_kitchen_cook', seq: Date.now() }), 360);
+                    }}
                     onSaveSingleVocab={handleSaveSingleVocab}
                     onClose={() => {
                         stopGameAiVoice();
@@ -1856,14 +1963,16 @@ const JapanLifeScreen = ({
                 />
             )}
 
-            {/* INTERACTIVE SLEEP & END-OF-DAY RECAP MODAL (ベッドで寝る → Ngày X+1) */}
+            {/* INTERACTIVE SLEEP MODAL (2-Hour Morning Power Nap 06:00->08:00 OR Night Sleep -> Ngày X+1) */}
             {activeSleepModal && (
                 <JapanSleepModal
                     day={gameState.day || 1}
                     yen={gameState.yen || 0}
                     dailyShift={gameState.dailyShift || {}}
+                    unpaidBillsCount={unpaidBillsCount}
                     soundEnabled={soundEnabled}
                     existingFrontSet={existingFrontSet}
+                    onConfirmMorningNap={handleConfirmMorningNap}
                     onConfirmSleep={handleConfirmSleep}
                     onSaveSingleVocab={handleSaveSingleVocab}
                     onClose={() => {

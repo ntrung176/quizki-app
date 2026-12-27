@@ -420,10 +420,11 @@ export const SEQUENCED_NEXT_HOTSPOT = {
 };
 
 /**
- * Afternoon Newspaper Shift (夕刊配達 14:30 - 16:30) — Faster sunset express shift!
+ * Afternoon Newspaper Shift (夕刊配達 14:00 - 16:00) — Faster afternoon express shift!
+ * After finishing at 16:00, evening Free Time unlocks for all Osaka activities!
  */
 export const YUKAN_AFTERNOON_STOPS = [
-    { id: 'yk_1', name: 'Văn phòng bác Mori (2丁目)', edition: 'nikkei_yukan', hint: 'Chiều nay bác Mori đọc Báo Kinh tế buổi chiều (日経夕刊) để xem chốt phiên chứng khoán Tokyo!' },
+    { id: 'yk_1', name: 'Văn phòng bác Mori (2丁目)', edition: 'nikkei_yukan', hint: 'Chiều nay bác Mori đọc Báo Kinh tế buổi chiều (日経夕刊) để xem chốt phiên chứng khoán!' },
     { id: 'yk_2', name: 'Quán cà phê anh Ito (2丁目)', edition: 'asahi_yukan', hint: 'Quán cà phê chiều đặt 1 tờ Báo chiều Asahi (朝日夕刊) cho khách uống trà đọc!' },
     { id: 'yk_3', name: 'Nhà cụ Yamada (1丁目)', edition: 'asahi_yukan', hint: 'Cụ Yamada đặt trọn gói Sáng + Chiều (朝夕刊セット) — giao 1 tờ 朝日夕刊!' },
     { id: 'yk_4', name: 'Sakura Haitsu P.201', edition: 'tome', hint: '⛔ Phòng 201 đang báo 「止め」(đi du lịch) — KHÔNG giao báo chiều!' },
@@ -431,13 +432,13 @@ export const YUKAN_AFTERNOON_STOPS = [
 ];
 
 export const calculateYukanPayroll = ({ perfectCount = 5, total = 5, dayNumber = 1 }) => {
-    const baseWageYen = Math.round(BASE_HOURLY_WAGE_YEN * 2); // 14:30 - 16:30 (2h × ¥1,350 = ¥2,700)
+    const baseWageYen = Math.round(BASE_HOURLY_WAGE_YEN * 2); // 14:00 - 16:00 (2h × ¥1,350 = ¥2,700)
     const bonusYen = perfectCount >= total ? 300 : 0;
     return {
         day: dayNumber,
         shiftType: 'yukan',
-        clockIn: '14:30',
-        clockOut: '16:30',
+        clockIn: '14:00',
+        clockOut: '16:00',
         workedMinutes: 120,
         hourlyRate: BASE_HOURLY_WAGE_YEN,
         baseWageYen,
@@ -446,6 +447,161 @@ export const calculateYukanPayroll = ({ perfectCount = 5, total = 5, dayNumber =
         perfectCount,
         total,
     };
+};
+
+/**
+ * Authentic 24h Asahi Newspaper Student Daily Clock & Schedule Engine
+ * Day 1: Arrival & Settling in (09:00 -> Airport -> Apartment -> Sleep to Day 2 02:15)
+ * Day 2+: 02:15 Morning Shift -> 05:30 Return to Shop Clock-Out -> 06:00 Nap 2h -> 09:00 School -> 12:30 Lunch -> 14:00 Yukan -> 16:00+ Free Time!
+ */
+export const formatGameClock = (minutes = 135) => {
+    const clamped = ((Math.round(Number(minutes) || 0) % 1440) + 1440) % 1440;
+    const h = String(Math.floor(clamped / 60)).padStart(2, '0');
+    const m = String(clamped % 60).padStart(2, '0');
+    return `${h}:${m}`;
+};
+
+export const getEffectiveDailyClock = (gameState = {}) => {
+    const day = Math.max(1, Number(gameState?.day) || 1);
+    const shift = gameState?.dailyShift || {};
+    if (typeof shift.clockMinutes === 'number' && Number.isFinite(shift.clockMinutes)) {
+        return shift.clockMinutes;
+    }
+    if (shift.yukanClockedOutAt) return 960; // 16:00
+    if (shift.yukanClockedInAt) return 840;  // 14:00
+    if (shift.ateLunchToday || shift.cookedToday) return 830; // 13:50
+    if (shift.attendedSchool) return 750;    // 12:30
+    if (shift.nappedMorning) return 480;     // 08:00
+    if (shift.clockedOutAt) return 330;      // 05:30
+    if (shift.deliveredAll) return 285;      // 04:45
+    if (shift.loadedOntoCub) return 180;     // 03:00
+    if (shift.clockedInAt) return 145;       // 02:25
+    return day === 1 ? 540 : 135;            // Day 1: 09:00, Day 2+: 02:15
+};
+
+export const getRoutinePhase = (gameState = {}) => {
+    const day = Math.max(1, Number(gameState?.day) || 1);
+    const shift = gameState?.dailyShift || {};
+    const completed = gameState?.completedHotspots || {};
+    const clockMins = getEffectiveDailyClock(gameState);
+
+    // Day 1 is Arrival & Orientation Day (unless player explicitly punched in for Asahi early!)
+    if (day === 1 && !shift.clockedInAt) {
+        if (!completed.airport_counter_a4) {
+            return { id: 'day1_arrival', label: 'Nhập cảnh Kansai (KIX)', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'airport', guideHotspotId: 'airport_counter_a4' };
+        }
+        if (!completed.apt_remote) {
+            return { id: 'day1_home', label: 'Nhận phòng trọ Tennoji', clockMins: Math.max(clockMins, 720), clockStr: formatGameClock(Math.max(clockMins, 720)), freeTimeUnlocked: true, guideZoneId: 'apartment', guideHotspotId: 'apt_remote' };
+        }
+        return { id: 'day1_rest', label: 'Nghỉ ngơi chuẩn bị Ca sáng Ngày 2', clockMins: Math.max(clockMins, 1080), clockStr: formatGameClock(Math.max(clockMins, 1080)), freeTimeUnlocked: true, guideZoneId: 'apartment', guideHotspotId: 'apt_bed_sleep' };
+    }
+
+    if (!shift.clockedInAt) {
+        return { id: 'morning_clockin', label: 'Ca sáng: Chấm công 02:15', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'asahi_shop', guideHotspotId: 'asahi_timecard' };
+    }
+    if (!shift.busuPrepared) {
+        return { id: 'morning_busu', label: 'Ca sáng: Kiểm Tờ Bộ Số', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'asahi_shop', guideHotspotId: 'asahi_busu_table' };
+    }
+    if (!shift.preppedPapers) {
+        return { id: 'morning_prep', label: 'Ca sáng: Chạy Máy Lồng Báo', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'asahi_shop', guideHotspotId: 'asahi_orikomi_table' };
+    }
+    if (!shift.loadedOntoCub) {
+        return { id: 'morning_load', label: 'Ca sáng: Chất báo lên Super Cub', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'asahi_shop', guideHotspotId: 'asahi_cub_bike' };
+    }
+    if (!shift.deliveredAll) {
+        return { id: 'morning_deliver', label: 'Ca sáng: Giao 12 điểm 順路帳', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'asahi_route', guideHotspotId: null };
+    }
+    if (!shift.clockedOutAt) {
+        return { id: 'morning_clockout', label: 'Về tiệm chấm công tan ca sáng', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'asahi_shop', guideHotspotId: 'asahi_timecard' };
+    }
+    if (!shift.nappedMorning) {
+        return { id: 'morning_nap', label: 'Về nhà ngủ bù 2 tiếng (→ 08:00)', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'apartment', guideHotspotId: 'apt_bed_sleep' };
+    }
+    if (!shift.attendedSchool) {
+        return { id: 'school_morning', label: 'Học Trường Nhật Ngữ (09:00–12:30)', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'school', guideHotspotId: 'school_kanji_board' };
+    }
+    if (!shift.ateLunchToday && !shift.cookedToday) {
+        return { id: 'lunch_break', label: 'Về phòng ăn cơm trưa (12:30)', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'apartment', guideHotspotId: 'apt_kitchen_cook' };
+    }
+    if (!shift.yukanClockedOutAt) {
+        return { id: 'afternoon_yukan', label: 'Ca Báo Chiều 夕刊 (14:00–16:00)', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: false, guideZoneId: 'asahi_shop', guideHotspotId: 'asahi_timecard' };
+    }
+    return { id: 'free_evening', label: 'Giờ tự do sau 16:00 • Khám phá Osaka', clockMins, clockStr: formatGameClock(clockMins), freeTimeUnlocked: true, guideZoneId: 'cafe', guideHotspotId: null };
+};
+
+const LEISURE_AFTER_16H_ZONES = new Set(['cafe', 'street', 'clinic', 'office', 'matsuri', 'station']);
+
+/**
+ * Enforce realistic daily schedule: Leisure zones unlock freely from 16:00 onwards (after Afternoon Shift),
+ * while Essential routine zones (Asahi Shop, Route, Apartment, School, Trash Yard, Konbini) remain accessible!
+ */
+export const checkZoneAccessBySchedule = (zoneId, gameState = {}) => {
+    const day = Math.max(1, Number(gameState?.day) || 1);
+    const phase = getRoutinePhase(gameState);
+
+    // Day 1 allows station/konbini/apartment/airport/school/asahi_shop cleanly for Arrival storyline
+    if (day === 1) {
+        if (zoneId === 'airport' || zoneId === 'apartment' || zoneId === 'station' || zoneId === 'konbini' || zoneId === 'school' || zoneId === 'asahi_shop' || zoneId === 'trash_yard') {
+            return { allowed: true };
+        }
+    }
+
+    if (LEISURE_AFTER_16H_ZONES.has(zoneId) && !phase.freeTimeUnlocked) {
+        return {
+            allowed: false,
+            reason: `⏰ Hiện là ${phase.clockStr} (${phase.label}) — Các hoạt động tự do sẽ mở từ 16:00 sau khi hết Ca Báo Chiều (14:00–16:00) nhé!`,
+            guideZoneId: phase.guideZoneId,
+            guideHotspotId: phase.guideHotspotId,
+        };
+    }
+    return { allowed: true };
+};
+
+/**
+ * Compute Smart Due Reminders for Utility Bills (every 7-day cycle) & Daily Osaka Garbage!
+ */
+export const getDueReminders = (gameState = {}) => {
+    const day = Math.max(1, Number(gameState?.day) || 1);
+    const shift = gameState?.dailyShift || {};
+    const paidMap = gameState?.utilityBillsPaid || {};
+    const clockMins = getEffectiveDailyClock(gameState);
+    const trashRule = getTodayGarbageRule(day);
+    const unpaidBills = UTILITY_BILLS_CATALOG.filter((b) => !isBillPaidForCycle(paidMap, b.id, day));
+    const reminders = [];
+
+    // 1. Garbage Reminder (especially urgent right after waking up from 2h nap at 08:00 before 08:30 cutoff!)
+    if (!shift.trashDoneToday && (day >= 2 || clockMins >= 480)) {
+        const isTrashWindow = clockMins >= 460 && clockMins <= 540;
+        reminders.push({
+            id: 'reminder_trash',
+            urgent: isTrashWindow,
+            icon: '♻️',
+            title: isTrashWindow
+                ? `Nhắc đổ rác trước 08:30! (${trashRule.bag.icon} ${trashRule.bag.label.split('(')[0].trim()})`
+                : `Lịch đổ rác ${trashRule.weekdayVi}: ${trashRule.bag.icon} ${trashRule.bag.label.split('(')[0].trim()}`,
+            zoneId: 'trash_yard',
+            hotspotId: 'yard_trash_station',
+        });
+    }
+
+    // 2. Utility Bills Reminder (due every 7-day cycle; surfaces from Day 2+ and goes URGENT on cycle days 5-7!)
+    if (unpaidBills.length > 0 && day >= 2) {
+        const cycleDay = ((day - 1) % 7) + 1; // 1..7
+        const isUrgentBill = cycleDay >= 5;
+        const totalDue = unpaidBills.reduce((s, b) => s + b.amountYen, 0);
+        reminders.push({
+            id: 'reminder_bills',
+            urgent: isUrgentBill,
+            icon: '💳',
+            title: isUrgentBill
+                ? `Sắp hạn đóng hóa đơn! Còn ${unpaidBills.length} phiếu (¥${totalDue.toLocaleString()}) tại Konbini`
+                : `Hóa đơn chu kỳ này: ${unpaidBills.length} phiếu (${unpaidBills.map((b) => b.label.split(' ')[0]).slice(0, 3).join('·')}...)`,
+            zoneId: 'konbini',
+            hotspotId: 'kb_utility_bills',
+        });
+    }
+
+    return reminders;
 };
 
 /**

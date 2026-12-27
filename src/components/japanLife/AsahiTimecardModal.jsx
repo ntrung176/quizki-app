@@ -50,25 +50,34 @@ const AsahiTimecardModal = ({
     onAdvanceNextDay,
     onGoPrepPapers,
     onGoDeliverRoute,
+    onGoHomeNap,
+    onGoSchool,
+    onGoLunch,
     onSaveSingleVocab,
     onClose,
 }) => {
     const dayStory = getDayStory(day, dailyShift?.isRainy);
-    const [shiftTab, setShiftTab] = useState('chokan'); // 'chokan' (Ca Sáng 02:15) | 'yukan' (Ca Chiều 14:30)
-    const [selectedChoice, setSelectedChoice] = useState(null);
-    const [savingFront, setSavingFront] = useState(null);
-    // Express Afternoon Shift (夕刊 14:30 - 16:30) interactive state
-    const [yukanIdx, setYukanIdx] = useState(0);
-    const [yukanPerfect, setYukanPerfect] = useState(0);
-    const [yukanFeedback, setYukanFeedback] = useState(null);
-
     const isClockedIn = Boolean(dailyShift.clockedInAt);
     const isPrepped = Boolean(dailyShift.preppedPapers);
     const isDelivered = Boolean(dailyShift.deliveredAll) || deliveredCount >= totalStops;
     const isClockedOut = Boolean(dailyShift.clockedOutAt);
+    const hasNapped = Boolean(dailyShift.nappedMorning);
+    const hasSchooled = Boolean(dailyShift.attendedSchool);
+    const hasLunch = Boolean(dailyShift.ateLunchToday || dailyShift.cookedToday);
     const latestReceipt = dailyShift.lastPayroll || null;
     const isYukanIn = Boolean(dailyShift.yukanClockedInAt);
     const isYukanOut = Boolean(dailyShift.yukanClockedOutAt);
+    const yukanReady = isClockedOut && hasNapped && hasSchooled && hasLunch;
+
+    // Automatically open the Afternoon Shift (夕刊 14:00–16:00) tab once Morning Shift is clocked out!
+    const [shiftTab, setShiftTab] = useState(() => (isClockedOut && !isYukanOut ? 'yukan' : 'chokan'));
+    const [selectedChoice, setSelectedChoice] = useState(null);
+    const [savingFront, setSavingFront] = useState(null);
+    // Express Afternoon Shift (夕刊 14:00 - 16:00) interactive state
+    const [yukanIdx, setYukanIdx] = useState(0);
+    const [yukanPerfect, setYukanPerfect] = useState(0);
+    const [yukanFeedback, setYukanFeedback] = useState(null);
+
     const yukanDoneAll = yukanIdx >= YUKAN_AFTERNOON_STOPS.length;
 
     useEffect(() => {
@@ -112,7 +121,7 @@ const AsahiTimecardModal = ({
         if (soundEnabled) {
             playAcRemoteBeep();
             setTimeout(() => playClinicChime(), 160);
-            setTimeout(() => playGameAiVoice('夕刊の出勤打刻完了！午後2時30分、夕刊5軒をサクッと正確に届けよう！', 'male'), 280);
+            setTimeout(() => playGameAiVoice('夕刊の出勤打刻完了！午後2時、夕刊5軒をサクッと正確に届けよう！', 'male'), 280);
         }
         setYukanIdx(0);
         setYukanPerfect(0);
@@ -211,44 +220,102 @@ const AsahiTimecardModal = ({
                                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                             }`}
                         >
-                            🌇 Ca Báo Chiều (夕刊 14:30) {isYukanOut ? '✓' : ''}
+                            🌇 Ca Báo Chiều (夕刊 14:00–16:00) {isYukanOut ? '✓' : ''}
                         </button>
                     </div>
 
                     {shiftTab === 'yukan' ? (
-                        /* ==================== AFTERNOON SHIFT (夕刊 14:30 - 16:30) ==================== */
+                        /* ==================== AFTERNOON SHIFT (夕刊 14:00 - 16:00) ==================== */
                         <div className="space-y-3 animate-fade-in">
                             <div className="p-3 rounded-2xl bg-orange-50 dark:bg-slate-800/90 border border-orange-300 dark:border-orange-700/70">
                                 <p className="text-xs font-black text-orange-800 dark:text-orange-300">
-                                    🌇 Ca Báo Chiều (夕刊配達 14:30 – 16:30 • ¥{BASE_HOURLY_WAGE_YEN.toLocaleString()}/giờ)
+                                    🌇 Ca Báo Chiều (夕刊配達 14:00 – 16:00 • ¥{BASE_HOURLY_WAGE_YEN.toLocaleString()}/giờ)
                                 </p>
                                 <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 mt-0.5">
-                                    Sau khi tan học Trường Nhật ngữ, du học sinh Báo ASAHI quay về tiệm phát thêm ca báo chiều 5 hộ (chủ yếu 朝日夕刊 & 日経夕刊) để tăng thu nhập hàng ngày!
+                                    Sau khi ngủ bù 2h, học Trường Nhật Ngữ và ăn cơm trưa, du học sinh làm ca báo chiều 14:00 → 16:00. Xong 16:00 sẽ mở khóa toàn bộ hoạt động tự do ở Osaka!
                                 </p>
                             </div>
 
-                            {!isYukanIn ? (
+                            {!yukanReady && !isYukanIn && !isYukanOut ? (
+                                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/90 border-2 border-amber-400 dark:border-amber-700 space-y-3 text-center">
+                                    <Lock className="w-7 h-7 text-amber-500 mx-auto" />
+                                    <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                                        {!isClockedOut
+                                            ? '🔒 Chưa hoàn thành & chấm công tan ca Báo Sáng!'
+                                            : !hasNapped
+                                                ? '😴 Sau ca sáng hãy về Phòng trọ ngủ bù 2 tiếng (06:00 → 08:00) trước nhé!'
+                                                : !hasSchooled
+                                                    ? '🏫 Đến giờ học Trường Nhật Ngữ (09:00 → 12:30) trước ca chiều 14:00!'
+                                                    : '🍳 12:30 rồi! Về Phòng trọ nấu cơm ăn trưa nạp sức trước khi vào ca chiều 14:00 nhé!'}
+                                    </p>
+                                    <div className="flex flex-wrap justify-center gap-2">
+                                        {!isClockedOut ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => setShiftTab('chokan')}
+                                                className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black cursor-pointer"
+                                            >
+                                                🌅 Quay lại tab Ca Báo Sáng
+                                            </button>
+                                        ) : !hasNapped ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => { onClose(); onGoHomeNap?.(); }}
+                                                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-black cursor-pointer"
+                                            >
+                                                😴 Về Phòng Trọ ngủ bù 2 tiếng
+                                            </button>
+                                        ) : !hasSchooled ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => { onClose(); onGoSchool?.(); }}
+                                                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer"
+                                            >
+                                                🏫 Đến Trường Nhật Ngữ Hikari (09:00)
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => { onClose(); onGoLunch?.(); }}
+                                                className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-black cursor-pointer"
+                                            >
+                                                🍳 Về Phòng Trọ ăn cơm trưa (12:30)
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            ) : !isYukanIn ? (
                                 <div className="p-4 rounded-2xl bg-slate-900 text-white border-2 border-orange-500/70 text-center space-y-3">
-                                    <p className="text-3xl font-mono font-black text-amber-300 tracking-wider">14:30 PM</p>
+                                    <p className="text-3xl font-mono font-black text-amber-300 tracking-wider">14:00 PM</p>
                                     <p className="text-xs text-slate-300">
-                                        2 giờ ca chiều × ¥{BASE_HOURLY_WAGE_YEN.toLocaleString()}/h = <b className="text-emerald-300">¥{(BASE_HOURLY_WAGE_YEN * 2).toLocaleString()}</b> (+¥300 thưởng 100% chuẩn!)
+                                        2 giờ ca chiều (14:00 → 16:00) × ¥{BASE_HOURLY_WAGE_YEN.toLocaleString()}/h = <b className="text-emerald-300">¥{(BASE_HOURLY_WAGE_YEN * 2).toLocaleString()}</b> (+¥300 thưởng 100% chuẩn!)
                                     </p>
                                     <button
                                         type="button"
                                         onClick={handlePunchYukanIn}
                                         className="w-full py-3 rounded-2xl bg-orange-500 hover:bg-orange-400 border-b-4 border-orange-700 text-white font-black text-sm cursor-pointer shadow-lg"
                                     >
-                                        🕒 Bấm Thẻ Vào Ca Chiều (夕刊 出勤 14:30)
+                                        🕒 Bấm Thẻ Vào Ca Chiều (夕刊 出勤 14:00)
                                     </button>
                                 </div>
                             ) : isYukanOut && dailyShift.yukanPayroll ? (
-                                <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-400 dark:border-emerald-700 space-y-2 text-center">
+                                <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-400 dark:border-emerald-700 space-y-2.5 text-center">
                                     <p className="text-sm font-black text-emerald-800 dark:text-emerald-200">
-                                        ✓ Đã hoàn thành Ca Báo Chiều (14:30 → 16:30) Ngày {day}!
+                                        ✓ Đã hoàn thành Ca Báo Chiều (14:00 → 16:00) Ngày {day}!
                                     </p>
                                     <p className="text-lg font-mono font-black text-emerald-600 dark:text-emerald-400">
                                         +¥{dailyShift.yukanPayroll.netSalaryYen.toLocaleString()} đã cộng vào ví!
                                     </p>
+                                    <p className="text-xs font-bold text-teal-700 dark:text-teal-300">
+                                        🌆 Đã 16:00 — Toàn bộ hoạt động tự do ở Osaka (Starbucks, Konbini, Dōtonbori, Đền, SRS...) đã mở!
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => { stopGameAiVoice(); onClose(); }}
+                                        className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 border-b-3 border-emerald-700 text-white text-xs font-black cursor-pointer"
+                                    >
+                                        🌆 Bắt đầu giờ tự do sau 16:00!
+                                    </button>
                                 </div>
                             ) : !yukanDoneAll ? (
                                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border-2 border-orange-300 dark:border-slate-700 space-y-3">
@@ -295,14 +362,14 @@ const AsahiTimecardModal = ({
                             ) : (
                                 <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-400 text-center space-y-3">
                                     <p className="text-sm font-black text-emerald-800 dark:text-emerald-200">
-                                        🎉 Giao xong trọn 5/5 điểm Báo Chiều (夕刊完配) đúng 16:30!
+                                        🎉 Giao xong trọn 5/5 điểm Báo Chiều (夕刊完配) đúng 16:00!
                                     </p>
                                     <button
                                         type="button"
                                         onClick={handlePunchYukanOut}
                                         className="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-b-4 border-emerald-700 text-white font-black text-sm cursor-pointer shadow-md"
                                     >
-                                        🕒 Bấm Thẻ Tan Ca Chiều (16:30) & Nhận Lương Ca Chiều!
+                                        🕒 Bấm Thẻ Tan Ca Chiều (16:00) & Mở Giờ Tự Do!
                                     </button>
                                 </div>
                             )}
@@ -523,23 +590,43 @@ const AsahiTimecardModal = ({
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => { stopGameAiVoice(); onClose(); }}
-                                    className="py-2.5 px-3 rounded-2xl bg-sky-600 hover:bg-sky-500 border-b-4 border-sky-800 text-white text-xs font-black cursor-pointer"
-                                >
-                                    ☕ Dùng lương dạo chơi Osaka (Ngày {day})
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        if (soundEnabled) sfxGoldClink();
-                                        onAdvanceNextDay();
-                                    }}
-                                    className="py-2.5 px-3 rounded-2xl bg-amber-400 hover:bg-amber-300 border-b-4 border-amber-600 text-slate-950 text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                                >
-                                    <Sun className="w-4 h-4" /> Sang Ngày {day + 1} (Ca mới & Cốt truyện mới!)
-                                </button>
+                                {!hasNapped ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => { stopGameAiVoice(); onClose(); onGoHomeNap?.(); }}
+                                        className="sm:col-span-2 py-3 px-4 rounded-2xl bg-teal-600 hover:bg-teal-500 border-b-4 border-teal-800 text-white text-xs sm:text-sm font-black cursor-pointer shadow-md"
+                                    >
+                                        😴 Bước tiếp theo: Về Phòng Trọ ngủ bù 2 tiếng (06:00 → 08:00)!
+                                    </button>
+                                ) : !isYukanOut ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShiftTab('yukan')}
+                                        className="sm:col-span-2 py-2.5 px-3 rounded-2xl bg-orange-500 hover:bg-orange-400 border-b-4 border-orange-700 text-white text-xs font-black cursor-pointer"
+                                    >
+                                        🌇 Xem lịch Ca Báo Chiều (14:00 – 16:00)
+                                    </button>
+                                ) : (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => { stopGameAiVoice(); onClose(); }}
+                                            className="py-2.5 px-3 rounded-2xl bg-sky-600 hover:bg-sky-500 border-b-4 border-sky-800 text-white text-xs font-black cursor-pointer"
+                                        >
+                                            🌆 Giờ tự do sau 16:00 — Dạo chơi Osaka!
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (soundEnabled) sfxGoldClink();
+                                                onAdvanceNextDay();
+                                            }}
+                                            className="py-2.5 px-3 rounded-2xl bg-amber-400 hover:bg-amber-300 border-b-4 border-amber-600 text-slate-950 text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                        >
+                                            <Sun className="w-4 h-4" /> Về ngủ → Sang Ngày {day + 1}!
+                                        </button>
+                                    </>
+                                )}
                             </div>
                         </div>
                     )}

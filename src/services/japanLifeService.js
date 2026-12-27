@@ -17,23 +17,26 @@ const ENERGY_REGEN_MS = 8 * 60 * 1000; // +1 energy every 8 minutes
 
 export const createFreshDailyShift = (day = 1) => ({
     day,
-    isRainy: rollRandomRainyDay(), // Random Osaka weather per day: ONLY rainy days require plastic rain-wrap (ビニール袋)!
-    clockedInAt: null,       // Step 1: '02:15' once punched in for Morning Shift (朝刊)
-    busuPrepared: false,     // Step 2: true once 7-brand Order Sheet (部数表) is prepared at the workbench
-    preppedPapers: false,    // Step 3: true once Folding Machine (丁合機) + conditional rain-wrap finishes
-    loadedOntoCub: false,    // Step 4: true once player carries stack & loads it onto Honda Super Cub
-    deliveredAll: false,     // Step 5: true once 12/12 stops in asahi_route finish today
+    isRainy: rollRandomRainyDay(), // Random Osaka weather per day: ONLY rainy days require plastic rain-wrap (ビニール袋) at shop!
+    clockMinutes: day === 1 ? 540 : 135, // Day 1: 09:00 (KIX Arrival); Day 2+: 02:15 (Morning Asahi Shift!)
+    clockedInAt: null,       // Step 1 (02:15): Morning Shift Punch-In (出勤)
+    busuPrepared: false,     // Step 2 (02:25): 7-brand Order Sheet (部数表)
+    preppedPapers: false,    // Step 3 (02:40): Folding Machine (丁合機) + rain-wrap ONLY if isRainy
+    loadedOntoCub: false,    // Step 4 (02:55): Loaded stack onto Honda Super Cub
+    deliveredAll: false,     // Step 5 (03:00–04:45): Finished 12/12 stops on route
     postShiftChoice: null,
     wasCaughtMilking: false,
-    clockedOutAt: null,
+    clockedOutAt: null,      // Step 6 (05:15–05:30): Returned to Asahi shop & Punched Out (退勤)
     lastPayroll: null,
-    // Afternoon Newspaper Shift (夕刊 14:30 - 16:30) & Daily Student Life
+    nappedMorning: false,    // Step 7 (06:00–08:00): 2-Hour Morning Power Nap back at Apartment!
+    attendedSchool: false,   // Step 8 (09:00–12:30): Morning classes at Hikari Language School
+    schoolLessonsToday: 0,
+    ateLunchToday: false,    // Step 9 (12:30–13:50): Returned home to cook/eat lunch
+    cookedToday: false,
+    // Step 10 (14:00–16:00): Afternoon Newspaper Shift (夕刊) -> unlocks 16:00+ Free Time!
     yukanClockedInAt: null,
     yukanClockedOutAt: null,
     yukanPayroll: null,
-    attendedSchool: false,
-    schoolLessonsToday: 0,
-    cookedToday: false,
     trashDoneToday: false,
 });
 
