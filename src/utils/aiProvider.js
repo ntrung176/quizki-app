@@ -297,6 +297,7 @@ export const generateVocabPrompt = (frontText, contextPos = '', contextLevel = '
     }
     const isGrammar = contextPos === 'grammar';
     const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
+    const isKatakanaEntry = !isGrammar && /[\u30A0-\u30FF]/.test(frontText || '');
 
     let grammarInstruction = '';
     let exampleRule = '';
@@ -320,6 +321,10 @@ Yêu cầu cấu trúc kết quả:
             exampleMeaningRule = `5. exampleMeaning: Dịch nghĩa tiếng Việt tương ứng cho từng câu ví dụ ở trên, phân dòng và đánh số 1, 2, 3... khớp hoàn toàn với các câu ví dụ ở trường "example".`;
         }
     } else {
+        if (isKatakanaEntry) {
+            grammarInstruction = `CHÚ Ý ĐẶC BIỆT (ĐÂY LÀ TỪ VỰNG KATAKANA / TỪ NGOẠI LAI):
+- nuance (BẮT BUỘC): Mở đầu bằng NGUỒN GỐC TỪ GỐC (ngôn ngữ gốc + từ gốc + nghĩa gốc nếu khác nghĩa tiếng Nhật, hoặc ghi rõ Wasei-eigo / từ rút gọn kiểu Nhật), sau đó giải thích NGẮN GỌN, CHI TIẾT ngữ cảnh sử dụng thực tế trong 1 - 2 câu (vd: "Gốc tiếng Đức 'Arbeit' (lao động). Dùng cho việc làm thêm bán thời gian của học sinh/sinh viên, hay gọi tắt là バイト.").`;
+        }
         // Build example rule dynamically based on level
         exampleRule = `4. example: CHỈ 1 CÂU HOẶC CỤM TỪ NGẮN THÔNG DỤNG (COLLOCATION) từ 5 đến 12 từ tiếng Nhật, thể hiện cách dùng quen thuộc nhất trong đời sống thường nhật của từ "${frontText}" (Ví dụ các cụm collocation tự nhiên: 水を飲む, 約束を守る, 時間に間に合う, バスに乗る, 意見を述べる...). Giữ nguyên vẹn từ vựng "${frontText}" trong câu (hoặc dạng chia thì tự nhiên, TUYỆT ĐỐI KHÔNG dùng dấu gạch dưới ＿＿＿＿, KHÔNG che từ). TUYỆT ĐỐI KHÔNG viết câu phức ghép dài dòng, lan man, nhiều mệnh đề hay từ ngữ hàn lâm khó hiểu. KHÔNG thêm phiên âm hay ngoặc furigana vào câu.`;
         if (contextLevel === 'N5') {
@@ -345,7 +350,7 @@ QUY TẮC BẮT BUỘC:
 ${exampleRule}
 ${exampleMeaningRule}
 7. sinoVietnamese: BẮT BUỘC dịch ĐẦY ĐỦ TẤT CẢ các chữ Kanji xuất hiện trong từ vựng/cụm từ (bao gồm cả tiền tố, hậu tố hay các Kanji phụ trong cụm dài) sang âm Hán Việt viết IN HOA, ngăn cách bằng dấu cách. Tuyệt đối không được lược bỏ, rút gọn hay dịch thiếu bất kỳ chữ Kanji nào. Không Kanji→"". KHÔNG bịa.
-8. nuance: ${isGrammar ? 'Chi tiết cấu trúc ngữ pháp kết hợp chính xác và sắc thái sử dụng theo hướng dẫn ở trên.' : 'Chi tiết bối cảnh sử dụng.'}
+8. nuance: ${isGrammar ? 'Chi tiết cấu trúc ngữ pháp kết hợp chính xác và sắc thái sử dụng theo hướng dẫn ở trên.' : 'BẮT BUỘC ngắn gọn, chi tiết (1 - 2 câu): giải thích rõ ngữ cảnh sử dụng thực tế (trang trọng/thân mật/văn nói/văn viết/công sở), cụm hay đi kèm hoặc phân biệt nhanh với từ dễ nhầm. Nếu là từ Katakana / ngoại lai, BẮT BUỘC mở đầu bằng nguồn gốc từ gốc (từ tiếng Anh/Đức/Pháp/... là gì, hoặc Wasei-eigo / từ rút gọn kiểu Nhật).'}
 9. synonymSinoVietnamese: BẮT BUỘC dịch đầy đủ tất cả chữ Kanji của synonym sang âm Hán Việt nếu có synonym.
 10. level: N5-N1, không rõ→"".
 11. accent: Bắt buộc điền số biểu thị cao độ từ vựng (Pitch Accent), ví dụ: '0', '1', '2', '3' (0=bình bình Heiban, 1=đầu cao Atamadaka, v.v.). Nếu không có hoặc không rõ, điền "0".
@@ -665,6 +670,15 @@ export const aiAssistVocab = async (frontText, contextPos = '', contextLevel = '
         if (result.meaning_en && !result.meaning) result.meaning = result.meaning_en;
         if (result.back && !result.meaning) result.meaning = result.back;
         if (result.pos) result.pos = normalizePosKey(result.pos);
+        const extraOrigin = String(result.origin || result.etymology || '').trim();
+        if (extraOrigin) {
+            const curNuance = String(result.nuance || '').trim();
+            if (!curNuance.toLowerCase().includes(extraOrigin.toLowerCase())) {
+                const expLang = getExplanationLanguage();
+                const originLabel = expLang === 'en' ? 'Origin' : expLang === 'ja' ? '語源' : 'Gốc từ';
+                result.nuance = curNuance ? `${originLabel}: ${extraOrigin}. ${curNuance}` : `${originLabel}: ${extraOrigin}`;
+            }
+        }
 
         if (isEnglish) {
             result.targetLanguage = 'en';
@@ -1334,7 +1348,7 @@ Return ONLY a single valid JSON object (no markdown fences):
   "sinoVietnamese": "",
   "pos": "Strictly one lowercase canonical key from: 'noun', 'verb', 'suru_verb', 'adj-i', 'adj-na', 'noun/adj-na', 'adverb', 'conjunction', 'particle', 'grammar', 'phrase', 'other'.",
   "level": "JLPT level ('N5', 'N4', 'N3', 'N2', 'N1') or empty string.",
-  "nuance": "Brief English usage context/register note (1 sentence) or empty string.",
+  "nuance": "Concise, specific English usage context note (1-2 sentences: register, workplace/daily context, collocations). If it is a Katakana loanword, MUST start with its origin/etymology (source language + original word, or Wasei-eigo/Japanese clipping, noting any meaning shift).",
   "example": "One short, natural everyday Japanese example sentence without furigana brackets.",
   "exampleMeaning": "Natural English translation of the example sentence.",
   "synonym": "Pure Japanese synonym without furigana brackets, or empty string.",
@@ -1359,7 +1373,7 @@ Trả về duy nhất một đối tượng JSON có định dạng sau:
   "sinoVietnamese": "Chữ Hán Việt viết hoa của từ (ví dụ: 'MIỄN CƯỜNG', 'NHẬT BẢN', 'MỸ VỊ'). Nếu từ không chứa Kanji thì để trống.",
   "pos": "Một trong các mã chuẩn sau: 'noun', 'verb', 'suru_verb', 'adj-i', 'adj-na', 'noun/adj-na', 'adverb', 'conjunction', 'particle', 'grammar', 'phrase', 'other'. Hãy chọn phân loại chính xác nhất.",
   "level": "Trình độ JLPT tương ứng của từ ('N5', 'N4', 'N3', 'N2', 'N1'), hoặc để trống nếu không rõ.",
-  "nuance": "Giải thích ngắn gọn sắc thái hoặc ngữ cảnh sử dụng (ví dụ: Dùng lịch sự, Dùng thân mật, Chỉ cảm giác...), nếu không có thì để trống.",
+  "nuance": "Giải thích ngắn gọn nhưng chi tiết ngữ cảnh sử dụng (1 - 2 câu: văn nói/văn viết, trang trọng/thân mật, tình huống dùng thực tế, cụm hay đi kèm). ĐẶC BIỆT nếu là từ Katakana / ngoại lai, BẮT BUỘC mở đầu bằng nguồn gốc từ gốc (từ tiếng Anh/Đức/Pháp/... là gì, nghĩa gốc nếu khác tiếng Nhật, hoặc Wasei-eigo/từ rút gọn).",
   "example": "Một câu ví dụ bằng tiếng Nhật đơn giản, thực tế, không chứa ngoặc furigana.",
   "exampleMeaning": "Nghĩa tiếng Việt của câu ví dụ.",
   "synonym": "Từ đồng nghĩa tiếng Nhật thuần túy (không chứa ngoặc) nếu có, hoặc để trống.",

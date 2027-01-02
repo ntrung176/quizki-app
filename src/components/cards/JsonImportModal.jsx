@@ -34,7 +34,7 @@ Format output:
     "level": "N5 / N4 / N3 / N2 / N1",
     "example": "Câu ví dụ tiếng Nhật ngắn thông dụng (5 - 10 từ)",
     "exampleMeaning": "Nghĩa câu ví dụ tiếng Việt",
-    "nuance": "Sắc thái, ngữ cảnh dùng (trang trọng/thân mật/văn viết/văn nói) hoặc phân biệt nhanh với từ dễ nhầm (1 - 2 câu tiếng Việt, BẮT BUỘC có)"
+    "nuance": "Ngắn gọn, chi tiết ngữ cảnh dùng (trang trọng/thân mật/văn nói/công sở, cụm đi kèm) trong 1 - 2 câu tiếng Việt (BẮT BUỘC). Riêng từ Katakana: mở đầu bằng nguồn gốc từ gốc (từ tiếng Anh/Đức/Pháp/... hoặc Wasei-eigo)"
   }
 ]
 
@@ -69,8 +69,12 @@ QUY TẮC BẮT BUỘC ĐỂ THẺ ĐƠN GIẢN, DỄ HỌC NHẤT:
    - Giữ nguyên từ vựng trong câu (có thể chia thể tự nhiên như 食べた, 行きます), KHÔNG chèn ngoặc furigana hay dấu gạch dưới trong câu.
    - exampleMeaning: Dịch thoát ý, tự nhiên sang tiếng Việt.
 
-6. nuance (Sắc thái / Ghi chú cách dùng — BẮT BUỘC ĐIỀN CHO MỌI TỪ):
-   - Viết 1 - 2 câu tiếng Việt ngắn gọn, thực chiến nêu rõ sắc thái (văn nói / văn viết / trang trọng / thân mật / tích cực / tiêu cực), trợ từ hoặc cụm đi kèm hay gặp, hoặc phân biệt nhanh với từ gần nghĩa dễ nhầm (vd: "Thân mật hơn 申しわけありません; dùng khi xin lỗi nhẹ hoặc nhờ vả hằng ngày.").
+6. nuance (Sắc thái, ngữ cảnh dùng & Nguồn gốc Katakana — BẮT BUỘC ĐIỀN CHO MỌI TỪ):
+   - Viết 1 - 2 câu tiếng Việt ngắn gọn nhưng chi tiết, giải thích rõ NGỮ CẢNH SỬ DỤNG thực tế (đời sống / công sở / văn nói / văn viết / trang trọng / thân mật), trợ từ hoặc cụm đi kèm hay gặp, hoặc phân biệt nhanh với từ dễ nhầm (tránh viết chung chung).
+   - ĐẶC BIỆT VỚI TỪ KATAKANA (từ vay mượn ngoại lai / Wasei-eigo): BẮT BUỘC mở đầu bằng NGUỒN GỐC TỪ GỐC (tiếng Anh / Đức / Pháp / Bồ Đào Nha... là từ nào, nghĩa gốc nếu khác nghĩa tiếng Nhật, hoặc ghi rõ nếu là từ ghép/rút gọn kiểu Nhật Wasei-eigo), sau đó nêu ngắn gọn ngữ cảnh sử dụng:
+     • VD: アルバイト → "Gốc tiếng Đức 'Arbeit' (lao động). Dùng cho việc làm thêm bán thời gian của học sinh/sinh viên, thân mật hay gọi tắt là バイト."
+     • VD: マンション → "Gốc tiếng Anh 'mansion' (biệt thự), nhưng ở Nhật chỉ chung cư hiện đại bằng bê tông (khác アパート là nhà trọ nhỏ/gỗ)."
+     • VD: パソコン → "Từ rút gọn kiểu Nhật (Wasei-eigo) từ 'personal computer'. Dùng phổ biến trong đời sống và công sở để chỉ máy tính cá nhân."
    - TUYỆT ĐỐI KHÔNG bỏ trống trường "nuance" hoặc bỏ qua trường này trong JSON.
 
 7. pos & level (CỐ ĐỊNH NGHIÊM NGẶT — KHÔNG TỰ ĐẶT TÊN KHÁC):
@@ -135,7 +139,7 @@ Format output:
     "level": "N5 / N4 / N3 / N2 / N1",
     "example": "1 short natural Japanese example sentence (5 - 10 words, NO furigana brackets)",
     "exampleMeaning": "Natural English translation of the example sentence",
-    "nuance": "1-2 concise English sentences on register (formal/casual/written/spoken), common collocations, or quick distinction from near-synonyms (REQUIRED)"
+    "nuance": "1-2 concise, specific English sentences explaining real-life usage context (register/collocations/distinctions). For Katakana loanwords, MUST start with origin/etymology (source language + original word or Wasei-eigo) (REQUIRED)"
   }
 ]
 
@@ -147,7 +151,7 @@ MANDATORY RULES (ALL EXPLANATIONS & TRANSLATIONS MUST BE IN ENGLISH):
 3. sinoVietnamese: Always leave as empty string "" in Japanese-English mode.
 4. meaning: STRICTLY CONCISE English (1 - 6 words, capitalized, e.g. "Experience", "To commute", "Water supply; Tap water"). Pick only 1-2 most common everyday meanings separated by "; ".
 5. example & exampleMeaning: 1 short, natural everyday Japanese collocation/sentence (5-10 words) matching the word's JLPT level. Keep the word intact (naturally conjugated), NO underscores/blanks, NO furigana brackets. Translate naturally into English in "exampleMeaning".
-6. nuance (REQUIRED FOR EVERY WORD): Write 1-2 concise English sentences covering tone/register, key particles/collocations, or distinction from similar Japanese words. NEVER leave blank.
+6. nuance (REQUIRED FOR EVERY WORD): Write 1-2 crisp, specific English sentences explaining real-life usage context (formal/casual/written/spoken/workplace), key particles/collocations, or quick distinction from near-synonyms. SPECIAL RULE FOR KATAKANA LOANWORDS: MUST start with the word's origin/etymology (source language + original word, noting any Wasei-eigo clipping or meaning shift, e.g. 'From German "Arbeit" (work). Used for part-time jobs, often shortened to バイト.' or 'From English "mansion", but in Japanese means a concrete apartment/condo.'). NEVER leave blank.
 7. pos (STRICT CANONICAL KEY): Choose EXACTLY ONE lowercase key: "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "phrase", "other". NEVER write variants like "Na-adjective" or "Godan verb".
 8. Preserve original input order and keep any fields already supplied by the user.`;
 
@@ -203,16 +207,19 @@ Format output:
     "level": "N5 / N4 / N3 / N2 / N1",
     "example": "日常でよく使う自然な日本語例文（5〜10語、ふりがな括弧禁止）",
     "exampleMeaning": "例文のやさしい日本語での言い換え",
-    "nuance": "使う場面や類義語との違いをやさしい日本語で1〜2文（必須）"
+    "nuance": "使う場面（日常・ビジネス・話し言葉・書き言葉）や類義語との違いをやさしい日本語で簡潔かつ具体的に1〜2文。カタカナ語は必ず冒頭に語源（元の英語・他言語の原語、和製英語・略語ならその旨）を明記（必須）"
   }
-]`;
+]
+
+カタカナ語（外来語）の特別ルール:
+- 単語がカタカナ語の場合、"nuance" の冒頭に必ず語源（例: 「語源: ドイツ語『Arbeit（労働）』」「語源: 英語『mansion（大邸宅）』だが日本語では鉄筋集合住宅」「和製英語『personal computer』の略」）を記載し、続けて実際の使用場面を簡潔に1〜2文で説明する。`;
 
 const normalizeFrontText = (str) => {
     if (!str) return '';
     return String(str).split('（')[0].split('(')[0].trim().toLowerCase();
 };
 
-const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode) => {
+const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode, explanationLanguage = 'vi') => {
     let cleaned = String(jsonInput || '').trim();
     if (!cleaned) return { empty: true, formattedCards: [], duplicateCount: 0, error: null };
 
@@ -298,7 +305,7 @@ const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode) => {
         const exampleMeaning = rawExampleMeaning.trim();
         const synonym = String(item.synonym || item.synonyms || item.antonym || item.antonyms || '').trim();
         const synonymSinoVietnamese = String(item.synonymSinoVietnamese || item.synonymHanViet || item.synonym_sino_vietnamese || '').trim();
-        const nuance = String(
+        const rawNuance = String(
             item.nuance
             || item.nuances
             || item.note
@@ -310,6 +317,17 @@ const parseVocabJsonInput = (jsonInput, existingCards, isEnglishMode) => {
             || item.sacThai
             || ''
         ).trim();
+        const rawOrigin = String(
+            item.origin
+            || item.etymology
+            || item.sourceWord
+            || item.nguonGoc
+            || ''
+        ).trim();
+        const originLabel = explanationLanguage === 'en' ? 'Origin' : explanationLanguage === 'ja' ? '語源' : 'Gốc từ';
+        const nuance = (rawOrigin && !rawNuance.toLowerCase().includes(rawOrigin.toLowerCase()))
+            ? (rawNuance ? `${originLabel}: ${rawOrigin}. ${rawNuance}` : `${originLabel}: ${rawOrigin}`)
+            : rawNuance;
 
         formattedCards.push({
             id: Date.now() + Math.random().toString(36).substr(2, 9) + idx,
@@ -367,7 +385,7 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
             return { valid: false, newCount: 0, duplicateCount: 0, creditCost: 0, inAppCost: 0 };
         }
         try {
-            const parsed = parseVocabJsonInput(jsonInput, existingCards, isEnglishMode);
+            const parsed = parseVocabJsonInput(jsonInput, existingCards, isEnglishMode, explanationLanguage);
             const newCount = parsed.formattedCards.length;
             const creditCost = calculateBatchImportCreditCost(newCount, 'json_import_vocab', unitCost);
             const inAppCost = newCount * inAppAiUnitCost;
@@ -381,7 +399,7 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
         } catch {
             return { valid: false, newCount: 0, duplicateCount: 0, creditCost: 0, inAppCost: 0 };
         }
-    }, [jsonInput, existingCards, isEnglishMode, unitCost, inAppAiUnitCost]);
+    }, [jsonInput, existingCards, isEnglishMode, explanationLanguage, unitCost, inAppAiUnitCost]);
 
     const isInsufficient = !isUnlimited && previewStats.creditCost > 0 && aiCreditsRemaining < previewStats.creditCost;
 
@@ -406,7 +424,8 @@ const JsonImportModal = ({ isOpen, onClose, onImport, existingCards = [] }) => {
             const { formattedCards, duplicateCount, error } = parseVocabJsonInput(
                 jsonInput,
                 existingCards,
-                isEnglishMode
+                isEnglishMode,
+                explanationLanguage
             );
 
             if (error === 'NO_VALID_ITEMS') {

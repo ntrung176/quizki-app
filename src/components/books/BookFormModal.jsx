@@ -115,8 +115,22 @@ const BookFormModals = ({
                                             synonym: "文字",
                                             example: "漢字を勉強します。\n新しい漢字を書きなさい。",
                                             exampleMeaning: "Tôi học chữ Hán.\nHãy viết chữ Hán mới.",
-                                            nuance: "Chỉ hệ thống chữ viết gốc Trung Quốc dùng trong tiếng Nhật.",
+                                            nuance: "Chỉ hệ thống chữ viết gốc Trung Quốc dùng trong tiếng Nhật; hay đi với cụm 漢字を書く/覚える.",
                                             accent: "0",
+                                            specialReading: false
+                                        },
+                                        {
+                                            word: "アルバイト",
+                                            reading: "アルバイト",
+                                            meaning: "Việc làm thêm",
+                                            level: "N5",
+                                            sinoVietnamese: "",
+                                            pos: "noun",
+                                            synonym: "パート",
+                                            example: "コンビニでアルバイトをしています。",
+                                            exampleMeaning: "Tôi đang làm thêm ở cửa hàng tiện lợi.",
+                                            nuance: "Gốc tiếng Đức 'Arbeit' (lao động). Dùng cho việc làm thêm bán thời gian của học sinh/sinh viên, thân mật hay gọi tắt là バイト.",
+                                            accent: "3",
                                             specialReading: false
                                         }
                                     ], null, 2);
@@ -139,7 +153,7 @@ const BookFormModals = ({
     "synonym": "文字",
     "example": "漢字を勉強します。\\n新しい漢字を書きなさい。",
     "exampleMeaning": "Tôi học chữ Hán.\\nHãy viết chữ Hán mới.",
-    "nuance": "Ghi chú về sắc thái hoặc cách dùng.",
+    "nuance": "Ngắn gọn, chi tiết ngữ cảnh dùng (1-2 câu). Riêng từ Katakana ghi thêm nguồn gốc (vd: Gốc tiếng Đức 'Arbeit'...).",
     "accent": "0",
     "specialReading": false
   }

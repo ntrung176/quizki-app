@@ -13,11 +13,14 @@ export const generateVocabPrompt = (
 ) => {
     const isGrammar = contextPos === 'grammar';
     const hasMeaning = contextMeaning && contextMeaning.trim() !== '';
+    const isKatakanaEntry = !isGrammar && /[\u30A0-\u30FF]/.test(frontText || '');
 
     if (isJapaneseExplanation(explanationLang)) {
         const grammarNote = isGrammar
             ? `\n文法項目の特別ルール:\n- "meaning": やさしい日本語で超簡潔な言い換え・意味（15文字以内）。\n- "nuance": 接続公式（例: V-て + から）と使い分け・ニュアンスをやさしい日本語で1〜2文。`
-            : '';
+            : isKatakanaEntry
+                ? `\nカタカナ語（外来語）の特別ルール:\n- "nuance": 必ず冒頭に語源（元の英語・ドイツ語・フランス語などの原語と元の意味、和製英語・略語の場合はその旨）を明記し、続けて実際に使う場面・ニュアンス・よく使う表現をやさしい日本語で簡潔に1〜2文で説明する（例: 「語源: ドイツ語「Arbeit（労働）」。学生などのパートタイムの仕事を指し、日常では「バイト」と略す。」）。`
+                : '';
         return `あなたは日本語学習者向けのやさしい国語辞典（日日辞典）です。対象語: "${frontText}"${contextPos ? ` (品詞: ${contextPos})` : ''}${contextLevel ? ` [レベル: ${contextLevel}]` : ''}${hasMeaning ? ` [指定意味: ${contextMeaning}]` : ''}
 すべての意味・言い換え・解説を「やさしい日本語」のみで出力してください（ベトナム語・英語は禁止）。
 JSON ONLY（マークダウン・コードブロック禁止）:
@@ -30,7 +33,7 @@ ${grammarNote}
 4. meaning: 学習者に分かりやすい「やさしい日本語」の簡潔な定義（10〜25文字程度）。
 5. example: 日常でよく使う自然な例文を1つ（5〜10語、下線やふりがな括弧禁止）。
 6. exampleMeaning: 上記例文をさらにやさしい日本語で言い換えた説明文。
-7. nuance: 丁寧・カジュアル・書き言葉などのニュアンスやよく使う表現をやさしい日本語で1〜2文。
+7. nuance: 使う場面（日常・ビジネス・話し言葉・書き言葉）やよく使う組み合わせ・類義語との違いをやさしい日本語で簡潔かつ具体的に1〜2文で書く。カタカナ語・外来語の場合は必ず冒頭に語源（元の英語・他言語の原語、和製英語・略語ならその旨）を記載する。
 8. pos: 次から1つのみ選択: "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "grammar", "phrase", "other".
 9. level: N5 / N4 / N3 / N2 / N1（不明なら ""）。accent: ピッチアクセント数字文字列。
 有効なJSONのみ返してください。`;
@@ -55,6 +58,10 @@ ${grammarNote}
                 exampleMeaningRule = `6. exampleMeaning: Natural English translation for each example above, numbered 1, 2, 3... matching "example".`;
             }
         } else {
+            if (isKatakanaEntry) {
+                grammarInstruction = `SPECIAL INSTRUCTIONS (THIS IS A KATAKANA / LOANWORD ENTRY):
+- "nuance": MUST start by stating the exact word origin/etymology (source language + original word, e.g., English "mansion", German "Arbeit" = work, French "enquête" = survey, or Wasei-eigo/Japanese clipping like "personal computer" -> パソコン, noting any meaning shift from English). Then concisely explain its real-life usage context, register, or key collocations in 1-2 crisp sentences.`;
+            }
             exampleRule = contextLevel === 'N5'
                 ? `5. example: ONE short, simple natural Japanese sentence (5-10 Japanese words) showing the most common everyday collocation of "${frontText}". Keep "${frontText}" intact (NEVER use underscores ＿＿＿＿ or mask the word), using Hiragana and basic N5 Kanji. Do NOT add furigana brackets.`
                 : `5. example: ONE short, natural everyday Japanese example sentence (5-10 Japanese words) showing the most common real-life collocation of "${frontText}" (e.g. 水を飲む, 約束を守る, 時間に間に合う). Keep "${frontText}" intact (or naturally conjugated, NEVER use underscores ＿＿＿＿ or mask the word). Avoid overly long academic sentences. Do NOT add furigana brackets.`;
@@ -62,7 +69,7 @@ ${grammarNote}
 
         return `Smart Japanese-English Dictionary. Entry: "${frontText}"${contextPos ? ` (POS: ${contextPos})` : ''}${contextLevel ? ` [Level: ${contextLevel}]` : ''}${hasMeaning ? ` [Requested Meaning: ${contextMeaning}]` : ''}
 JSON ONLY, no markdown, no code block:
-{"front":"${frontText}","reading":"すいどう","meaning":"Water supply; Tap water","pos":"noun","level":"N3","sinoVietnamese":"","synonym":"配管","synonymReading":"はいかん","synonymSinoVietnamese":"","example":"水道の水が止まった。","exampleMeaning":"The tap water has stopped running.","nuance":"Refers to municipal/household running water pipes and water supply.","accent":"0"}
+{"front":"${frontText}","reading":"すいどう","meaning":"Water supply; Tap water","pos":"noun","level":"N3","sinoVietnamese":"","synonym":"配管","synonymReading":"はいかん","synonymSinoVietnamese":"","example":"水道の水が止まった。","exampleMeaning":"The tap water has stopped running.","nuance":"Refers to municipal/household running water supply (often used in 水道代 'water bill' or 水道水 'tap water').","accent":"0"}
 
 ${grammarInstruction}
 
@@ -73,7 +80,7 @@ MANDATORY RULES (ALL EXPLANATIONS & TRANSLATIONS MUST BE IN ENGLISH):
 4. meaning: Concise English definition, capitalized first letter (e.g., "Teacher", "School", "To experience"). STRICTLY CONCISE (1-6 English words), pick ONLY the 1-2 most common everyday meanings (separated by "; " if 2). NEVER copy long dictionary essays.${hasMeaning ? ` Stay closely aligned with: "${contextMeaning}".` : ''}
 ${exampleRule}
 ${exampleMeaningRule}
-7. nuance: Concise usage context, register, or collocation note in English (1-2 short sentences).
+7. nuance: REQUIRED (1-2 crisp, specific English sentences). Clearly explain real-life usage context (formal/casual/spoken/written/workplace), common particles/collocations, or quick distinction from near-synonyms — avoid vague filler. If the word is a Katakana loanword (gairaigo/wasei-eigo), MUST start with its origin (e.g., 'From German "Arbeit" (work). Used for part-time jobs, often shortened to バイト.' or 'From English "mansion", but in Japanese means a concrete apartment/condo.').
 8. synonym: Pure Japanese word/Kanji without furigana brackets (or "" if none).
 9. pos (STRICT CANONICAL CODE): MUST choose EXACTLY ONE lowercase key from: "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "grammar", "phrase", "other".
 10. level: N5 / N4 / N3 / N2 / N1 (or "" if unclear).
@@ -100,6 +107,14 @@ Output valid JSON only.`;
             exampleMeaningRule = `5. exampleMeaning: Dịch nghĩa tiếng Việt tương ứng cho từng câu ví dụ ở trên, phân dòng và đánh số 1, 2, 3... khớp hoàn toàn với các câu ví dụ ở trường "example".`;
         }
     } else {
+        if (isKatakanaEntry) {
+            grammarInstruction = `CHÚ Ý ĐẶC BIỆT (ĐÂY LÀ TỪ VỰNG KATAKANA / TỪ VAY MƯỢN NGOẠI LAI):
+- "nuance" (BẮT BUỘC): Mở đầu bằng NGUỒN GỐC TỪ GỐC (ngôn ngữ gốc + từ gốc + nghĩa gốc nếu khác nghĩa tiếng Nhật, hoặc ghi rõ nếu là Wasei-eigo / từ rút gọn kiểu Nhật), sau đó giải thích NGẮN GỌN, CHI TIẾT ngữ cảnh sử dụng thực tế (1 - 2 câu súc tích).
+  Ví dụ chuẩn:
+  • アルバイト -> "Gốc tiếng Đức 'Arbeit' (lao động). Dùng cho việc làm thêm bán thời gian (hay gọi tắt là バイト), phổ biến với học sinh, sinh viên."
+  • マンション -> "Gốc tiếng Anh 'mansion' (biệt thự), nhưng trong tiếng Nhật chỉ chung cư hiện đại bằng bê tông (khác アパート là nhà trọ nhỏ/gỗ)."
+  • パソコン -> "Từ rút gọn kiểu Nhật (Wasei-eigo) từ 'personal computer'. Dùng hằng ngày và ở công sở để chỉ máy tính cá nhân."`;
+        }
         exampleRule = `4. example: MỘT câu ví dụ tiếng Nhật ngắn, tự nhiên, đúng ngữ pháp (5 đến 10 từ tiếng Nhật), thể hiện cách dùng quen thuộc nhất trong đời sống thường nhật của từ "${frontText}" (Ví dụ các cụm collocation tự nhiên: 水を飲む, 約束を守る, 時間に間に合う, バスに乗る, 意見を述べる...). Giữ nguyên vẹn từ vựng "${frontText}" trong câu (hoặc dạng chia thì tự nhiên, TUYỆT ĐỐI KHÔNG dùng dấu gạch dưới ＿＿＿＿, KHÔNG che từ). TUYỆT ĐỐI KHÔNG viết câu phức ghép dài dòng, lan man, nhiều mệnh đề hay từ ngữ hàn lâm khó hiểu. KHÔNG thêm phiên âm hay ngoặc furigana vào câu.`;
         if (contextLevel === 'N5') {
             exampleRule = `4. example: MỘT câu ví dụ tiếng Nhật ngắn đơn giản (5-10 từ tiếng Nhật) thể hiện cách dùng thông dụng nhất của từ "${frontText}". Giữ nguyên vẹn từ vựng trong câu (TUYỆT ĐỐI KHÔNG dùng dấu gạch dưới ＿＿＿＿, KHÔNG che từ), viết bằng HIRAGANA và Kanji cơ bản. TUYỆT ĐỐI KHÔNG viết câu dài lan man. KHÔNG thêm ngoặc phiên âm furigana.`;
@@ -108,7 +123,7 @@ Output valid JSON only.`;
 
     return `Từ điển Nhật-Việt thông minh. Từ: "${frontText}"${contextPos ? ` (Từ loại: ${contextPos})` : ''}${contextLevel ? ` [Cấp độ: ${contextLevel}]` : ''}${hasMeaning ? ` [Nghĩa yêu cầu: ${contextMeaning}]` : ''}
 JSON only, không markdown, không code block:
-{"front":"${frontText}","reading":"すいどう","meaning":"Đường ống nước","pos":"noun","level":"N3","sinoVietnamese":"THUỶ ĐẠO","synonym":"配管","synonymReading":"はいかん","synonymSinoVietnamese":"PHỐI QUẢN","example":"水道の水が止まった。","exampleMeaning":"Nước đường ống đã ngừng chảy.","nuance":"Chỉ hệ thống cấp nước sinh hoạt.","accent":"0"}
+{"front":"${frontText}","reading":"すいどう","meaning":"Đường ống nước","pos":"noun","level":"N3","sinoVietnamese":"THUỶ ĐẠO","synonym":"配管","synonymReading":"はいかん","synonymSinoVietnamese":"PHỐI QUẢN","example":"水道の水が止まった。","exampleMeaning":"Nước đường ống đã ngừng chảy.","nuance":"Chỉ hệ thống cấp nước máy sinh hoạt; thường gặp trong các cụm như 水道代 (tiền nước), 水道水 (nước máy).","accent":"0"}
 
 ${grammarInstruction}
 
@@ -119,10 +134,11 @@ QUY TẮC BẮT BUỘC:
 4. meaning: Nghĩa tiếng Việt ngắn gọn, viết hoa chữ cái đầu tiên (vd: "Giáo viên", "Trường học", "Ăn cơm"). BẮT BUỘC NGẮN GỌN (1 - 5 từ tiếng Việt), CHỈ CHỌN 1 ĐẾN 2 NÉT NGHĨA PHỔ BIẾN NHẤT trong đời sống thực tế (ngăn cách bởi dấu chấm phẩy ";" nếu có 2 nghĩa). TUYỆT ĐỐI KHÔNG sao chép nguyên bài từ điển dài dòng.
 5. ${exampleRule}
 6. ${exampleMeaningRule || 'exampleMeaning: Dịch nghĩa câu ví dụ sang tiếng Việt ngắn gọn, tự nhiên, chuẩn ngữ cảnh.'}
-7. synonym: Chữ Hán/từ thuần túy (không chứa ngoặc phiên âm). Nếu không có để "".
-8. pos (CỐ ĐỊNH NGHIÊM NGẶT): BẮT BUỘC chọn ĐÚNG 1 trong các mã sau (viết thường y hệt, KHÔNG tự đặt chuỗi khác): "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "grammar", "phrase", "other".
-9. level: N5 / N4 / N3 / N2 / N1 (không rõ để "").
-10. accent: Số biểu thị cao độ từ vựng (Pitch Accent), ví dụ: '0', '1', '2'.
+7. nuance (BẮT BUỘC, ngắn gọn & cụ thể): Viết 1 - 2 câu tiếng Việt súc tích nhưng chi tiết, nêu rõ ngữ cảnh sử dụng thực tế (đời sống / công sở / trang trọng / thân mật / văn nói / văn viết), trợ từ hoặc cụm từ hay đi kèm, hoặc phân biệt nhanh với từ dễ nhầm (tránh viết chung chung). ĐẶC BIỆT với từ Katakana / từ ngoại lai: BẮT BUỘC ghi rõ nguồn gốc từ gốc (từ tiếng Anh/Đức/Pháp/... là gì, nghĩa gốc nếu khác nghĩa tiếng Nhật, hoặc ghi chú Wasei-eigo / từ rút gọn) ngay đầu câu giải thích.
+8. synonym: Chữ Hán/từ thuần túy (không chứa ngoặc phiên âm). Nếu không có để "".
+9. pos (CỐ ĐỊNH NGHIÊM NGẶT): BẮT BUỘC chọn ĐÚNG 1 trong các mã sau (viết thường y hệt, KHÔNG tự đặt chuỗi khác): "noun", "verb", "suru_verb", "adj-i", "adj-na", "noun/adj-na", "adverb", "conjunction", "particle", "grammar", "phrase", "other".
+10. level: N5 / N4 / N3 / N2 / N1 (không rõ để "").
+11. accent: Số biểu thị cao độ từ vựng (Pitch Accent), ví dụ: '0', '1', '2'.
 
 Không trả lời gì ngoài JSON.`;
 };

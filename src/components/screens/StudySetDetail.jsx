@@ -1567,7 +1567,7 @@ const StudySetDetail = ({
                                                             {card.nuance && (
                                                                 <div className="flex items-start gap-1.5 text-xs text-slate-700 dark:text-slate-200 bg-amber-50 dark:bg-amber-950/20 border-2 border-b-3 border-amber-200 dark:border-amber-900/50 rounded-2xl p-2.5">
                                                                     <span className="text-amber-700 dark:text-amber-400 font-black shrink-0">💡 {t('vocab.nuance')}:</span>
-                                                                    <span className="leading-relaxed font-bold">{card.nuance}</span>
+                                                                    <span className="leading-relaxed font-bold whitespace-pre-wrap">{card.nuance}</span>
                                                                 </div>
                                                             )}
                                                             {(card.example || card.exampleMeaning) && (

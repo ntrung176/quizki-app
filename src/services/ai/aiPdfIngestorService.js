@@ -69,7 +69,7 @@ QUY TẮC BẮT BUỘC KHI TRÍCH XUẤT TỪ VỰNG:
 5. "level": Cấp độ JLPT (N1, N2, N3, N4, N5) hoặc CEFR (A1, A2, B1, B2, C1).
 6. "example": Câu ví dụ tiếng Nhật/Anh có chứa từ vựng đó.
 7. "exampleMeaning": Bản dịch tiếng Việt của câu ví dụ.
-8. "nuance": Sắc thái hoặc hoàn cảnh dùng nếu có trong bài.
+8. "nuance": Giải thích ngắn gọn nhưng chi tiết ngữ cảnh sử dụng thực tế (1 - 2 câu: văn nói/văn viết, trang trọng/thân mật, cụm đi kèm hay gặp). ĐẶC BIỆT với từ Katakana / từ vay mượn ngoại lai, BẮT BUỘC mở đầu bằng nguồn gốc từ gốc (từ tiếng Anh/Đức/Pháp/... là gì, nghĩa gốc nếu khác tiếng Nhật, hoặc Wasei-eigo/từ rút gọn).
 
 TRẢ VỀ DUY NHẤT 1 OBJECT JSON HỢP LỆ (KHÔNG DÙNG MARKDOWN, KHÔNG GIẢI THÍCH):
 {
