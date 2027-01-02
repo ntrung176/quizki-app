@@ -19,10 +19,14 @@ export const useMobileKeyboardViewport = (enabled = false, options = {}) => {
         return window.innerWidth < 768;
     });
 
+    const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+    const calcStableCardHeight = (baseH) => Math.max(220, Math.min(365, Math.round(baseH * 0.42)));
+
     const [stableCardHeight, setStableCardHeight] = useState(() => {
-        if (typeof window === 'undefined') return 225;
+        if (typeof window === 'undefined') return 280;
         const baseH = Math.max(window.innerHeight || 0, window.visualViewport?.height || 0) || 740;
-        return Math.max(185, Math.min(275, Math.round(baseH * 0.32)));
+        return calcStableCardHeight(baseH);
     });
 
     const initialHeightRef = useRef(
@@ -30,6 +34,7 @@ export const useMobileKeyboardViewport = (enabled = false, options = {}) => {
             ? Math.max(window.innerHeight || 0, window.visualViewport?.height || 0) || 740
             : 740
     );
+    const lastWidthRef = useRef(typeof window !== 'undefined' ? window.innerWidth : 390);
 
     useEffect(() => {
         if (!enabled || typeof window === 'undefined') return;
@@ -46,19 +51,29 @@ export const useMobileKeyboardViewport = (enabled = false, options = {}) => {
             setIsMobile(mobileNow);
 
             if (!mobileNow) {
+                setIsKeyboardOpen(false);
                 root.style.removeProperty('--srs-kb-top');
                 root.style.removeProperty('--srs-kb-height');
                 return;
             }
 
             const vv = window.visualViewport;
+            const widthNow = window.innerWidth;
             const height = vv ? Math.round(vv.height) : window.innerHeight;
             const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
 
-            if (height > initialHeightRef.current) {
+            if (Math.abs(widthNow - lastWidthRef.current) > 80) {
+                lastWidthRef.current = widthNow;
+                const resetH = Math.max(window.innerHeight || 0, height) || 740;
+                initialHeightRef.current = resetH;
+                setStableCardHeight(calcStableCardHeight(resetH));
+            } else if (height > initialHeightRef.current) {
                 initialHeightRef.current = height;
-                setStableCardHeight(Math.max(185, Math.min(275, Math.round(height * 0.32))));
+                setStableCardHeight(calcStableCardHeight(height));
             }
+
+            const kbOpen = (initialHeightRef.current - height) > 120;
+            setIsKeyboardOpen(prev => (prev !== kbOpen ? kbOpen : prev));
 
             root.style.setProperty('--srs-kb-top', `${top}px`);
             root.style.setProperty('--srs-kb-height', `${height}px`);
@@ -83,7 +98,7 @@ export const useMobileKeyboardViewport = (enabled = false, options = {}) => {
         if (mobileAtStart) {
             const fullH = Math.max(window.innerHeight || 0, window.visualViewport?.height || 0) || 740;
             initialHeightRef.current = fullH;
-            setStableCardHeight(Math.max(185, Math.min(275, Math.round(fullH * 0.32))));
+            setStableCardHeight(calcStableCardHeight(fullH));
 
             root.style.overflow = 'hidden';
             root.style.overscrollBehavior = 'none';
@@ -148,16 +163,18 @@ export const useMobileKeyboardViewport = (enabled = false, options = {}) => {
         }
         : undefined;
 
-    // Lock flashcard box height while keyboard is up so switching JP <-> VN keyboard never shakes the card.
-    // Once answer is checked (keyboard hidden), let the card expand freely to fill the screen!
+    // Lock flashcard box height ONLY while the soft keyboard is actually open so switching JP <-> VN
+    // keyboard never shakes the card. When keyboard is closed or answer is checked, let the card
+    // expand smoothly to fill the screen (so vocab example sentences have generous space and zero dead void).
     const cardAreaStyle = isMobileTyping
-        ? (isAnswerRevealed
+        ? (isAnswerRevealed || !isKeyboardOpen
             ? { flex: '1 1 0%', minHeight: 0 }
             : { height: `${stableCardHeight}px`, maxHeight: 'calc(100% - 122px)', flexShrink: 0 })
         : undefined;
 
     return {
         isMobileTyping,
+        isKeyboardOpen,
         containerStyle,
         cardAreaStyle,
     };

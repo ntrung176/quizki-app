@@ -205,7 +205,7 @@ const Flashcard = ({
     const isTypingBlocked = isTypingMode && hasCheckedTyping === false;
 
     // Front example lines (Japanese / English) — ON by default unless explicitly false or swapSides
-    const frontExampleLines = (!isSwap && !mobileTyping && cardSettings?.front?.example !== false)
+    const frontExampleLines = (!isSwap && cardSettings?.front?.example !== false)
         ? splitExampleLines(card.example)
         : [];
     const hasFrontExamples = frontExampleLines.length > 0;
@@ -499,12 +499,16 @@ const Flashcard = ({
         }
 
         // Standard mode: Dungmori square style — centered big vocab (always mandatory) + bottom-left Ví dụ
+        const mobileWordSizeClass = hasFrontExamples && (card.front || '').length > 10
+            ? 'text-2xl sm:text-4xl font-black leading-tight'
+            : 'text-3xl sm:text-4xl font-black leading-tight';
+
         return (
             <div className="flex flex-col flex-1 w-full min-h-0">
                 {/* Upper / Center Vocab Stage */}
-                <div className={`flex-1 min-h-0 flex flex-col items-center text-center px-5 sm:px-8 ${mobileTyping ? 'py-1.5' : hasFrontExamples ? 'py-2' : 'pt-2 pb-5'} overflow-y-auto no-scrollbar`}>
-                    <div className="my-auto w-full flex flex-col items-center space-y-2">
-                        <div className={`${mobileTyping ? 'text-3xl sm:text-4xl font-black leading-tight' : typo.frontWordSize} ${wordColorClass} select-none break-words max-w-full w-full text-center flex flex-col items-center justify-center gap-2`}>
+                <div className={`flex-1 ${mobileTyping && hasFrontExamples ? 'min-h-[68px]' : 'min-h-0'} flex flex-col items-center text-center ${mobileTyping ? 'px-4' : 'px-5 sm:px-8'} ${mobileTyping ? (hasFrontExamples ? 'py-1' : 'py-1.5') : hasFrontExamples ? 'py-2' : 'pt-2 pb-5'} overflow-y-auto no-scrollbar`}>
+                    <div className={`my-auto w-full flex flex-col items-center ${mobileTyping && hasFrontExamples ? 'space-y-1' : 'space-y-2'}`}>
+                        <div className={`${mobileTyping ? mobileWordSizeClass : typo.frontWordSize} ${wordColorClass} select-none break-words max-w-full w-full text-center flex flex-col items-center justify-center gap-2`}>
                             {isEnglishCard ? (
                                 <>
                                     <span>{card.front}</span>
@@ -535,8 +539,8 @@ const Flashcard = ({
 
                 {/* Bottom Ví dụ Section (Dungmori-inspired: green pill badge + audio + numbered sentences + highlighted vocab) */}
                 {hasFrontExamples && (
-                    <div className="w-full shrink-0 text-left px-4 sm:px-6 pb-4 sm:pb-5">
-                        <div className="mb-2">
+                    <div className={`w-full shrink-0 text-left ${mobileTyping ? 'px-3.5 pb-3 max-h-[58%] flex flex-col min-h-0' : 'px-4 sm:px-6 pb-4 sm:pb-5'}`}>
+                        <div className={mobileTyping ? 'mb-1.5 shrink-0' : 'mb-2'}>
                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-extrabold tracking-wide ${isGradientVariant
                                 ? 'bg-white/20 text-white'
                                 : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
@@ -546,14 +550,17 @@ const Flashcard = ({
                         </div>
 
                         <div
-                            className="max-h-[155px] sm:max-h-[195px] overflow-y-auto custom-scrollbar space-y-2 pr-1"
+                            className={`${mobileTyping
+                                ? 'flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar space-y-1.5 pr-1'
+                                : 'max-h-[155px] sm:max-h-[195px] overflow-y-auto custom-scrollbar space-y-2 pr-1'
+                                }`}
                             onTouchStart={(e) => e.stopPropagation()}
                             onTouchMove={(e) => e.stopPropagation()}
                             onTouchEnd={(e) => e.stopPropagation()}
                         >
                             {frontExampleLines.map((ex, idx) => (
-                                <div key={idx} className="flex items-baseline gap-2 sm:gap-2.5">
-                                    <span className="relative inline-block w-7 shrink-0 text-[15px] sm:text-[17px] leading-none select-none">
+                                <div key={idx} className={`flex items-baseline ${mobileTyping ? 'gap-1.5' : 'gap-2 sm:gap-2.5'}`}>
+                                    <span className={`relative inline-block shrink-0 leading-none select-none ${mobileTyping ? 'w-6 text-[13.5px]' : 'w-7 text-[15px] sm:text-[17px]'}`}>
                                         &#8203;
                                         <button
                                             type="button"
@@ -563,21 +570,21 @@ const Flashcard = ({
                                             }}
                                             onTouchStart={(e) => e.stopPropagation()}
                                             onTouchEnd={(e) => e.stopPropagation()}
-                                            className={`absolute left-0 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${isGradientVariant
+                                            className={`absolute left-0 top-1/2 -translate-y-1/2 ${mobileTyping ? 'w-6 h-6' : 'w-7 h-7'} rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${isGradientVariant
                                                 ? 'bg-white/20 hover:bg-white/30 text-white'
                                                 : 'bg-sky-100/80 hover:bg-sky-200 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 text-sky-500 dark:text-sky-400'
                                                 }`}
                                             title="Nghe câu ví dụ"
                                             aria-label="Phát âm câu ví dụ"
                                         >
-                                            <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                                            <Volume2 className={`${mobileTyping ? 'w-3 h-3' : 'w-3.5 h-3.5'} shrink-0`} />
                                         </button>
                                     </span>
-                                    <span className={`text-[15px] sm:text-[17px] leading-relaxed font-bold shrink-0 font-mono tabular-nums ${isGradientVariant ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
+                                    <span className={`${mobileTyping ? 'text-[13.5px] leading-snug' : 'text-[15px] sm:text-[17px] leading-relaxed'} font-bold shrink-0 font-mono tabular-nums ${isGradientVariant ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
                                         }`}>
                                         {idx + 1}.
                                     </span>
-                                    <div className={`text-[15px] sm:text-[17px] leading-relaxed font-medium break-words flex-1 min-w-0 ${isEnglishCard ? 'font-sans' : 'font-japanese'} ${isGradientVariant ? 'text-white' : 'text-slate-700 dark:text-slate-100'
+                                    <div className={`${mobileTyping ? 'text-[13.5px] leading-snug' : 'text-[15px] sm:text-[17px] leading-relaxed'} font-medium break-words flex-1 min-w-0 ${isEnglishCard ? 'font-sans' : 'font-japanese'} ${isGradientVariant ? 'text-white' : 'text-slate-700 dark:text-slate-100'
                                         }`}>
                                         {renderHighlightedJapanese(ex)}
                                     </div>
@@ -585,7 +592,9 @@ const Flashcard = ({
                             ))}
                         </div>
 
-                        <div className={`mt-3 border-t ${isGradientVariant ? 'border-white/20' : 'border-slate-100 dark:border-slate-700/80'}`} />
+                        {!mobileTyping && (
+                            <div className={`mt-3 border-t ${isGradientVariant ? 'border-white/20' : 'border-slate-100 dark:border-slate-700/80'}`} />
+                        )}
                     </div>
                 )}
             </div>
